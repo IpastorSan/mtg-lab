@@ -1,0 +1,30 @@
+{
+  "key": "fixture:hill-giant",
+  "name": "Hill Giant",
+  "printed": {
+    "manaCost": "{3}{R}",
+    "manaValue": 4,
+    "typeLine": "Creature — Giant",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Giant"
+    ],
+    "colors": [
+      "R"
+    ],
+    "power": "3",
+    "toughness": "3",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "key": "fixture:blessed-cleric",
+  "name": "Blessed Cleric",
+  "printed": {
+    "manaCost": "{1}{W}",
+    "manaValue": 2,
+    "typeLine": "Creature — Human Cleric",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Cleric"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": "Lifelink"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Lifelink",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "key": "fixture:rampaging-brute",
+  "name": "Rampaging Brute",
+  "printed": {
+    "manaCost": "{3}{G}",
+    "manaValue": 4,
+    "typeLine": "Creature — Beast",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Beast"
+    ],
+    "colors": [
+      "G"
+    ],
+    "power": "4",
+    "toughness": "4",
+    "oracleText": "Trample"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Trample",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

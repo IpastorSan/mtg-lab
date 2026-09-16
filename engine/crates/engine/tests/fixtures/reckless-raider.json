@@ -1,0 +1,38 @@
+{
+  "key": "fixture:reckless-raider",
+  "name": "Reckless Raider",
+  "printed": {
+    "manaCost": "{1}{R}",
+    "manaValue": 2,
+    "typeLine": "Creature — Goblin",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Goblin"
+    ],
+    "colors": [
+      "R"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": "Haste"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Haste",
+      "keyword": {
+        "kind": "haste"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

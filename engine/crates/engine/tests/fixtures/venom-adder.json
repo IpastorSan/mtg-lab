@@ -1,0 +1,38 @@
+{
+  "key": "fixture:venom-adder",
+  "name": "Venom Adder",
+  "printed": {
+    "manaCost": "{B}",
+    "manaValue": 1,
+    "typeLine": "Creature — Snake",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Snake"
+    ],
+    "colors": [
+      "B"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": "Deathtouch"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Deathtouch",
+      "keyword": {
+        "kind": "deathtouch"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

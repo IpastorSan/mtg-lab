@@ -1,0 +1,38 @@
+{
+  "key": "fixture:snarling-pack",
+  "name": "Snarling Pack",
+  "printed": {
+    "manaCost": "{2}{R}",
+    "manaValue": 3,
+    "typeLine": "Creature — Wolf",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Wolf"
+    ],
+    "colors": [
+      "R"
+    ],
+    "power": "3",
+    "toughness": "3",
+    "oracleText": "Menace"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Menace",
+      "keyword": {
+        "kind": "menace"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

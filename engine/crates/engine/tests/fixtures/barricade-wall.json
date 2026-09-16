@@ -1,0 +1,38 @@
+{
+  "key": "fixture:barricade-wall",
+  "name": "Barricade Wall",
+  "printed": {
+    "manaCost": "{1}{W}",
+    "manaValue": 2,
+    "typeLine": "Creature — Wall",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Wall"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "0",
+    "toughness": "4",
+    "oracleText": "Defender"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Defender",
+      "keyword": {
+        "kind": "defender"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

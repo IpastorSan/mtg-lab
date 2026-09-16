@@ -1,0 +1,38 @@
+{
+  "key": "fixture:canopy-spider",
+  "name": "Canopy Spider",
+  "printed": {
+    "manaCost": "{1}{G}",
+    "manaValue": 2,
+    "typeLine": "Creature — Spider",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Spider"
+    ],
+    "colors": [
+      "G"
+    ],
+    "power": "1",
+    "toughness": "3",
+    "oracleText": "Reach"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Reach",
+      "keyword": {
+        "kind": "reach"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

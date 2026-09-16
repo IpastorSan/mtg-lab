@@ -1,0 +1,39 @@
+{
+  "key": "fixture:twinblade-duelist",
+  "name": "Twinblade Duelist",
+  "printed": {
+    "manaCost": "{2}{R}",
+    "manaValue": 3,
+    "typeLine": "Creature — Human Warrior",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Warrior"
+    ],
+    "colors": [
+      "R"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": "Double strike"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Double strike",
+      "keyword": {
+        "kind": "doubleStrike"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

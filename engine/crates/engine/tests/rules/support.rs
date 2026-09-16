@@ -10,7 +10,6 @@
 //! This is the hand-rolled ancestor of the scenario DSL in
 //! `docs/engine-design.md`, which arrives with MTG-18 and will replace it.
 
-use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
@@ -36,20 +35,34 @@ const PATIENCE: usize = 200;
 /// these cards are written for the engine's own tests, and a real id would
 /// invite somebody to treat them as compiled cards.
 pub fn fixtures() -> CardIndex {
+    fixture_sources()
+        .into_iter()
+        .map(|(name, source)| {
+            let card: CardDef =
+                serde_json::from_str(&source).unwrap_or_else(|error| panic!("{name}: {error}"));
+            (card.key.clone(), card)
+        })
+        .collect()
+}
+
+/// The fixture files as they are on disk, keyed by file name.
+///
+/// Separate from [`fixtures`] because one test is about what the bytes say and
+/// not about what they parse into.
+pub fn fixture_sources() -> Vec<(String, String)> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    let mut cards = HashMap::new();
+    let mut sources = Vec::new();
     for entry in fs::read_dir(&dir).expect("the fixtures directory exists") {
         let path = entry.expect("the directory is readable").path();
         if path.extension().is_none_or(|it| it != "json") {
             continue;
         }
-        let source = fs::read_to_string(&path).expect("the fixture is readable");
-        let card: CardDef = serde_json::from_str(&source)
-            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        cards.insert(card.key.clone(), card);
+        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        sources.push((name, fs::read_to_string(&path).expect("the fixture is readable")));
     }
-    assert!(!cards.is_empty(), "no fixtures in {}", dir.display());
-    cards
+    assert!(!sources.is_empty(), "no fixtures in {}", dir.display());
+    sources.sort();
+    sources
 }
 
 /// A game in progress, and the cards it is played with.
@@ -103,6 +116,13 @@ impl Table {
         self.changed();
         let id = self.state.add_object(key.to_owned(), player, Zone::Battlefield, false);
         self.state.object_mut(id).entered_turn = Some(0);
+        id
+    }
+
+    /// The same, but it arrived *this* turn, so it is summoning sick (CR 302.6).
+    pub fn arrived(&mut self, player: PlayerId, key: &str) -> ObjectId {
+        let id = self.board(player, key);
+        self.state.object_mut(id).entered_turn = Some(self.state.turn.number);
         id
     }
 
@@ -228,8 +248,112 @@ impl Table {
         panic!("the stack never emptied");
     }
 
+    /// Pass on until the game asks a combat question, then answer it.
+    ///
+    /// The three combat requests come from turn-based actions rather than from
+    /// priority, so a test that wants to attack has to get the game as far as
+    /// the declare attackers step first. Passing priority is all it takes, and
+    /// doing it here keeps the tests to the rule they are about.
+    ///
+    /// # Panics
+    ///
+    /// If a different question turns up first, or the step never arrives.
+    pub fn attack(&mut self, attacks: &[(ObjectId, PlayerId)]) -> &mut Self {
+        self.pass_until("declareAttackers");
+        self.answer(&Decision::declare_attackers(attacks))
+    }
+
+    /// The same, for blocks: pass on until blockers are asked for, then declare.
+    ///
+    /// # Panics
+    ///
+    /// As [`Table::attack`].
+    pub fn block(&mut self, blocks: &[(ObjectId, ObjectId)]) -> &mut Self {
+        self.pass_until("declareBlockers");
+        self.answer(&Decision::declare_blockers(blocks))
+    }
+
+    /// The same, for dividing combat damage: `(option id, amount)` pairs.
+    ///
+    /// # Panics
+    ///
+    /// As [`Table::attack`].
+    pub fn assign(&mut self, assignments: &[(String, u32)]) -> &mut Self {
+        self.pass_until("assignCombatDamage");
+        self.answer(&Decision::assign_combat_damage(assignments))
+    }
+
+    /// The creatures the game is offering as attackers, by option id.
+    ///
+    /// # Panics
+    ///
+    /// If attackers are never asked for.
+    pub fn attackers_offered(&mut self) -> Vec<String> {
+        self.pass_until("declareAttackers");
+        match self.request() {
+            DecisionRequest::DeclareAttackers(request) => {
+                request.candidates.iter().map(|it| it.attacker.id.clone()).collect()
+            }
+            other => panic!("expected declareAttackers, got {}", other.kind()),
+        }
+    }
+
+    /// What the game is offering as blockers of one attacker, and how many of
+    /// them have to block it at once.
+    ///
+    /// # Panics
+    ///
+    /// If blockers are never asked for, or that creature is not attacking.
+    pub fn blockers_offered(&mut self, attacker: ObjectId) -> (Vec<String>, u32) {
+        self.pass_until("declareBlockers");
+        let wanted = engine::decision::card_id(attacker);
+        match self.request() {
+            DecisionRequest::DeclareBlockers(request) => {
+                let option = request
+                    .attackers
+                    .iter()
+                    .find(|it| it.attacker.id == wanted)
+                    .unwrap_or_else(|| panic!("{wanted} is not attacking"));
+                let ids = option.blockers.iter().map(|it| it.id.clone()).collect();
+                (ids, option.min_blockers)
+            }
+            other => panic!("expected declareBlockers, got {}", other.kind()),
+        }
+    }
+
+    /// Whether the engine would refuse this answer.
+    ///
+    /// Asked through [`engine::legality_of`], the public "would this be
+    /// accepted?" door, so a test cannot check a rule the bridge and the pilots
+    /// do not also get to check.
+    pub fn refuses(&mut self, decision: &Decision) -> bool {
+        self.ensure_asked();
+        engine::legality_of(&self.state, decision).is_err()
+    }
+
+    /// Pass priority until the game asks this kind of question.
+    ///
+    /// # Panics
+    ///
+    /// If another kind is asked first — a test that meant to be asked something
+    /// and was asked something else should say so loudly.
+    pub fn pass_until(&mut self, kind: &str) -> &mut Self {
+        for _ in 0..PATIENCE {
+            let asked = self.request().kind();
+            if asked == kind {
+                return self;
+            }
+            assert_eq!(asked, "priority", "expected {kind}, and the game asked for {asked}");
+            self.pass();
+        }
+        panic!("the game never asked for {kind}");
+    }
+
     /// Play on until the given player has priority in their own main phase
     /// again, which is one turn later.
+    ///
+    /// Combat is passed through without attacking or blocking, so a test that
+    /// only wants the turn to end does not have to know there is a combat phase.
     ///
     /// # Panics
     ///
@@ -245,21 +369,48 @@ impl Table {
             {
                 return self;
             }
-            let answer = match self.request() {
-                DecisionRequest::ChooseCards(request) => {
-                    let ids: Vec<String> = request
-                        .choices
-                        .iter()
-                        .take(request.min as usize)
-                        .map(|it| it.id.clone())
-                        .collect();
-                    Decision::choose_cards(&ids)
-                }
-                _ => Decision::priority("pass"),
-            };
+            let answer = self.boring_answer();
             self.answer(&answer);
         }
         panic!("the turn never came round");
+    }
+
+    /// Play on to the end of this combat phase, answering nothing on the way.
+    ///
+    /// # Panics
+    ///
+    /// If the game asks anything but for priority, or combat never ends.
+    pub fn through_combat(&mut self) -> &mut Self {
+        for _ in 0..PATIENCE {
+            if self.state.is_over() || self.state.turn.step == Step::PostcombatMain {
+                return self;
+            }
+            let asked = self.request().kind();
+            assert_eq!(
+                asked, "priority",
+                "combat asked for {asked}, which the test never answered"
+            );
+            self.pass();
+        }
+        panic!("combat never ended");
+    }
+
+    /// The most boring legal answer to whatever is pending.
+    fn boring_answer(&mut self) -> Decision {
+        match self.request() {
+            DecisionRequest::ChooseCards(request) => {
+                let ids: Vec<String> = request
+                    .choices
+                    .iter()
+                    .take(request.min as usize)
+                    .map(|it| it.id.clone())
+                    .collect();
+                Decision::choose_cards(&ids)
+            }
+            DecisionRequest::DeclareAttackers(_) => Decision::declare_attackers(&[]),
+            DecisionRequest::DeclareBlockers(_) => Decision::declare_blockers(&[]),
+            _ => Decision::priority("pass"),
+        }
     }
 
     /// What a permanent's power and toughness currently are, after layers.
