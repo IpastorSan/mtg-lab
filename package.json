@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test": "pnpm -r run test",
     "build": "pnpm -r run build",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

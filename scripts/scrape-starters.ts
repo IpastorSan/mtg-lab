@@ -149,7 +149,7 @@ function slugify(value: string): string {
   return value
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
@@ -157,7 +157,9 @@ function slugify(value: string): string {
 function decodeEntities(value: string): string {
   return value
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) =>
+      String.fromCodePoint(Number.parseInt(code, 16)),
+    )
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
@@ -229,9 +231,22 @@ function newestArenaPrinting(printings: readonly ScryfallCard[]): ScryfallCard |
   return arena[0] ?? null;
 }
 
-/** Resolve a card name to the printing the Arena client would show. */
-async function resolveCard(name: string): Promise<ScryfallCard | null> {
+/**
+ * Resolve a card name to the printing the Arena client would show.
+ *
+ * Memoised per run: the 15 decks share a lot of names (every basic land, for a
+ * start), and without this each repeat re-reads and re-parses the cache file.
+ */
+const resolved = new Map<string, Promise<ScryfallCard | null>>();
+
+function resolveCard(name: string): Promise<ScryfallCard | null> {
   const slug = slugify(name);
+  const pending = resolved.get(slug) ?? fetchPrinting(name, slug);
+  resolved.set(slug, pending);
+  return pending;
+}
+
+async function fetchPrinting(name: string, slug: string): Promise<ScryfallCard | null> {
   const named = await cachedJson<ScryfallCard>(
     join(CACHE_ROOT, 'scryfall', 'named', `${slug}.json`),
     `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`,
@@ -268,13 +283,26 @@ function parseDecks(html: string): ScrapedDeck[] {
       throw new Error(`No decklist textarea for "${name}" — the page layout changed`);
     }
 
-    const entries = [...decodeEntities(list).matchAll(/^\s*(\d+)\s+(\S.*?)\s*$/gm)].map((match) => ({
-      count: Number(match[1]),
-      name: match[2] ?? '',
-    }));
+    const entries = [...decodeEntities(list).matchAll(/^\s*(\d+)\s+(\S.*?)\s*$/gm)].map(
+      (match) => ({
+        count: Number(match[1]),
+        name: match[2] ?? '',
+      }),
+    );
 
-    return { name, slug, strategy: STRATEGIES.get(slug) ?? fallbackStrategy(section, name), entries };
+    return { name, slug, strategy: strategyFor(slug, section, name), entries };
   });
+}
+
+function strategyFor(slug: string, section: string, name: string): string {
+  const curated = STRATEGIES.get(slug);
+  if (curated !== undefined) {
+    return curated;
+  }
+  // Loud, because the scraped sentence is about upgrading the deck rather than
+  // playing it: a new or renamed deck needs a curated entry in STRATEGIES.
+  console.warn(`  no curated strategy for "${slug}" — falling back to the article's prose`);
+  return fallbackStrategy(section, name);
 }
 
 /** First sentence of the deck's "Strengths and Weaknesses" prose. */
@@ -293,19 +321,17 @@ function deckColors(entries: readonly ResolvedEntry[]): string[] {
 }
 
 function toReport(deck: ScrapedDeck, entries: readonly ResolvedEntry[]): DeckReport {
-  const sum = (predicate: (card: ScryfallCard) => boolean): number =>
-    entries.reduce(
-      (total, entry) => total + (entry.card !== null && predicate(entry.card) ? entry.count : 0),
-      0,
-    );
+  /** Copies — not distinct names — whose printing satisfies `matches`. */
+  const copies = (matches: (card: ScryfallCard | null) => boolean): number =>
+    entries.reduce((total, entry) => total + (matches(entry.card) ? entry.count : 0), 0);
 
   return {
     deck,
     colors: deckColors(entries),
-    total: entries.reduce((total, entry) => total + entry.count, 0),
-    resolved: sum(() => true),
-    standardLegal: sum((card) => card.legalities['standard'] === 'legal'),
-    universesBeyond: sum((card) => UNIVERSES_BEYOND_SETS.has(card.set)),
+    total: copies(() => true),
+    resolved: copies((card) => card !== null),
+    standardLegal: copies((card) => card?.legalities['standard'] === 'legal'),
+    universesBeyond: copies((card) => card !== null && UNIVERSES_BEYOND_SETS.has(card.set)),
     unresolved: entries.filter((entry) => entry.card === null).map((entry) => entry.name),
   };
 }
