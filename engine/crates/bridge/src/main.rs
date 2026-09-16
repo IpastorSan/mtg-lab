@@ -8,14 +8,16 @@
 //! read (`illegal_decision`, `unknown_game`, `invalid_card`, `unsupported_card`),
 //! never as a panic or a dropped connection.
 //!
-//! Two subcommands work today, and they are the ones the TypeScript half needs
-//! before any game exists: `schema` prints the JSON Schema of the card DSL,
-//! which is what generates the TS types and steers the compiler's structured
-//! output, and `validate-card` says whether one file would load, exiting 0 or 1
-//! so a pipeline can branch on it. `validate-card` is the offline form of the
-//! bridge's `validate_card` method in `docs/plan.md`: the compile loop will call
-//! that one over a running `serve`, thousands of times, rather than paying for a
-//! process per card. Both go through `carddsl::validate`, so they cannot drift.
+//! Three subcommands work today. `serve` is the bridge itself ([`server`]).
+//! `schema` prints the JSON Schema bundle ([`schema`]) that generates the
+//! TypeScript types and steers the compiler's structured output — the same
+//! bundle the bridge's `schema` method returns, so an offline pipeline and a
+//! running pilot cannot be looking at two different contracts. `validate-card`
+//! says whether one file would load, exiting 0 or 1 so a pipeline can branch on
+//! it; it is the offline form of the bridge's `validate_card` method, because
+//! the compile loop will call that one over a running `serve`, thousands of
+//! times, rather than paying for a process per card. Both go through
+//! `carddsl::validate`, so they cannot drift.
 //!
 //! # Rust idiom this crate leans on: parse, don't validate
 //!
@@ -23,9 +25,17 @@
 //! the only shapes the program can be in; there is no `if args.len() > 2` and no
 //! stringly-typed dispatch. The same move happens one layer in, where a card
 //! file is deserialised straight into `CardDef` — after that line, no code has
-//! to wonder whether a field is missing or a `kind` is one the engine knows.
+//! to wonder whether a field is missing or a `kind` is one the engine knows. The
+//! bridge does it once more for every request: `params` becomes a struct with
+//! `deny_unknown_fields`, so a misspelled field is a readable refusal rather
+//! than a silently ignored argument.
+
+mod rpc;
+mod schema;
+mod server;
 
 use std::fs;
+use std::io::{self, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -81,22 +91,33 @@ impl Command {
 fn main() -> ExitCode {
     let command = Cli::parse().command;
     match &command {
+        Command::Serve => serve(),
         Command::Schema => print_schema(),
         Command::ValidateCard { path } => validate_card(path),
-        Command::Serve
-        | Command::RunMatch
-        | Command::Fuzz
-        | Command::Replay
-        | Command::TestCards => {
+        Command::RunMatch | Command::Fuzz | Command::Replay | Command::TestCards => {
             eprintln!("mtg-engine {}: not implemented", command.name());
             ExitCode::from(EXIT_NOT_IMPLEMENTED)
         }
     }
 }
 
-/// Print the card DSL schema on stdout, ready to be piped into a file.
+/// Answer JSON-RPC on stdin until it ends.
+///
+/// A closed pipe is how a client says it is finished — it drops the process —
+/// so it is a clean exit and not a failure worth a message.
+fn serve() -> ExitCode {
+    let mut input = BufReader::new(io::stdin().lock());
+    let mut output = io::stdout().lock();
+    match server::serve(&mut input, &mut output) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+        Err(error) => fail(&format!("the bridge stopped: {error}")),
+    }
+}
+
+/// Print the schema bundle on stdout, ready to be piped into a file.
 fn print_schema() -> ExitCode {
-    let schema = carddsl::schema();
+    let schema = schema::bundle();
     match serde_json::to_string_pretty(&schema) {
         Ok(json) => {
             println!("{json}");

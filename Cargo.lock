@@ -65,6 +65,9 @@ version = "0.1.0"
 dependencies = [
  "carddsl",
  "clap",
+ "engine",
+ "schemars",
+ "serde",
  "serde_json",
 ]
 

@@ -101,10 +101,7 @@ const SCHEMA_ID_PREFIX: &str = "urn:mtg-lab:carddsl:card-def:v";
 /// becomes the vocabulary the compiler is taught.
 #[must_use]
 pub fn schema() -> serde_json::Value {
-    let generator = schemars::generate::SchemaSettings::default()
-        .with_transform(schemars::transform::RecursiveTransform(drop_numeric_format))
-        .into_generator();
-    let mut schema = generator.into_root_schema_for::<CardDef>().to_value();
+    let mut schema = schema_generator().into_root_schema_for::<CardDef>().to_value();
     if let Some(object) = schema.as_object_mut() {
         object.insert(
             "$id".to_owned(),
@@ -112,6 +109,20 @@ pub fn schema() -> serde_json::Value {
         );
     }
     schema
+}
+
+/// The generator every schema this repo exports is built with.
+///
+/// The bridge exports the view and decision types the same way this crate
+/// exports [`CardDef`] (`mtg-engine schema` prints all of them), and they go to
+/// the same two consumers, so they have to come out of the same settings — see
+/// [`drop_numeric_format`] for what one of those consumers would otherwise
+/// refuse to compile.
+#[must_use]
+pub fn schema_generator() -> schemars::generate::SchemaGenerator {
+    schemars::generate::SchemaSettings::default()
+        .with_transform(schemars::transform::RecursiveTransform(drop_numeric_format))
+        .into_generator()
 }
 
 /// Drop the `"format": "uint32"` hint schemars puts on an integer field.

@@ -1,0 +1,741 @@
+//! The bridge: one process, many games, one method table.
+//!
+//! A [`Session`] owns the card index everything is played with and a
+//! `HashMap<GameId, GameState>` of the games in flight. Nothing else is shared,
+//! which is what makes a hundred games in one process independent by
+//! construction: two games are two values in a map, and the only thing they have
+//! in common is the immutable [`CardIndex`] they both read.
+//!
+//! # Why a game survives a bad answer
+//!
+//! [`engine::advance`] takes the [`GameState`] **by value**, so an `Err`
+//! consumes the game. A pilot sending an id that does not exist is the normal
+//! case, not an exceptional one, so every refusable thing is refused *before*
+//! the state is moved: [`engine::legality_of`] checks the decision through a
+//! shared reference, and a missing answer is caught by looking at
+//! `state.pending`. Only a failure the engine raises mid-resolution — a card it
+//! cannot play, a definition that is not in the index — can reach `advance`, and
+//! that one really does end the game, so the game is dropped and the caller is
+//! told why. It is the difference between "your message was wrong" and "your
+//! game is over"; both are data, and the second one is rare.
+//!
+//! # Names on the wire
+//!
+//! Methods are `snake_case` as `docs/plan.md` spells them (`new_game`,
+//! `load_cards`); every field this module names is `camelCase`, because the
+//! engine's own types serialise that way and a pilot should not have to remember
+//! which half of a message it is looking at. One thing does not follow the rule
+//! yet: [`engine::GameEvent`] renames its variants but not their fields, so an
+//! event reads `starting_player` where everything else reads `startingPlayer`.
+//! That is the engine's to fix — the bridge deliberately renames nothing on its
+//! way past, because a bridge that "helpfully" rewrote the engine's vocabulary
+//! is how a replay stops matching the state it came from.
+
+use std::collections::HashMap;
+use std::fs;
+use std::io::{self, BufRead, Write};
+use std::path::{Path, PathBuf};
+
+use carddsl::{CardDef, SupportStatus};
+use engine::{
+    CardIndex, Decision, DeckConfig, GameConfig, GameState, PlayerId, advance, legality_of,
+    new_game, view_for,
+};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+
+use crate::rpc::{self, BridgeError, ErrorCode, Request, Response};
+use crate::schema;
+
+/// The handle a client holds a game by.
+pub type GameId = String;
+
+/// One bridge process: the cards, the games, and nothing else.
+#[derive(Debug, Default)]
+pub struct Session {
+    /// Every card definition the games in this session may name.
+    cards: CardIndex,
+    /// The games in flight.
+    games: HashMap<GameId, GameState>,
+    /// The counter game ids are minted from.
+    next_game: u64,
+}
+
+impl Session {
+    /// A session with no cards loaded and no games open.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Answer one call.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorCode::MethodNotFound`] for a name that is not in the table,
+    /// [`ErrorCode::InvalidParams`] for params that do not fit it, and whatever
+    /// the method itself refuses.
+    pub fn handle(&mut self, method: &str, params: Value) -> Result<Value, BridgeError> {
+        match method {
+            "schema" => Ok(schema::bundle()),
+            "load_cards" => self.load_cards(&parse(method, params)?),
+            "validate_card" => Ok(validate_card(&parse::<ValidateCardParams>(method, params)?)),
+            "new_game" => self.new_game(parse(method, params)?),
+            "advance" => self.advance(parse(method, params)?),
+            "view" => self.view(&parse(method, params)?),
+            "state" => self.state(&parse(method, params)?),
+            "legality" => self.legality(&parse(method, params)?),
+            "close" => self.close(&parse(method, params)?),
+            // M2, with the scenario runner and the replay checker (MTG-18).
+            "run_scenario" | "replay" => Err(BridgeError::new(
+                ErrorCode::NotImplemented,
+                format!("`{method}` arrives with the scenario runner in M2"),
+            )),
+            _ => Err(BridgeError::new(
+                ErrorCode::MethodNotFound,
+                format!("no method `{method}`; see docs/plan.md for the ones there are"),
+            )),
+        }
+    }
+
+    /// Read card definitions off disk, by path and by directory.
+    fn load_cards(&mut self, params: &LoadCardsParams) -> Result<Value, BridgeError> {
+        let mut paths = params.paths.clone();
+        if let Some(dir) = &params.dir {
+            paths.extend(json_files_in(dir)?);
+        }
+        if paths.is_empty() {
+            return Err(BridgeError::new(
+                ErrorCode::InvalidParams,
+                "load_cards needs `paths`, `dir`, or both",
+            ));
+        }
+
+        // Every file is read and checked before any of them is kept: a half
+        // loaded index is a game that fails in the middle instead of at the
+        // start.
+        let mut loaded = Vec::with_capacity(paths.len());
+        for path in &paths {
+            loaded.push(read_card(path)?);
+        }
+        let keys: Vec<String> = loaded.iter().map(|card| card.key.clone()).collect();
+        for card in loaded {
+            self.cards.insert(card.key.clone(), card);
+        }
+        Ok(json!({ "loaded": keys.len(), "keys": keys }))
+    }
+
+    /// Shuffle up a new game and hand back the id it is played by.
+    fn new_game(&mut self, params: NewGameParams) -> Result<Value, BridgeError> {
+        for deck in &params.decks {
+            self.check_deck(deck)?;
+        }
+        let config = GameConfig {
+            seed: params.seed,
+            decks: params.decks,
+            starting_player: params.starting_player,
+            rules: params.rules.unwrap_or_default(),
+        };
+        let state = new_game(&self.cards, config);
+
+        self.next_game += 1;
+        let id = format!("game-{}", self.next_game);
+        self.games.insert(id.clone(), state);
+        Ok(json!({ "gameId": id }))
+    }
+
+    /// Take a game as far as this answer lets it go.
+    fn advance(&mut self, params: AdvanceParams) -> Result<Value, BridgeError> {
+        // Refuse everything refusable while the game is still only borrowed;
+        // see the module docs for why that is the whole point.
+        let state = self.game(&params.game_id)?;
+        match (state.pending.as_ref(), params.decision.as_ref()) {
+            (Some(pending), None) => {
+                return Err(BridgeError::new(
+                    ErrorCode::IllegalDecision,
+                    format!("the game is waiting for a {} decision", pending.request.kind()),
+                ));
+            }
+            (_, Some(decision)) => legality_of(state, decision)?,
+            (None, None) => {}
+        }
+
+        let state = self.games.remove(&params.game_id).expect("the game was there a line ago");
+        let step = advance(&self.cards, state, params.decision)?;
+        let over = step.state.result.clone();
+        self.games.insert(params.game_id, step.state);
+
+        Ok(json!({
+            "pending": step.pending.map(|it| it.request),
+            "events": step.events,
+            "gameOver": over,
+        }))
+    }
+
+    /// The game as one seat sees it.
+    fn view(&self, params: &ViewParams) -> Result<Value, BridgeError> {
+        let state = self.game(&params.game_id)?;
+        if params.player.index() >= state.players.len() {
+            return Err(BridgeError::new(
+                ErrorCode::InvalidParams,
+                format!(
+                    "seat {} does not exist; this game has {}",
+                    params.player.0,
+                    state.players.len()
+                ),
+            ));
+        }
+        to_value(view_for(&self.cards, state, params.player))
+    }
+
+    /// The whole game, hidden zones and all: for the UI, replays and debugging.
+    fn state(&self, params: &GameParams) -> Result<Value, BridgeError> {
+        to_value(self.game(&params.game_id)?)
+    }
+
+    /// Whether this decision would be accepted, without playing it.
+    fn legality(&self, params: &LegalityParams) -> Result<Value, BridgeError> {
+        let state = self.game(&params.game_id)?;
+        Ok(match legality_of(state, &params.decision) {
+            Ok(()) => json!({ "legal": true }),
+            Err(error) => {
+                let refusal = BridgeError::from(error);
+                json!({ "legal": false, "code": refusal.code.name(), "reason": refusal.message })
+            }
+        })
+    }
+
+    /// Forget a game. An id that was never a game is an error, so a client that
+    /// closes twice hears about it.
+    fn close(&mut self, params: &GameParams) -> Result<Value, BridgeError> {
+        match self.games.remove(&params.game_id) {
+            Some(_) => Ok(json!({ "closed": true })),
+            None => Err(unknown_game(&params.game_id)),
+        }
+    }
+
+    /// Look a game up, or say so.
+    fn game(&self, id: &str) -> Result<&GameState, BridgeError> {
+        self.games.get(id).ok_or_else(|| unknown_game(id))
+    }
+
+    /// Turn one record into the reply it deserves, or `None` for a notification.
+    fn respond(&mut self, record: &str) -> Option<Response> {
+        let request: Request = match serde_json::from_str(record) {
+            Ok(request) => request,
+            Err(error) => {
+                return Some(Response::failed(
+                    Value::Null,
+                    &BridgeError::new(ErrorCode::ParseError, error.to_string()),
+                ));
+            }
+        };
+        // A notification gets no reply, not even a failure: there is no id to
+        // correlate one with.
+        let id = request.id.clone()?;
+
+        if request.jsonrpc.as_deref().is_some_and(|it| it != rpc::VERSION) {
+            let refusal = BridgeError::new(
+                ErrorCode::InvalidRequest,
+                format!("this bridge speaks JSON-RPC {}", rpc::VERSION),
+            );
+            return Some(Response::failed(id, &refusal));
+        }
+
+        Some(match self.handle(&request.method, request.params) {
+            Ok(result) => Response::ok(id, result),
+            Err(error) => Response::failed(id, &error),
+        })
+    }
+
+    /// Refuse a deck this session could not play before a game exists.
+    fn check_deck(&self, deck: &DeckConfig) -> Result<(), BridgeError> {
+        let mut missing: Vec<&str> = deck
+            .cards
+            .iter()
+            .filter(|key| !self.cards.contains_key(*key))
+            .map(String::as_str)
+            .collect();
+        if !missing.is_empty() {
+            missing.sort_unstable();
+            missing.dedup();
+            return Err(BridgeError::new(
+                ErrorCode::InvalidCard,
+                format!(
+                    "deck `{}` names cards that are not loaded: {}; call load_cards first",
+                    deck.name,
+                    missing.join(", ")
+                ),
+            ));
+        }
+
+        let definitions: Vec<&CardDef> =
+            deck.cards.iter().filter_map(|key| self.cards.get(key)).collect();
+        let statuses: Vec<SupportStatus> =
+            definitions.iter().map(|card| card.support.status).collect();
+        if engine::deck_is_playable(&statuses) {
+            return Ok(());
+        }
+
+        let mut refused: Vec<String> = definitions
+            .iter()
+            .filter(|card| !card.support.status.is_playable())
+            .map(|card| format!("{} ({})", card.name, card.support.reasons.join("; ")))
+            .collect();
+        refused.sort_unstable();
+        refused.dedup();
+        Err(BridgeError::new(
+            ErrorCode::UnsupportedCard,
+            format!(
+                "deck `{}` uses cards the engine cannot play: {}",
+                deck.name,
+                refused.join(", ")
+            ),
+        ))
+    }
+}
+
+/// Serve the bridge until the input ends.
+///
+/// One record in, one record out, in order: a client correlates by `id` because
+/// that is the protocol, not because anything here reorders. A line that is not
+/// a request is answered and the loop carries on — the only thing that stops it
+/// is end of input or a broken pipe.
+///
+/// # Errors
+///
+/// Only what the streams raise.
+pub fn serve(input: &mut impl BufRead, output: &mut impl Write) -> io::Result<()> {
+    let mut session = Session::new();
+    while let Some(record) = rpc::read_record(input)? {
+        if record.trim().is_empty() {
+            continue;
+        }
+        let Some(response) = session.respond(&record) else { continue };
+        rpc::write_record(output, &response)?;
+    }
+    Ok(())
+}
+
+/// What the engine refuses, said in the bridge's vocabulary.
+impl From<engine::EngineError> for BridgeError {
+    fn from(error: engine::EngineError) -> Self {
+        use engine::EngineError::{
+            IllegalDecision, MissingDecision, NotImplemented, UnexpectedDecision, UnknownCard,
+        };
+        let code = match &error {
+            // All three are "your message does not answer the question I asked",
+            // which is the one a pilot can fix by sending a different one.
+            IllegalDecision { .. } | MissingDecision { .. } | UnexpectedDecision { .. } => {
+                ErrorCode::IllegalDecision
+            }
+            UnknownCard { .. } => ErrorCode::InvalidCard,
+            NotImplemented { .. } => ErrorCode::UnsupportedCard,
+        };
+        Self::new(code, error.to_string())
+    }
+}
+
+/// `{ "gameId": "game-1" }`, the params of everything that names a game.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct GameParams {
+    /// Which game.
+    game_id: GameId,
+}
+
+/// The params of `load_cards`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct LoadCardsParams {
+    /// Card files to read.
+    #[serde(default)]
+    paths: Vec<PathBuf>,
+    /// A directory whose `*.json` files are all card files.
+    #[serde(default)]
+    dir: Option<PathBuf>,
+}
+
+/// The params of `validate_card`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct ValidateCardParams {
+    /// The card, as JSON. Deliberately untyped: a card that does not parse is
+    /// the answer this method exists to give, not an error it should raise.
+    card: Value,
+}
+
+/// The params of `new_game`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct NewGameParams {
+    /// One deck per seat.
+    decks: Vec<DeckConfig>,
+    /// The seed every shuffle follows from.
+    seed: String,
+    /// Who goes first; a coin flip when absent.
+    #[serde(default)]
+    starting_player: Option<PlayerId>,
+    /// The dials of the game; the defaults when absent.
+    #[serde(default)]
+    rules: Option<engine::state::GameRules>,
+}
+
+/// The params of `advance`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct AdvanceParams {
+    /// Which game.
+    game_id: GameId,
+    /// The answer to what it was waiting for; absent when it was waiting for
+    /// nothing, which is how a game is started.
+    #[serde(default)]
+    decision: Option<Decision>,
+}
+
+/// The params of `view`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct ViewParams {
+    /// Which game.
+    game_id: GameId,
+    /// Whose seat to look from.
+    player: PlayerId,
+}
+
+/// The params of `legality`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct LegalityParams {
+    /// Which game.
+    game_id: GameId,
+    /// The decision to weigh.
+    decision: Decision,
+}
+
+/// Read the params of a method, or say what did not fit.
+fn parse<T: DeserializeOwned>(method: &str, params: Value) -> Result<T, BridgeError> {
+    serde_json::from_value(params)
+        .map_err(|error| BridgeError::new(ErrorCode::InvalidParams, format!("{method}: {error}")))
+}
+
+/// Serialise a result, or admit the bridge broke.
+fn to_value<T: serde::Serialize>(value: T) -> Result<Value, BridgeError> {
+    serde_json::to_value(value)
+        .map_err(|error| BridgeError::new(ErrorCode::Internal, error.to_string()))
+}
+
+/// The one message for a game that is not here.
+fn unknown_game(id: &str) -> BridgeError {
+    BridgeError::new(
+        ErrorCode::UnknownGame,
+        format!("no game `{id}`: it was never opened, or it was closed"),
+    )
+}
+
+/// Read one card file, refusing it with every reason at once.
+fn read_card(path: &Path) -> Result<CardDef, BridgeError> {
+    let source =
+        fs::read_to_string(path).map_err(|error| invalid_card(path, &[error.to_string()]))?;
+    let card: CardDef =
+        serde_json::from_str(&source).map_err(|error| invalid_card(path, &[error.to_string()]))?;
+    let violations = carddsl::validate(&card);
+    if violations.is_empty() {
+        return Ok(card);
+    }
+    Err(invalid_card(path, &violations.iter().map(ToString::to_string).collect::<Vec<_>>()))
+}
+
+/// Say what is wrong with a card file, all of it.
+fn invalid_card(path: &Path, reasons: &[String]) -> BridgeError {
+    BridgeError::new(ErrorCode::InvalidCard, format!("{}: {}", path.display(), reasons.join("; ")))
+}
+
+/// Every `*.json` file in a directory, in a stable order.
+fn json_files_in(dir: &Path) -> Result<Vec<PathBuf>, BridgeError> {
+    let entries = fs::read_dir(dir).map_err(|error| {
+        BridgeError::new(ErrorCode::InvalidCard, format!("{}: {error}", dir.display()))
+    })?;
+    let mut paths: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|it| it == "json"))
+        .collect();
+    paths.sort();
+    Ok(paths)
+}
+
+/// Check one card, reporting every problem rather than raising the first.
+fn validate_card(params: &ValidateCardParams) -> Value {
+    let card: CardDef = match serde_json::from_value(params.card.clone()) {
+        Ok(card) => card,
+        Err(error) => {
+            return json!({
+                "valid": false,
+                "violations": [{ "path": "", "message": error.to_string() }],
+            });
+        }
+    };
+    let violations: Vec<Value> = carddsl::validate(&card)
+        .iter()
+        .map(|it| json!({ "path": it.path, "message": it.message }))
+        .collect();
+    json!({ "valid": violations.is_empty(), "violations": violations })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use serde_json::{Value, json};
+
+    use super::{Session, serve};
+    use crate::rpc::ErrorCode;
+
+    /// The one-card deck every test in here is played with.
+    fn fixtures() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+    }
+
+    /// A session with the fixture cards loaded.
+    fn loaded() -> Session {
+        let mut session = Session::new();
+        let dir = fixtures();
+        session.handle("load_cards", json!({ "dir": dir })).expect("the fixture cards load");
+        session
+    }
+
+    /// A deck of `count` copies of the fixture land.
+    fn deck(name: &str, count: usize) -> Value {
+        json!({ "name": name, "cards": vec!["fixture:forest"; count] })
+    }
+
+    /// Open a game and return its id.
+    fn open(session: &mut Session, seed: &str) -> String {
+        let started = session
+            .handle("new_game", json!({ "decks": [deck("A", 60), deck("B", 60)], "seed": seed }))
+            .expect("the game opens");
+        started["gameId"].as_str().expect("an id").to_owned()
+    }
+
+    #[test]
+    fn loading_a_directory_fills_the_index() {
+        let mut session = loaded();
+        let again = session
+            .handle("load_cards", json!({ "paths": [fixtures().join("forest.json")] }))
+            .expect("the same card loads by path too");
+        assert_eq!(again["loaded"], 1);
+        assert_eq!(again["keys"][0], "fixture:forest");
+    }
+
+    #[test]
+    fn a_card_that_will_not_load_says_which_file_and_why() {
+        let mut session = Session::new();
+        let error = session
+            .handle("load_cards", json!({ "paths": ["does-not-exist.json"] }))
+            .expect_err("a missing file is refused");
+        assert_eq!(error.code, ErrorCode::InvalidCard);
+        assert!(error.message.contains("does-not-exist.json"), "{}", error.message);
+    }
+
+    #[test]
+    fn validate_card_answers_with_reasons_rather_than_failing() {
+        let mut session = Session::new();
+        let answer = session
+            .handle("validate_card", json!({ "card": { "name": "Nonsense" } }))
+            .expect("an unparseable card is an answer, not an error");
+        assert_eq!(answer["valid"], false);
+        assert!(!answer["violations"].as_array().expect("a list").is_empty());
+    }
+
+    #[test]
+    fn a_deck_of_cards_nobody_loaded_is_refused_before_a_game_exists() {
+        let mut session = loaded();
+        let error = session
+            .handle(
+                "new_game",
+                json!({ "decks": [deck("A", 1), { "name": "B", "cards": ["nope"] }], "seed": "s" }),
+            )
+            .expect_err("an unknown card is refused");
+        assert_eq!(error.code, ErrorCode::InvalidCard);
+        assert!(error.message.contains("nope"), "{}", error.message);
+    }
+
+    #[test]
+    fn a_game_is_waiting_for_somebody_as_soon_as_it_is_opened() {
+        let mut session = loaded();
+        let id = open(&mut session, "seed");
+        let step = session.handle("advance", json!({ "gameId": id })).expect("it starts");
+        assert_eq!(step["pending"]["kind"], "mulligan");
+        assert!(step["gameOver"].is_null());
+        assert!(!step["events"].as_array().expect("a list").is_empty());
+    }
+
+    #[test]
+    fn an_illegal_id_costs_a_message_and_not_the_game() {
+        let mut session = loaded();
+        let id = open(&mut session, "seed");
+        session.handle("advance", json!({ "gameId": id })).expect("it starts");
+
+        let error = session
+            .handle(
+                "advance",
+                json!({ "gameId": id, "decision": { "kind": "mulligan", "option": "shuffle" } }),
+            )
+            .expect_err("`shuffle` is not on offer");
+        assert_eq!(error.code, ErrorCode::IllegalDecision);
+        assert!(error.message.contains("shuffle"), "{}", error.message);
+
+        // The game is still there, still waiting for the same question.
+        let legal = session
+            .handle(
+                "advance",
+                json!({ "gameId": id, "decision": { "kind": "mulligan", "option": "keep" } }),
+            )
+            .expect("and the right answer still works");
+        assert!(!legal["events"].as_array().expect("a list").is_empty());
+    }
+
+    #[test]
+    fn a_game_waiting_for_an_answer_says_so_rather_than_moving() {
+        let mut session = loaded();
+        let id = open(&mut session, "seed");
+        session.handle("advance", json!({ "gameId": id })).expect("it starts");
+        let error = session
+            .handle("advance", json!({ "gameId": id }))
+            .expect_err("it is waiting for a mulligan");
+        assert_eq!(error.code, ErrorCode::IllegalDecision);
+        assert!(error.message.contains("mulligan"), "{}", error.message);
+    }
+
+    #[test]
+    fn legality_weighs_a_decision_without_playing_it() {
+        let mut session = loaded();
+        let id = open(&mut session, "seed");
+        session.handle("advance", json!({ "gameId": id })).expect("it starts");
+
+        let good = session
+            .handle(
+                "legality",
+                json!({ "gameId": id, "decision": { "kind": "mulligan", "option": "keep" } }),
+            )
+            .expect("the question is answerable");
+        assert_eq!(good["legal"], true);
+
+        let bad = session
+            .handle(
+                "legality",
+                json!({ "gameId": id, "decision": { "kind": "mulligan", "option": "shuffle" } }),
+            )
+            .expect("so is the bad one");
+        assert_eq!(bad["legal"], false);
+        assert_eq!(bad["code"], "illegal_decision");
+
+        // Weighing it changed nothing: the same question is still pending.
+        let view = session.handle("view", json!({ "gameId": id, "player": 0 })).expect("a view");
+        assert_eq!(view["pending"]["kind"], "mulligan");
+    }
+
+    #[test]
+    fn a_view_shows_one_hand_and_counts_the_other() {
+        let mut session = loaded();
+        let id = open(&mut session, "seed");
+        session.handle("advance", json!({ "gameId": id })).expect("it starts");
+        let view = session.handle("view", json!({ "gameId": id, "player": 0 })).expect("a view");
+        assert_eq!(view["players"][0]["hand"]["kind"], "cards");
+        assert_eq!(view["players"][1]["hand"]["kind"], "hidden");
+        assert_eq!(view["players"][1]["hand"]["count"], 7);
+    }
+
+    #[test]
+    fn a_seat_that_does_not_exist_is_refused() {
+        let mut session = loaded();
+        let id = open(&mut session, "seed");
+        let error = session
+            .handle("view", json!({ "gameId": id, "player": 9 }))
+            .expect_err("there is no ninth seat");
+        assert_eq!(error.code, ErrorCode::InvalidParams);
+    }
+
+    #[test]
+    fn closing_a_game_makes_its_id_unknown() {
+        let mut session = loaded();
+        let id = open(&mut session, "seed");
+        let closed = session.handle("close", json!({ "gameId": id })).expect("it closes");
+        assert_eq!(closed["closed"], true);
+        let error = session.handle("state", json!({ "gameId": id })).expect_err("it is gone");
+        assert_eq!(error.code, ErrorCode::UnknownGame);
+        assert!(error.message.contains(&id), "{}", error.message);
+    }
+
+    #[test]
+    fn two_games_in_one_session_are_two_games() {
+        let mut session = loaded();
+        let first = open(&mut session, "one");
+        let second = open(&mut session, "two");
+        assert_ne!(first, second);
+
+        session.handle("advance", json!({ "gameId": first })).expect("the first starts");
+        let untouched = session
+            .handle("state", json!({ "gameId": second }))
+            .expect("the second is still in its box");
+        assert_eq!(untouched["turn"]["number"], 0);
+        assert_eq!(untouched["rng"]["seed"], "two");
+    }
+
+    #[test]
+    fn the_unimplemented_methods_say_which_milestone_they_arrive_in() {
+        let mut session = Session::new();
+        for method in ["run_scenario", "replay"] {
+            let error = session.handle(method, json!({})).expect_err("not this milestone");
+            assert_eq!(error.code, ErrorCode::NotImplemented);
+            assert!(error.message.contains("M2"), "{}", error.message);
+        }
+    }
+
+    #[test]
+    fn an_unknown_method_and_wrong_params_are_told_apart() {
+        let mut session = Session::new();
+        assert_eq!(
+            session.handle("brew_tea", json!({})).expect_err("no such method").code,
+            ErrorCode::MethodNotFound
+        );
+        assert_eq!(
+            session.handle("view", json!({ "gameId": "game-1" })).expect_err("no player").code,
+            ErrorCode::InvalidParams
+        );
+        assert_eq!(
+            session
+                .handle("close", json!({ "gameId": "game-1", "typo": true }))
+                .expect_err("an unknown field is a typo, not something to ignore")
+                .code,
+            ErrorCode::InvalidParams
+        );
+    }
+
+    #[test]
+    fn the_loop_answers_every_line_and_survives_the_bad_ones() {
+        let input = concat!(
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"schema\"}\n",
+            "\n",
+            "not json at all\n",
+            "{\"jsonrpc\":\"2.0\",\"method\":\"schema\"}\n",
+            "{\"jsonrpc\":\"2.0\",\"id\":\"two\",\"method\":\"brew_tea\"}\n",
+        );
+        let mut output = Vec::new();
+        serve(&mut input.as_bytes(), &mut output).expect("the loop runs to the end of the input");
+
+        let replies: Vec<Value> = String::from_utf8(output)
+            .expect("the output is UTF-8")
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("every line is a response"))
+            .collect();
+        assert_eq!(replies.len(), 3, "the blank line and the notification got no reply");
+        assert!(replies[0]["result"]["cardDef"].is_object());
+        assert_eq!(replies[1]["id"], Value::Null);
+        assert_eq!(replies[1]["error"]["data"]["code"], "parse_error");
+        assert_eq!(replies[2]["id"], "two");
+        assert_eq!(replies[2]["error"]["data"]["code"], "method_not_found");
+    }
+}
