@@ -37,9 +37,9 @@ seams and nowhere else:
 
 Rust never calls an LLM. TypeScript never implements rules.
 
-XMage, Forge, and [mage-bench](https://github.com/GregorStocks/mage-bench) are
-reference material only. No code is copied from them. The engine is a learning
-project as much as a product: the crates are written to be readable, not clever.
+We read XMage, Forge, and [mage-bench](https://github.com/GregorStocks/mage-bench);
+we do not copy them. The engine is in Rust because learning Rust is part of the
+point, so the crates are documented for someone still learning the language.
 
 ## Format
 
