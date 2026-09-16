@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en" data-theme="plains">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mtg-lab — five lights</title>
+    <link rel="icon" href="../../design/art/mark-64.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ---- tokens (copy of docs/design/tokens.css, inlined so this page stands alone) -- */
+      :root {
+        --font-display: 'Alegreya SC', Palatino, Georgia, serif;
+        --font-body: 'Spectral', Palatino, Georgia, serif;
+        --font-data: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+        --text-xs: 0.75rem;
+        --text-sm: 0.8125rem;
+        --text-base: 0.9375rem;
+        --text-lg: 1.125rem;
+        --text-xl: 1.5rem;
+        --text-2xl: 2rem;
+        --text-3xl: 2.75rem;
+        --leading-tight: 1.15;
+        --leading-body: 1.55;
+        --tracking-caps: 0.09em;
+        --radius: 0.1875rem;
+        --radius-card: 0.6875rem;
+        --rule: 1px;
+        --mtg-w: #c6a04b;
+        --mtg-u: #2e6f9e;
+        --mtg-b: #5a4a63;
+        --mtg-r: #b4462b;
+        --mtg-g: #4f6e35;
+        --mtg-c: #8c8578;
+        --mtg-w-ink: #23201a;
+        --mtg-u-ink: #f7f3e6;
+        --mtg-b-ink: #f7f3e6;
+        --mtg-r-ink: #f7f3e6;
+        --mtg-g-ink: #f7f3e6;
+        --mtg-c-ink: #17140f;
+        --paper-texture: url('../../design/art/parchment.webp');
+        --paper-opacity: 0.05;
+      }
+
+      :root,
+      :root[data-theme='plains'] {
+        --background: #e7e1ce;
+        --foreground: #23201a;
+        --card: #f1ecdc;
+        --card-foreground: #23201a;
+        --popover: #f1ecdc;
+        --primary: #7a5c0e;
+        --primary-foreground: #f7f3e6;
+        --secondary: #d6cfb8;
+        --secondary-foreground: #3a3427;
+        --muted: #dcd5be;
+        --muted-foreground: #5f5947;
+        --accent: #3f5550;
+        --accent-foreground: #f7f3e6;
+        --destructive: #9b3120;
+        --destructive-foreground: #f7f3e6;
+        --border: #c2b896;
+        --input: #c2b896;
+        --ring: #7a5c0e;
+        --mtg-w-text: #7a5c0e;
+        --mtg-u-text: #1f5b80;
+        --mtg-b-text: #4a3d52;
+        --mtg-r-text: #9b3120;
+        --mtg-g-text: #415a2b;
+        --mtg-c-text: #57534a;
+        --wash: url('../../design/art/wash-plains.webp');
+      }
+      :root[data-theme='island'] {
+        --background: #dee5e4;
+        --foreground: #16232a;
+        --card: #edf1ef;
+        --card-foreground: #16232a;
+        --popover: #edf1ef;
+        --primary: #1f5b80;
+        --primary-foreground: #edf1ef;
+        --secondary: #cbd5d5;
+        --secondary-foreground: #2a3b42;
+        --muted: #d2dad9;
+        --muted-foreground: #4c5d64;
+        --accent: #3f6b63;
+        --accent-foreground: #edf1ef;
+        --destructive: #8e2f2f;
+        --destructive-foreground: #edf1ef;
+        --border: #aebfbf;
+        --input: #aebfbf;
+        --ring: #1f5b80;
+        --mtg-w-text: #7a5c0e;
+        --mtg-u-text: #1f5b80;
+        --mtg-b-text: #4a3d52;
+        --mtg-r-text: #9b3120;
+        --mtg-g-text: #415a2b;
+        --mtg-c-text: #4e5a5e;
+        --wash: url('../../design/art/wash-island.webp');
+      }
+      :root[data-theme='mountain'] {
+        --background: #3a2a22;
+        --foreground: #f3e1d2;
+        --card: #48342a;
+        --card-foreground: #f3e1d2;
+        --popover: #48342a;
+        --primary: #ee8440;
+        --primary-foreground: #241611;
+        --secondary: #543d31;
+        --secondary-foreground: #f3e1d2;
+        --muted: #4e392e;
+        --muted-foreground: #c0a392;
+        --accent: #d9b08c;
+        --accent-foreground: #241611;
+        --destructive: #f08573;
+        --destructive-foreground: #241611;
+        --border: #5e4638;
+        --input: #5e4638;
+        --ring: #ee8440;
+        --mtg-w-text: #c6a04b;
+        --mtg-u-text: #7fb2d6;
+        --mtg-b-text: #b294c9;
+        --mtg-r-text: #e28468;
+        --mtg-g-text: #9cbc62;
+        --mtg-c-text: #b3aa9c;
+        --wash: url('../../design/art/wash-mountain.webp');
+        --paper-opacity: 0.07;
+      }
+      :root[data-theme='forest'] {
+        --background: #1f2b1d;
+        --foreground: #e7ead4;
+        --card: #2a3726;
+        --card-foreground: #e7ead4;
+        --popover: #2a3726;
+        --primary: #9cbc62;
+        --primary-foreground: #17200f;
+        --secondary: #33422e;
+        --secondary-foreground: #e7ead4;
+        --muted: #2f3e2a;
+        --muted-foreground: #aebc94;
+        --accent: #d3a23c;
+        --accent-foreground: #17200f;
+        --destructive: #e8806b;
+        --destructive-foreground: #17200f;
+        --border: #3f5238;
+        --input: #3f5238;
+        --ring: #9cbc62;
+        --mtg-w-text: #c6a04b;
+        --mtg-u-text: #7fb2d6;
+        --mtg-b-text: #b294c9;
+        --mtg-r-text: #e28468;
+        --mtg-g-text: #9cbc62;
+        --mtg-c-text: #a9b09c;
+        --wash: url('../../design/art/wash-forest.webp');
+        --paper-opacity: 0.07;
+      }
+      :root[data-theme='swamp'] {
+        --background: #141210;
+        --foreground: #d6ccb3;
+        --card: #1e1a16;
+        --card-foreground: #d6ccb3;
+        --popover: #1e1a16;
+        --primary: #b294c9;
+        --primary-foreground: #17121b;
+        --secondary: #2a241d;
+        --secondary-foreground: #d6ccb3;
+        --muted: #24201a;
+        --muted-foreground: #968c76;
+        --accent: #8d9a5c;
+        --accent-foreground: #17121b;
+        --destructive: #d4604f;
+        --destructive-foreground: #17121b;
+        --border: #3a3128;
+        --input: #3a3128;
+        --ring: #b294c9;
+        --mtg-w-text: #c6a04b;
+        --mtg-u-text: #7fb2d6;
+        --mtg-b-text: #b294c9;
+        --mtg-r-text: #e28468;
+        --mtg-g-text: #9cbc62;
+        --mtg-c-text: #a49a86;
+        --wash: url('../../design/art/wash-swamp.webp');
+        --paper-opacity: 0.08;
+      }
+
+      /* ---- page ------------------------------------------------------------ */
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background-color: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-body);
+        font-size: var(--text-base);
+        line-height: var(--leading-body);
+        transition: background-color 180ms ease, color 180ms ease;
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-image: var(--paper-texture);
+        background-size: 384px 384px;
+        opacity: var(--paper-opacity);
+        mix-blend-mode: multiply;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 24px 96px;
+      }
+
+      /* Small caps with tracking is the whole display register: rulebook headers,
+         type lines, panel titles. It is the type treatment, not the typeface, that
+         carries the personality. */
+      .eyebrow {
+        font-family: var(--font-display);
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-caps);
+        color: var(--muted-foreground);
+        margin: 0 0 6px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--font-display);
+        font-weight: 400;
+        line-height: var(--leading-tight);
+        letter-spacing: 0.015em;
+        margin: 0;
+      }
+      h1 {
+        font-size: var(--text-3xl);
+      }
+      h2 {
+        font-size: var(--text-xl);
+      }
+
+      /* THE SIGNATURE: the type-line rule. A hairline that stops short, with the
+         metadata sitting in the gap. Borrowed from the divider under a card's type
+         line, and it carries data instead of decorating. */
+      .typeline {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin: 56px 0 20px;
+      }
+      .typeline::after {
+        content: '';
+        flex: 1;
+        height: var(--rule);
+        background: var(--border);
+      }
+      .typeline .note {
+        font-family: var(--font-data);
+        font-size: var(--text-xs);
+        color: var(--muted-foreground);
+      }
+
+      /* ---- hero ------------------------------------------------------------ */
+      .hero {
+        position: relative;
+        margin: 0 0 8px;
+        min-height: 320px;
+        display: flex;
+        align-items: flex-end;
+        border-bottom: var(--rule) solid var(--border);
+      }
+      .hero img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        /* The plate is lit by the room, like everything else: the theme's background is
+           laid over it so the copy below can stay in --foreground and read in all five. */
+        mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+      }
+      .hero::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, var(--background) 22%, transparent 78%);
+      }
+      .hero .inner {
+        position: relative;
+        z-index: 1;
+        padding: 0 24px 28px;
+        max-width: 1120px;
+        margin: 0 auto;
+        width: 100%;
+      }
+      .hero h1 {
+        color: var(--foreground);
+      }
+      .hero p {
+        margin: 6px 0 0;
+        max-width: 46ch;
+        color: var(--foreground);
+        font-size: var(--text-lg);
+        font-weight: 300;
+      }
+      /* Dark rooms: knock the plate back so it is a lit page on a dark table, not a
+         lightbox. Light rooms leave it alone. */
+      :root[data-theme='mountain'] .hero img,
+      :root[data-theme='forest'] .hero img,
+      :root[data-theme='swamp'] .hero img {
+        opacity: 0.4;
+      }
+
+      /* ---- theme switcher (five lands) ------------------------------------- */
+      .lands {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 16px 0;
+      }
+      .land {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-display);
+        font-size: var(--text-sm);
+        letter-spacing: var(--tracking-caps);
+        padding: 7px 14px 7px 9px;
+        border: var(--rule) solid var(--border);
+        border-radius: var(--radius);
+        background: transparent;
+        color: var(--foreground);
+        cursor: pointer;
+        transition: background-color 120ms ease, border-color 120ms ease;
+      }
+      .land:hover {
+        background: var(--secondary);
+      }
+      .land:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .land[aria-pressed='true'] {
+        border-color: var(--foreground);
+        background: var(--secondary);
+      }
+      /* The chip is a torn wash, not a circle: the same gesture as the card bleed,
+         shrunk. A 1px outline keeps it discernible when the pigment is close in
+         luminance to the background (WCAG 1.4.11). */
+      .chip {
+        width: 18px;
+        height: 18px;
+        border-radius: 2px;
+        outline: var(--rule) solid var(--border);
+        outline-offset: -1px;
+        mask-image: var(--paper-texture);
+        mask-size: 64px 64px;
+        background: var(--pigment);
+      }
+
+      /* ---- palette --------------------------------------------------------- */
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 2px;
+      }
+      .sw {
+        padding: 14px 12px 12px;
+        border: var(--rule) solid var(--border);
+        font-family: var(--font-data);
+        font-size: var(--text-xs);
+      }
+      .sw b {
+        display: block;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+      }
+      .sw span {
+        opacity: 0.75;
+      }
+
+      /* ---- type scale ------------------------------------------------------ */
+      .scale > div {
+        display: flex;
+        align-items: baseline;
+        gap: 20px;
+        padding: 9px 0;
+        border-bottom: var(--rule) solid var(--border);
+      }
+      .scale .tag {
+        flex: 0 0 168px;
+        font-family: var(--font-data);
+        font-size: var(--text-xs);
+        color: var(--muted-foreground);
+      }
+
+      /* ---- mock 1: card tile ----------------------------------------------- */
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+        gap: 14px;
+      }
+      .tile {
+        position: relative;
+        overflow: hidden;
+        background: var(--card);
+        color: var(--card-foreground);
+        border: var(--rule) solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 16px 16px 14px 22px;
+        transition: transform 140ms ease, box-shadow 140ms ease;
+      }
+      /* THE IDENTITY WASH. Mana symbols are Wizards' trademarks and cannot be drawn,
+         so colour identity is said with pigment instead: a wash bleeding in from the
+         binding edge, its ragged boundary masked by the same paper grain used for the
+         page. Two-colour cards get two stops. This is the one bold thing on the page. */
+      .tile::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 46%;
+        background: var(--ident-bg, linear-gradient(90deg, var(--ident) 0%, transparent 100%));
+        mask-image: var(--paper-texture), linear-gradient(90deg, #000 0 30%, transparent 92%);
+        mask-size: 220px 220px, auto;
+        mask-composite: intersect;
+        opacity: 0.85;
+        pointer-events: none;
+      }
+      .tile:hover,
+      .tile:focus-within {
+        transform: translateY(-2px);
+        box-shadow: 0 2px 0 var(--border), 0 8px 20px rgb(0 0 0 / 0.14);
+      }
+      /* The wash spreads on hover the way a wet wash spreads — the only animation on
+         a card, and it says something true about the medium. */
+      .tile:hover::before {
+        width: 58%;
+        transition: width 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+      }
+      .tile > * {
+        position: relative;
+      }
+      .tile .name {
+        font-family: var(--font-display);
+        font-size: var(--text-lg);
+        letter-spacing: 0.01em;
+      }
+      .tile .type {
+        font-size: var(--text-sm);
+        color: var(--muted-foreground);
+        border-top: var(--rule) solid var(--border);
+        margin-top: 8px;
+        padding-top: 7px;
+      }
+      .tile .rules {
+        font-size: var(--text-sm);
+        margin: 8px 0 0;
+      }
+      .tile .flavour {
+        font-size: var(--text-sm);
+        font-style: italic;
+        font-weight: 300;
+        color: var(--muted-foreground);
+        margin: 8px 0 0;
+      }
+      .tile .stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 12px;
+        font-family: var(--font-data);
+        font-size: var(--text-sm);
+      }
+      .tile .cost {
+        font-family: var(--font-data);
+        font-size: var(--text-sm);
+        float: right;
+        color: var(--muted-foreground);
+      }
+
+      /* ---- mock 2: colour-identity toggle row ------------------------------ */
+      .identity-row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .ident-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 12px 6px 8px;
+        border: var(--rule) solid var(--border);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--foreground);
+        font-family: var(--font-display);
+        font-size: var(--text-sm);
+        letter-spacing: var(--tracking-caps);
+        cursor: pointer;
+        transition: background-color 120ms ease;
+      }
+      .ident-toggle:hover {
+        background: var(--secondary);
+      }
+      .ident-toggle:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .ident-toggle[aria-pressed='true'] {
+        background: var(--pigment);
+        color: var(--pigment-ink);
+        border-color: transparent;
+        outline: var(--rule) solid var(--border);
+        outline-offset: -1px;
+      }
+      .ident-toggle .count {
+        font-family: var(--font-data);
+        font-size: var(--text-xs);
+        opacity: 0.8;
+      }
+
+      /* ---- supporting shadcn mocks ----------------------------------------- */
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .btn {
+        font-family: var(--font-display);
+        font-size: var(--text-sm);
+        letter-spacing: var(--tracking-caps);
+        padding: 8px 16px;
+        border-radius: var(--radius);
+        border: var(--rule) solid transparent;
+        cursor: pointer;
+        transition: filter 120ms ease;
+      }
+      .btn:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        /* The one "printed" detail: a hairline underline that reads as the ink
+           sitting proud of the paper. No gradients, no glow. */
+        box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18);
+      }
+      .btn-outline {
+        background: transparent;
+        color: var(--foreground);
+        border-color: var(--border);
+      }
+      .btn-outline:hover {
+        background: var(--secondary);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--muted-foreground);
+      }
+      .badge {
+        display: inline-block;
+        font-family: var(--font-data);
+        font-size: var(--text-xs);
+        padding: 2px 8px;
+        border: var(--rule) solid var(--border);
+        border-radius: var(--radius);
+        color: var(--muted-foreground);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-sm);
+      }
+      th {
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-caps);
+        text-align: left;
+        color: var(--muted-foreground);
+        padding: 6px 10px;
+        border-bottom: var(--rule) solid var(--foreground);
+      }
+      td {
+        padding: 7px 10px;
+        border-bottom: var(--rule) solid var(--border);
+      }
+      td.num {
+        font-family: var(--font-data);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .empty {
+        text-align: center;
+        padding: 28px 20px 32px;
+        border: var(--rule) dashed var(--border);
+        border-radius: var(--radius-card);
+      }
+      /* The plate has no edge: it dissolves into the paper, so it never reads as a
+         pasted rectangle in a theme whose paper is darker than the plate's. */
+      .empty img {
+        width: 210px;
+        height: auto;
+        mix-blend-mode: multiply;
+        opacity: 0.92;
+        mask-image: radial-gradient(ellipse at center, #000 52%, transparent 76%);
+      }
+      :root[data-theme='mountain'] .empty img,
+      :root[data-theme='forest'] .empty img,
+      :root[data-theme='swamp'] .empty img {
+        mix-blend-mode: luminosity;
+        opacity: 0.4;
+      }
+      .empty h3 {
+        font-size: var(--text-lg);
+        margin: 4px 0 2px;
+      }
+      .empty p {
+        margin: 0;
+        color: var(--muted-foreground);
+        font-size: var(--text-sm);
+      }
+      .band {
+        height: 84px;
+        border: var(--rule) solid var(--border);
+        border-radius: var(--radius);
+        background-image: var(--wash);
+        background-size: cover;
+        background-position: center 55%;
+      }
+      footer {
+        margin-top: 64px;
+        padding-top: 16px;
+        border-top: var(--rule) solid var(--border);
+        font-size: var(--text-xs);
+        color: var(--muted-foreground);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+      @media (max-width: 640px) {
+        h1 {
+          font-size: var(--text-2xl);
+        }
+        .scale .tag {
+          flex-basis: 110px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="hero">
+      <img src="../../design/art/hero-catalogue.webp" alt="" />
+      <div class="inner">
+        <p class="eyebrow">Standard · deck lab</p>
+        <h1>Talk out a deck. Watch it get played.</h1>
+        <p>
+          The Standard pool, a deck you argue your way into, and an engine that runs it against the
+          fifteen starter decks until the numbers mean something.
+        </p>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <nav class="lands" aria-label="Land">
+        <button class="land" data-set="plains" aria-pressed="true" style="--pigment: #c6a04b">
+          <span class="chip" aria-hidden="true"></span>Plains
+        </button>
+        <button class="land" data-set="island" aria-pressed="false" style="--pigment: #2e6f9e">
+          <span class="chip" aria-hidden="true"></span>Island
+        </button>
+        <button class="land" data-set="swamp" aria-pressed="false" style="--pigment: #5a4a63">
+          <span class="chip" aria-hidden="true"></span>Swamp
+        </button>
+        <button class="land" data-set="mountain" aria-pressed="false" style="--pigment: #b4462b">
+          <span class="chip" aria-hidden="true"></span>Mountain
+        </button>
+        <button class="land" data-set="forest" aria-pressed="false" style="--pigment: #4f6e35">
+          <span class="chip" aria-hidden="true"></span>Forest
+        </button>
+      </nav>
+
+      <!-- palette -->
+      <div class="typeline">
+        <h2>Palette</h2>
+        <span class="note" id="theme-note">plains · midday</span>
+      </div>
+      <div class="band" aria-hidden="true"></div>
+      <div class="swatches" style="margin-top: 2px">
+        <div class="sw" style="background: var(--background); color: var(--foreground)">
+          <b>background</b><span id="v-background"></span>
+        </div>
+        <div class="sw" style="background: var(--card); color: var(--card-foreground)">
+          <b>card</b><span id="v-card"></span>
+        </div>
+        <div class="sw" style="background: var(--secondary); color: var(--secondary-foreground)">
+          <b>secondary</b><span id="v-secondary"></span>
+        </div>
+        <div class="sw" style="background: var(--primary); color: var(--primary-foreground)">
+          <b>primary</b><span id="v-primary"></span>
+        </div>
+        <div class="sw" style="background: var(--accent); color: var(--accent-foreground)">
+          <b>accent</b><span id="v-accent"></span>
+        </div>
+        <div class="sw" style="background: var(--destructive); color: var(--destructive-foreground)">
+          <b>destructive</b><span id="v-destructive"></span>
+        </div>
+      </div>
+      <div class="swatches" style="margin-top: 14px">
+        <div class="sw" style="background: var(--mtg-w); color: var(--mtg-w-ink)"><b>--mtg-w</b><span>#C6A04B</span></div>
+        <div class="sw" style="background: var(--mtg-u); color: var(--mtg-u-ink)"><b>--mtg-u</b><span>#2E6F9E</span></div>
+        <div class="sw" style="background: var(--mtg-b); color: var(--mtg-b-ink)"><b>--mtg-b</b><span>#5A4A63</span></div>
+        <div class="sw" style="background: var(--mtg-r); color: var(--mtg-r-ink)"><b>--mtg-r</b><span>#B4462B</span></div>
+        <div class="sw" style="background: var(--mtg-g); color: var(--mtg-g-ink)"><b>--mtg-g</b><span>#4F6E35</span></div>
+        <div class="sw" style="background: var(--mtg-c); color: var(--mtg-c-ink)"><b>--mtg-c</b><span>#8C8578</span></div>
+      </div>
+
+      <!-- type -->
+      <div class="typeline">
+        <h2>Type</h2>
+        <span class="note">Alegreya SC · Spectral · IBM Plex Mono</span>
+      </div>
+      <div class="scale">
+        <div>
+          <span class="tag">display / 44</span>
+          <span style="font-family: var(--font-display); font-size: var(--text-3xl)">Sixty cards</span>
+        </div>
+        <div>
+          <span class="tag">display / 32</span>
+          <span style="font-family: var(--font-display); font-size: var(--text-2xl)">Mana curve</span>
+        </div>
+        <div>
+          <span class="tag">display / 24</span>
+          <span style="font-family: var(--font-display); font-size: var(--text-xl)">Benchmark run 41</span>
+        </div>
+        <div>
+          <span class="tag">display sc / 12</span>
+          <span class="eyebrow" style="color: var(--foreground)">Creature — Elf Druid</span>
+        </div>
+        <div>
+          <span class="tag">body / 15</span>
+          <span>Whenever a land enters under your control, draw a card. Nothing else matters.</span>
+        </div>
+        <div>
+          <span class="tag">body italic / 13</span>
+          <span style="font-size: var(--text-sm); font-style: italic; font-weight: 300"
+            >“Every road is the same road, walked twice.”</span
+          >
+        </div>
+        <div>
+          <span class="tag">data / 13</span>
+          <span style="font-family: var(--font-data); font-size: var(--text-sm)"
+            >2WW · 4/3 · 58.4% · 1,200 games</span
+          >
+        </div>
+      </div>
+
+      <!-- mock 1 -->
+      <div class="typeline">
+        <h2>Card tile</h2>
+        <span class="note">hover: the wash spreads</span>
+      </div>
+      <div class="tiles">
+        <article class="tile" style="--ident: #4f6e35" tabindex="0">
+          <span class="cost">1G</span>
+          <div class="name">Rootwarden Scribe</div>
+          <div class="type">Creature — Elf Druid</div>
+          <p class="rules">Whenever a land enters under your control, put a +1/+1 counter on this.</p>
+          <p class="flavour">“Every road is the same road, walked twice.”</p>
+          <div class="stats"><span class="badge">uncommon</span><span>2/2</span></div>
+        </article>
+        <article class="tile" style="--ident: #2e6f9e" tabindex="0">
+          <span class="cost">2U</span>
+          <div class="name">Tidewatch Cartographer</div>
+          <div class="type">Creature — Merfolk Scout</div>
+          <p class="rules">When this enters, look at the top three cards of your library.</p>
+          <p class="flavour">“The map is drawn once. The tide redraws it nightly.”</p>
+          <div class="stats"><span class="badge">common</span><span>1/3</span></div>
+        </article>
+        <!-- Two colours: two washes that bleed into each other, the way two pigments do
+             on wet paper. No gold frame, no pair of pips. -->
+        <article
+          class="tile"
+          style="
+            --ident-bg: linear-gradient(90deg, #b4462b 0%, rgb(180 70 43 / 0) 100%),
+              linear-gradient(200deg, #c6a04b 0%, rgb(198 160 75 / 0) 62%);
+          "
+          tabindex="0"
+        >
+          <span class="cost">1RW</span>
+          <div class="name">Ashfall Marshal</div>
+          <div class="type">Creature — Human Soldier</div>
+          <p class="rules">Haste. Other attacking creatures you control get +1/+0.</p>
+          <p class="flavour">“Form up behind me. The hill can wait.”</p>
+          <div class="stats"><span class="badge">rare</span><span>3/2</span></div>
+        </article>
+      </div>
+
+      <!-- mock 2 -->
+      <div class="typeline">
+        <h2>Colour identity</h2>
+        <span class="note">filter · 1,438 cards in pool</span>
+      </div>
+      <div class="identity-row">
+        <button class="ident-toggle" aria-pressed="true" style="--pigment: #c6a04b; --pigment-ink: #23201a">
+          White <span class="count">284</span>
+        </button>
+        <button class="ident-toggle" aria-pressed="false" style="--pigment: #2e6f9e; --pigment-ink: #f7f3e6">
+          Blue <span class="count">301</span>
+        </button>
+        <button class="ident-toggle" aria-pressed="false" style="--pigment: #5a4a63; --pigment-ink: #f7f3e6">
+          Black <span class="count">296</span>
+        </button>
+        <button class="ident-toggle" aria-pressed="true" style="--pigment: #b4462b; --pigment-ink: #f7f3e6">
+          Red <span class="count">279</span>
+        </button>
+        <button class="ident-toggle" aria-pressed="false" style="--pigment: #4f6e35; --pigment-ink: #f7f3e6">
+          Green <span class="count">288</span>
+        </button>
+        <button class="ident-toggle" aria-pressed="false" style="--pigment: #8c8578; --pigment-ink: #17140f">
+          Colourless <span class="count">190</span>
+        </button>
+      </div>
+
+      <!-- supporting components -->
+      <div class="typeline">
+        <h2>Controls</h2>
+        <span class="note">shadcn, given a pass</span>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary">Build the deck</button>
+        <button class="btn btn-outline">Export to Arena</button>
+        <button class="btn btn-ghost">Clear filters</button>
+        <span class="badge">standard legal</span>
+        <span class="badge" style="color: var(--mtg-r-text); border-color: var(--mtg-r-text)">4 copies</span>
+      </div>
+
+      <div class="typeline">
+        <h2>Benchmark</h2>
+        <span class="note">run 41 · 1,200 games</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Starter deck</th>
+            <th>Identity</th>
+            <th style="text-align: right">Games</th>
+            <th style="text-align: right">Win rate</th>
+            <th style="text-align: right">Avg turns</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Sunbreak Formation</td>
+            <td style="color: var(--mtg-w-text)">White</td>
+            <td class="num">80</td>
+            <td class="num">61.3%</td>
+            <td class="num">9.4</td>
+          </tr>
+          <tr>
+            <td>Deepwater Study</td>
+            <td style="color: var(--mtg-u-text)">Blue</td>
+            <td class="num">80</td>
+            <td class="num">47.5%</td>
+            <td class="num">12.1</td>
+          </tr>
+          <tr>
+            <td>Gravelight Pact</td>
+            <td style="color: var(--mtg-b-text)">Black</td>
+            <td class="num">80</td>
+            <td class="num">52.5%</td>
+            <td class="num">10.8</td>
+          </tr>
+          <tr>
+            <td>Cinderpeak Rush</td>
+            <td style="color: var(--mtg-r-text)">Red</td>
+            <td class="num">80</td>
+            <td class="num">38.8%</td>
+            <td class="num">7.2</td>
+          </tr>
+          <tr>
+            <td>Thornhollow Growth</td>
+            <td style="color: var(--mtg-g-text)">Green</td>
+            <td class="num">80</td>
+            <td class="num">55.0%</td>
+            <td class="num">11.0</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="typeline">
+        <h2>Empty deck</h2>
+        <span class="note">an empty screen is an invitation</span>
+      </div>
+      <div class="empty">
+        <img src="../../design/art/empty-deck.webp" alt="" />
+        <h3>Nothing in the deck yet</h3>
+        <p>Describe the deck you want in the chat and cards will start landing here.</p>
+        <div class="row" style="justify-content: center; margin-top: 14px">
+          <button class="btn btn-primary">Start a deck</button>
+        </div>
+      </div>
+
+      <footer>
+        <p>
+          Preview for MTG-38. Unofficial fan project, not produced or endorsed by Wizards of the
+          Coast. Card names, rules text and flavour text on this page are invented for layout and
+          are not real cards. Art on this page was generated for this project; see
+          <code>design/art/README.md</code>.
+        </p>
+      </footer>
+    </div>
+
+    <script>
+      const NOTES = {
+        plains: 'plains · midday',
+        island: 'island · overcast morning',
+        mountain: 'mountain · dusk',
+        forest: 'forest · deep shade',
+        swamp: 'swamp · night',
+      };
+      const VARS = ['background', 'card', 'secondary', 'primary', 'accent', 'destructive'];
+      const root = document.documentElement;
+
+      function readSwatches() {
+        const cs = getComputedStyle(root);
+        for (const v of VARS) {
+          const el = document.getElementById('v-' + v);
+          if (el) el.textContent = cs.getPropertyValue('--' + v).trim().toUpperCase();
+        }
+      }
+
+      function setTheme(name) {
+        root.dataset.theme = name;
+        document.getElementById('theme-note').textContent = NOTES[name];
+        for (const b of document.querySelectorAll('.land')) {
+          b.setAttribute('aria-pressed', String(b.dataset.set === name));
+        }
+        readSwatches();
+      }
+
+      for (const b of document.querySelectorAll('.land')) {
+        b.addEventListener('click', () => setTheme(b.dataset.set));
+      }
+      for (const t of document.querySelectorAll('.ident-toggle')) {
+        t.addEventListener('click', () =>
+          t.setAttribute('aria-pressed', t.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'),
+        );
+      }
+      readSwatches();
+    </script>
+  </body>
+</html>
