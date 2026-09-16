@@ -1,0 +1,48 @@
+{
+  "key": "fixture:lightning-strike",
+  "name": "Lightning Strike",
+  "printed": {
+    "manaCost": "{1}{R}",
+    "manaValue": 2,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "colors": [
+      "R"
+    ],
+    "oracleText": "Lightning Strike deals 3 damage to any target."
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Lightning Strike deals 3 damage to any target.",
+      "targets": [
+        {
+          "kind": "any"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "dealDamage",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "amount": {
+            "kind": "const",
+            "value": 3
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

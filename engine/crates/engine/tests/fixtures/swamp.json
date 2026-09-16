@@ -1,0 +1,27 @@
+{
+  "key": "fixture:swamp",
+  "name": "Swamp",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Swamp",
+    "supertypes": [
+      "basic"
+    ],
+    "types": [
+      "land"
+    ],
+    "subtypes": [
+      "Swamp"
+    ],
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

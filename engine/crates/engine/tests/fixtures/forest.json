@@ -1,0 +1,27 @@
+{
+  "key": "fixture:forest",
+  "name": "Forest",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Forest",
+    "supertypes": [
+      "basic"
+    ],
+    "types": [
+      "land"
+    ],
+    "subtypes": [
+      "Forest"
+    ],
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

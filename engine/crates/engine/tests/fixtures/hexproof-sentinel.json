@@ -1,0 +1,39 @@
+{
+  "key": "fixture:hexproof-sentinel",
+  "name": "Hexproof Sentinel",
+  "printed": {
+    "manaCost": "{1}{G}",
+    "manaValue": 2,
+    "typeLine": "Creature — Elf Scout",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Elf",
+      "Scout"
+    ],
+    "colors": [
+      "G"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": "Hexproof"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Hexproof",
+      "keyword": {
+        "kind": "hexproof"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

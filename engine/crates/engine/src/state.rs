@@ -787,11 +787,13 @@ impl GameState {
         self.zone_list(object.owner, object.zone).contains(&id)
     }
 
-    /// Put a brand-new object into the game: a token, or an ability on the stack.
+    /// Put a brand-new object into the game.
     ///
-    /// Ids are handed out in order and never reused, so the new id is simply the
-    /// length of `objects` — see the module docs.
-    pub(crate) fn add_object(
+    /// A token, an activated ability on the stack, or a card a scenario puts
+    /// straight into a zone without anybody having played it. Ids are handed out
+    /// in order and never reused, so the new id is simply the length of
+    /// `objects` — see the module docs.
+    pub fn add_object(
         &mut self,
         card: CardKey,
         controller: PlayerId,

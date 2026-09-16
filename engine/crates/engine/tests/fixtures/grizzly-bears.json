@@ -1,0 +1,30 @@
+{
+  "key": "fixture:grizzly-bears",
+  "name": "Grizzly Bears",
+  "printed": {
+    "manaCost": "{1}{G}",
+    "manaValue": 2,
+    "typeLine": "Creature — Bear",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Bear"
+    ],
+    "colors": [
+      "G"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

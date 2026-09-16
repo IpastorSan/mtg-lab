@@ -1,0 +1,27 @@
+{
+  "key": "fixture:plains",
+  "name": "Plains",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Plains",
+    "supertypes": [
+      "basic"
+    ],
+    "types": [
+      "land"
+    ],
+    "subtypes": [
+      "Plains"
+    ],
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

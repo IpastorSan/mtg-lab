@@ -1,0 +1,38 @@
+{
+  "key": "fixture:stone-guardian",
+  "name": "Stone Guardian",
+  "printed": {
+    "manaCost": "{1}{W}",
+    "manaValue": 2,
+    "typeLine": "Creature — Golem",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Golem"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": "Indestructible"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Indestructible",
+      "keyword": {
+        "kind": "indestructible"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

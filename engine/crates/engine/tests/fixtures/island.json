@@ -1,0 +1,27 @@
+{
+  "key": "fixture:island",
+  "name": "Island",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Island",
+    "supertypes": [
+      "basic"
+    ],
+    "types": [
+      "land"
+    ],
+    "subtypes": [
+      "Island"
+    ],
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

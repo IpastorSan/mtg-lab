@@ -1,0 +1,29 @@
+{
+  "key": "token:soldier",
+  "name": "Soldier",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Soldier",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Soldier"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "key": "fixture:storm-crow",
+  "name": "Storm Crow",
+  "printed": {
+    "manaCost": "{1}{U}",
+    "manaValue": 2,
+    "typeLine": "Creature — Bird",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Bird"
+    ],
+    "colors": [
+      "U"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": "Flying"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

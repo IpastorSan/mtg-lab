@@ -1,0 +1,59 @@
+{
+  "key": "fixture:veteran-captain",
+  "name": "Veteran Captain",
+  "printed": {
+    "manaCost": "{1}{W}{W}",
+    "manaValue": 3,
+    "typeLine": "Creature — Human Soldier",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Soldier"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": "Other creatures you control get +1/+1."
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Other creatures you control get +1/+1.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ],
+            "other": true
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

@@ -1,0 +1,99 @@
+//! Paying for things: the auto-tapper, and paying by hand when it is declined.
+
+use engine::decision::{CHOOSE_MANUALLY, DecisionRequest, activate_id, cast_id};
+use engine::state::{ObjectId, Zone};
+
+use crate::support::{Table, YOU};
+
+const CAPTAIN: &str = "fixture:veteran-captain";
+const FOREST: &str = "fixture:forest";
+const PLAINS: &str = "fixture:plains";
+
+#[test]
+fn auto_tap_pays_one_white_white_from_two_plains_and_a_forest() {
+    let mut table = Table::new();
+    let captain = table.hand(YOU, CAPTAIN);
+    table.lands(YOU, PLAINS, 2);
+    table.lands(YOU, FOREST, 1);
+
+    table.cast(captain);
+
+    assert_eq!(table.zone(captain), Some(Zone::Stack));
+    assert_eq!(tapped(&table).len(), 3, "{{1}}{{W}}{{W}} is every land they had");
+    assert!(table.state.player(YOU).mana_pool.is_empty(), "and nothing is left floating");
+}
+
+#[test]
+fn auto_tap_refuses_when_the_colours_are_short() {
+    let mut table = Table::new();
+    let captain = table.hand(YOU, CAPTAIN);
+    table.lands(YOU, PLAINS, 1);
+    table.lands(YOU, FOREST, 2);
+
+    assert!(!table.can(&cast_id(captain)), "three mana, but only one of them white");
+    assert!(tapped(&table).is_empty(), "and a refusal taps nothing");
+}
+
+#[test]
+fn a_player_who_declines_the_auto_tapper_is_asked_which_lands_to_use() {
+    let mut table = Table::new();
+    let captain = table.hand(YOU, CAPTAIN);
+    table.lands(YOU, PLAINS, 2);
+    table.lands(YOU, FOREST, 2);
+
+    // With more lands than the cost needs there is a real choice to make, so the
+    // manual option is on offer next to the automatic one.
+    let manual = format!("{}:{CHOOSE_MANUALLY}", cast_id(captain));
+    assert!(table.can(&cast_id(captain)));
+    assert!(table.can(&manual));
+
+    table.act(&manual);
+    let DecisionRequest::PayMana(request) = table.request() else {
+        panic!("declining the auto-tapper asks for the mana");
+    };
+    assert_eq!(request.remaining, "{1}{W}{W}");
+    assert_eq!(request.options.len(), 4, "every mana ability they could activate");
+
+    let lands = table.state.zones.battlefield.clone();
+    let chosen: Vec<String> = lands.iter().take(3).map(|it| activate_id(*it, 0)).collect();
+    table.answer(&engine::Decision::pay_mana(&chosen));
+
+    assert_eq!(table.zone(captain), Some(Zone::Stack));
+    assert_eq!(tapped(&table).len(), 3, "exactly the three they named");
+}
+
+#[test]
+fn a_manual_payment_that_does_not_cover_the_cost_is_refused() {
+    let mut table = Table::new();
+    let captain = table.hand(YOU, CAPTAIN);
+    table.lands(YOU, PLAINS, 2);
+    table.lands(YOU, FOREST, 2);
+
+    table.act(&format!("{}:{CHOOSE_MANUALLY}", cast_id(captain)));
+    let lands = table.state.zones.battlefield.clone();
+    // The two Forests and one Plains: three mana, one white pip short.
+    let chosen = vec![activate_id(lands[0], 0), activate_id(lands[2], 0), activate_id(lands[3], 0)];
+
+    let refused = engine::advance(
+        &table.cards,
+        table.state.clone(),
+        Some(engine::Decision::pay_mana(&chosen)),
+    );
+
+    assert!(
+        matches!(refused, Err(engine::EngineError::IllegalDecision { .. })),
+        "the engine checks a hand-made plan the same way it checks its own"
+    );
+}
+
+/// Every tapped permanent on the battlefield.
+fn tapped(table: &Table) -> Vec<ObjectId> {
+    table
+        .state
+        .zones
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|it| table.state.object(*it).tapped)
+        .collect()
+}

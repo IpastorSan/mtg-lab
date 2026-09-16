@@ -1,0 +1,58 @@
+{
+  "key": "fixture:disfigure",
+  "name": "Disfigure",
+  "printed": {
+    "manaCost": "{B}",
+    "manaValue": 1,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "colors": [
+      "B"
+    ],
+    "oracleText": "Target creature gets -2/-2 until end of turn."
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Target creature gets -2/-2 until end of turn.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "const",
+            "value": -2
+          },
+          "toughness": {
+            "kind": "const",
+            "value": -2
+          },
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}

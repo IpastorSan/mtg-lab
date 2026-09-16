@@ -1,0 +1,27 @@
+{
+  "key": "fixture:mountain",
+  "name": "Mountain",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Mountain",
+    "supertypes": [
+      "basic"
+    ],
+    "types": [
+      "land"
+    ],
+    "subtypes": [
+      "Mountain"
+    ],
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": ""
+  }
+}
