@@ -1,0 +1,18 @@
+[package]
+name = "bridge"
+description = "The mtg-engine binary: JSON-RPC over stdio plus the offline subcommands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "mtg-engine"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+
+[lints]
+workspace = true

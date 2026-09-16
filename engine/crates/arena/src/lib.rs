@@ -1,0 +1,59 @@
+//! The native match runner: many games of `engine`, as fast as the CPU allows.
+//!
+//! This crate will own the scripted pilots (random, greedy), the rayon fan-out
+//! over games, the fuzz loop that hunts for panics and rule violations, replay
+//! verification, and the result JSON — the same shape the TypeScript arena
+//! writes, so the viewer and the analysis code are shared. LLM pilots never live
+//! here; they sit behind the bridge, because anything that waits on a network
+//! call does not belong in a loop measured in microseconds.
+//!
+//! # Rust idiom this crate leans on: fearless parallelism
+//!
+//! One game is sequential by the rules of Magic, so the parallelism is *across*
+//! games: each worker owns its own `GameState` outright. Because `advance` moves
+//! state instead of sharing it, there is nothing to lock, and rayon's
+//! `par_iter()` is safe by construction rather than by review.
+
+pub use engine::SupportStatus;
+
+/// Derive the seed of game `index` in a match from the match seed.
+///
+/// A match is reproducible from one number: every game seed, and therefore every
+/// shuffle and every coin flip, follows from it. This is the splitmix64 finaliser,
+/// which spreads adjacent indices across the whole 64-bit range.
+#[must_use]
+pub const fn game_seed(match_seed: u64, index: u64) -> u64 {
+    let mut z = match_seed.wrapping_add(index.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// Whether a match between these two decks may start.
+///
+/// Both decks must be fully supported; a partially supported deck would produce
+/// a benchmark number that does not mean what it says.
+#[must_use]
+pub fn match_is_runnable(deck_a: &[SupportStatus], deck_b: &[SupportStatus]) -> bool {
+    engine::deck_is_playable(deck_a) && engine::deck_is_playable(deck_b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SupportStatus, game_seed, match_is_runnable};
+
+    #[test]
+    fn game_seeds_are_deterministic_and_distinct() {
+        assert_eq!(game_seed(1, 0), game_seed(1, 0));
+        assert_ne!(game_seed(1, 0), game_seed(1, 1));
+        assert_ne!(game_seed(1, 0), game_seed(2, 0));
+    }
+
+    #[test]
+    fn a_match_needs_two_supported_decks() {
+        let good = [SupportStatus::Supported];
+        let bad = [SupportStatus::Unsupported];
+        assert!(match_is_runnable(&good, &good));
+        assert!(!match_is_runnable(&good, &bad));
+    }
+}

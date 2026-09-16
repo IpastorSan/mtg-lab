@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["engine/crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+carddsl = { path = "engine/crates/carddsl" }
+engine = { path = "engine/crates/engine" }
+clap = { version = "4.6", features = ["derive"] }
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+# `all = "deny"` is the floor; pedantic is a warning that CI turns into an error
+# with `-D warnings`, so the engine stays idiomatic while a learner writes it.
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
