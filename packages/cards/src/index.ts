@@ -1,3 +1,5 @@
+export * from './scryfall/index.js';
+
 /**
  * Placeholder surface for `@mtg-lab/cards`. Real code lands in Phase 1;
  * until then this keeps the package typechecked, linted and tested.
