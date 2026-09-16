@@ -130,24 +130,32 @@ export interface OpenPoolDbOptions {
    * empty database that fails later with `no such table`.
    */
   readonly create?: boolean;
+  /**
+   * Refuse writes at the connection, for a long-lived reader like the web app:
+   * a bug there should be a SQLite error, not a half-written pool. Implies
+   * `create: false`, and skips the WAL pragma, which is a write.
+   */
+  readonly readOnly?: boolean;
 }
 
 /**
- * Open the pool database read-write.
+ * Open the pool database, read-write unless asked otherwise.
  *
  * WAL keeps a `cards stats` running next to a `cards build` from blocking; it
- * is a no-op on `:memory:`, which the tests use.
+ * is a no-op on `:memory:`, which the tests use, and is stored in the file, so
+ * a read-only connection inherits it without setting it.
  */
 export function openPoolDb(path: string, options: OpenPoolDbOptions = {}): DatabaseSync {
-  const create = options.create ?? true;
+  const readOnly = options.readOnly ?? false;
+  const create = !readOnly && (options.create ?? true);
   if (path !== ':memory:') {
     if (!create && !existsSync(path)) {
       throw new Error(`${path} does not exist — run \`cards build\` first`);
     }
     if (create) mkdirSync(dirname(path), { recursive: true });
   }
-  const db = new DatabaseSync(path);
-  db.exec('PRAGMA journal_mode = WAL');
+  const db = new DatabaseSync(path, { readOnly });
+  if (!readOnly) db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA foreign_keys = ON');
   return db;
 }
