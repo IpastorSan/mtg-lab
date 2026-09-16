@@ -631,6 +631,16 @@ pub struct GameState {
     pub trigger_queue: Vec<QueuedTrigger>,
     /// Parked continuations, innermost last (see [`crate::frames`]).
     pub frames: Vec<Frame>,
+    /// A spell or ability that has been announced but not finished (CR 601).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub casting: Option<crate::cast::Casting>,
+    /// The object currently resolving, until its effects have all run.
+    ///
+    /// CR 608.2m puts a spell into its owner's graveyard as the *last* part of
+    /// resolving, which is after the frame its effects run in has emptied — so
+    /// the engine has to remember what it was resolving until then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolving: Option<ObjectId>,
     /// The question the game is waiting on, if any.
     pub pending: Option<Pending>,
     /// The mulligan procedure, until it finishes.

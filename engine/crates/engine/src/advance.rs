@@ -31,9 +31,19 @@
 //! # What this milestone's loop knows
 //!
 //! Turn structure (CR 500s) with every step present, priority passing, the
-//! London mulligan, playing a land, and — new in MTG-16 — state-based actions
-//! and the cleanup discard. Casting and the stack follow in the next commit;
-//! combat is MTG-17 and triggers are M2.
+//! London mulligan, playing a land, and — new in MTG-16 — casting, the stack,
+//! resolution and state-based actions. Combat steps exist and do nothing until
+//! MTG-17; triggers and replacement effects are M2.
+//!
+//! The loop has five things it can be doing, checked in this order, and it does
+//! the first one that applies:
+//!
+//! 1. the mulligan, until everybody has a hand;
+//! 2. a cast that has been announced and is not finished ([`crate::cast`]);
+//! 3. a resolution in progress ([`crate::frames`]);
+//! 4. the last part of a resolution, once its effects have all run;
+//! 5. asking whoever has priority what they want to do — and if nobody has it,
+//!    moving to the next step.
 
 use carddsl::amount::{Amount, ConstAmount};
 use carddsl::card::CardType;
@@ -41,6 +51,7 @@ use carddsl::effect::{Draw, Effect};
 use carddsl::selector::Ref;
 use serde::{Deserialize, Serialize};
 
+use crate::cast::{self, CastAction};
 use crate::decision::{
     ActionKind, ActionOption, BottomCardsRequest, CARD, Choice, ChooseCardsRequest, ChoosePurpose,
     Decision, DecisionRequest, KEEP, MULLIGAN, MulliganRequest, PASS, PriorityRequest, Timing,
@@ -182,6 +193,8 @@ pub fn new_game(cards: &CardIndex, config: GameConfig) -> GameState {
         delayed_triggers: Vec::new(),
         trigger_queue: Vec::new(),
         frames: Vec::new(),
+        casting: None,
+        resolving: None,
         pending: None,
         mulligan: Some(MulliganState { stage: MulliganStage::Opening, seat: 0 }),
         result: None,
@@ -319,11 +332,18 @@ fn apply(
         Action::Priority(PriorityAction::PlayLand(land)) => {
             play_land(cards, state, events, player, land)?;
         }
+        Action::Priority(PriorityAction::Cast(action)) => {
+            cast::begin(cards, state, events, player, action)?;
+        }
         Action::Mulligan { keep } => resolve_mulligan(state, events, player, keep),
         Action::BottomCards(chosen) => bottom_cards(state, events, player, &chosen),
         Action::Discard(chosen) => {
             discard_cards(state, events, player, &chosen);
             wear_off(state);
+        }
+        // A cast asked this, or a frame did; whichever it was takes the answer.
+        Action::Resume if state.casting.is_some() => {
+            cast::resume(cards, state, events, &pending, decision)?;
         }
         Action::Resume => {
             // The question goes back on the state, `resume_key` and all, because
@@ -347,8 +367,16 @@ fn run(
             mulligan_step(state, events);
             continue;
         }
+        if state.casting.is_some() {
+            cast::advance_casting(cards, state, events)?;
+            continue;
+        }
         if !state.frames.is_empty() {
             frames::run_frames(cards, state, events, None)?;
+            continue;
+        }
+        if state.resolving.is_some() {
+            cast::finish_resolution(cards, state, events)?;
             continue;
         }
         if let Some(player) = state.turn.priority {
@@ -570,11 +598,8 @@ fn ask_for_priority(
     Ok(())
 }
 
-/// Everything this player may do right now.
-///
-/// Casting adds spells and activated abilities to this list; the shape
-/// of an option is already what they need, which is why `kind`, `cost` and
-/// `timing` are on it.
+/// Everything this player may do right now: pass, a land drop, and whatever
+/// [`crate::cast`] says they can cast or activate.
 fn priority_options(
     cards: &CardIndex,
     state: &GameState,
@@ -605,6 +630,7 @@ fn priority_options(
             }
         }
     }
+    options.extend(cast::options(cards, state, player)?);
     Ok(options)
 }
 
@@ -624,6 +650,8 @@ enum PriorityAction {
     Pass,
     /// Play this land from hand.
     PlayLand(ObjectId),
+    /// Cast this spell, or activate this ability.
+    Cast(CastAction),
 }
 
 /// Read a priority answer, refusing anything that was not on offer.
@@ -646,10 +674,12 @@ fn priority_action(request: &PriorityRequest, option: &str) -> Result<PriorityAc
                 reason: "that option names no card".to_owned(),
             }
         }),
-        // Casting fills these in; nothing offers them yet.
-        ActionKind::Cast | ActionKind::Activate => {
-            Err(EngineError::NotImplemented { what: format!("action {}", offered.id) })
-        }
+        ActionKind::Cast | ActionKind::Activate => cast::action_in_id(&offered.id)
+            .map(PriorityAction::Cast)
+            .ok_or_else(|| EngineError::IllegalDecision {
+                id: option.to_owned(),
+                reason: "that option names nothing to cast".to_owned(),
+            }),
     }
 }
 
@@ -669,10 +699,12 @@ fn pass_priority(
     }
     state.turn.consecutive_passes = 0;
     // CR 117.4: a round of passes over a non-empty stack resolves its top
-    // object. Nothing can put anything on the stack until casting lands, so for
-    // now a full round of passes always ends the step.
-    state.turn.priority = None;
-    Ok(())
+    // object; over an empty one it ends the step.
+    if state.zones.stack.is_empty() {
+        state.turn.priority = None;
+        return Ok(());
+    }
+    cast::resolve_top(cards, state, events)
 }
 
 /// Play a land: a special action, no stack, once per turn (CR 116.2a, 305.1).

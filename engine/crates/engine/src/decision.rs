@@ -477,10 +477,28 @@ impl Decision {
         Self::BottomCards(IdsDecision { ids: ids.to_vec() })
     }
 
+    /// Target these, in the order the request asked for them.
+    #[must_use]
+    pub fn choose_targets(ids: &[String]) -> Self {
+        Self::ChooseTargets(IdsDecision { ids: ids.to_vec() })
+    }
+
+    /// Activate these mana abilities to pay a cost by hand.
+    #[must_use]
+    pub fn pay_mana(ids: &[String]) -> Self {
+        Self::PayMana(IdsDecision { ids: ids.to_vec() })
+    }
+
     /// Choose these cards — to discard, to sacrifice, to find.
     #[must_use]
     pub fn choose_cards(ids: &[String]) -> Self {
         Self::ChooseCards(IdsDecision { ids: ids.to_vec() })
+    }
+
+    /// `{X}` is this.
+    #[must_use]
+    pub const fn choose_x(value: u32) -> Self {
+        Self::ChooseX(ChooseXDecision { value })
     }
 }
 
@@ -604,6 +622,15 @@ pub const CARD: &str = "card";
 /// The id prefix of a land drop.
 pub const LAND: &str = "land";
 
+/// The id prefix of a player among a list of choices, e.g. a target.
+pub const PLAYER: &str = "player";
+
+/// The suffix on a `cast:` id that declines the auto-tapper (MTG-16).
+///
+/// `cast:17` lets the engine pick the lands; `cast:17:manual` asks to be handed
+/// a [`DecisionRequest::PayMana`] and choose them by hand.
+pub const CHOOSE_MANUALLY: &str = "manual";
+
 /// The id prefix of casting a spell (MTG-16).
 pub const CAST: &str = "cast";
 
@@ -638,6 +665,18 @@ pub fn cast_id(object: ObjectId) -> String {
 #[must_use]
 pub fn activate_id(object: ObjectId, ability: usize) -> String {
     format!("{ACTIVATE}:{}:{ability}", object.0)
+}
+
+/// The option id of a player, as a target list spells it.
+#[must_use]
+pub fn player_choice_id(player: PlayerId) -> String {
+    format!("{PLAYER}:{}", player.0)
+}
+
+/// Read the player out of a `"player:<seat>"` id.
+#[must_use]
+pub fn player_in_id(id: &str) -> Option<PlayerId> {
+    id.strip_prefix(PLAYER)?.strip_prefix(':')?.parse().ok().map(PlayerId)
 }
 
 /// Read the object out of an id of the form `"<prefix>:<id>"`.
