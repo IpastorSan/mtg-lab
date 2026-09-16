@@ -1,21 +1,44 @@
 //! The rules engine: everything that decides what is legal and what happens.
 //!
-//! This crate will own `GameState`, the resumable interpreter
-//! (`advance(cards, state, decision) -> StepResult`), the event/replacement/
-//! trigger pipeline, the layer system, combat, state-based actions and the
-//! scenario runner used by the tests. It has no I/O and no clock: given the same
-//! card index, seed and decisions it produces the same game, every time, which
-//! is what makes replays, snapshots and parallel games possible.
+//! This crate owns [`GameState`], the resumable interpreter, the event pipeline,
+//! and — as the milestones land — the layer system, combat, state-based actions
+//! and the scenario runner. It has no I/O and no clock: given the same card
+//! index, seed and decisions it produces the same game, every time, which is
+//! what makes replays, snapshots and parallel games possible.
 //!
 //! # Rust idiom this crate leans on: ownership as the state machine
 //!
-//! `advance` takes `GameState` **by value** and hands a new one back. There is
-//! no shared mutable game anywhere, so no aliasing, no defensive copies and no
-//! "who mutated this?" bugs; a caller that wants the previous state simply kept
-//! its own. A decision that would need to ask a player mid-resolution parks a
-//! continuation in `state.frames` — data, not a callback — which is also why the
-//! whole game serialises.
+//! `advance` takes a [`GameState`] **by value** and hands a new one back. There is no shared mutable game anywhere, so no aliasing, no
+//! defensive copies and no "who mutated this?" bugs; a caller that wants the
+//! previous state simply kept its own. The [`CardIndex`], by contrast, is passed
+//! **by shared reference** everywhere: it is immutable for a whole run and read
+//! by every game in a parallel benchmark at once.
+//!
+//! A decision that would need to ask a player mid-resolution parks a
+//! continuation in [`GameState::frames`] — data, not a callback — which is also
+//! why the whole game serialises. See [`frames`] for why that matters.
+//!
+//! # Where to start reading
+//!
+//! | Module | What lives there |
+//! | --- | --- |
+//! | [`state`] | the game as plain data, and what is deliberately not in it |
+//! | [`frames`] | the interpreter: resolution you can pause and serialise |
+//! | [`decision`] | every question a player can be asked, and its answer |
+//! | [`events`] | what happened, and the one funnel it comes through |
+//! | [`rng`] | the only randomness, seeded from a string and serialised |
 
+pub mod decision;
+pub mod error;
+pub mod events;
+pub mod frames;
+pub mod rng;
+pub mod state;
+
+pub use crate::decision::{Decision, DecisionRequest};
+pub use crate::error::EngineError;
+pub use crate::events::GameEvent;
+pub use crate::state::{CardIndex, CardKey, GameState, ObjectId, ObjectRef, PlayerId};
 pub use carddsl::SupportStatus;
 
 /// Whether the engine can run a deck made of cards with these support statuses.

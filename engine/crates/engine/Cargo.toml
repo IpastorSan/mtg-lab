@@ -9,6 +9,12 @@ publish.workspace = true
 
 [dependencies]
 carddsl.workspace = true
+rand_xoshiro.workspace = true
+serde.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
