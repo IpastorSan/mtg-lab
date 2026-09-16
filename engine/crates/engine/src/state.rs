@@ -416,7 +416,7 @@ impl Step {
 /// The rules that fill this in live in [`crate::combat`]; the shape lives here
 /// because it is state, and everything a game is at one instant is in
 /// [`GameState`].
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Combat {
     /// Who is attacking, and whom.
@@ -455,7 +455,7 @@ impl Combat {
 }
 
 /// One attacking creature and its defender.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Attack {
     /// The attacking creature.
@@ -473,7 +473,7 @@ pub struct Attack {
 }
 
 /// One blocking creature and what it blocks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Block {
     /// The blocking creature.
@@ -487,7 +487,7 @@ pub struct Block {
 /// Parked on the state rather than held in a local, because dividing damage can
 /// be a question for a player and everything the engine is in the middle of has
 /// to survive being serialised — see [`crate::frames`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AssignedDamage {
     /// The creature dealing it.
@@ -500,7 +500,7 @@ pub struct AssignedDamage {
 }
 
 /// One creature's share of an attacker's combat damage.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DamagePortion {
     /// Who takes it.

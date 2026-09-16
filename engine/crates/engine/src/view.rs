@@ -20,9 +20,11 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use carddsl::card::CardType;
+
 use crate::decision::DecisionRequest;
 use crate::state::{
-    CardIndex, CardKey, GameObject, GameResult, GameState, ObjectRef, PlayerId, Step, Zone,
+    CardIndex, CardKey, Combat, GameObject, GameResult, GameState, ObjectRef, PlayerId, Step, Zone,
 };
 
 /// The game as one player may see it.
@@ -43,6 +45,11 @@ pub struct PlayerView {
     pub stack: Vec<CardView>,
     /// Exile.
     pub exile: Vec<CardView>,
+    /// Who is attacking whom, while there is a combat.
+    ///
+    /// Not redacted, because none of it is hidden: attackers and blocks are
+    /// announced to everybody as they are declared.
+    pub combat: Option<Combat>,
     /// What the game is waiting for, when it is waiting on *this* player.
     pub pending: Option<DecisionRequest>,
     /// How the game ended, once it has.
@@ -63,6 +70,9 @@ pub struct TurnView {
     pub priority: Option<PlayerId>,
     /// How many lands the active player has played this turn.
     pub lands_played: u32,
+    /// How many they may still play, so a renderer never has to do the
+    /// subtraction and get the house rules wrong.
+    pub land_drops_remaining: u32,
 }
 
 /// One player, as seen from a seat.
@@ -108,7 +118,9 @@ pub enum HandView {
 /// One object, as a player sees it.
 ///
 /// Printed characteristics only: what a card *currently* is, after counters and
-/// continuous effects, is the layer system's answer and arrives with it in M2.
+/// continuous effects, is [`crate::layers::characteristics`]'s answer, and a
+/// caller that wants it has the state and the index to ask with. What is here is
+/// what a renderer can draw without a rules engine.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CardView {
@@ -118,6 +130,8 @@ pub struct CardView {
     pub name: String,
     /// The type line as printed.
     pub type_line: String,
+    /// Its card types, so a reader never has to read the type line for them.
+    pub types: Vec<CardType>,
     /// Printed power, for creatures.
     pub power: Option<String>,
     /// Printed toughness, for creatures.
@@ -165,11 +179,16 @@ pub fn view_for(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> Playe
             step: state.turn.step,
             priority: state.turn.priority,
             lands_played: state.turn.lands_played,
+            land_drops_remaining: state
+                .rules
+                .land_drops_per_turn
+                .saturating_sub(state.turn.lands_played),
         },
         players,
         battlefield: views(cards, state, &state.zones.battlefield),
         stack: views(cards, state, &state.zones.stack),
         exile: views(cards, state, &state.zones.exile),
+        combat: state.combat.clone(),
         pending: state
             .pending
             .as_ref()
@@ -191,6 +210,7 @@ fn view_of(cards: &CardIndex, state: &GameState, object: &GameObject) -> CardVie
         object: object.reference(),
         name: definition.map_or_else(|| unknown(&object.card), |it| it.name.clone()),
         type_line: definition.map(|it| it.printed.type_line.clone()).unwrap_or_default(),
+        types: definition.map(|it| it.printed.types.clone()).unwrap_or_default(),
         power: definition.and_then(|it| it.printed.power.clone()),
         toughness: definition.and_then(|it| it.printed.toughness.clone()),
         controller: object.controller,
