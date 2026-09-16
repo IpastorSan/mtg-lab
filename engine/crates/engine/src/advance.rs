@@ -136,6 +136,7 @@ pub fn new_game(cards: &CardIndex, config: GameConfig) -> GameState {
                 zone: Zone::Library,
                 tapped: false,
                 damage: 0,
+                deathtouch_damaged: false,
                 counters: Vec::new(),
                 attached_to: None,
                 attachments: Vec::new(),

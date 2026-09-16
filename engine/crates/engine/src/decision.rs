@@ -23,10 +23,10 @@
 //!
 //! Every kind `docs/plan.md` lists is declared here, because the shape of the
 //! wire protocol and of the TypeScript client is generated from these types and
-//! should not change under them milestone by milestone. This issue only ever
-//! *produces* [`DecisionRequest::Priority`], [`DecisionRequest::Mulligan`] and
-//! [`DecisionRequest::BottomCards`]; targets and modes come with casting in
-//! MTG-16, the combat three with MTG-17, and `orderTriggers` with triggers in M2.
+//! should not change under them milestone by milestone. What is *produced* so
+//! far: priority, the mulligan and the London bottoming (MTG-15), targets, modes
+//! and paying by hand (MTG-16), and the combat three (MTG-17). `arrangeCards`,
+//! `yesNo` and `orderTriggers` wait for M2.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -182,42 +182,87 @@ pub struct PriorityRequest {
     pub options: Vec<ActionOption>,
 }
 
-/// Declare attackers (MTG-17).
+/// Declare attackers (CR 508.1).
+///
+/// The request carries the answer: every creature that may legally attack, and
+/// for each of them everyone it may legally attack. A pilot never has to know
+/// what defender, summoning sickness or an aura do — and the engine is bound by
+/// what it offered, because [`crate::advance::legality_of`] checks an answer
+/// against this list and nothing else.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeclareAttackersRequest {
     /// Who is being asked.
     pub player: PlayerId,
-    /// The creatures that could attack.
-    pub candidates: Vec<ObjectRef>,
-    /// Who they could attack.
-    pub defenders: Vec<PlayerId>,
+    /// One entry per creature that could attack; attacking with none is legal.
+    pub candidates: Vec<AttackerOption>,
 }
 
-/// Declare blockers (MTG-17).
+/// One creature that could attack, and who it could attack (CR 508.1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AttackerOption {
+    /// The creature, as `"card:<id>"`.
+    pub attacker: Choice,
+    /// Who it may attack, as `"player:<seat>"`.
+    pub defenders: Vec<Choice>,
+}
+
+/// Declare blockers (CR 509.1).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeclareBlockersRequest {
     /// Who is being asked.
     pub player: PlayerId,
-    /// The creatures that could block.
-    pub candidates: Vec<ObjectRef>,
-    /// What is attacking.
-    pub attackers: Vec<ObjectRef>,
+    /// One entry per attacking creature; blocking with nothing is legal.
+    pub attackers: Vec<BlockerOption>,
 }
 
-/// Divide an attacker's combat damage among its blockers (MTG-17).
+/// One attacking creature and what may block it (CR 509.1b).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockerOption {
+    /// The attacker, as `"card:<id>"`.
+    pub attacker: Choice,
+    /// The creatures that may block it, as `"card:<id>"`; evasion has already
+    /// been applied, so anything listed here is a legal block.
+    pub blockers: Vec<Choice>,
+    /// How many creatures must block it together if any do — two for menace
+    /// (CR 702.110b), one otherwise.
+    pub min_blockers: u32,
+}
+
+/// Divide one creature's combat damage (CR 510.1c).
+///
+/// Only asked when the division is a real choice: two or more blockers, or
+/// trample. One blocker and no trample is assigned everything without anybody
+/// being asked.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AssignCombatDamageRequest {
     /// Who is being asked.
     pub player: PlayerId,
-    /// The creature dealing the damage.
-    pub attacker: ObjectRef,
-    /// Its blockers, in the order damage must be assigned.
-    pub blockers: Vec<ObjectRef>,
-    /// How much damage there is to divide.
+    /// The creature dealing the damage, as `"card:<id>"`.
+    pub attacker: Choice,
+    /// How much damage there is to divide; the answer must use all of it.
     pub amount: u32,
+    /// Everything blocking it, and what counts as lethal damage on each.
+    pub blockers: Vec<DamageOption>,
+    /// The player the excess may be assigned to, when the attacker has trample
+    /// (CR 702.19b), as `"player:<seat>"`; absent when it has not.
+    pub trample_to: Option<Choice>,
+}
+
+/// One creature combat damage may be assigned to (CR 510.1c).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DamageOption {
+    /// The creature, as `"card:<id>"`.
+    pub object: Choice,
+    /// What counts as lethal damage on it right now: its remaining toughness,
+    /// or 1 if the damage comes from a source with deathtouch (CR 702.2b).
+    /// Only trample has to respect this — without it the division is free.
+    pub lethal: u32,
 }
 
 /// Choose the targets of a spell or ability (MTG-16).
@@ -500,6 +545,42 @@ impl Decision {
     pub const fn choose_x(value: u32) -> Self {
         Self::ChooseX(ChooseXDecision { value })
     }
+
+    /// Attack with these creatures, each against the player it names.
+    #[must_use]
+    pub fn declare_attackers(attacks: &[(ObjectId, PlayerId)]) -> Self {
+        let attackers = attacks
+            .iter()
+            .map(|(attacker, defender)| AttackerChoice {
+                attacker: card_id(*attacker),
+                defender: player_choice_id(*defender),
+            })
+            .collect();
+        Self::DeclareAttackers(DeclareAttackersDecision { attackers })
+    }
+
+    /// Block like this: each blocker against the attacker it blocks.
+    #[must_use]
+    pub fn declare_blockers(blocks: &[(ObjectId, ObjectId)]) -> Self {
+        let blocks = blocks
+            .iter()
+            .map(|(blocker, attacker)| BlockerChoice {
+                blocker: card_id(*blocker),
+                attacker: card_id(*attacker),
+            })
+            .collect();
+        Self::DeclareBlockers(DeclareBlockersDecision { blocks })
+    }
+
+    /// Divide combat damage like this, naming each recipient by its option id.
+    #[must_use]
+    pub fn assign_combat_damage(assignments: &[(String, u32)]) -> Self {
+        let assignments = assignments
+            .iter()
+            .map(|(object, amount)| DamageAssignment { object: object.clone(), amount: *amount })
+            .collect();
+        Self::AssignCombatDamage(AssignCombatDamageDecision { assignments })
+    }
 }
 
 /// One option id, chosen from the ones a request offered.
@@ -527,11 +608,11 @@ pub struct IdsDecision {
     pub ids: Vec<String>,
 }
 
-/// Attack with these creatures (MTG-17).
+/// Attack with these creatures (CR 508.1).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeclareAttackersDecision {
-    /// One entry per attacking creature.
+    /// One entry per attacking creature; an empty list attacks with nothing.
     pub attackers: Vec<AttackerChoice>,
 }
 

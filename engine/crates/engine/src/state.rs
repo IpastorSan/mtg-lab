@@ -129,6 +129,16 @@ pub struct GameObject {
     pub tapped: bool,
     /// Damage marked on it this turn.
     pub damage: u32,
+    /// Whether something with deathtouch has damaged it since the last time
+    /// state-based actions were checked (CR 704.5h).
+    ///
+    /// A flag rather than a comparison, because deathtouch is about *who dealt*
+    /// the damage and not about how much of it there is: one point from a
+    /// deathtouch source kills a 6/6, and the amount marked cannot say that.
+    /// [`crate::sba`] clears it on every pass, which is what "since the last
+    /// time" means.
+    #[serde(default)]
+    pub deathtouch_damaged: bool,
     /// Counters on it, one entry per kind.
     pub counters: Vec<CounterStack>,
     /// What this Aura or Equipment is attached to.
@@ -401,10 +411,11 @@ impl Step {
     }
 }
 
-/// What is attacking what this turn.
+/// What is attacking what this turn, and how the damage has been divided.
 ///
-/// Empty until MTG-17 fills it in; it exists now so that serialised states do
-/// not change shape when combat arrives.
+/// The rules that fill this in live in [`crate::combat`]; the shape lives here
+/// because it is state, and everything a game is at one instant is in
+/// [`GameState`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Combat {
@@ -412,6 +423,35 @@ pub struct Combat {
     pub attackers: Vec<Attack>,
     /// Who is blocking what.
     pub blocks: Vec<Block>,
+    /// How each creature's controller has divided its combat damage, while a
+    /// damage step is collecting the answers; emptied once it is dealt.
+    #[serde(default)]
+    pub damage_assigned: Vec<AssignedDamage>,
+}
+
+impl Combat {
+    /// The attack one creature is making, if it is attacking.
+    #[must_use]
+    pub fn attack_by(&self, attacker: ObjectId) -> Option<&Attack> {
+        self.attackers.iter().find(|it| it.attacker.id == attacker)
+    }
+
+    /// The attack one creature is making, mutably.
+    pub fn attack_by_mut(&mut self, attacker: ObjectId) -> Option<&mut Attack> {
+        self.attackers.iter_mut().find(|it| it.attacker.id == attacker)
+    }
+
+    /// Everything blocking one attacker, in the order the blocks were declared.
+    #[must_use]
+    pub fn blockers_of(&self, attacker: ObjectId) -> Vec<ObjectRef> {
+        self.blocks.iter().filter(|it| it.attacker.id == attacker).map(|it| it.blocker).collect()
+    }
+
+    /// What one creature is blocking, if it is blocking.
+    #[must_use]
+    pub fn blocked_by(&self, blocker: ObjectId) -> Option<ObjectRef> {
+        self.blocks.iter().find(|it| it.blocker.id == blocker).map(|it| it.attacker)
+    }
 }
 
 /// One attacking creature and its defender.
@@ -422,6 +462,14 @@ pub struct Attack {
     pub attacker: ObjectRef,
     /// The player being attacked; planeswalkers and battles come later.
     pub defender: PlayerId,
+    /// Whether anything blocked it (CR 509.1h).
+    ///
+    /// Not the same question as "is anything blocking it now": a creature whose
+    /// blockers all died to first strike stays *blocked* and deals no combat
+    /// damage (CR 510.1a), which is a fact about the declaration and cannot be
+    /// read off the list of blocks that are left.
+    #[serde(default)]
+    pub blocked: bool,
 }
 
 /// One blocking creature and what it blocks.
@@ -432,6 +480,33 @@ pub struct Block {
     pub blocker: ObjectRef,
     /// The creature it blocks.
     pub attacker: ObjectRef,
+}
+
+/// How one creature's combat damage has been divided up (CR 510.1c).
+///
+/// Parked on the state rather than held in a local, because dividing damage can
+/// be a question for a player and everything the engine is in the middle of has
+/// to survive being serialised — see [`crate::frames`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssignedDamage {
+    /// The creature dealing it.
+    pub source: ObjectRef,
+    /// How much each creature is assigned.
+    pub to_creatures: Vec<DamagePortion>,
+    /// How much is assigned to the player being attacked — an unblocked
+    /// attacker's whole power, or what tramples over (CR 702.19b).
+    pub to_player: u32,
+}
+
+/// One creature's share of an attacker's combat damage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DamagePortion {
+    /// Who takes it.
+    pub object: ObjectRef,
+    /// How much.
+    pub amount: u32,
 }
 
 /// A continuous effect that is not printed on anything: "until end of turn" and
@@ -811,6 +886,7 @@ impl GameState {
             zone,
             tapped: false,
             damage: 0,
+            deathtouch_damaged: false,
             counters: Vec::new(),
             attached_to: None,
             attachments: Vec::new(),
@@ -879,6 +955,7 @@ impl GameState {
         object.timestamp = stamp;
         object.tapped = false;
         object.damage = 0;
+        object.deathtouch_damaged = false;
         object.counters.clear();
         object.memory = BTreeMap::new();
         object.entered_turn = (to == Zone::Battlefield).then_some(turn);
