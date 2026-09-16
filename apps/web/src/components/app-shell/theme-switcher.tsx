@@ -55,7 +55,7 @@ export function ThemeSwitcher() {
       ref={group}
       aria-label="Land"
       onKeyDown={onKeyDown}
-      className="flex items-center gap-1"
+      className="flex flex-wrap items-center gap-1"
       data-testid="theme-switcher"
     >
       {THEMES.map((option) => {

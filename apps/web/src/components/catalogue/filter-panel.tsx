@@ -8,7 +8,6 @@ import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params'
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
@@ -19,6 +18,7 @@ import {
   TYPE_OPTIONS,
   toggle,
 } from '@/lib/catalogue-params';
+import { pigmentVars } from '@/lib/identity';
 import { cn } from '@/lib/utils';
 
 interface FilterPanelProps {
@@ -27,12 +27,11 @@ interface FilterPanelProps {
   readonly simulatableCount: number;
 }
 
+/** A section head is a type-line rule with the section's name in the gap. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-        {title}
-      </h3>
+      <h3 className="typeline eyebrow">{title}</h3>
       {children}
     </section>
   );
@@ -63,10 +62,10 @@ function CheckboxRow({
           onCheckedChange(value === true);
         }}
       />
-      <Label htmlFor={id} className="flex-1 justify-between text-sm font-normal">
+      <Label htmlFor={id} className="flex-1 justify-between text-sm">
         {label}
         {count !== undefined && (
-          <span className="text-muted-foreground tabular-nums">{count.toLocaleString()}</span>
+          <span className="text-muted-foreground font-data text-xs">{count.toLocaleString()}</span>
         )}
       </Label>
     </div>
@@ -94,7 +93,7 @@ function ManaValueRange({
   const [range, setRange] = useState<[number, number]>([min, max]);
 
   return (
-    <>
+    <div className="space-y-2.5 pt-1">
       <Slider
         value={range}
         min={0}
@@ -109,26 +108,32 @@ function ManaValueRange({
           onCommit(value[0] ?? 0, value[1] ?? ceiling);
         }}
       />
-      <p className="text-muted-foreground text-xs tabular-nums">
+      <p className="text-muted-foreground font-data text-xs">
         {range[0]} to {range[1] >= ceiling ? `${String(ceiling)}+` : range[1]}
       </p>
-    </>
+    </div>
   );
+}
+
+/** A facet list, as something to look a count up in. */
+function countsOf(facets: readonly { value: string; cards: number }[]): Map<string, number> {
+  return new Map(facets.map((facet) => [facet.value, facet.cards]));
 }
 
 /**
  * Everything you can narrow the pool by, in one rail.
+ *
+ * Colour identity is the signature element at chip scale: a pill, an 18px chip
+ * of pigment torn along the paper grain, the colour's **name**, and its count.
+ * The name is not decoration — it is what makes the filter work for someone who
+ * cannot separate cinnabar from bruised plum, and it is why pressing a pill can
+ * safely mean "fill it with that pigment".
  *
  * The counts next to each option are of the whole pool, not of the current
  * filter: they are there to teach you what Standard contains — 1,950 creatures,
  * 21 planeswalkers — and numbers that shifted under every click would be noise
  * instead. Nothing here submits; each control rewrites the URL.
  */
-/** A facet list, as something to look a count up in. */
-function countsOf(facets: readonly { value: string; cards: number }[]): Map<string, number> {
-  return new Map(facets.map((facet) => [facet.value, facet.cards]));
-}
-
 export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
   const { params, update } = useCatalogueParams();
   const ceiling = Math.max(1, facets.manaValueMax);
@@ -140,7 +145,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         {/* On a narrow screen the rail sits above the grid, and eight sections
             of it would be a wall to scroll past before reaching a card. The
             heading is that screen's way back out; on a wide one the rail is
@@ -148,7 +153,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="-ml-2 gap-1.5 px-2 text-sm font-semibold lg:pointer-events-none"
+          className="text-foreground -ml-2 lg:pointer-events-none"
           aria-expanded={open}
           onClick={() => {
             setOpen(!open);
@@ -175,9 +180,8 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
         <Section title="Colour identity">
           <ToggleGroup
             type="multiple"
-            variant="outline"
+            variant="identity"
             size="sm"
-            className="w-full"
             value={[...params.colors]}
             onValueChange={(colors) => {
               update({
@@ -191,10 +195,14 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
               <ToggleGroupItem
                 key={option.code}
                 value={option.code}
-                aria-label={option.label}
-                title={`${option.label} — ${(colorCounts.get(option.code) ?? 0).toLocaleString()} cards`}
+                style={pigmentVars(option.code)}
+                className="pl-1.5"
               >
-                {option.code}
+                <span aria-hidden className="identity-chip" />
+                {option.label}
+                <span className="font-data text-[10px] opacity-75">
+                  {(colorCounts.get(option.code) ?? 0).toLocaleString()}
+                </span>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -250,8 +258,6 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
             ))}
           </div>
         </Section>
-
-        <Separator />
 
         <Section title="Pool">
           <div className="space-y-1.5">

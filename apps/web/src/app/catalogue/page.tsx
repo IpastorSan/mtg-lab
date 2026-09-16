@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { CardDrawer } from '@/components/catalogue/card-drawer';
 import { CardTile } from '@/components/catalogue/card-tile';
+import { EmptyResults } from '@/components/catalogue/empty-results';
 import { FilterPanel } from '@/components/catalogue/filter-panel';
 import { Pagination } from '@/components/catalogue/pagination';
 import { ResultsToolbar } from '@/components/catalogue/results-toolbar';
@@ -53,20 +54,19 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
         <ResultsToolbar total={results.total} page={results.page} pageCount={results.pageCount} />
 
         {results.cards.length === 0 ? (
-          <p className="text-muted-foreground rounded-lg border border-dashed p-12 text-center text-sm">
-            No card in the pool matches that. Widen a filter, or clear them all.
-          </p>
+          <EmptyResults />
         ) : (
+          /* 268px is not a round number — it is four lines of rules text at
+             13px, which is the real constraint on how narrow a tile may be. */
           <ul
             data-testid="card-grid"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8"
+            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,268px),1fr))] gap-3.5"
           >
-            {results.cards.map((summary, index) => (
-              <li key={summary.oracleId}>
+            {results.cards.map((summary) => (
+              <li key={summary.oracleId} className="min-w-0">
                 <CardTile
                   card={summary}
                   href={catalogueHref(withParams(params, { card: summary.oracleId }))}
-                  priority={index < 6}
                 />
               </li>
             ))}

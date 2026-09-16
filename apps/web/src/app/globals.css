@@ -168,38 +168,58 @@
   /* ---------------------------------------------------------------------------
    * THE SIGNATURE: the identity wash.
    *
-   * Mana pips are Wizards' trademarks and cannot be drawn (brief § 0), so colour
-   * identity is said with pigment instead — a wash bleeding in from the binding
-   * edge of a tile, its boundary ragged because it is masked with the same paper
-   * grain that runs under the page. A two-colour card gets two washes bleeding
-   * into each other the way two pigments do on wet paper.
+   * Mana pips are Wizards' trademarked iconography and this project may not draw
+   * them (brief § 0), so a card's colours are said with pigment instead: a wash
+   * bleeding in from the binding edge of the tile, its outer boundary ragged
+   * because it is masked with the same paper grain that runs under the page. A
+   * two-colour card gets two washes meeting down that edge, the way two pigments
+   * do on wet paper, and you can still count the colours off it.
    *
-   * It is never the only signal: the type line and the colour's name in text say
-   * the same thing. Turn the washes off and every screen still works.
+   * The wash stops at the gutter and no text ever sits on it. That is not
+   * timidity, it is the only way the tile clears AA: the type line and the
+   * footer are `--muted-foreground`, and even a 15% veil of `--mtg-b` under
+   * `--muted-foreground` measures 3.8:1 on Plains. So the pigment gets the
+   * binding edge at full strength, the words get clean paper, and
+   * `.identity-wash > *` owns the inset that keeps them apart — you cannot have
+   * the wash without it.
    *
-   * `--ident-bg` is set per card by the tile; `--ident` is the one-colour case.
+   * It is never the only signal either: the type line, and in the rail the
+   * colour's name in text, say the same thing. Turn the washes off and every
+   * screen still works.
    * ------------------------------------------------------------------------- */
+  .identity-wash > * {
+    padding-inline-start: 2.75rem;
+  }
+
   .identity-wash::before {
     content: '';
     position: absolute;
     inset-block: 0;
     inset-inline-start: 0;
-    width: 46%;
+    width: 1.75rem;
     pointer-events: none;
-    background: var(--ident-bg, linear-gradient(90deg, var(--ident) 0%, transparent 100%));
-    mask-image: var(--paper-texture), linear-gradient(90deg, #000 0 30%, transparent 92%);
+    background-image: var(--ident-bg);
+    background-size: var(--ident-size, 100% 100%);
+    background-position: var(--ident-position, 0 0);
+    background-repeat: no-repeat;
+    /* Two masks, intersected: the grain tears the outer edge, the ramp keeps the
+       pigment from ending on a straight line. `luminance` and not the default
+       `alpha`, because the parchment tile has no alpha channel — as an alpha
+       mask it is a no-op and the tear silently does not happen. */
+    mask-image: var(--paper-texture), linear-gradient(90deg, #000 0 55%, transparent 100%);
+    mask-mode: luminance, alpha;
     mask-size:
-      220px 220px,
+      64px 64px,
       auto;
     mask-composite: intersect;
-    opacity: 0.85;
   }
 
   /* The wash spreads on hover the way a wet wash spreads — the only animation on
-     a card, and the one that says something true about the medium. */
+     a card, and the one that says something true about the medium. It stops at
+     36px, which is still 8px short of the text. */
   .identity-wash:hover::before,
   .identity-wash:focus-within::before {
-    width: 58%;
+    width: 2.25rem;
     transition: width 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 
@@ -218,6 +238,43 @@
     background: var(--pigment);
     mask-image: var(--paper-texture);
     mask-size: 64px 64px;
+  }
+
+  /* ---------------------------------------------------------------------------
+   * A plate: one of the generated pieces of art, dropped onto the page's paper.
+   *
+   * Each was painted on its own sheet, so pasting the rectangle straight down
+   * shows the seam. A plate dissolves at its edge instead and multiplies into
+   * the page, which is what an illustration printed on this paper would do. On
+   * the three dark themes it is seen by less light rather than lit from behind —
+   * `luminosity` and a lower opacity — which is the whole premise of the five
+   * themes applied to a picture.
+   * ------------------------------------------------------------------------- */
+  .plate {
+    mix-blend-mode: multiply;
+    mask-image: radial-gradient(ellipse at center, #000 52%, transparent 76%);
+  }
+
+  [data-theme='mountain'] .plate,
+  [data-theme='forest'] .plate,
+  [data-theme='swamp'] .plate {
+    mix-blend-mode: luminosity;
+    opacity: 0.45;
+  }
+
+  /* The mark gets the plate's dissolved edge and none of its dimming: a nib on
+     an ochre wash is an identity, not an illustration, and an identity that went
+     grey at dusk would be a different mark. */
+  .mark {
+    mask-image: radial-gradient(circle at center, #000 58%, transparent 78%);
+  }
+
+  /* At night it is still ochre, just turned down: the boldness on this page is
+     spent on the washes, and a glowing logo would be competing for it. */
+  [data-theme='mountain'] .mark,
+  [data-theme='forest'] .mark,
+  [data-theme='swamp'] .mark {
+    opacity: 0.8;
   }
 
   /* ---------------------------------------------------------------------------

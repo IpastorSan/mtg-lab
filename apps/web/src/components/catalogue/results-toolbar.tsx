@@ -17,6 +17,10 @@ import type { CardSortKey } from '@mtg-lab/cards';
 /**
  * How many cards matched, and how they are ordered.
  *
+ * The count sits in the gap of a type-line rule — the hairline under a printed
+ * card's type line, borrowed. It is allowed to be here only because it carries
+ * something: take the number out and the rule would be decoration.
+ *
  * "Best match" is only offered while there is something to match: BM25 has no
  * opinion about an unfiltered pool, and a sort option that silently means
  * something else would be worse than one that is not there.
@@ -34,14 +38,24 @@ export function ResultsToolbar({
   const options = SORT_OPTIONS.filter((option) => option.key !== 'relevance' || params.text !== '');
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-muted-foreground text-sm" aria-live="polite" data-testid="result-count">
-        <span className="text-foreground font-medium tabular-nums">{total.toLocaleString()}</span>{' '}
-        {total === 1 ? 'card' : 'cards'}
-        {pageCount > 1 && ` · page ${String(page)} of ${String(pageCount)}`}
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <p
+        className="typeline eyebrow min-w-0 flex-1 basis-64"
+        aria-live="polite"
+        data-testid="result-count"
+      >
+        <span className="text-foreground">
+          <span className="font-data">{total.toLocaleString()}</span>{' '}
+          {total === 1 ? 'card' : 'cards'}
+        </span>
+        {pageCount > 1 && (
+          <span className="font-data shrink-0">
+            page {page} of {pageCount}
+          </span>
+        )}
       </p>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Select
           value={params.sort}
           onValueChange={(value) => {
@@ -62,7 +76,7 @@ export function ResultsToolbar({
         </Select>
         <Button
           variant="outline"
-          size="icon"
+          size="icon-sm"
           aria-label={params.direction === 'asc' ? 'Ascending' : 'Descending'}
           onClick={() => {
             update({ direction: params.direction === 'asc' ? 'desc' : 'asc' });

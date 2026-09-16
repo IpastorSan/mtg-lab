@@ -42,9 +42,9 @@ export function Pagination({ page, pageCount }: { page: number; pageCount: numbe
   };
 
   return (
-    <nav aria-label="Pages" className="flex items-center justify-center gap-3 pt-2">
+    <nav aria-label="Pages" className="flex items-center justify-center gap-4 pt-4">
       {step(page - 1, 'Previous', <ChevronLeftIcon />, 'prev')}
-      <span className="text-muted-foreground text-sm tabular-nums">
+      <span className="text-muted-foreground font-data text-xs">
         {page} / {pageCount}
       </span>
       {step(page + 1, 'Next', <ChevronRightIcon />, 'next')}

@@ -6,72 +6,92 @@ import Link from 'next/link';
 
 import { CardStatusBadges } from '@/components/catalogue/card-status-badges';
 import { ManaCost } from '@/components/catalogue/mana-cost';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
+import { washStyle } from '@/lib/identity';
 
-/** Scryfall's "normal" image. Fixed, so the grid never reflows as art loads. */
+/** Scryfall's "normal" image. Fixed, so the hover card never reflows. */
 const CARD_WIDTH = 488;
 const CARD_HEIGHT = 680;
 
 /**
- * One card in the grid: the printed card, and nothing on top of it.
+ * One card in the grid, set as a card is set: name, type line, rules, and the
+ * numbers that matter at the bottom.
  *
- * The image is the whole tile — uncropped, at Scryfall's own aspect ratio, with
- * the frame and the art doing the work a title and a type line would otherwise
- * have to. What the card *is* the reader already knows how to read; what they
- * cannot see is the text at this size, so that is what the hover card adds,
- * alongside the two things the printed card does not say: what it costs in
- * wildcards, and how many you own.
+ * The tile is text, not art. Three reasons, in order of how much they matter.
+ * Colour identity has to be said with the wash bleeding in from the binding edge
+ * (§ 2.1 of the brief), and a wash may never sit over a Scryfall image (§ 0), so
+ * a tile that *is* an image has nowhere to put the one gesture this design is
+ * built on. Rules text is what a deck builder reads, and at grid scale printed
+ * rules text is unreadable while 13px Spectral is not. And forty-eight hotlinked
+ * images per page is forty-eight requests to somebody else's CDN for something
+ * nobody asked to see yet.
+ *
+ * The real card is one hover away and the whole card is in the drawer — both
+ * uncropped, unmodified and untinted, which is the only way we are allowed to
+ * show them and, as it happens, the only way worth showing them.
  */
-export function CardTile({
-  card,
-  href,
-  priority = false,
-}: {
-  card: CardSummary;
-  /** Where clicking opens the drawer. Built by the page, which already holds
-   *  the URL state — forty-eight tiles each parsing it again would not. */
-  href: string;
-  priority?: boolean;
-}) {
+export function CardTile({ card, href }: { card: CardSummary; href: string }) {
   return (
-    <HoverCard openDelay={220} closeDelay={80}>
+    <HoverCard openDelay={260} closeDelay={80}>
       <HoverCardTrigger asChild>
         <Link
           href={href}
           scroll={false}
           data-testid="card-tile"
           data-card-name={card.name}
-          className="focus-visible:ring-ring group block rounded-[4.75%] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="block h-full rounded-card"
         >
-          {card.imageNormal === null ? (
-            <div className="bg-muted text-muted-foreground flex aspect-[488/680] items-center justify-center rounded-[4.75%] p-3 text-center text-xs">
-              {card.name}
-            </div>
-          ) : (
-            <Image
-              src={card.imageNormal}
-              alt={card.name}
-              width={CARD_WIDTH}
-              height={CARD_HEIGHT}
-              sizes="(max-width: 640px) 45vw, (max-width: 1280px) 22vw, 15vw"
-              // The first row is the largest paint on the page; the rest can
-              // wait until the reader scrolls to them.
-              priority={priority}
-              className="h-auto w-full rounded-[4.75%] transition-transform duration-150 group-hover:-translate-y-0.5"
-            />
-          )}
+          <Card interactive style={washStyle(card.colorIdentity)} className="identity-wash h-full">
+            <CardHeader>
+              <div className="flex items-start justify-between gap-2">
+                <CardTitle>{card.name}</CardTitle>
+                <ManaCost cost={card.manaCost} className="mt-1 shrink-0" />
+              </div>
+              <CardDescription>{card.typeLine}</CardDescription>
+            </CardHeader>
+
+            {card.oracleText !== '' && (
+              <CardContent className="text-sm whitespace-pre-line">
+                {/* Four lines is what a 268px tile holds at 13px, which is what
+                    the grid's column width was chosen for. */}
+                <span className="line-clamp-4">{card.oracleText}</span>
+              </CardContent>
+            )}
+
+            {/* The two things the printed card cannot tell you: what it costs
+                to make one, and whether you already have it. */}
+            <CardFooter>
+              <span className="capitalize">{card.rarityBest} wildcard</span>
+              {card.owned > 0 && <span className="text-foreground">{card.owned} owned</span>}
+            </CardFooter>
+          </Card>
         </Link>
       </HoverCardTrigger>
-      <HoverCardContent side="right" align="start" className="w-80 space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-sm leading-tight font-semibold">{card.name}</p>
-          <ManaCost cost={card.manaCost} />
-        </div>
-        <p className="text-muted-foreground text-xs">{card.typeLine}</p>
-        {card.oracleText !== '' && (
-          <p className="text-xs leading-relaxed whitespace-pre-line">{card.oracleText}</p>
+
+      {/* The printed card, once, on demand: hotlinked from Scryfall at full
+          fidelity, never cropped and never touched by the theme. */}
+      <HoverCardContent side="right" align="start" className="w-64 p-1.5">
+        {card.imageNormal === null ? (
+          <p className="text-muted-foreground p-2 text-sm">Scryfall has no image for this card.</p>
+        ) : (
+          <Image
+            src={card.imageNormal}
+            alt={card.name}
+            width={CARD_WIDTH}
+            height={CARD_HEIGHT}
+            sizes="244px"
+            className="h-auto w-full rounded-[4.75%]"
+          />
         )}
-        <CardStatusBadges card={card} className="pt-1" />
+        <CardStatusBadges card={card} className="px-1 pt-2 pb-1" />
       </HoverCardContent>
     </HoverCard>
   );

@@ -18,7 +18,7 @@ export function SiteFooter() {
           alt=""
           width={28}
           height={28}
-          className="mt-0.5 shrink-0 opacity-70"
+          className="mark mt-0.5 shrink-0"
         />
         <p className="max-w-prose leading-body">
           Unofficial fan project. Not produced or endorsed by Wizards of the Coast. Card images and

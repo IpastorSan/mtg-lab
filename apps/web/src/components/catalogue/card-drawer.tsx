@@ -9,7 +9,6 @@ import { ManaCost } from '@/components/catalogue/mana-cost';
 import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import {
   Sheet,
   SheetContent,
@@ -17,6 +16,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { identityOf, pigmentVars } from '@/lib/identity';
+import { COLOR_LABELS } from '@/lib/catalogue-params';
 
 /**
  * Everything about one card, in a drawer over the grid.
@@ -25,11 +26,16 @@ import {
  * keeps its filters, Back closes it, and a card someone sends you opens with the
  * search that found it still in place.
  *
- * A double-faced card gets both faces, each with its own image, because the back
- * is half the card and the grid can only ever show the front.
+ * This is where the printed card is: uncropped, unmodified, and — whatever light
+ * the rest of the page is being read under — **untinted**. No theme colour, no
+ * blend mode, no filter goes anywhere near it. That is Scryfall's rule and it is
+ * also the right call: a card that had to be dimmed to fit a dark theme would be
+ * a card you could no longer read. A double-faced card gets both faces, because
+ * the back is half the card and the grid can only ever show the front.
  */
 export function CardDrawer({ card }: { card: CardDetail | null }) {
   const { update } = useCatalogueParams();
+  const identity = card === null ? [] : identityOf(card.colorIdentity);
 
   return (
     <Sheet
@@ -47,18 +53,29 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
           <>
             <SheetHeader>
               <SheetTitle className="flex items-start justify-between gap-3 pr-6">
-                <span className="leading-tight">{card.name}</span>
-                <ManaCost cost={card.manaCost} className="mt-0.5 shrink-0" />
+                <span>{card.name}</span>
+                <ManaCost cost={card.manaCost} className="mt-1.5 shrink-0" />
               </SheetTitle>
               <SheetDescription>{card.typeLine}</SheetDescription>
             </SheetHeader>
 
             <div className="space-y-5 px-4 pb-8">
-              <CardStatusBadges card={card}>
-                <Badge variant={card.legalStandard ? 'secondary' : 'outline'}>
-                  {card.legalStandard ? 'Standard legal' : 'Not Standard legal'}
-                </Badge>
-              </CardStatusBadges>
+              {/* The colour identity as pigment and as words. The words are the
+                  half that has to survive; the chips are the half that makes
+                  this look like the rest of the app. */}
+              <div className="flex flex-wrap items-center gap-2">
+                {identity.map((color) => (
+                  <Badge key={color} variant="identity" style={pigmentVars(color)}>
+                    <span aria-hidden className="identity-chip size-2.5" />
+                    {COLOR_LABELS[color]}
+                  </Badge>
+                ))}
+                <CardStatusBadges card={card}>
+                  <Badge variant={card.legalStandard ? 'secondary' : 'destructive'}>
+                    {card.legalStandard ? 'Standard legal' : 'Not Standard legal'}
+                  </Badge>
+                </CardStatusBadges>
+              </div>
 
               <Button
                 className="w-full"
@@ -73,7 +90,7 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
               {card.faces.map((face, index) => (
                 <section key={face.name} className="space-y-2">
                   {card.faces.length > 1 && (
-                    <h3 className="flex items-center justify-between gap-2 text-sm font-semibold">
+                    <h3 className="typeline eyebrow text-foreground">
                       <span>
                         {index === 0 ? 'Front' : 'Back'} · {face.name}
                       </span>
@@ -89,29 +106,27 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
                       className="h-auto w-full rounded-[4.75%]"
                     />
                   )}
-                  <p className="text-muted-foreground text-xs">{face.typeLine}</p>
+                  <p className="text-muted-foreground border-border border-b pb-1.5 text-sm">
+                    {face.typeLine}
+                  </p>
                   {face.oracleText !== '' && (
-                    <p className="text-sm leading-relaxed whitespace-pre-line">{face.oracleText}</p>
+                    <p className="text-base whitespace-pre-line">{face.oracleText}</p>
                   )}
                 </section>
               ))}
 
               {/* A card has one of these however many faces it has. */}
               {card.power !== null && (
-                <p className="text-sm font-medium tabular-nums">
+                <p className="font-data text-base">
                   {card.power}/{card.toughness ?? ''}
                 </p>
               )}
               {card.power === null && card.loyalty !== null && (
-                <p className="text-sm font-medium tabular-nums">Loyalty {card.loyalty}</p>
+                <p className="font-data text-base">Loyalty {card.loyalty}</p>
               )}
 
-              <Separator />
-
               <section className="space-y-2">
-                <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                  Arena printings
-                </h3>
+                <h3 className="typeline eyebrow">Arena printings</h3>
                 {card.printings.length === 0 ? (
                   <p className="text-muted-foreground text-sm">
                     No Arena printing — the client does not ship this card.
@@ -120,8 +135,8 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
                   <ul className="divide-border divide-y text-sm">
                     {card.printings.map((printing) => (
                       <li key={printing.grpId} className="flex items-baseline gap-2 py-1.5">
-                        <span className="font-medium uppercase">{printing.setCode}</span>
-                        <span className="text-muted-foreground tabular-nums">
+                        <span className="font-data text-xs uppercase">{printing.setCode}</span>
+                        <span className="text-muted-foreground font-data text-xs">
                           #{printing.collectorNumber}
                         </span>
                         <span className="text-muted-foreground capitalize">{printing.rarity}</span>

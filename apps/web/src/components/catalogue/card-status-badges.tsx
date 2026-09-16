@@ -7,6 +7,9 @@ import { cn } from '@/lib/utils';
  * The two things about a card the printed card cannot tell you: what it costs
  * to make one, and whether you already have it. The hover and the drawer both
  * answer them, and they should answer them the same way.
+ *
+ * Outline, always, and never interactive: a badge here states a fact. The things
+ * you can press are in the rail, and they look like pills of pigment.
  */
 export function CardStatusBadges({
   card,
@@ -19,8 +22,8 @@ export function CardStatusBadges({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      <Badge variant="outline">
+    <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
+      <Badge>
         <span className="capitalize">{card.rarityBest}</span> wildcard
       </Badge>
       {children}

@@ -57,7 +57,7 @@ export function SearchInput() {
         }}
         placeholder="Search cards"
         aria-label="Search cards"
-        className="w-full pl-8 md:w-64"
+        className="w-full pl-8 md:w-56"
       />
       {text !== '' && (
         <Button

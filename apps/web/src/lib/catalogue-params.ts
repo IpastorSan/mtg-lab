@@ -34,7 +34,7 @@ import type { CardFilter } from '@mtg-lab/cards';
 export { defaultDirection };
 
 /** What each colour is called, in the order Magic always lists them. */
-const COLOR_LABELS: Readonly<Record<CardColor, string>> = {
+export const COLOR_LABELS: Readonly<Record<CardColor, string>> = {
   W: 'White',
   U: 'Blue',
   B: 'Black',
