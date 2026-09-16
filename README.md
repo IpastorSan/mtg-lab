@@ -16,14 +16,14 @@ is in: Rust types, JSON Schema export, strict validation, and a handful of
 worked cards. The TypeScript packages are placeholders. The engine does not yet
 play a game.
 
-| Piece | Today |
-| --- | --- |
-| `engine/crates/carddsl` | v0 types, schema, `validate` |
-| `mtg-engine schema` / `validate-card` | works |
-| `mtg-engine serve` / `run-match` / `fuzz` | stub (exit 2) |
-| `packages/*` | scaffold only |
-| `apps/web` | not started (Phase 4) |
-| Starter decks | 15 lists in `data/decks/starters/` |
+| Piece                                     | Today                              |
+| ----------------------------------------- | ---------------------------------- |
+| `engine/crates/carddsl`                   | v0 types, schema, `validate`       |
+| `mtg-engine schema` / `validate-card`     | works                              |
+| `mtg-engine serve` / `run-match` / `fuzz` | stub (exit 2)                      |
+| `packages/*`                              | scaffold only                      |
+| `apps/web`                                | not started (Phase 4)              |
+| Starter decks                             | 15 lists in `data/decks/starters/` |
 
 ## Why two languages
 
