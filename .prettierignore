@@ -12,3 +12,6 @@ engine/crates/carddsl/examples/
 # Reformatting a generated file only makes its next regeneration a fake diff.
 packages/engine-client/src/generated/
 .claude/
+# Design source: art, the fal ledger and one-off generation scripts. Not app code,
+# and the ledger is append-only evidence of spend that must stay byte-for-byte.
+design/

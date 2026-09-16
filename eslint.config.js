@@ -16,6 +16,10 @@ export default tseslint.config(
       // Matched from anywhere because ESLint 10 resolves a config's patterns
       // against that config's own directory, and every package re-exports this.
       '**/src/generated/**',
+      // `design/` holds one-off asset-generation scripts that run against a scratch
+      // node_modules outside the repo, so they are in no tsconfig and type-aware
+      // linting cannot resolve them.
+      'design/**',
     ],
   },
   js.configs.recommended,

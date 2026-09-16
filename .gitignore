@@ -23,3 +23,10 @@ data/embeddings/
 
 # Claude Code agent worktrees
 .claude/
+
+# Symlink to a scratch install of @fal-ai/client used by design/scripts (one-off art
+# generation); the repo itself has no fal dependency.
+design/scripts/node_modules
+
+# Rejected fal variants; only the picks are committed under design/art/.
+design/candidates/
