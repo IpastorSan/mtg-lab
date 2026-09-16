@@ -67,6 +67,7 @@ pub mod effect;
 pub mod keyword;
 pub mod selector;
 pub mod static_effect;
+pub mod validate;
 
 pub use crate::ability::Ability;
 pub use crate::amount::{Amount, CompareOp, Comparison, CounterKind};
@@ -78,6 +79,7 @@ pub use crate::effect::Effect;
 pub use crate::keyword::Keyword;
 pub use crate::selector::{Affected, ObjectSelector, PlayerSelector, Ref, TargetSpec, Zone};
 pub use crate::static_effect::StaticEffect;
+pub use crate::validate::{Violation, validate};
 
 /// Version of the DSL these types describe.
 ///
