@@ -1,0 +1,105 @@
+# mtg-lab
+
+mtg-lab is a deck builder and an agent benchmark for MTG Arena Standard: a chat agent with RAG over
+the Standard card pool turns a strategy conversation into a legal 60-card deck, and our own rules
+engine plays that deck out against the 15 Arena starter decks with LLM pilots making the decisions.
+The engine is written from scratch in **Rust because learning Rust is an explicit goal** of the
+project; XMage, Forge and mage-bench are reference material only and no code is copied from them.
+
+## Toolchain — mise
+
+node 26, pnpm 12 and rust stable are pinned in `mise.toml`. **Run every node/pnpm/cargo command
+through `mise exec --` from inside this repo**, or you get whatever the ambient shims resolve to:
+
+```bash
+mise exec -- pnpm install
+mise exec -- cargo test --workspace
+mise exec -- node scripts/scrape-starters.ts   # Node 26 strips types; there is no build step
+```
+
+Never modify mise config outside this repo (`~/Work/.mise.toml` in particular).
+
+TypeScript is held at 6.x on purpose: typescript-eslint 8 declares `typescript >=4.8.4 <6.1.0`, and
+TS 7 would silently disable type-aware linting. Check with `npm view typescript-eslint peerDependencies`
+before bumping it.
+
+## Layout
+
+| Path                     | What lives there                                                              |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `engine/crates/carddsl`  | serde types of the card DSL, its JSON Schema, strict validation               |
+| `engine/crates/engine`   | the rules engine: state, `advance`, events, layers, combat, SBAs              |
+| `engine/crates/arena`    | native match runner: scripted pilots, rayon, fuzzing, replay                  |
+| `engine/crates/bridge`   | the `mtg-engine` binary: JSON-RPC over stdio + CLI subcommands                |
+| `packages/engine-client` | typed client for the bridge; types generated from the exported schema         |
+| `packages/cards`         | card pipeline (MTGA DB + Scryfall → `data/cards.sqlite`) and the DSL compiler |
+| `packages/pilots`        | `PlayerAgent`: LLM pilots, autopilot, board renderer, blunder annotator       |
+| `packages/arena`         | benchmark orchestrator over bridge workers                                    |
+| `packages/deckbuilder`   | RAG retrieval, deck model, pi extension, Arena export                         |
+| `apps/web`               | Next.js UI — **Phase 4, does not exist yet**                                  |
+| `data/cards/`            | `compiled/`, `tests/`, `gaps/`, `support.json` — committed                    |
+| `data/decks/`            | `starters/` (the benchmark), `built/` (deck builder output)                   |
+| `scripts/`               | one-off maintenance scripts, run directly with `node`                         |
+
+## The Rust ↔ TypeScript contract
+
+**Rust never calls an LLM. TypeScript never implements rules.** Everything crosses at three seams,
+and nothing else:
+
+1. **Card DSL JSON** in `data/cards/compiled/`. Rust owns the schema (`mtg-engine schema`);
+   TypeScript generates cards that conform to it and uses it for structured LLM output.
+2. **The bridge**: JSON-RPC 2.0 over stdin/stdout, one message per line, LF-only framing. Errors are
+   data (`illegal_decision`, `unknown_game`, `invalid_card`, `unsupported_card`), never panics.
+3. **Result/replay JSON** written by both arenas in the same shape, so analysis and the viewer are
+   shared.
+
+If a change needs a fourth seam, that is a design decision — write it into `docs/plan.md` first.
+
+## Commands
+
+TypeScript, from the repo root:
+
+```bash
+mise exec -- pnpm install
+mise exec -- pnpm run typecheck   # tsc --noEmit over scripts/ and every package
+mise exec -- pnpm run lint        # eslint over the whole workspace
+mise exec -- pnpm run test        # vitest, per package
+mise exec -- pnpm run build       # tsc, per package
+mise exec -- pnpm run format      # prettier --write .
+```
+
+Rust, from the repo root:
+
+```bash
+mise exec -- cargo build --workspace
+mise exec -- cargo test --workspace
+mise exec -- cargo clippy --workspace --all-targets -- -D warnings
+mise exec -- cargo fmt --all -- --check
+```
+
+All eight must pass before anything is called done.
+
+## Conventions
+
+- **Branches** `feat/MTG-<n>-<slug>` (also `fix`, `refactor`, `chore`, `docs`, `spike`); worktrees
+  `mtg-lab-mtg-<n>`. One logical change per commit, and the message says _why_.
+- **Tracker** key `MTG`, issues in `~/Documents/Moveseventyeight/003-tracker/issues/mtg-lab/`, driven
+  by the `vault-tracker` skill. Update the daily note when an issue is finished.
+- **Rust is being learned here.** Every crate's `lib.rs`/`main.rs` carries a `//!` header saying what
+  the crate owns and which idiom it leans on; keep that up to date and keep diffs readable for a
+  learner. Lints are strict on purpose: `clippy::all` denied, `clippy::pedantic` warned and turned
+  into errors by `-D warnings`, `missing_docs`, `unsafe_code` forbidden.
+- **TypeScript** is strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, NodeNext).
+  Prettier: single quotes, semicolons, trailing commas, 100 columns — same width as rustfmt.
+- **Scryfall**: set `User-Agent: mtg-lab/0.1`, 200 ms between requests, cache every response under
+  `~/.cache/mtg-lab/scryfall/`. A 429 means a 60-second cool-off, not a retry loop.
+- **No Universes Beyond** (sets FIN, SPM, TLA, TMT) in the Standard benchmark; see
+  `data/decks/starters/README.md` for which starter decks qualify.
+
+## Where the design lives
+
+- `docs/plan.md` — the whole project: layout, bridge protocol, packages, phases, verification plan.
+- `docs/engine-design.md` — the engine in detail: state, interpreter, layers, DSL, scenario DSL.
+
+Both are the approved spec. Read the relevant section before starting an issue, and change them in
+their own commit when a decision changes.
