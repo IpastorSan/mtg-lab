@@ -21,7 +21,9 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   Cards are **not** in state: a `CardIndex` is passed to every call. `ObjectRef { id, zcc }` so a
   card that changed zones is a new object (CR 400.7).
 - API: `new_game`, `advance`, `view_for(player)` (redacted), `legality_of`, `characteristics(id)`
-  (layer-resolved, memoised on `version`).
+  (layer-resolved, memoised on `version`). The view carries the combat unredacted — attackers and
+  blocks are announced as they are declared, so there is nothing in it to hide — plus a card's types
+  and the land drops left, so that a renderer never re-derives a rule and disagrees with the engine.
 - Every mutation goes through `emit(state, ProposedEvent)`: replacement/prevention pass (CR 616,
   the affected controller chooses when several apply) → apply a concrete `GameEvent` (enum, ~30
   variants) → trigger scan with look-back for leaves-the-battlefield triggers, captured
@@ -31,7 +33,10 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
 - Layers 1 (slot only) 2 4 5 6 7a–7d, timestamp order; CR 613.8 dependency deliberately not
   implemented (documented). Rule-modifying statics (CantAttack/Block, CantBeBlockedBy, MustAttack,
   CostModification, CantBeTargeted for hexproof/ward, EntersTapped, MaxHandSize, extra land drop)
-  are consulted by legality functions. `characteristics` is **not** memoised as first planned: it is
+  are consulted by legality functions — of these v0 of the DSL declares only `CantAttack` and
+  `CantBlock`, and combat consults exactly those two; the rest are a v1 vocabulary question rather
+  than an engine one, and a card needing them compiles to `Unsupported` today.
+  `characteristics` is **not** memoised as first planned: it is
   recomputed per call. The only place a cache could live without interior mutability in the state is
   a thread-local, and one keyed on `version` cannot tell two games apart — a wrong power rather than
   a slow one. `version` remains the memo key for when a caller-owned cache is worth it. A selector
@@ -40,7 +45,18 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   needed, pools empty between steps); casting per CR 601 (modes → targets → cost determination →
   payment frames → cast event). Combat: no damage-assignment order (2024 rules), attacker divides
   damage under the lethal constraint (deathtouch = 1), trample, menace, flying/reach, vigilance;
-  single-blocker assignment automatic.
+  single-blocker assignment automatic. Three decisions of M1c differ from what this said:
+  (a) the **lethal constraint only binds trample** (CR 702.19b). With the assignment order gone
+  there is nothing left in CR 510.1c to order, so damage among two or more blockers divides freely —
+  the constraint is what trample owes before it may reach the player, not a rule about blockers;
+  (b) a combat decision with **one legal answer is not asked**. Nothing can attack, nothing can
+  block, no division is a choice: in each case the engine takes the only answer, because a question
+  a pilot cannot get wrong is tokens spent and a chance to time out. CR 506.5 is the same thought in
+  the rules themselves, and the steps it skips are skipped;
+  (c) an attacker **stays blocked when its blockers die** (CR 510.1a), which the list of blocks
+  cannot say once they are gone, so `Attack` carries a `blocked` flag that the declaration sets.
+  A creature damaged by deathtouch is likewise a flag on the object (`deathtouch_damaged`, cleared
+  by every SBA pass) rather than a number, because CR 704.5h is about the source and not the amount.
 - Costs: mana symbols incl. hybrid `{W/U}`, `{2/W}`, `{X}`, `{C}`; auto-tap solver over `{T}`-only
   mana abilities (colored pips first, keep colors open, prefer basics), which proposes a plan and
   then checks it with the same function payment uses. The override is the declared `payMana`
