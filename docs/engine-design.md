@@ -1,0 +1,106 @@
+## Engine design (Rust: `carddsl`, `engine`)
+
+**Keystone: a resumable interpreter over plain data.**
+`fn advance(cards: &CardIndex, state: GameState, input: Option<Decision>) -> StepResult
+{ state, events, pending }` is pure. Anything that would need to "call back into the player"
+mid-resolution parks a continuation as data (`state.frames`) and returns a `DecisionRequest`. This
+gives determinism, serialisation, replay, snapshots, parallel games and pilot interchangeability.
+`engine` depends only on `carddsl`, `serde`, `rand_xoshiro`; no I/O, no clock.
+
+### State and core loop
+
+- `GameState` (all `Serialize`/`Deserialize`): `rng` (xoshiro128** state, string seed), `players`
+  (life, poison, ordered library/hand/graveyard, mana pool, mulligans), `objects: HashMap<ObjectId,
+  GameObject>` (every card/token in any zone: `card: CardKey`, owner/controller, zone, tapped,
+  damage, counters, attachments, `entered_turn`, `timestamp`, `memory` for remembered values),
+  `zones` (battlefield, stack, exile), `turn` (number, active, phase/step, priority, passes, lands
+  played), `combat`, `effects` (floating continuous effects with duration + timestamp),
+  `delayed_triggers`, `trigger_queue`, `frames`, `pending`, `result`, `version` (memo key).
+  Cards are **not** in state: a `CardIndex` is passed to every call. `ObjectRef { id, zcc }` so a
+  card that changed zones is a new object (CR 400.7).
+- API: `new_game`, `advance`, `view_for(player)` (redacted), `legality_of`, `characteristics(id)`
+  (layer-resolved, memoised on `version`).
+- Every mutation goes through `emit(state, ProposedEvent)`: replacement/prevention pass (CR 616,
+  the affected controller chooses when several apply) → apply a concrete `GameEvent` (enum, ~30
+  variants) → trigger scan with look-back for leaves-the-battlefield triggers, captured
+  triggered-variables → at next priority: SBAs to fixpoint, queued triggers onto the stack in APNAP
+  order (`orderTriggers` decision only for several distinct ones). Intervening-if re-checked on
+  resolution.
+- Layers 1 (slot only) 2 4 5 6 7a–7d, timestamp order; CR 613.8 dependency deliberately not
+  implemented (documented). Rule-modifying statics (CantAttack/Block, CantBeBlockedBy, MustAttack,
+  CostModification, CantBeTargeted for hexproof/ward, EntersTapped, MaxHandSize, extra land drop)
+  are consulted by legality functions.
+- Turn structure per CR 500s (draw skipped turn 1 for the starter, first-strike step only when
+  needed, pools empty between steps); casting per CR 601 (modes → targets → cost determination →
+  payment frames → cast event). Combat: no damage-assignment order (2024 rules), attacker divides
+  damage under the lethal constraint (deathtouch = 1), trample, menace, flying/reach, vigilance;
+  single-blocker assignment automatic.
+- Costs: mana symbols incl. hybrid `{W/U}`, `{2/W}`, `{X}`, `{C}`; auto-tap solver over `{T}`-only
+  mana abilities (colored pips first, keep colors open, prefer basics), overridable by `mana_plan`;
+  Tap/Untap/Sacrifice/Discard/PayLife/RemoveCounters/ExileFrom/Loyalty; additional costs incl.
+  optional kicker.
+- SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
+  indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
+  annihilation, tokens off the battlefield, simultaneous loss = draw.
+- Keywords: flying, reach, menace, defender, vigilance, haste, trample, first/double strike,
+  deathtouch, lifelink, indestructible, hexproof, flash as flags read by engine code; ward as static
+  + engine template; prowess expands to a trigger; enchant/equip via attachment rules; scry/surveil
+  as effects with `arrangeCards`; kicker as optional cost + `WasKicked`; tokens from a hand-written
+  `TokenDef` catalogue (`data/tokens/*.json`). **Deferred**: adventure, DFC/MDFC, sagas, rooms,
+  mutate, disguise, impending, offspring, gift, day/night, escape, foretell, copy effects;
+  planeswalkers in M4 only if a starter deck has one. Unsupported cards are marked at pool build
+  (layout/keyword deny-list), at compile (`Unsupported` ability → `partial`) and by failing tests
+  (`needs-review`), all in `data/cards/support.json`, which the deck builder filters on.
+
+### carddsl (Rust enums with serde `#[serde(tag = "kind")]`, `deny_unknown_fields`, schemars)
+
+```
+CardDef  { key: oracle_id | "token:<slug>", name, printed{…from Scryfall, never LLM}, abilities: Vec<Ability>,
+           support{status: supported|partial|unsupported|needs-review, reasons}, meta{compiler_version, schema_version, source_hash, model} }
+Ability  = Keyword{keyword, params?} | Spell{targets?, modes?, additional_costs?, effects} | Activated{cost, targets?, effects, restrictions?, is_mana_ability?}
+         | Triggered{on: TriggerEvent, condition?, intervening_if?, optional?, targets?, effects, zones?}
+         | Static{effect: StaticEffect, condition?} | Replacement{event, condition?, replace_with: Vec<Effect> | Prevent}
+         | Unsupported{text, reason, proposal?{name, description, example_params}}
+Ref      = Self | Controller | Opponent | EachPlayer | EachOpponent | Target{index} | Triggered{var} | Enchanted | Equipped | Var{name} | TargetController…
+ObjectSelector { zone?, controller?, types?, subtypes?, colors?, keywords?, tapped?, token?, attacking?, other?, power/toughness/mana_value cmp?, with_counters?, named?, entered_this_turn?, attached_to? }
+Amount   = Const(n) | X | Var | Count{of} | CountersOn | PowerOf | Life | HandSize | TriggeredAmount | Add/Sub/Mul/Max/Min | Half
+Condition= Compare | Exists | IsYourTurn | Phase | WasKicked | Matches | ThisTurn{event} | Not/And/Or | SelfIsAttacking…
+Effect   (~55) DealDamage, Destroy, Exile{until?}, ReturnToHand, PutOntoBattlefield, Sacrifice, Tap/Untap, Attach, Fight, Counter{unless_pays?},
+         Draw, Discard, Mill, GainLife, LoseLife, Scry, Surveil, SearchLibrary, AddMana, CreateToken, PumpPT, SetPT, GainKeyword, LoseAllAbilities,
+         AddType, CantAttack/Block, CantBeBlocked, GainControl, PreventDamage, GrantAbility, AddCounters, RemoveCounters,
+         If, ForEach, Let, Choose, May, Repeat, DelayedTrigger, UnlessPays          (with `duration` where a floating effect is created)
+StaticEffect: ModifyPT, SetPT, GrantKeywords, GrantAbility, AddTypes, CDA, CantAttack, CantBlock, CantBeBlockedBy, MustAttack, CantBeTargeted,
+         CostModification, EntersTapped, EntersWithCounters, HasFlash, AdditionalLandDrop, MaxHandSize, CantGainLife
+TriggerEvent (~25): EntersBattlefield, LeavesBattlefield, Dies, Attacks, Blocks, BecomesBlocked, DealsDamage, DealtDamage, LifeGained, LifeLost,
+         SpellCast, CounterPlaced, Draws, Discards, Sacrificed, Tapped, TokenCreated, PhaseStep{step, whose}, LandPlayed, BecomesTarget, OneOrMore{…}
+ReplacementEvent: WouldBeDealtDamage, WouldDie, WouldEnterBattlefield, WouldDraw, WouldGainLife, WouldBePutIntoGraveyard
+Duration: EndOfTurn | YourNextTurn | Permanent | WhileAttached | WhileSourceOnBattlefield | ThisTurn
+```
+
+Why it stays finite: the ~3,000 texts factor into a few hundred shapes (trigger × condition ×
+effect list) over ~55 verbs; the long tail lives in parameters. The schema is closed and strict, so
+the compiler can only compose; a missing verb can only be expressed as `Unsupported{proposal}`,
+which is how gaps are detected. Every ability carries its oracle `text`. Keywords and tokens are
+engine-owned templates the LLM never compiles. Rust exhaustive `match` guarantees every variant is
+handled by the interpreter, the renderer and the legality code.
+
+Worked examples (oracle text from the Scryfall cache):
+- **Pacifism** → `Keyword Enchant{creature}` + `Static CantAttack{Enchanted}` + `Static CantBlock{Enchanted}`.
+- **Bake into a Pie** → `Spell{targets:[creature], effects:[Destroy{Target}, CreateToken{Food}]}`; `Food` =
+  `token:food` with `Activated{cost:[{2}, Tap, Sacrifice Self], effects:[GainLife You 3]}`.
+- **Vengeful Bloodwitch** → `Triggered{on: Dies{creature, controller You}, zones:[Battlefield, Graveyard],
+  targets:[player Opponent], effects:[LoseLife Target 1, GainLife You 1]}`.
+- **Burst Lightning** → `Keyword Kicker{{4}}` + `Spell{targets:[AnyTarget], effects:[If{WasKicked, DealDamage 4, DealDamage 2}]}`.
+- **Serra Angel** → two `Keyword`s; fast path, never reaches the LLM.
+
+### Scenario DSL (`engine::testing`, also served over the bridge as `run_scenario`)
+
+`setup{turn, phase, players{life, hand, battlefield[{card, tapped, counters, attached_to}],
+graveyard, library}}`, `steps[cast|activate|play_land|pass|pass_until|attack|block|decide|
+resolve_stack|end_turn]`, `expect[zone|life|pt|counters|tapped|has_keyword|tokens|hand_size|
+stack_empty|winner|can_attack|legal_targets]`. The runner builds state directly, drives `advance`
+with a scripted agent that answers exactly the steps and fails on any unexpected request. Used by
+the rules corpus, per-card tests, and golden replays.
+
+---
+
