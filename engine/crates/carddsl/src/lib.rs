@@ -102,6 +102,7 @@ const SCHEMA_ID_PREFIX: &str = "urn:mtg-lab:carddsl:card-def:v";
 #[must_use]
 pub fn schema() -> serde_json::Value {
     let mut schema = schemars::schema_for!(CardDef).to_value();
+    strip_numeric_formats(&mut schema);
     if let Some(object) = schema.as_object_mut() {
         object.insert(
             "$id".to_owned(),
@@ -109,6 +110,37 @@ pub fn schema() -> serde_json::Value {
         );
     }
     schema
+}
+
+/// Drop the `"format": "uint32"` hints schemars puts on integer fields.
+///
+/// They are not JSON Schema formats, and both consumers of this schema refuse
+/// what they do not recognise: `ajv` in strict mode will not compile a schema
+/// carrying an unknown format, and a model's structured-output mode rejects
+/// keywords outside the subset it implements. What they describe — that a number
+/// fits in 32 bits — is not a fact about Magic anybody needs, and `minimum: 0`
+/// survives, so nothing is lost.
+fn strip_numeric_formats(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(object) => {
+            let is_number = matches!(
+                object.get("type").and_then(serde_json::Value::as_str),
+                Some("integer" | "number")
+            );
+            if is_number {
+                object.remove("format");
+            }
+            for child in object.values_mut() {
+                strip_numeric_formats(child);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                strip_numeric_formats(item);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Render a card the one way every card file on disk is written.
@@ -147,5 +179,11 @@ mod tests {
         assert_eq!(schema["title"], "CardDef");
         assert_eq!(schema["type"], "object");
         assert_eq!(schema["additionalProperties"], false);
+    }
+
+    #[test]
+    fn the_schema_carries_no_format_ajv_would_refuse() {
+        let json = serde_json::to_string(&schema()).expect("the schema serialises");
+        assert!(!json.contains("\"format\""), "the exported schema still has a format keyword");
     }
 }
