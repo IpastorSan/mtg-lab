@@ -1,0 +1,37 @@
+{
+  "name": "Path of Power",
+  "strategy": "Gruul ramp-aggro: mana creatures accelerate into large threats that start attacking on turn three.",
+  "colors": [
+    "R",
+    "G"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "1 [FDN:659] Halana and Alena, Partners",
+    "1 [FDN:117] Ashroot Animist",
+    "2 [FDN:245] Ruby, Daring Tracker",
+    "2 [FDN:82] Courageous Goblin",
+    "3 [FDN:229] Nessian Hornbeetle",
+    "2 [FDN:189] Axgard Cavalry",
+    "2 [FDN:624] Giant Cindermaw",
+    "2 [FDN:547] Skyraker Giant",
+    "3 [FDN:227] Llanowar Elves",
+    "2 [FDN:228] Mild-Mannered Librarian",
+    "2 [FDN:100] Beast-Kin Ranger",
+    "2 [FDN:102] Eager Trufflesnout",
+    "1 [FDN:112] Spinner of Souls",
+    "1 [FDN:769] Vizier of the Menagerie",
+    "1 [FDN:80] Bulk Up",
+    "2 [FDN:545] Scorching Dragonfire",
+    "2 [TDM:159] Snakeskin Veil",
+    "2 [FDN:105] Felling Blow",
+    "2 [FDN:215] Bushwhack",
+    "1 [FDN:220] Garruk's Uprising",
+    "4 [TDM:265] Rugged Highlands",
+    "4 [FDN:690] Gruul Guildgate",
+    "7 [TRK:323] Mountain",
+    "8 [TRK:325] Forest",
+    "1 [FDN:696] Temple of Abandon"
+  ]
+}

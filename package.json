@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "typecheck": "pnpm -r run typecheck",
+    "typecheck": "tsc --noEmit && pnpm -r run typecheck",
     "lint": "eslint .",
     "test": "pnpm -r run test",
     "build": "pnpm -r run build",

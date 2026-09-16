@@ -1,0 +1,29 @@
+{
+  "name": "Keep The Peace",
+  "strategy": "Go wide with cheap white creatures, gain incidental life from Impassioned Orator and Angel of Vitality, and use Pacifism to walk past blockers.",
+  "colors": [
+    "W"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "4 [WAR:8] Charmed Stray",
+    "2 [J25:199] Fencing Ace",
+    "4 [ANB:9] Hallowed Priest",
+    "3 [M20:306] Impassioned Orator",
+    "2 [M20:31] Moorland Inquisitor",
+    "2 [FDN:706] Angel of Vitality",
+    "2 [M19:23] Leonin Warleader",
+    "1 [FDN:740] Serra Angel",
+    "1 [OANA:11] Spiritual Guardian",
+    "1 [M20:302] Angelic Guardian",
+    "2 [OANA:4] Inspiring Commander",
+    "1 [XLN:13] Goring Ceratops",
+    "4 [OANA:12] Tactical Advantage",
+    "1 [OANA:3] Confront the Assault",
+    "1 [WAR:6] Bond of Discipline",
+    "3 [MSC:575] Pacifism",
+    "1 [OANA:1] Angelic Reward",
+    "25 [TRK:317] Plains"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Might of the Legion",
+  "strategy": "Boros go-wide aggro: cheap attackers plus team pumps like Dauntless Veteran to push the last points through.",
+  "colors": [
+    "W",
+    "R"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "2 [FDN:199] Frenzied Goblin",
+    "2 [FDN:570] Dawnwing Marshal",
+    "2 [FDN:145] Resolute Reinforcements",
+    "1 [FDN:93] Searslicer Goblin",
+    "3 [FDN:731] Crusader of Odric",
+    "2 [FDN:8] Dauntless Veteran",
+    "2 [FDN:189] Axgard Cavalry",
+    "1 [FDN:204] Krenko, Mob Boss",
+    "3 [FDN:195] Fanatical Firebrand",
+    "2 [FDN:740] Serra Angel",
+    "1 [FDN:651] Aurelia, the Warleader",
+    "1 [FDN:5] Celestial Armor",
+    "2 [FDN:253] Goldvein Pick",
+    "2 [TLE:154] Valorous Stance",
+    "2 [FDN:192] Burst Lightning",
+    "2 [FDN:200] Goblin Surprise",
+    "2 [FDN:535] Dragon Fodder",
+    "2 [FDN:241] Heroic Reinforcements",
+    "2 [FDN:580] Release the Dogs",
+    "8 [TRK:323] Mountain",
+    "9 [TRK:317] Plains",
+    "2 [FDN:684] Boros Guildgate",
+    "4 [TDM:271] Wind-Scarred Crag",
+    "1 [FDN:705] Temple of Triumph"
+  ]
+}

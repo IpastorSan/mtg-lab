@@ -1,0 +1,33 @@
+{
+  "name": "Wondrous Wizardry",
+  "strategy": "Izzet spells-matter: cheap instants and sorceries grow Enigma Drake and Tolarian Terror while Balmor pushes the team through.",
+  "colors": [
+    "U",
+    "R"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "1 [FDN:35] Drake Hatcher",
+    "1 [FDN:123] Niv-Mizzet, Visionary",
+    "1 [FDN:30] Archmage of Runes",
+    "3 [FDN:167] Tolarian Terror",
+    "4 [FDN:623] Ghitu Lavarunner",
+    "1 [FDN:237] Balmor, Battlemage Captain",
+    "2 [FDN:657] Enigma Drake",
+    "2 [FDN:47] Mischievous Mystic",
+    "2 [FDN:201] Heartfire Immolator",
+    "1 [FDN:663] Ovika, Enigma Goliath",
+    "2 [FDN:29] Arcane Epiphany",
+    "4 [FDN:512] Opt",
+    "4 [FDN:192] Burst Lightning",
+    "3 [FDN:588] Dive Down",
+    "2 [FDN:86] Fiery Annihilation",
+    "3 [FDN:586] Chart a Course",
+    "7 [TRK:323] Mountain",
+    "8 [TRK:319] Island",
+    "4 [TDM:268] Swiftwater Cliffs",
+    "1 [FDN:699] Temple of Epiphany",
+    "4 [FDN:691] Izzet Guildgate"
+  ]
+}

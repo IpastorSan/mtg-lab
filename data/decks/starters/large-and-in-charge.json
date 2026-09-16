@@ -1,0 +1,28 @@
+{
+  "name": "Large and In Charge",
+  "strategy": "Green stompy: ramp with Ilysian Caryatid and Woodland Mystic into creatures that simply outsize the board.",
+  "colors": [
+    "G"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "3 [J25:678] Jungle Delver",
+    "4 [ANB:98] Ilysian Caryatid",
+    "2 [M20:344] Woodland Mystic",
+    "2 [ANB:108] Wildwood Patrol",
+    "4 [ANB:90] Baloth Packhunter",
+    "1 [M20:342] Prized Unicorn",
+    "2 [JMP:426] Rumbling Baloth",
+    "1 [ANB:110] World Shaper",
+    "2 [M19:185] Gigantosaurus",
+    "2 [ANB:104] Sentinel Spider",
+    "2 [FDN:211] Affectionate Indrik",
+    "2 [ANB:102] Rampaging Brontodon",
+    "2 [RNA:143] Stony Strength",
+    "3 [BLB:394] Rabid Bite",
+    "2 [ANB:92] Colossal Majesty",
+    "1 [ANB:93] Epic Proportions",
+    "25 [TRK:325] Forest"
+  ]
+}

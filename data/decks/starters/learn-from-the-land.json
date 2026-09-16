@@ -1,0 +1,35 @@
+{
+  "name": "Learn from the Land",
+  "strategy": "Simic landfall value: extra land drops and Tatyova turn lands into cards and into very large creatures.",
+  "colors": [
+    "U",
+    "G"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "2 [FDN:47] Mischievous Mystic",
+    "3 [FDN:508] Exclusion Mage",
+    "1 [FDN:107] Mossborn Hydra",
+    "1 [FDN:106] Loot, Exuberant Explorer",
+    "2 [FDN:247] Tatyova, Benthic Druid",
+    "1 [FDN:645] Rampaging Baloths",
+    "2 [FDN:99] Apothecary Stomper",
+    "2 [FDN:103] Elfsworn Giant",
+    "4 [FDN:554] Druid of the Cowl",
+    "2 [FDN:746] Spectral Sailor",
+    "3 [FDN:227] Llanowar Elves",
+    "2 [FDN:228] Mild-Mannered Librarian",
+    "2 [FDN:556] Magnigoth Sentry",
+    "2 [FDN:31] Bigfin Bouncer",
+    "2 [SOS:65] Quick Study",
+    "2 [FDN:105] Felling Blow",
+    "2 [FDN:635] Circuitous Route",
+    "1 [FDN:644] Primeval Bounty",
+    "10 [TRK:325] Forest",
+    "5 [TRK:319] Island",
+    "1 [FDN:702] Temple of Mystery",
+    "4 [TDM:269] Thornwood Falls",
+    "4 [FDN:695] Simic Guildgate"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Arcane Aerialists",
+  "strategy": "Azorius fliers: almost every creature has flying, so every pump and tempo effect points at the same evasive clock.",
+  "colors": [
+    "W",
+    "U"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "2 [FDN:734] Healer's Hawk",
+    "1 [FDN:141] Giada, Font of Hope",
+    "2 [FDN:149] Youthful Valkyrie",
+    "2 [FDN:736] Inspiring Overseer",
+    "2 [FDN:740] Serra Angel",
+    "2 [FDN:746] Spectral Sailor",
+    "2 [FDN:591] Fog Bank",
+    "1 [FDN:34] Curator of Destinies",
+    "3 [FDN:239] Empyrean Eagle",
+    "2 [FDN:653] Cloudblazer",
+    "2 [FDN:732] Dazzling Angel",
+    "2 [FDN:150] Aegis Turtle",
+    "2 [FDN:28] Vanguard Seraph",
+    "1 [FDN:40] High Fae Trickster",
+    "1 [FDN:738] Lyra Dawnbringer",
+    "2 [FDN:38] Faebloom Trick",
+    "2 [FDN:586] Chart a Course",
+    "2 [FDN:253] Goldvein Pick",
+    "3 [FDN:581] Stasis Snare",
+    "8 [TRK:317] Plains",
+    "7 [TRK:319] Island",
+    "4 [FDN:683] Azorius Guildgate",
+    "4 [TDM:270] Tranquil Cove",
+    "1 [FDN:698] Temple of Enlightenment"
+  ]
+}

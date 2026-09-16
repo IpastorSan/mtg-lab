@@ -1,0 +1,28 @@
+{
+  "name": "Goblins Everywhere!",
+  "strategy": "Mono-red goblin aggro that floods the board with cheap bodies and finishes with Goblin Gang Leader and Ogre Battledriver.",
+  "colors": [
+    "R"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "3 [ANB:87] Tin Street Cadet",
+    "2 [ANB:73] Goblin Tunneler",
+    "4 [XLN:152] Nest Robber",
+    "2 [JMP:351] Molten Ravager",
+    "2 [ANB:70] Goblin Gang Leader",
+    "1 [M19:144] Goblin Trashmaster",
+    "2 [ANB:80] Ogre Battledriver",
+    "1 [M20:332] Immortal Phoenix",
+    "1 [ANB:88] Volcanic Dragon",
+    "2 [ANB:85] Siege Dragon",
+    "3 [MSC:809] Shock",
+    "2 [RNA:119] Storm Strike",
+    "2 [ANB:68] Burn Bright",
+    "2 [GRN:107] Inescapable Blaze",
+    "4 [RNA:104] Goblin Gathering",
+    "2 [WOT:47] Raid Bombardment",
+    "25 [TRK:323] Mountain"
+  ]
+}

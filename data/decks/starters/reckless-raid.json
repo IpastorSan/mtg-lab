@@ -1,0 +1,33 @@
+{
+  "name": "Reckless Raid",
+  "strategy": "Rakdos aggro built on raid payoffs — curve out with cheap attackers and keep attacking to switch them on.",
+  "colors": [
+    "B",
+    "R"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "4 [FDN:171] Diregraf Ghoul",
+    "3 [FDN:64] Infestation Sage",
+    "3 [FDN:74] Vampire Gourmand",
+    "1 [FDN:93] Searslicer Goblin",
+    "3 [FDN:94] Slumbering Cerberus",
+    "1 [FDN:115] Alesha, Who Laughs at Fate",
+    "2 [FDN:78] Battlesong Berserker",
+    "3 [FDN:124] Perforating Artist",
+    "3 [FDN:87] Goblin Boarders",
+    "1 [FDN:61] High-Society Hunter",
+    "1 [FDN:754] Massacre Wurm",
+    "2 [FDN:96] Strongbox Raider",
+    "3 [SOA:37] Abrade",
+    "2 [FDN:192] Burst Lightning",
+    "2 [FDN:174] Fake Your Own Death",
+    "2 [FDN:175] Hero's Downfall",
+    "8 [TRK:321] Swamp",
+    "7 [TRK:323] Mountain",
+    "1 [FDN:701] Temple of Malice",
+    "4 [TDM:250] Bloodfell Caves",
+    "4 [FDN:693] Rakdos Guildgate"
+  ]
+}

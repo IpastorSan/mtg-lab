@@ -1,0 +1,36 @@
+{
+  "name": "Vampiric Hunger",
+  "strategy": "Orzhov lifegain: Ajani's Pridemate and Vengeful Bloodwitch convert every point of life swung into a bigger board.",
+  "colors": [
+    "W",
+    "B"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "2 [FDN:730] Hinterland Sanctifier",
+    "2 [FDN:734] Healer's Hawk",
+    "3 [FDN:135] Ajani's Pridemate",
+    "2 [FDN:25] Sun-Blessed Healer",
+    "2 [FDN:68] Sanguine Syphoner",
+    "2 [FDN:76] Vengeful Bloodwitch",
+    "2 [FDN:4] Cat Collector",
+    "2 [FDN:503] Twinblade Paladin",
+    "2 [FDN:757] Vampire Nighthawk",
+    "2 [FDN:732] Dazzling Angel",
+    "1 [FDN:119] Elenda, Saint of Dusk",
+    "2 [FDN:120] Fiendish Panda",
+    "2 [FDN:736] Inspiring Overseer",
+    "2 [RIX:15] Moment of Triumph",
+    "2 [RIX:79] Moment of Craving",
+    "2 [FDN:614] Tribute to Hunger",
+    "2 [FDN:662] Mortify",
+    "1 [FDN:180] Phyrexian Arena",
+    "1 [FDN:565] Angelic Destiny",
+    "8 [TRK:317] Plains",
+    "7 [TRK:321] Swamp",
+    "4 [FDN:692] Orzhov Guildgate",
+    "4 [TDM:267] Scoured Barrens",
+    "1 [FDN:704] Temple of Silence"
+  ]
+}

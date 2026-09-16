@@ -91,7 +91,7 @@ All eight must pass before anything is called done.
   into errors by `-D warnings`, `missing_docs`, `unsafe_code` forbidden.
 - **TypeScript** is strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, NodeNext).
   Prettier: single quotes, semicolons, trailing commas, 100 columns — same width as rustfmt.
-- **Scryfall**: set `User-Agent: mtg-lab/0.1`, 200 ms between requests, cache every response under
+- **Scryfall**: set `User-Agent: mtg-lab/0.1`, 500 ms between requests, cache every response under
   `~/.cache/mtg-lab/scryfall/`. A 429 means a 60-second cool-off, not a retry loop.
 - **No Universes Beyond** (sets FIN, SPM, TLA, TMT) in the Standard benchmark; see
   `data/decks/starters/README.md` for which starter decks qualify.

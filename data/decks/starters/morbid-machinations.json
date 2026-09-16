@@ -1,0 +1,36 @@
+{
+  "name": "Morbid Machinations",
+  "strategy": "Golgari sacrifice: cheap bodies and mana elves feed death triggers for steady drain and card advantage.",
+  "colors": [
+    "B",
+    "G"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "2 [FDN:64] Infestation Sage",
+    "3 [FDN:227] Llanowar Elves",
+    "2 [FDN:102] Eager Trufflesnout",
+    "1 [FDN:609] Midnight Reaper",
+    "1 [FDN:112] Spinner of Souls",
+    "3 [FDN:125] Wardens of the Cycle",
+    "2 [FDN:101] Cackling Prowler",
+    "2 [FDN:74] Vampire Gourmand",
+    "2 [FDN:108] Needletooth Pack",
+    "2 [FDN:63] Infernal Vessel",
+    "1 [FDN:111] Quilled Greatwurm",
+    "1 [FDN:232] Scavenging Ooze",
+    "2 [FDN:235] Wary Thespian",
+    "2 [FDN:73] Tragic Banshee",
+    "2 [FDN:182] Reassembling Skeleton",
+    "2 [FDN:528] Undying Malice",
+    "2 [FDN:172] Eaten Alive",
+    "2 [FDN:105] Felling Blow",
+    "2 [FDN:615] Vampiric Rites",
+    "8 [TRK:325] Forest",
+    "7 [TRK:321] Swamp",
+    "1 [FDN:700] Temple of Malady",
+    "4 [FDN:689] Golgari Guildgate",
+    "4 [TDM:258] Jungle Hollow"
+  ]
+}

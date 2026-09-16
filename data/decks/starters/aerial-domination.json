@@ -1,0 +1,29 @@
+{
+  "name": "Aerial Domination",
+  "strategy": "Block on the ground and win in the air: cheap walls buy time while fliers and Winged Words carry the game.",
+  "colors": [
+    "U"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "2 [M21:85] Wall of Runes",
+    "2 [RIX:58] Sworn Guardian",
+    "3 [M20:288] Waterkin Shaman",
+    "3 [J25:300] Cloudkin Seer",
+    "3 [J25:385] Warden of Evos Isle",
+    "2 [JMP:161] Octoprophet",
+    "2 [ANB:34] Soulblade Djinn",
+    "2 [JMP:195] Windstorm Drake",
+    "1 [M20:61] Frilled Sea Serpent",
+    "2 [M20:317] Riddlemaster Sphinx",
+    "1 [JMP:194] Windreader Sphinx",
+    "3 [FDN:750] Unsummon",
+    "2 [ANB:28] Glint",
+    "2 [JMP:196] Winged Words",
+    "1 [M19:74] Sleep",
+    "1 [XLN:66] Overflowing Insight",
+    "3 [JMP:192] Waterknot",
+    "25 [TRK:319] Island"
+  ]
+}

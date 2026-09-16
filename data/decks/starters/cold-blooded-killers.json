@@ -1,0 +1,29 @@
+{
+  "name": "Cold-Blooded Killers",
+  "strategy": "Mono-black vampires and death triggers that reward the opponent losing life, backed by cheap removal.",
+  "colors": [
+    "B"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "2 [PIO:107] Sanitarium Skeleton",
+    "2 [J25:497] Typhoid Rats",
+    "3 [ANB:51] Malakir Cullblade",
+    "2 [M20:326] Vampire Opportunist",
+    "2 [ANB:52] Mardu Outrider",
+    "3 [M20:291] Savage Gorger",
+    "2 [FDN:526] Skeleton Archer",
+    "2 [JMP:275] Sengir Vampire",
+    "1 [ANB:62] Soulhunter Rakshasa",
+    "1 [ANB:54] Nightmare",
+    "2 [THB:292] Demon of Loathing",
+    "4 [ANB:46] Compound Fracture",
+    "1 [ANB:47] Cruel Cut",
+    "3 [IKO:103] Unlikely Aid",
+    "3 [DSK:110] Murder",
+    "1 [M21:89] Bad Deal",
+    "1 [JMP:229] Eternal Thirst",
+    "25 [TRK:321] Swamp"
+  ]
+}

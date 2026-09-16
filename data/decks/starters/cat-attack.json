@@ -1,0 +1,33 @@
+{
+  "name": "Cat Attack",
+  "strategy": "Selesnya cats that buff each other, with Regal Caracal and Felidar Savior turning a wide board into a lethal one.",
+  "colors": [
+    "W",
+    "G"
+  ],
+  "source": "https://draftsim.com/mtg-arena-starter-decks/",
+  "fetchedAt": "2026-09-16T09:02:27.161Z",
+  "cards": [
+    "3 [FDN:146] Savannah Lions",
+    "2 [FDN:570] Dawnwing Marshal",
+    "4 [FDN:16] Helpful Hunter",
+    "1 [FDN:2] Arahbo, the First Fang",
+    "1 [FDN:579] Regal Caracal",
+    "2 [FDN:12] Felidar Savior",
+    "3 [FDN:240] Good-Fortune Unicorn",
+    "3 [M19:22] Leonin Vanguard",
+    "4 [FDN:235] Wary Thespian",
+    "2 [MSH:167] Giant Growth",
+    "4 [FDN:6] Claws Out",
+    "2 [FDN:105] Felling Blow",
+    "1 [FDN:116] Anthem of Champions",
+    "2 [HOC:161] Banishing Light",
+    "1 [FDN:565] Angelic Destiny",
+    "1 [FDN:722] Unflinching Courage",
+    "6 [TRK:325] Forest",
+    "9 [TRK:317] Plains",
+    "1 [FDN:703] Temple of Plenty",
+    "4 [TDM:251] Blossoming Sands",
+    "4 [FDN:694] Selesnya Guildgate"
+  ]
+}
