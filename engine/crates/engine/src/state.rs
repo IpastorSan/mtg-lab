@@ -43,6 +43,7 @@ use carddsl::amount::CounterKind;
 use carddsl::card::CardDef;
 use carddsl::duration::Duration;
 use carddsl::static_effect::StaticEffect;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::decision::DecisionRequest;
@@ -66,7 +67,9 @@ pub type CardIndex = HashMap<CardKey, CardDef>;
 pub use carddsl::selector::Zone;
 
 /// A seat at the table.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
 pub struct PlayerId(pub u8);
 
 impl PlayerId {
@@ -80,7 +83,9 @@ impl PlayerId {
 /// The identity of one card, token, spell or ability in the game.
 ///
 /// Also its index into [`GameState::objects`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
 pub struct ObjectId(pub u32);
 
 impl ObjectId {
@@ -95,7 +100,7 @@ impl ObjectId {
 ///
 /// Holding one of these and finding [`GameState::resolve`] return `None` is the
 /// normal way a spell learns its target left the battlefield.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ObjectRef {
     /// Which object.
@@ -302,7 +307,7 @@ pub enum Phase {
 }
 
 /// The steps of a turn, in the order they happen (CR 500s).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Step {
     /// Untap step: no priority (CR 502.3).
@@ -494,7 +499,7 @@ pub struct Pending {
 }
 
 /// How the game ended.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum GameResult {
     /// Somebody won.
@@ -512,7 +517,7 @@ pub enum GameResult {
 }
 
 /// Why a game ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum GameEndReason {
     /// An opponent lost the game.

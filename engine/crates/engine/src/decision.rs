@@ -28,6 +28,7 @@
 //! [`DecisionRequest::BottomCards`]; targets and modes come with casting in
 //! MTG-16, the combat three with MTG-17, and `orderTriggers` with triggers in M2.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::state::{ObjectId, ObjectRef, PlayerId};
@@ -36,7 +37,7 @@ use crate::state::{ObjectId, ObjectRef, PlayerId};
 ///
 /// The `{ id, text }` pair every list of choices is made of: the id is what an
 /// answer names, the text is what a renderer or a model reads.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Choice {
     /// The stable id an answer names.
@@ -46,7 +47,7 @@ pub struct Choice {
 }
 
 /// What kind of action an option on a priority request is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum ActionKind {
     /// Pass priority.
@@ -60,7 +61,7 @@ pub enum ActionKind {
 }
 
 /// When an action may be taken.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Timing {
     /// Only with an empty stack, in your own main phase.
@@ -70,7 +71,7 @@ pub enum Timing {
 }
 
 /// One thing a player may do with priority.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ActionOption {
     /// The stable id an answer names, e.g. `"land:17"`.
@@ -90,7 +91,7 @@ pub struct ActionOption {
 }
 
 /// A question the engine is waiting on.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum DecisionRequest {
     /// You have priority: act or pass.
@@ -172,7 +173,7 @@ impl DecisionRequest {
 }
 
 /// You have priority: act or pass.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PriorityRequest {
     /// Who is being asked.
@@ -182,7 +183,7 @@ pub struct PriorityRequest {
 }
 
 /// Declare attackers (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeclareAttackersRequest {
     /// Who is being asked.
@@ -194,7 +195,7 @@ pub struct DeclareAttackersRequest {
 }
 
 /// Declare blockers (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeclareBlockersRequest {
     /// Who is being asked.
@@ -206,7 +207,7 @@ pub struct DeclareBlockersRequest {
 }
 
 /// Divide an attacker's combat damage among its blockers (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AssignCombatDamageRequest {
     /// Who is being asked.
@@ -220,7 +221,7 @@ pub struct AssignCombatDamageRequest {
 }
 
 /// Choose the targets of a spell or ability (MTG-16).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChooseTargetsRequest {
     /// Who is being asked.
@@ -238,7 +239,7 @@ pub struct ChooseTargetsRequest {
 }
 
 /// Choose which modes a modal spell uses (MTG-16).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChooseModeRequest {
     /// Who is being asked.
@@ -254,7 +255,7 @@ pub struct ChooseModeRequest {
 }
 
 /// Choose a value for `{X}` (MTG-16).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChooseXRequest {
     /// Who is being asked.
@@ -268,7 +269,7 @@ pub struct ChooseXRequest {
 }
 
 /// Choose whether to pay an optional additional cost (MTG-16).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PayAdditionalRequest {
     /// Who is being asked.
@@ -280,7 +281,7 @@ pub struct PayAdditionalRequest {
 }
 
 /// Pay a mana cost by hand (MTG-16).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PayManaRequest {
     /// Who is being asked.
@@ -294,7 +295,7 @@ pub struct PayManaRequest {
 }
 
 /// Why a player is being asked to pick cards.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum ChoosePurpose {
     /// Discard them.
@@ -312,7 +313,7 @@ pub enum ChoosePurpose {
 }
 
 /// Choose cards from a set (MTG-16/M2).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChooseCardsRequest {
     /// Who is being asked.
@@ -328,7 +329,7 @@ pub struct ChooseCardsRequest {
 }
 
 /// What an arrangement is for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum ArrangePurpose {
     /// Scry: keep on top or put on the bottom.
@@ -340,7 +341,7 @@ pub enum ArrangePurpose {
 }
 
 /// Put a set of cards in an order (M2).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ArrangeCardsRequest {
     /// Who is being asked.
@@ -352,7 +353,7 @@ pub struct ArrangeCardsRequest {
 }
 
 /// Answer a yes/no question (M2).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct YesNoRequest {
     /// Who is being asked.
@@ -364,7 +365,7 @@ pub struct YesNoRequest {
 }
 
 /// Put several of your triggers on the stack in an order (M2).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct OrderTriggersRequest {
     /// Who is being asked.
@@ -374,7 +375,7 @@ pub struct OrderTriggersRequest {
 }
 
 /// Keep this opening hand or take a mulligan.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MulliganRequest {
     /// Who is being asked.
@@ -388,7 +389,7 @@ pub struct MulliganRequest {
 }
 
 /// Put cards from your hand on the bottom of your library.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BottomCardsRequest {
     /// Who is being asked.
@@ -400,7 +401,7 @@ pub struct BottomCardsRequest {
 }
 
 /// What a player answers with.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Decision {
     /// Take one of the actions offered, or `pass`.
@@ -482,7 +483,7 @@ impl Decision {
 /// Shared by `priority` and `mulligan` for the same reason [`IdsDecision`] is
 /// shared: they differ in what the engine does with the id, never in the shape
 /// of the answer.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct OptionDecision {
     /// The id of the option taken.
@@ -495,7 +496,7 @@ pub struct OptionDecision {
 /// targets, modes, cards to discard, cards to bottom. They differ in what the
 /// engine does with the list, never in its shape, and one type means one
 /// validator.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct IdsDecision {
     /// The chosen ids, in order.
@@ -503,7 +504,7 @@ pub struct IdsDecision {
 }
 
 /// Attack with these creatures (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeclareAttackersDecision {
     /// One entry per attacking creature.
@@ -511,7 +512,7 @@ pub struct DeclareAttackersDecision {
 }
 
 /// One creature attacking one defender (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AttackerChoice {
     /// The id of the attacking creature, as the request offered it.
@@ -521,7 +522,7 @@ pub struct AttackerChoice {
 }
 
 /// Block like this (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeclareBlockersDecision {
     /// One entry per blocking creature.
@@ -529,7 +530,7 @@ pub struct DeclareBlockersDecision {
 }
 
 /// One creature blocking one attacker (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BlockerChoice {
     /// The id of the blocking creature.
@@ -539,7 +540,7 @@ pub struct BlockerChoice {
 }
 
 /// Divide combat damage like this (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AssignCombatDamageDecision {
     /// How much damage each blocker is assigned, in the request's order.
@@ -547,7 +548,7 @@ pub struct AssignCombatDamageDecision {
 }
 
 /// How much damage one creature is assigned (MTG-17).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DamageAssignment {
     /// The id of the creature being assigned damage.
@@ -557,7 +558,7 @@ pub struct DamageAssignment {
 }
 
 /// `{X}` is this (MTG-16).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ChooseXDecision {
     /// The chosen value.
@@ -565,7 +566,7 @@ pub struct ChooseXDecision {
 }
 
 /// Cards in this order (M2).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ArrangeCardsDecision {
     /// The ids that stay on top, topmost first.
@@ -575,7 +576,7 @@ pub struct ArrangeCardsDecision {
 }
 
 /// Yes or no (M2).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct YesNoDecision {
     /// The answer.

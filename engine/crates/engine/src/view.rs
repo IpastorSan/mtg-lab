@@ -17,6 +17,7 @@
 //! from everyone, including its owner — a player does not know the order of
 //! their own library either.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::decision::DecisionRequest;
@@ -25,7 +26,7 @@ use crate::state::{
 };
 
 /// The game as one player may see it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerView {
     /// Whose view this is.
@@ -49,7 +50,7 @@ pub struct PlayerView {
 }
 
 /// Where in the turn the game is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TurnView {
     /// Turn number.
@@ -65,7 +66,7 @@ pub struct TurnView {
 }
 
 /// One player, as seen from a seat.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerSummary {
     /// Their seat.
@@ -89,7 +90,7 @@ pub struct PlayerSummary {
 }
 
 /// A hand, redacted or not.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum HandView {
     /// Your own hand.
@@ -108,7 +109,7 @@ pub enum HandView {
 ///
 /// Printed characteristics only: what a card *currently* is, after counters and
 /// continuous effects, is the layer system's answer and arrives with it in M2.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CardView {
     /// A reference a decision can name.

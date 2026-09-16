@@ -135,6 +135,7 @@ version = "0.1.0"
 dependencies = [
  "carddsl",
  "rand_xoshiro",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror",
