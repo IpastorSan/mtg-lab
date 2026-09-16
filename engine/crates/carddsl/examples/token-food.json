@@ -1,0 +1,57 @@
+{
+  "key": "token:food",
+  "name": "Food",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Artifact — Food",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "Food"
+    ],
+    "oracleText": "{2}, {T}, Sacrifice this token: You gain 3 life."
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{2}, {T}, Sacrifice this token: You gain 3 life.",
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{2}"
+        },
+        {
+          "kind": "tap"
+        },
+        {
+          "kind": "sacrifice",
+          "what": {
+            "kind": "self"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 3
+          }
+        }
+      ],
+      "isManaAbility": false
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": "cb05e5757b1f515a43d62d11fadde4eeb00ee564d308757c27506b790ef3e0e5"
+  }
+}

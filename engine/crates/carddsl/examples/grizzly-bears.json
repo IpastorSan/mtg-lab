@@ -1,0 +1,30 @@
+{
+  "key": "14c8f55d-d177-4c25-a931-ebeb9e6062a0",
+  "name": "Grizzly Bears",
+  "printed": {
+    "manaCost": "{1}{G}",
+    "manaValue": 2,
+    "typeLine": "Creature — Bear",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Bear"
+    ],
+    "colors": [
+      "G"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

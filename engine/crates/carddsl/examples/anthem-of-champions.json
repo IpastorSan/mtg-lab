@@ -1,0 +1,53 @@
+{
+  "key": "f1d8e9a6-1903-4be5-8609-1009a463f393",
+  "name": "Anthem of Champions",
+  "printed": {
+    "manaCost": "{G}{W}",
+    "manaValue": 2,
+    "typeLine": "Enchantment",
+    "types": [
+      "enchantment"
+    ],
+    "colors": [
+      "G",
+      "W"
+    ],
+    "oracleText": "Creatures you control get +1/+1."
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Creatures you control get +1/+1.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": "ce0bb963a8a090d56153734aa724b38c056130c01caae4d3824e308561fc2ca4"
+  }
+}

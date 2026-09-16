@@ -1,0 +1,45 @@
+{
+  "key": "4b7ac066-e5c7-43e6-9e7e-2739b24a905d",
+  "name": "Serra Angel",
+  "printed": {
+    "manaCost": "{3}{W}{W}",
+    "manaValue": 5,
+    "typeLine": "Creature — Angel",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Angel"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "4",
+    "toughness": "4",
+    "oracleText": "Flying\nVigilance (Attacking doesn't cause this creature to tap.)"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Vigilance",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": "f684a39aa1028505b2c4f766baee12539be12dcfc76f788e60b9ffc02e07e202"
+  }
+}

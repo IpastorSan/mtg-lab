@@ -1,0 +1,67 @@
+{
+  "key": "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330",
+  "name": "Pacifism",
+  "printed": {
+    "manaCost": "{1}{W}",
+    "manaValue": 2,
+    "typeLine": "Enchantment — Aura",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "Aura"
+    ],
+    "colors": [
+      "W"
+    ],
+    "oracleText": "Enchant creature\nEnchanted creature can't attack or block."
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Enchant creature",
+      "keyword": {
+        "kind": "enchant",
+        "selector": {
+          "types": [
+            "creature"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Enchanted creature can't attack or block.",
+      "effect": {
+        "kind": "cantAttack",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "enchanted"
+          }
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Enchanted creature can't attack or block.",
+      "effect": {
+        "kind": "cantBlock",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "enchanted"
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": "5ac7468dba932c764ecd3d6b1b05dce9aee7267a22efc361f53fb904b069bbd9"
+  }
+}

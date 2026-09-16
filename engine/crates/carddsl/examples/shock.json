@@ -1,0 +1,48 @@
+{
+  "key": "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d",
+  "name": "Shock",
+  "printed": {
+    "manaCost": "{R}",
+    "manaValue": 1,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "colors": [
+      "R"
+    ],
+    "oracleText": "Shock deals 2 damage to any target."
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Shock deals 2 damage to any target.",
+      "targets": [
+        {
+          "kind": "any"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "dealDamage",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 1,
+    "sourceHash": "a7b357197a4c544b56984802625f09764893a30f06241be624c13c722ada0fd4"
+  }
+}

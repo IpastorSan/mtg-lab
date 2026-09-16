@@ -5,3 +5,6 @@ pnpm-lock.yaml
 data/
 # The plan and engine design are the spec as approved; keep them byte-stable.
 docs/
+# Card DSL JSON is written by Rust (`carddsl::to_canonical_json`) and compared
+# byte for byte by its tests; prettier disagrees about array wrapping.
+engine/crates/carddsl/examples/
