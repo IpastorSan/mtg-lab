@@ -1,12 +1,47 @@
 import type { Metadata } from 'next';
-import { Geist } from 'next/font/google';
+import { Alegreya_SC, IBM_Plex_Mono, Spectral } from 'next/font/google';
 
+import { SiteFooter } from '@/components/app-shell/site-footer';
 import { SiteHeader } from '@/components/app-shell/site-header';
-import { DEFAULT_THEME } from '@/lib/theme';
+import { DEFAULT_THEME, THEME_BOOTSTRAP } from '@/lib/theme';
 
 import './globals.css';
 
-const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
+/**
+ * Three faces, three jobs, all self-hosted by `next/font` — no request leaves
+ * for a font CDN, and each one arrives metric-matched to the fallback beneath
+ * it. Beleren and MPlantin are Wizards' and cannot be used; these are the open
+ * faces closest to them by construction, not by vibe (brief § 4).
+ *
+ * The `fallback` stacks are the brief's, and they are what the tokens resolve
+ * to before the WOFF2 lands: `--font-display-face` already contains the whole
+ * chain, so `globals.css` points `--font-display` at it and nothing else has to
+ * repeat the list.
+ */
+const display = Alegreya_SC({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-display-face',
+  fallback: ['Alegreya', 'Palatino', 'Palatino Linotype', 'Georgia', 'serif'],
+  display: 'swap',
+});
+
+const body = Spectral({
+  subsets: ['latin'],
+  weight: ['300', '400', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-body-face',
+  fallback: ['Alegreya', 'Palatino', 'Georgia', 'Times New Roman', 'serif'],
+  display: 'swap',
+});
+
+const data = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-data-face',
+  fallback: ['ui-monospace', 'SF Mono', 'Menlo', 'Consolas', 'monospace'],
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'mtg-lab',
@@ -14,15 +49,31 @@ export const metadata: Metadata = {
 };
 
 /**
- * `data-theme` is the hook the brand pass hangs its palette on; `src/lib/theme.ts`
- * says why there are five of them and no dark mode.
+ * `data-theme` on `<html>` is the palette hook: one of five lands, never a light
+ * and a dark mode (`src/lib/theme.ts` says why).
+ *
+ * The server can only render the default, so a remembered theme would arrive one
+ * paint late and the page would flash Plains on its way to Swamp. The blocking
+ * script in `<head>` is what stops that: it runs before the first paint, reads
+ * the same key the switcher writes, and falls back to Swamp for a visitor whose
+ * OS says dark and who has never chosen. `suppressHydrationWarning` is for the
+ * attribute it just rewrote out from under React.
  */
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" data-theme={DEFAULT_THEME} className={geist.variable}>
-      <body className="min-h-svh">
+    <html
+      lang="en"
+      data-theme={DEFAULT_THEME}
+      suppressHydrationWarning
+      className={`${display.variable} ${body.variable} ${data.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+      </head>
+      <body className="flex min-h-svh flex-col">
         <SiteHeader />
-        {children}
+        <div className="flex-1">{children}</div>
+        <SiteFooter />
       </body>
     </html>
   );

@@ -3,10 +3,9 @@
  *
  * There are five of them, one per basic land, instead of a light and a dark one:
  * the pool is already organised by colour, and "dark mode" would say nothing
- * about the thing on the screen. The palettes themselves arrive with the brand
- * pass (MTG-38 defines them, MTG-39 applies them) — until then every theme
- * renders the same vanilla shadcn neutrals, and this module is the switch they
- * will plug into.
+ * about the thing on the screen. They are one sheet of paper under five lights,
+ * ordered by how much of it there is — Plains, Island, Mountain, Forest, Swamp —
+ * and the palettes are in `src/app/tokens.css`, copied from the design brief.
  *
  * It is a store rather than component state because the attribute and
  * `localStorage` are outside React: `useSyncExternalStore` can read them without
@@ -14,12 +13,13 @@
  * theme reads the same value.
  */
 
+/** Land order, W-U-B-R-G, which is the order Magic lists colours in. */
 export const THEMES = [
-  { value: 'plains', label: 'Plains' },
-  { value: 'island', label: 'Island' },
-  { value: 'swamp', label: 'Swamp' },
-  { value: 'mountain', label: 'Mountain' },
-  { value: 'forest', label: 'Forest' },
+  { value: 'plains', label: 'Plains', pigment: 'var(--mtg-w)', ink: 'var(--mtg-w-ink)' },
+  { value: 'island', label: 'Island', pigment: 'var(--mtg-u)', ink: 'var(--mtg-u-ink)' },
+  { value: 'swamp', label: 'Swamp', pigment: 'var(--mtg-b)', ink: 'var(--mtg-b-ink)' },
+  { value: 'mountain', label: 'Mountain', pigment: 'var(--mtg-r)', ink: 'var(--mtg-r-ink)' },
+  { value: 'forest', label: 'Forest', pigment: 'var(--mtg-g)', ink: 'var(--mtg-g-ink)' },
 ] as const;
 
 export type Theme = (typeof THEMES)[number]['value'];
@@ -27,7 +27,19 @@ export type Theme = (typeof THEMES)[number]['value'];
 /** What the server renders, so hydration has something to agree with. */
 export const DEFAULT_THEME: Theme = 'plains';
 
+/** Where a visitor whose OS says dark lands before they have chosen anything. */
+const DARK_THEME: Theme = 'swamp';
+
 const STORAGE_KEY = 'mtg-lab.theme';
+
+/**
+ * The same resolution, inlined into `<head>` and run before the first paint.
+ *
+ * Without it the server's `plains` is what paints, and a visitor who chose Swamp
+ * watches the page go bright and then dark again. It is deliberately tiny and
+ * deliberately silent: a browser that refuses storage still gets a theme.
+ */
+export const THEME_BOOTSTRAP = `try{var t=localStorage.getItem(${JSON.stringify(STORAGE_KEY)});if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?${JSON.stringify(DARK_THEME)}:${JSON.stringify(DEFAULT_THEME)};document.documentElement.dataset.theme=t}catch(e){}`;
 
 const listeners = new Set<() => void>();
 /** Cached so `getSnapshot` returns the same value until something changes it. */
@@ -55,7 +67,9 @@ function stored(): Theme | null {
 }
 
 export function getTheme(): Theme {
-  current ??= stored() ?? DEFAULT_THEME;
+  current ??=
+    stored() ??
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? DARK_THEME : DEFAULT_THEME);
   return current;
 }
 

@@ -2,28 +2,54 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-@custom-variant dark (&:is(.dark *));
+/* The five land themes, one paper under five lights. Written by
+   `node scripts/sync-tokens.mjs` from docs/design/tokens.css, which is the
+   source of truth and also feeds the standalone preview. */
+@import './tokens.css';
 
+/* Tailwind's own scale is replaced rather than extended: the brief's sizes,
+   radii and tracking are the ones this UI is drawn to, so `text-sm` has to mean
+   13px everywhere, including inside a shadcn class string nobody rewrote.
+   `inline` makes each utility emit `var(--text-sm)`, so a theme that changed a
+   token would change the utility with it. */
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-data: var(--font-data);
+  /* shadcn's generated components reach for `font-heading` and `font-sans`. */
+  --font-heading: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-data);
+
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+
+  --leading-tight: var(--leading-tight);
+  --leading-body: var(--leading-body);
+  --tracking-caps: var(--tracking-caps);
+
+  /* Two radii that mean two different things: a printed form field, and the
+     die-cut corner of a physical card. Everything shadcn calls sm/md/lg/xl is
+     the form field, because that is what all of it is. */
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
+  --radius-card: var(--radius-card);
+
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -38,92 +64,182 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* The pigments. Constant across the five themes, so a Boros card looks like a
+     Boros card whatever light you read it under. */
+  --color-mtg-w: var(--mtg-w);
+  --color-mtg-u: var(--mtg-u);
+  --color-mtg-b: var(--mtg-b);
+  --color-mtg-r: var(--mtg-r);
+  --color-mtg-g: var(--mtg-g);
+  --color-mtg-c: var(--mtg-c);
 }
 
+/* `next/font` self-hosts the three faces and hands each one a variable that
+   already carries the brief's fallback stack (see layout.tsx), so the three type
+   tokens point at those. tokens.css keeps its own plain stacks because
+   docs/design/preview.html renders it with no bundler. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --font-display: var(--font-display-face);
+  --font-body: var(--font-body-face);
+  --font-data: var(--font-data-face);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
+/* There is no dark mode here — there are five lights, three of which are dark.
+   Any `dark:` left in a shadcn class string means "on a dark theme", which is
+   what these three are. */
+@custom-variant dark (&:is([data-theme='mountain'] *, [data-theme='forest'] *, [data-theme='swamp'] *));
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
+
+  /* One focus style for the whole app, and it is never removed: two pixels of
+     --ring, held off the control so it reads on a filled button too. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    /* A theme change is a change of light, so the room fades rather than cuts. */
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
   }
-  html {
-    @apply font-sans;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: var(--leading-tight);
+    letter-spacing: 0.015em;
+  }
+
+  /* A column of numbers is read downwards, so the decimal points have to line
+     up. Plex Mono's figures are tabular; the table asks for them by name. */
+  th,
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* ---------------------------------------------------------------------------
+   * The type-line rule: a hairline that stops short, with the section's metadata
+   * sitting in the gap. Borrowed from the divider under a card's type line, and
+   * allowed to exist only because it carries a count rather than decorating.
+   * ------------------------------------------------------------------------- */
+  .typeline {
+    display: flex;
+    align-items: baseline;
+    gap: 0.875rem;
+  }
+
+  .typeline::after {
+    content: '';
+    flex: 1;
+    height: var(--rule);
+    background: var(--border);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * The small-caps label register. Eyebrows, column heads, button labels, the
+   * land names — the display face doing the job a fourth UI sans would have.
+   * ------------------------------------------------------------------------- */
+  .eyebrow {
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-caps);
+    line-height: var(--leading-tight);
+    color: var(--muted-foreground);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * THE SIGNATURE: the identity wash.
+   *
+   * Mana pips are Wizards' trademarks and cannot be drawn (brief § 0), so colour
+   * identity is said with pigment instead — a wash bleeding in from the binding
+   * edge of a tile, its boundary ragged because it is masked with the same paper
+   * grain that runs under the page. A two-colour card gets two washes bleeding
+   * into each other the way two pigments do on wet paper.
+   *
+   * It is never the only signal: the type line and the colour's name in text say
+   * the same thing. Turn the washes off and every screen still works.
+   *
+   * `--ident-bg` is set per card by the tile; `--ident` is the one-colour case.
+   * ------------------------------------------------------------------------- */
+  .identity-wash::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 46%;
+    pointer-events: none;
+    background: var(--ident-bg, linear-gradient(90deg, var(--ident) 0%, transparent 100%));
+    mask-image: var(--paper-texture), linear-gradient(90deg, #000 0 30%, transparent 92%);
+    mask-size:
+      220px 220px,
+      auto;
+    mask-composite: intersect;
+    opacity: 0.85;
+  }
+
+  /* The wash spreads on hover the way a wet wash spreads — the only animation on
+     a card, and the one that says something true about the medium. */
+  .identity-wash:hover::before,
+  .identity-wash:focus-within::before {
+    width: 58%;
+    transition: width 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  /* The same gesture at 18px: a torn chip of pigment, not a circle, because a
+     coloured circle is a mana pip with the serial numbers filed off. The 1px
+     outline is what carries the 3:1 non-text contrast (WCAG 1.4.11); the pigment
+     carries the meaning. */
+  .identity-chip {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    border-radius: 2px;
+    outline: var(--rule) solid var(--border);
+    outline-offset: -1px;
+    background: var(--pigment);
+    mask-image: var(--paper-texture);
+    mask-size: 64px 64px;
+  }
+
+  /* ---------------------------------------------------------------------------
+   * The paper grain is one fixed layer under the whole page (tokens.css sets it
+   * on `body::before`). Any opaque surface above it has to re-apply the grain or
+   * the paper visibly stops at that surface's edge — the single most likely
+   * implementation bug in this system, so it is one class.
+   * ------------------------------------------------------------------------- */
+  .papered {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .papered::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--paper-texture);
+    background-size: 384px 384px;
+    opacity: var(--paper-opacity);
+    mix-blend-mode: multiply;
   }
 }

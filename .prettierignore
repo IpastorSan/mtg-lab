@@ -22,6 +22,10 @@ apps/web/test-results/
 apps/web/playwright-report/
 # Written by `next typegen`, and gitignored.
 apps/web/next-env.d.ts
+# Written by `apps/web/scripts/sync-tokens.mjs` from docs/design/tokens.css,
+# which is itself ignored above. Formatting a copy would only make the next
+# sync a fake diff — and `next build` compares the two byte for byte.
+apps/web/src/app/tokens.css
 # Vanilla shadcn, as the CLI emitted it. The brand pass (MTG-39) rewrites these
 # against the upstream source, and a diff is only readable if this repo has not
 # reformatted them first. Everything else under apps/web is ours and is
