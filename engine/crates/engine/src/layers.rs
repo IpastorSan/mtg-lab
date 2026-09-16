@@ -106,7 +106,7 @@ pub fn characteristics(
 
     // Layer 6: abilities are added. Nothing in v0 removes one.
     for applied in &effects {
-        if let StaticEffect::GrantKeywords(grant) = &applied.effect {
+        if let StaticEffect::GrantKeywords(grant) = applied.effect {
             if applies_to(cards, state, applied, id)? {
                 result.keywords.extend(grant.keywords.iter().cloned());
             }
@@ -117,7 +117,7 @@ pub fn characteristics(
 
     // Layer 7c: power and toughness are modified, in timestamp order.
     for applied in &effects {
-        if let StaticEffect::ModifyPt(modify) = &applied.effect {
+        if let StaticEffect::ModifyPt(modify) = applied.effect {
             if applies_to(cards, state, applied, id)? {
                 let scope = Scope { source: applied.source, controller: applied.controller };
                 result.power +=
@@ -179,10 +179,14 @@ fn printed_keywords(card: &CardDef) -> Vec<Keyword> {
 }
 
 /// One continuous effect that is applying right now (CR 611).
+///
+/// The effect is **borrowed**: a static ability's lives in the card index and a
+/// floating one's in the state, both of which outlive any single query, and
+/// this list is rebuilt for every characteristic anybody asks about.
 #[derive(Debug, Clone)]
-struct Applied {
+struct Applied<'a> {
     /// What it does.
-    effect: StaticEffect,
+    effect: &'a StaticEffect,
     /// The object it comes from, when one is still identifiable.
     source: Option<ObjectId>,
     /// Whose effect it is, and therefore who "you" means in its selectors.
@@ -195,7 +199,10 @@ struct Applied {
 }
 
 /// Every continuous effect in the game, in timestamp order.
-fn continuous_effects(cards: &CardIndex, state: &GameState) -> Result<Vec<Applied>, EngineError> {
+fn continuous_effects<'a>(
+    cards: &'a CardIndex,
+    state: &'a GameState,
+) -> Result<Vec<Applied<'a>>, EngineError> {
     let mut applied = Vec::new();
     for id in &state.zones.battlefield {
         let object = state.object(*id);
@@ -211,7 +218,7 @@ fn continuous_effects(cards: &CardIndex, state: &GameState) -> Result<Vec<Applie
             };
             if holds {
                 applied.push(Applied {
-                    effect: it.effect.clone(),
+                    effect: &it.effect,
                     source: Some(*id),
                     controller: object.controller,
                     affected: None,
@@ -222,7 +229,7 @@ fn continuous_effects(cards: &CardIndex, state: &GameState) -> Result<Vec<Applie
     }
     for floating in &state.effects {
         applied.push(Applied {
-            effect: floating.effect.clone(),
+            effect: &floating.effect,
             source: floating.source.and_then(|it| state.resolve(it)).map(|it| it.id),
             controller: floating.controller,
             // A floating effect locks its set in when it is created, so an
@@ -253,7 +260,7 @@ fn applies_to(
         return Ok(locked.contains(&id));
     }
     let scope = Scope { source: applied.source, controller: applied.controller };
-    match affects_of(&applied.effect) {
+    match affects_of(applied.effect) {
         Affected::Object(it) => Ok(object_of_ref(state, scope, &it.object) == Some(id)),
         Affected::Matching(it) => matches_printed(cards, state, scope, &it.selector, id),
     }
@@ -281,6 +288,44 @@ fn object_of_ref(state: &GameState, scope: Scope, reference: &Ref) -> Option<Obj
         }
         _ => None,
     }
+}
+
+/// What the Enchant keyword on a card says it may be attached to (CR 702.5).
+#[must_use]
+pub fn enchant_selectors(card: &CardDef) -> Vec<&ObjectSelector> {
+    card.abilities
+        .iter()
+        .filter_map(|ability| match ability {
+            Ability::Keyword(it) => match &it.keyword {
+                Keyword::Enchant(enchant) => Some(&enchant.selector),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether a permanent cannot be chosen as a target by this player.
+///
+/// Hexproof (CR 702.11) and ward (CR 702.21) both end up here: v0 has no way to
+/// pay a ward cost on the way to the stack, so a warded permanent is simply not
+/// offered to an opponent — the strictest reading, which can never let a spell
+/// resolve that should have been countered.
+///
+/// # Errors
+///
+/// [`EngineError::UnknownCard`] if the permanent's card is missing.
+pub fn is_untargetable_by(
+    cards: &CardIndex,
+    state: &GameState,
+    id: ObjectId,
+    chooser: PlayerId,
+) -> Result<bool, EngineError> {
+    if state.object(id).controller == chooser {
+        return Ok(false);
+    }
+    let keywords = characteristics(cards, state, id)?.keywords;
+    Ok(keywords.iter().any(|it| matches!(it, Keyword::Hexproof | Keyword::Ward(_))))
 }
 
 /// Whether an object matches a selector, after layers.
@@ -465,7 +510,7 @@ pub fn matching(
 ) -> Result<Vec<ObjectId>, EngineError> {
     let zone = selector.zone.unwrap_or(Zone::Battlefield);
     let mut found = Vec::new();
-    for id in zone_list(state, zone) {
+    for id in all_in_zone(state, zone) {
         if matches(cards, state, scope, selector, id)? {
             found.push(id);
         }
@@ -473,14 +518,24 @@ pub fn matching(
     Ok(found)
 }
 
-/// Every object in a zone, both players' copies of it when it is private.
-fn zone_list(state: &GameState, zone: Zone) -> Vec<ObjectId> {
-    match zone {
-        Zone::Battlefield => state.zones.battlefield.clone(),
-        Zone::Stack => state.zones.stack.clone(),
-        Zone::Exile => state.zones.exile.clone(),
-        Zone::Hand => state.players.iter().flat_map(|it| it.hand.clone()).collect(),
-        Zone::Graveyard => state.players.iter().flat_map(|it| it.graveyard.clone()).collect(),
-        Zone::Library => state.players.iter().flat_map(|it| it.library.clone()).collect(),
+/// Every object in a zone, both players' copies of it when the zone is private.
+///
+/// Not [`GameState::zone_list`], which answers "one player's copy of this zone":
+/// a selector says *what* it is looking for and not whose, so this walks every
+/// seat and lets the selector's `controller` field do the narrowing.
+fn all_in_zone(state: &GameState, zone: Zone) -> Vec<ObjectId> {
+    let shared = match zone {
+        Zone::Battlefield => Some(&state.zones.battlefield),
+        Zone::Stack => Some(&state.zones.stack),
+        Zone::Exile => Some(&state.zones.exile),
+        Zone::Hand | Zone::Graveyard | Zone::Library => None,
+    };
+    match shared {
+        Some(list) => list.clone(),
+        None => state
+            .players
+            .iter()
+            .flat_map(|player| state.zone_list(player.id, zone).to_vec())
+            .collect(),
     }
 }

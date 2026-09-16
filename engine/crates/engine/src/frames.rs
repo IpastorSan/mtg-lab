@@ -147,14 +147,18 @@ impl Frame {
     }
 
     /// A frame for an ability of an object, with its choices already bound.
+    ///
+    /// `source` is an `Option` because an effect that pushes a subframe passes
+    /// on whatever its own source was, and a spell resolving has already left
+    /// the zone it was cast from.
     #[must_use]
     pub fn for_source(
         program: Vec<Effect>,
         controller: PlayerId,
-        source: ObjectRef,
+        source: Option<ObjectRef>,
         env: Env,
     ) -> Self {
-        Self { program, pc: 0, env, source: Some(source), controller }
+        Self { program, pc: 0, env, source, controller }
     }
 
     /// The effect that is about to run, or `None` when the program is done.
@@ -255,8 +259,7 @@ fn run_effect(
             }
         }
         Effect::DealDamage(it) => {
-            let amount = u32::try_from(eval_amount(cards, state, scope, env, &it.amount)?.max(0))
-                .unwrap_or(0);
+            let amount = eval_count(cards, state, scope, env, &it.amount)?;
             let source = scope.source.map(|id| state.object(id).reference());
             for hit in hits_of(state, scope, env, &it.target)? {
                 match hit {
@@ -280,27 +283,23 @@ fn run_effect(
             pump(state, scope, affected, power, toughness, it.duration);
         }
         Effect::GainLife(it) => {
-            let amount = u32::try_from(eval_amount(cards, state, scope, env, &it.amount)?.max(0))
-                .unwrap_or(0);
+            let amount = eval_count(cards, state, scope, env, &it.amount)?;
             for player in players_of(state, scope, env, &it.player)? {
-                state.player_mut(player).life += i32::try_from(amount).unwrap_or(i32::MAX);
-                events::emit(state, events, GameEvent::LifeGained { player, amount });
+                change_life(state, events, player, amount, true);
             }
         }
         Effect::LoseLife(it) => {
-            let amount = u32::try_from(eval_amount(cards, state, scope, env, &it.amount)?.max(0))
-                .unwrap_or(0);
+            let amount = eval_count(cards, state, scope, env, &it.amount)?;
             for player in players_of(state, scope, env, &it.player)? {
-                state.player_mut(player).life -= i32::try_from(amount).unwrap_or(i32::MAX);
-                events::emit(state, events, GameEvent::LifeLost { player, amount });
+                change_life(state, events, player, amount, false);
             }
         }
-        Effect::Tap(it) => set_tapped(state, events, scope, env, &it.target, true)?,
-        Effect::Untap(it) => set_tapped(state, events, scope, env, &it.target, false)?,
+        Effect::Tap(it) => tap_targets(state, events, scope, env, &it.target, true)?,
+        Effect::Untap(it) => tap_targets(state, events, scope, env, &it.target, false)?,
         Effect::CreateToken(it) => {
-            let count = eval_amount(cards, state, scope, env, &it.count)?;
+            let count = eval_count(cards, state, scope, env, &it.count)?;
             for player in players_of(state, scope, env, &it.controller)? {
-                for _ in 0..count.max(0) {
+                for _ in 0..count {
                     create_token(cards, state, events, player, &it.token)?;
                 }
             }
@@ -312,14 +311,31 @@ fn run_effect(
                 it.otherwise.clone()
             };
             if !taken.is_empty() {
-                let mut frame = Frame::new(taken, scope.controller);
-                frame.env = env.clone();
-                frame.source = scope.source.map(|id| state.object(id).reference());
-                state.frames.push(frame);
+                let source = scope.source.map(|id| state.object(id).reference());
+                state.frames.push(Frame::for_source(taken, scope.controller, source, env.clone()));
             }
         }
     }
     Ok(Flow::Next)
+}
+
+/// A gain or a loss of life, which differ only in the sign and the event.
+fn change_life(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player: PlayerId,
+    amount: u32,
+    gained: bool,
+) {
+    let change = i32::try_from(amount).unwrap_or(i32::MAX);
+    let life = &mut state.player_mut(player).life;
+    *life += if gained { change } else { -change };
+    let event = if gained {
+        GameEvent::LifeGained { player, amount }
+    } else {
+        GameEvent::LifeLost { player, amount }
+    };
+    events::emit(state, events, event);
 }
 
 /// Mark damage on a permanent (CR 120.3); lethal damage is an SBA's business.
@@ -388,7 +404,7 @@ fn const_amount(value: i32) -> Amount {
 }
 
 /// Tap or untap every permanent a reference names.
-fn set_tapped(
+fn tap_targets(
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     scope: Scope,
@@ -397,14 +413,9 @@ fn set_tapped(
     tapped: bool,
 ) -> Result<(), EngineError> {
     for id in objects_of(state, scope, env, reference)? {
-        if state.object(id).zone != Zone::Battlefield || state.object(id).tapped == tapped {
-            continue;
+        if state.object(id).zone == Zone::Battlefield {
+            events::set_tapped(state, events, id, tapped);
         }
-        state.object_mut(id).tapped = tapped;
-        let object = state.object(id).reference();
-        let event =
-            if tapped { GameEvent::Tapped { object } } else { GameEvent::Untapped { object } };
-        events::emit(state, events, event);
     }
     Ok(())
 }
@@ -560,6 +571,25 @@ pub fn hits_of(
         }
         other => Ok(objects_of(state, scope, env, other)?.into_iter().map(Hit::Object).collect()),
     }
+}
+
+/// What a DSL `Amount` works out to, as a count: never negative.
+///
+/// "Deal -1 damage" and "draw -1 cards" are not things, so every verb that takes
+/// a number of times to do something clamps the same way, in one place.
+///
+/// # Errors
+///
+/// As [`eval_amount`].
+pub fn eval_count(
+    cards: &CardIndex,
+    state: &GameState,
+    scope: Scope,
+    env: &Env,
+    amount: &Amount,
+) -> Result<u32, EngineError> {
+    let value = eval_amount(cards, state, scope, env, amount)?;
+    Ok(u32::try_from(value.max(0)).unwrap_or(0))
 }
 
 /// What a DSL `Amount` works out to.

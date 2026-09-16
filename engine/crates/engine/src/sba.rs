@@ -191,7 +191,10 @@ fn attachments(
 }
 
 /// The subtype an Aura carries; the DSL spells subtypes as Scryfall does.
-const AURA: &str = "Aura";
+///
+/// Shared with [`crate::cast`], because the rule that attaches an Aura and the
+/// rule that makes it fall off have to agree about what an Aura is.
+pub const AURA: &str = "Aura";
 
 /// Whether an Aura on the battlefield is attached to something it may enchant.
 fn aura_is_legally_attached(
@@ -210,51 +213,13 @@ fn aura_is_legally_attached(
     let scope = Scope { source: Some(id), controller: state.object(id).controller };
     // The Enchant keyword says what it may be on; an Aura without one can stay
     // wherever it was put.
-    for selector in enchant_selectors(card) {
+    for selector in layers::enchant_selectors(card) {
         if !layers::matches(cards, state, scope, selector, host)? {
             return Ok(false);
         }
     }
     // CR 303.4h: an opponent's hexproof creature is not a legal host either.
-    Ok(!is_untargetable_by(cards, state, host, state.object(id).controller)?)
-}
-
-/// What the Enchant keyword on a card says it may be attached to.
-#[must_use]
-pub fn enchant_selectors(card: &CardDef) -> Vec<&carddsl::selector::ObjectSelector> {
-    card.abilities
-        .iter()
-        .filter_map(|ability| match ability {
-            carddsl::ability::Ability::Keyword(it) => match &it.keyword {
-                Keyword::Enchant(enchant) => Some(&enchant.selector),
-                _ => None,
-            },
-            _ => None,
-        })
-        .collect()
-}
-
-/// Whether a permanent cannot be chosen by this player (CR 702.11, 702.21).
-///
-/// Hexproof and ward both end up here: v0 has no way to pay a ward cost, so a
-/// warded permanent is simply not offered to an opponent, which is the strictest
-/// reading and never lets a spell resolve that should have been countered.
-///
-/// # Errors
-///
-/// [`EngineError::UnknownCard`] if the permanent's card is missing.
-pub fn is_untargetable_by(
-    cards: &CardIndex,
-    state: &GameState,
-    id: ObjectId,
-    chooser: PlayerId,
-) -> Result<bool, EngineError> {
-    if state.object(id).controller == chooser {
-        return Ok(false);
-    }
-    let it = layers::characteristics(cards, state, id)?;
-    Ok(it.has(&Keyword::Hexproof)
-        || it.has(&Keyword::Ward(carddsl::keyword::Ward { cost: vec![] })))
+    Ok(!layers::is_untargetable_by(cards, state, host, state.object(id).controller)?)
 }
 
 /// 704.5j: two legendary permanents with the same name under one controller.
@@ -328,15 +293,14 @@ pub(crate) fn destroy(
 
 /// Put a permanent into its owner's graveyard, attachments and all.
 ///
-/// `Died` is emitted for a creature, because "dies" means exactly "went from the
-/// battlefield to a graveyard" (CR 700.4) and M2's triggers listen for it.
+/// `Died` is emitted as well as the zone change, because "dies" means exactly
+/// "went from the battlefield to a graveyard" (CR 700.4) and that is the shape
+/// M2's triggers listen for.
 pub(crate) fn die(state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId) {
     if state.object(id).zone != Zone::Battlefield {
         return;
     }
     detach(state, events, id);
-    let was_creature = state.object(id).card.clone();
-    let _ = was_creature;
     let object = events::move_zone(state, events, id, Zone::Graveyard);
     events::emit(state, events, GameEvent::Died { object });
 }

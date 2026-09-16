@@ -203,6 +203,17 @@ pub enum GameEvent {
         /// How much, in Scryfall symbol notation.
         mana: String,
     },
+    /// Mana was taken out of a pool to pay for something (MTG-16).
+    ///
+    /// Without this, a pool rebuilt from the event stream alone would only ever
+    /// grow — and a renderer that cannot say where the mana went is a renderer
+    /// that disagrees with the game.
+    ManaSpent {
+        /// Whose pool.
+        player: PlayerId,
+        /// How much, in Scryfall symbol notation.
+        mana: String,
+    },
     /// Damage was dealt to a player.
     PlayerDamaged {
         /// Who took it.
@@ -382,6 +393,28 @@ pub(crate) fn move_zone(
     let object = state.object(id).reference();
     emit(state, events, GameEvent::ZoneChanged { object, from, to });
     object
+}
+
+/// Tap or untap a permanent, and announce it.
+///
+/// The one way anything's `tapped` flag changes, for the same reason
+/// [`move_zone`] is the one way a card changes zones: "doesn't untap during
+/// your untap step" and "taps for an additional mana" are replacement effects
+/// that will need a single place to hook (CR 701.20a). A permanent that is
+/// already the way it is asked to be is not announced twice.
+pub(crate) fn set_tapped(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    id: ObjectId,
+    tapped: bool,
+) {
+    if state.object(id).tapped == tapped {
+        return;
+    }
+    state.object_mut(id).tapped = tapped;
+    let object = state.object(id).reference();
+    let event = if tapped { GameEvent::Tapped { object } } else { GameEvent::Untapped { object } };
+    emit(state, events, event);
 }
 
 /// Take an object out of the game entirely.

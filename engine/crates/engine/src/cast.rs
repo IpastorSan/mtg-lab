@@ -52,7 +52,8 @@ use crate::error::EngineError;
 use crate::events::{self, GameEvent};
 use crate::frames::{Env, EnvValue, Frame, Scope, X_KEY, is_permanent, target_key};
 use crate::mana::{
-    ManaCost, ManaPlan, ManaTap, auto_tap, mana_abilities, mana_sources, spend, symbols,
+    ManaCost, ManaPlan, ManaSource, ManaTap, auto_tap, mana_abilities, mana_sources, plan_for,
+    spend, symbols,
 };
 use crate::state::{CardIndex, GameState, ObjectId, ObjectRef, Pending, PlayerId, Zone};
 use crate::{layers, sba};
@@ -136,7 +137,7 @@ pub fn target_specs(card: &CardDef, ability: Option<usize>) -> Vec<TargetSpec> {
     if let Some(spell) = card.abilities.iter().find_map(spell_ability) {
         return spell.targets.clone();
     }
-    sba::enchant_selectors(card)
+    layers::enchant_selectors(card)
         .into_iter()
         .map(|selector| TargetSpec::Object(ObjectTarget { selector: selector.clone() }))
         .collect()
@@ -196,7 +197,7 @@ pub fn legal_targets(
     match spec {
         TargetSpec::Object(it) => {
             for id in layers::matching(cards, state, scope, &it.selector)? {
-                if !sba::is_untargetable_by(cards, state, id, chooser)? {
+                if !layers::is_untargetable_by(cards, state, id, chooser)? {
                     found.push(Target::Object(state.object(id).reference()));
                 }
             }
@@ -214,7 +215,7 @@ pub fn legal_targets(
             let creatures =
                 ObjectSelector { types: vec![CardType::Creature], ..Default::default() };
             for id in layers::matching(cards, state, scope, &creatures)? {
-                if !sba::is_untargetable_by(cards, state, id, chooser)? {
+                if !layers::is_untargetable_by(cards, state, id, chooser)? {
                     found.push(Target::Object(state.object(id).reference()));
                 }
             }
@@ -239,7 +240,11 @@ pub fn options(
     player: PlayerId,
 ) -> Result<Vec<ActionOption>, EngineError> {
     let mut options = Vec::new();
-    for id in state.player(player).hand.clone() {
+    // One walk of the battlefield for the whole list: the board cannot change
+    // while a player is being asked what they want to do.
+    let sources = mana_sources(cards, state, player)?;
+    for id in &state.player(player).hand {
+        let id = *id;
         let card = state.card_of(cards, id)?;
         if card.printed.types.contains(&CardType::Land) {
             continue;
@@ -249,14 +254,14 @@ pub fn options(
             continue;
         }
         let cost = mana_cost_of(card, None)?;
-        if auto_tap(cards, state, player, &cost, 0)?.is_none() {
+        let Some(plan) = plan_for(state.player(player).mana_pool, &sources, &cost, 0) else {
             continue;
-        }
+        };
         let specs = target_specs(card, None);
         if !all_targets_available(cards, state, player, None, &specs)? {
             continue;
         }
-        options.push(ActionOption {
+        let option = ActionOption {
             id: cast_id(id),
             text: format!("Cast {}", card.name),
             kind: ActionKind::Cast,
@@ -264,22 +269,22 @@ pub fn options(
             cost: card.printed.mana_cost.clone(),
             needs_targets: !specs.is_empty(),
             timing,
-        });
+        };
         // The auto-tapper is a heuristic, so a player who can see a better line
-        // may take the mana into their own hands (CR 601.2g).
-        if !cost.is_free() && mana_sources(cards, state, player)?.len() > cost.symbols.len() {
+        // may take the mana into their own hands (CR 601.2g) — but only offer
+        // that when there is a choice to make, which is when the solver would
+        // leave a source it could have tapped untouched.
+        if plan.taps.len() < sources.len() {
             options.push(ActionOption {
                 id: format!("{}:{CHOOSE_MANUALLY}", cast_id(id)),
                 text: format!("Cast {} (choose mana)", card.name),
-                kind: ActionKind::Cast,
-                object: Some(id),
-                cost: card.printed.mana_cost.clone(),
-                needs_targets: !specs.is_empty(),
-                timing,
+                ..option.clone()
             });
         }
+        options.push(option);
     }
-    for id in state.zones.battlefield.clone() {
+    for id in &state.zones.battlefield {
+        let id = *id;
         if state.object(id).controller != player {
             continue;
         }
@@ -289,7 +294,9 @@ pub fn options(
             // Mana abilities never go on the stack and are never an action a
             // player takes for its own sake (CR 605.1b); paying a cost is what
             // activates one, and that is [`crate::mana`]'s business.
-            if activated.is_mana_ability || !can_pay_costs(cards, state, player, id, index)? {
+            if activated.is_mana_ability
+                || !can_pay_costs(cards, state, player, &sources, id, index)?
+            {
                 continue;
             }
             let specs = target_specs(card, Some(index));
@@ -359,6 +366,7 @@ fn can_pay_costs(
     cards: &CardIndex,
     state: &GameState,
     player: PlayerId,
+    sources: &[ManaSource],
     source: ObjectId,
     index: usize,
 ) -> Result<bool, EngineError> {
@@ -386,7 +394,7 @@ fn can_pay_costs(
         }
     }
     let cost = mana_cost_of(card, Some(index))?;
-    Ok(auto_tap(cards, state, player, &cost, 0)?.is_some())
+    Ok(plan_for(state.player(player).mana_pool, sources, &cost, 0).is_some())
 }
 
 /// What a `cast:` or `activate:` option id asks for.
@@ -496,7 +504,8 @@ pub fn advance_casting(
         let cost = mana_cost_of(&card, casting.ability)?;
         match casting.stage {
             CastStage::ChooseX => {
-                if cost.has_x() && ask_for_x(cards, state, &casting, &cost)? {
+                if cost.has_x() {
+                    ask_for_x(cards, state, &casting, &cost)?;
                     return Ok(());
                 }
                 set_stage(state, CastStage::Targets { index: 0 });
@@ -522,7 +531,7 @@ pub fn advance_casting(
                     return Ok(());
                 };
                 pay(cards, state, events, &casting, &cost, &plan)?;
-                finish(cards, state, events, &casting)?;
+                finish(state, events, &casting);
             }
         }
     }
@@ -536,13 +545,13 @@ fn set_stage(state: &mut GameState, next: CastStage) {
     }
 }
 
-/// Ask for a value for `{X}`; `false` if there is only one it could be.
+/// Ask for a value for `{X}`.
 fn ask_for_x(
     cards: &CardIndex,
     state: &mut GameState,
     casting: &Casting,
     cost: &ManaCost,
-) -> Result<bool, EngineError> {
+) -> Result<(), EngineError> {
     let mut max = 0;
     // The largest `{X}` the player could pay for, found by trying: the solver is
     // the only thing that knows what their lands can do.
@@ -554,7 +563,7 @@ fn ask_for_x(
         state,
         DecisionRequest::ChooseX(ChooseXRequest { player: casting.player, source, min: 0, max }),
     );
-    Ok(true)
+    Ok(())
 }
 
 /// Ask for one target slot.
@@ -565,7 +574,7 @@ fn ask_for_targets(
     index: u32,
     spec: &TargetSpec,
 ) -> Result<(), EngineError> {
-    let source = source_of(state, casting);
+    let source = source_of(state, casting.object);
     let targets = legal_targets(cards, state, casting.player, source, spec)?;
     let legal = targets
         .iter()
@@ -623,22 +632,45 @@ fn ask(state: &mut GameState, request: DecisionRequest) {
     state.pending = Some(Pending { request, resume_key: None });
 }
 
+/// One object as a choice a player can name, labelled with the card's name.
+///
+/// Every list a pilot reads — a hand to discard from, the legal targets of a
+/// spell — goes through here, so a model never sees `fixture:grizzly-bears` in
+/// one question and `Grizzly Bears` in the next.
+#[must_use]
+pub fn choice_for(cards: &CardIndex, state: &GameState, id: ObjectId) -> Choice {
+    let key = &state.object(id).card;
+    let text = cards.get(key).map_or_else(|| key.clone(), |card| card.name.clone());
+    Choice { id: card_id(id), text }
+}
+
 /// A line describing a target, for a renderer and for a model to read.
 fn describe(cards: &CardIndex, state: &GameState, target: Target) -> String {
     match target {
-        Target::Object(it) => state
-            .resolve(it)
-            .and_then(|object| cards.get(&object.card))
-            .map_or_else(|| "an object".to_owned(), |card| card.name.clone()),
+        Target::Object(it) => state.resolve(it).map_or_else(
+            || "an object".to_owned(),
+            |object| choice_for(cards, state, object.id).text,
+        ),
         Target::Player(it) => state.player(it).name.clone(),
     }
 }
 
-/// The permanent an activated ability came from, or the spell itself.
-fn source_of(state: &GameState, casting: &Casting) -> Option<ObjectId> {
-    match state.object(casting.object).memory.get(SOURCE_KEY) {
-        Some(EnvValue::Object { object }) => state.resolve(*object).map(|it| it.id),
-        _ => Some(casting.object),
+/// The permanent an ability on the stack came from.
+///
+/// `None` for a spell, which *is* its own source, and for an ability whose
+/// source has left the zone it was in (CR 400.7).
+fn source_ref(state: &GameState, id: ObjectId) -> Option<ObjectRef> {
+    match state.object(id).memory.get(SOURCE_KEY) {
+        Some(EnvValue::Object { object }) => Some(*object),
+        _ => None,
+    }
+}
+
+/// The object an ability's `this` names: its source, or the spell itself.
+fn source_of(state: &GameState, id: ObjectId) -> Option<ObjectId> {
+    match source_ref(state, id) {
+        Some(source) => state.resolve(source).map(|it| it.id),
+        None => Some(id),
     }
 }
 
@@ -688,7 +720,7 @@ pub fn resume(
             let cost = mana_cost_of(&card, casting.ability)?;
             let plan = plan_from_ids(cards, state, &casting, request, &answer.ids, &cost)?;
             pay(cards, state, events, &casting, &cost, &plan)?;
-            finish(cards, state, events, &casting)?;
+            finish(state, events, &casting);
         }
         _ => {
             return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
@@ -750,7 +782,7 @@ fn plan_from_ids(
         let index = action.ability.unwrap_or_default();
         let card = state.card_of(cards, action.object)?;
         let ability =
-            mana_abilities(card).into_iter().find(|it| it.index == index).ok_or_else(|| {
+            mana_abilities(card)?.into_iter().find(|it| it.index == index).ok_or_else(|| {
                 EngineError::IllegalDecision {
                     id: id.clone(),
                     reason: "not a mana ability".to_owned(),
@@ -784,9 +816,7 @@ fn pay(
     plan: &ManaPlan,
 ) -> Result<(), EngineError> {
     for tap in &plan.taps {
-        state.object_mut(tap.source).tapped = true;
-        let object = state.object(tap.source).reference();
-        events::emit(state, events, GameEvent::Tapped { object });
+        events::set_tapped(state, events, tap.source, true);
         for produced in &tap.produces {
             state.player_mut(casting.player).mana_pool.add(*produced, 1);
         }
@@ -799,6 +829,9 @@ fn pay(
         reason: "the mana did not cover the cost".to_owned(),
     })?;
     state.player_mut(casting.player).mana_pool = left;
+    let player = casting.player;
+    let mana = cost.to_symbols();
+    events::emit(state, events, GameEvent::ManaSpent { player, mana });
     if let Some(index) = casting.ability {
         pay_other_costs(cards, state, events, casting, index)?;
     }
@@ -813,15 +846,11 @@ fn pay_other_costs(
     casting: &Casting,
     index: usize,
 ) -> Result<(), EngineError> {
-    let Some(source) = source_of(state, casting) else { return Ok(()) };
+    let Some(source) = source_of(state, casting.object) else { return Ok(()) };
     let card = state.card_of(cards, source)?.clone();
     for cost in costs_of(&card, index) {
         match cost {
-            Cost::Tap => {
-                state.object_mut(source).tapped = true;
-                let object = state.object(source).reference();
-                events::emit(state, events, GameEvent::Tapped { object });
-            }
+            Cost::Tap => events::set_tapped(state, events, source, true),
             Cost::Sacrifice(_) => {
                 let object = state.object(source).reference();
                 events::emit(state, events, GameEvent::Sacrificed { object });
@@ -843,25 +872,12 @@ fn pay_other_costs(
 }
 
 /// The last step of CR 601: the spell is cast, and its caster keeps priority.
-fn finish(
-    cards: &CardIndex,
-    state: &mut GameState,
-    events: &mut Vec<GameEvent>,
-    casting: &Casting,
-) -> Result<(), EngineError> {
+fn finish(state: &mut GameState, events: &mut Vec<GameEvent>, casting: &Casting) {
     let object = state.object(casting.object).reference();
     let event = match casting.ability {
         None => GameEvent::SpellCast { player: casting.player, object },
         Some(index) => {
-            let source = state
-                .object(casting.object)
-                .memory
-                .get(SOURCE_KEY)
-                .and_then(|it| match it {
-                    EnvValue::Object { object } => Some(*object),
-                    _ => None,
-                })
-                .unwrap_or(object);
+            let source = source_ref(state, casting.object).unwrap_or(object);
             GameEvent::AbilityActivated { player: casting.player, source, index }
         }
     };
@@ -870,7 +886,7 @@ fn finish(
     // CR 117.3c: whoever took the action keeps priority, and the round of passes
     // starts over.
     state.turn.consecutive_passes = 0;
-    crate::advance::grant_priority(cards, state, events, casting.player)
+    crate::advance::give_priority(state, casting.player);
 }
 
 /// Resolve the top object of the stack (CR 608).
@@ -907,8 +923,8 @@ pub fn resolve_top(
                 Some(Ability::Activated(it)) => it.effects.clone(),
                 _ => Vec::new(),
             };
-            let real_source = source_of_object(state, id).unwrap_or(source);
-            state.frames.push(Frame::for_source(effects, controller, real_source, env));
+            let real_source = source_ref(state, id).unwrap_or(source);
+            state.frames.push(Frame::for_source(effects, controller, Some(real_source), env));
         }
         None if is_permanent(&card) => enter_battlefield(state, events, id, &card, &env),
         None => {
@@ -918,7 +934,7 @@ pub fn resolve_top(
                 .find_map(spell_ability)
                 .map(|it| it.effects.clone())
                 .unwrap_or_default();
-            state.frames.push(Frame::for_source(effects, controller, source, env));
+            state.frames.push(Frame::for_source(effects, controller, Some(source), env));
         }
     }
     events::emit(state, events, GameEvent::Resolved { object: source });
@@ -930,14 +946,6 @@ fn memory_env(state: &GameState, id: ObjectId) -> Env {
     state.object(id).memory.clone()
 }
 
-/// The permanent an ability on the stack came from.
-fn source_of_object(state: &GameState, id: ObjectId) -> Option<ObjectRef> {
-    match state.object(id).memory.get(SOURCE_KEY) {
-        Some(EnvValue::Object { object }) => Some(*object),
-        _ => None,
-    }
-}
-
 /// Whether at least one of a spell's targets is still legal (CR 608.2b).
 fn any_target_legal(
     cards: &CardIndex,
@@ -947,8 +955,7 @@ fn any_target_legal(
     specs: &[TargetSpec],
     env: &Env,
 ) -> Result<bool, EngineError> {
-    let source =
-        source_of_object(state, id).and_then(|it| state.resolve(it)).map_or(id, |it| it.id);
+    let source = source_ref(state, id).and_then(|it| state.resolve(it)).map_or(id, |it| it.id);
     for (index, spec) in specs.iter().enumerate() {
         let key = target_key(u32::try_from(index).unwrap_or(u32::MAX));
         let chosen = match env.get(&key) {
@@ -975,7 +982,7 @@ fn enter_battlefield(
     // An Aura's target is what it will enchant, and it has to be read before the
     // move: changing zones invalidates every reference the spell was holding.
     let host = card
-        .has_subtype("Aura")
+        .has_subtype(sba::AURA)
         .then(|| match env.get(&target_key(0)) {
             Some(EnvValue::Object { object }) => state.resolve(*object).map(|it| it.id),
             _ => None,
@@ -1000,17 +1007,8 @@ fn attach(state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId, host
 ///
 /// Called once the frame a resolution pushed has run out, so that an effect that
 /// reads "this" still finds the spell where it was.
-///
-/// # Errors
-///
-/// [`EngineError::UnknownCard`] from the state-based actions that run as the
-/// active player receives priority again.
-pub fn finish_resolution(
-    cards: &CardIndex,
-    state: &mut GameState,
-    events: &mut Vec<GameEvent>,
-) -> Result<(), EngineError> {
-    let Some(id) = state.resolving.take() else { return Ok(()) };
+pub fn finish_resolution(state: &mut GameState, events: &mut Vec<GameEvent>) {
+    let Some(id) = state.resolving.take() else { return };
     if state.zones.stack.contains(&id) {
         if state.object(id).ability.is_some() {
             // CR 608.2m: an ability that has resolved ceases to exist.
@@ -1021,5 +1019,5 @@ pub fn finish_resolution(
     }
     // CR 117.3b: the active player gets priority after something resolves.
     state.turn.consecutive_passes = 0;
-    crate::advance::grant_priority(cards, state, events, state.turn.active)
+    crate::advance::give_priority(state, state.turn.active);
 }

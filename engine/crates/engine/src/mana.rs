@@ -47,7 +47,7 @@ use carddsl::cost::Cost;
 use serde::{Deserialize, Serialize};
 
 use crate::error::EngineError;
-use crate::state::{CardIndex, GameState, ManaPool, ObjectId, PlayerId, Zone};
+use crate::state::{CardIndex, GameState, ManaPool, ObjectId, PlayerId};
 
 /// One kind of mana: the five colors, plus colorless.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -312,16 +312,15 @@ impl ManaPool {
         *slot -= amount;
         true
     }
+}
 
-    /// The pool in Scryfall notation, e.g. `"{W}{W}{G}"`.
-    #[must_use]
-    pub fn to_symbols(self) -> String {
-        let held: Vec<Mana> = Mana::ALL
-            .into_iter()
-            .flat_map(|it| std::iter::repeat_n(it, self.get(it) as usize))
-            .collect();
-        symbols(&held)
-    }
+/// The mana in a pool that is least worth keeping: colorless, else the most
+/// plentiful color.
+fn spare(pool: &ManaPool) -> Option<Mana> {
+    Mana::ALL
+        .into_iter()
+        .filter(|it| pool.get(*it) > 0)
+        .max_by_key(|it| (*it == Mana::Colorless, pool.get(*it)))
 }
 
 /// Pay a cost out of a pool, and say what is left.
@@ -366,11 +365,9 @@ pub fn spend(mut pool: ManaPool, cost: &ManaCost, x: u32) -> Option<ManaPool> {
         }
     }
     for _ in 0..generic {
-        let spare = Mana::ALL
-            .into_iter()
-            .filter(|it| pool.get(*it) > 0)
-            .max_by_key(|it| (*it == Mana::Colorless, pool.get(*it)))?;
-        pool.take(spare, 1);
+        // The same rule the solver uses to decide what to tap, so the proposer
+        // and the payer can never disagree about which mana is worth keeping.
+        pool.take(spare(&pool)?, 1);
     }
     Some(pool)
 }
@@ -391,25 +388,34 @@ pub struct ManaAbility {
 /// The mana abilities of a card that this engine can tap for mana.
 ///
 /// Only the `{T}`-only shape: an ability with any other cost is a decision the
-/// auto-tapper has no business making on a player's behalf.
-#[must_use]
-pub fn mana_abilities(card: &CardDef) -> Vec<ManaAbility> {
+/// auto-tapper has no business making on a player's behalf, so it is simply not
+/// one of these.
+///
+/// # Errors
+///
+/// [`EngineError::NotImplemented`] for an ability the compiler *did* mark as a
+/// `{T}`-only mana ability but whose line this engine cannot read. Refusing is
+/// the point: a card that quietly makes no mana is a gap nothing counts, and
+/// `docs/engine-design.md` says a missing verb has to be loud.
+pub fn mana_abilities(card: &CardDef) -> Result<Vec<ManaAbility>, EngineError> {
     if let Some(mana) = basic_land_mana(card) {
-        return vec![ManaAbility { index: 0, produces: vec![mana] }];
+        return Ok(vec![ManaAbility { index: 0, produces: vec![mana] }]);
     }
-    card.abilities
-        .iter()
-        .enumerate()
-        .filter_map(|(index, ability)| {
-            let Ability::Activated(activated) = ability else { return None };
-            let taps_only = activated.costs.as_slice() == [Cost::Tap];
-            if !activated.is_mana_ability || !taps_only {
-                return None;
-            }
-            let produces = produced_by(&activated.text);
-            (!produces.is_empty()).then_some(ManaAbility { index, produces })
-        })
-        .collect()
+    let mut abilities = Vec::new();
+    for (index, ability) in card.abilities.iter().enumerate() {
+        let Ability::Activated(activated) = ability else { continue };
+        if !activated.is_mana_ability || activated.costs.as_slice() != [Cost::Tap] {
+            continue;
+        }
+        let produces = produced_by(&activated.text);
+        if produces.is_empty() {
+            return Err(EngineError::NotImplemented {
+                what: format!("mana ability `{}`", activated.text),
+            });
+        }
+        abilities.push(ManaAbility { index, produces });
+    }
+    Ok(abilities)
 }
 
 /// The mana a basic land taps for, or `None` if this is not a basic land.
@@ -499,17 +505,16 @@ pub fn mana_sources(
     let mut sources = Vec::new();
     for id in &state.zones.battlefield {
         let object = state.object(*id);
-        if object.controller != player || object.tapped || object.zone != Zone::Battlefield {
+        if object.controller != player || object.tapped {
+            continue;
+        }
+        // CR 302.6: a creature that has not been under its controller's control
+        // since their turn began cannot pay a `{T}` cost. A land can.
+        if crate::layers::is_summoning_sick(cards, state, *id)? {
             continue;
         }
         let card = state.card_of(cards, *id)?;
-        // CR 302.6: a creature that has not been under its controller's control
-        // since their turn began cannot pay a `{T}` cost. A land can.
-        let sick = crate::layers::is_summoning_sick(cards, state, *id)?;
-        if sick {
-            continue;
-        }
-        let abilities = mana_abilities(card);
+        let abilities = mana_abilities(card)?;
         if abilities.is_empty() {
             continue;
         }
@@ -538,11 +543,20 @@ pub fn auto_tap(
     x: u32,
 ) -> Result<Option<ManaPlan>, EngineError> {
     let sources = mana_sources(cards, state, player)?;
-    Ok(plan_from(state.player(player).mana_pool, &sources, cost, x))
+    Ok(plan_for(state.player(player).mana_pool, &sources, cost, x))
 }
 
-/// The solver proper, over a pool and a list of sources.
-fn plan_from(pool: ManaPool, sources: &[ManaSource], cost: &ManaCost, x: u32) -> Option<ManaPlan> {
+/// Work out which of these sources to tap, without going to the battlefield.
+///
+/// [`auto_tap`] is this with the sources looked up for you; a caller pricing a
+/// whole hand of cards should walk the battlefield once and call this instead.
+#[must_use]
+pub fn plan_for(
+    pool: ManaPool,
+    sources: &[ManaSource],
+    cost: &ManaCost,
+    x: u32,
+) -> Option<ManaPlan> {
     let mut available: Vec<&ManaSource> = sources.iter().collect();
     let mut plan = ManaPlan::default();
     let mut have = pool;
@@ -621,40 +635,36 @@ fn take_source(
     plan: &mut ManaPlan,
     wanted: &[Mana],
 ) -> bool {
-    let Some(position) = available
+    // The ability comes out of the search with the source, so nothing has to
+    // look it up a second time and there is no "it was there a moment ago" arm.
+    let Some((position, ability)) = available
         .iter()
         .enumerate()
-        .filter(|(_, source)| ability_for(source, wanted).is_some())
-        .min_by_key(|(_, source)| (source.abilities.len(), !source.basic, source.object.0))
-        .map(|(position, _)| position)
+        .filter_map(|(position, source)| {
+            ability_for(source, wanted).map(|ability| (position, ability.clone()))
+        })
+        .min_by_key(|(position, _)| {
+            let source = available[*position];
+            (source.abilities.len(), !source.basic, source.object.0)
+        })
     else {
         return false;
     };
     let source = available.remove(position);
-    let Some(ability) = ability_for(source, wanted) else { return false };
     for mana in &ability.produces {
         have.add(*mana, 1);
     }
     plan.taps.push(ManaTap {
         source: source.object,
         ability: ability.index,
-        produces: ability.produces.clone(),
+        produces: ability.produces,
     });
     true
 }
 
-/// The mana in a pool that is least worth keeping: colorless, else the most
-/// plentiful color.
-fn spare(pool: &ManaPool) -> Option<Mana> {
-    Mana::ALL
-        .into_iter()
-        .filter(|it| pool.get(*it) > 0)
-        .max_by_key(|it| (*it == Mana::Colorless, pool.get(*it)))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{Mana, ManaCost, ManaPlan, ManaPool, ManaSource, ManaSymbol, plan_from, spend};
+    use super::{Mana, ManaCost, ManaPlan, ManaPool, ManaSource, ManaSymbol, plan_for, spend};
     use crate::mana::{ManaAbility, produced_by};
     use crate::state::ObjectId;
 
@@ -751,7 +761,7 @@ mod tests {
     #[test]
     fn auto_tap_pays_the_colored_pips_from_the_lands_that_can() {
         let lands = [basic(0, Mana::White), basic(1, Mana::White), basic(2, Mana::Green)];
-        let plan = plan_from(ManaPool::default(), &lands, &cost("{1}{W}{W}"), 0)
+        let plan = plan_for(ManaPool::default(), &lands, &cost("{1}{W}{W}"), 0)
             .expect("Plains, Plains and a Forest pay {1}{W}{W}");
         assert_eq!(
             tapped(&plan),
@@ -763,30 +773,30 @@ mod tests {
     #[test]
     fn auto_tap_refuses_when_the_colours_are_short() {
         let lands = [basic(0, Mana::White), basic(1, Mana::Green), basic(2, Mana::Green)];
-        assert_eq!(plan_from(ManaPool::default(), &lands, &cost("{1}{W}{W}"), 0), None);
+        assert_eq!(plan_for(ManaPool::default(), &lands, &cost("{1}{W}{W}"), 0), None);
     }
 
     #[test]
     fn auto_tap_keeps_a_colour_open_when_it_can() {
         // One Plains and two Forests, paying {G}: a Forest goes, the Plains stays.
         let lands = [basic(0, Mana::White), basic(1, Mana::Green), basic(2, Mana::Green)];
-        let plan = plan_from(ManaPool::default(), &lands, &cost("{G}"), 0).expect("payable");
+        let plan = plan_for(ManaPool::default(), &lands, &cost("{G}"), 0).expect("payable");
         assert_eq!(tapped(&plan), [1]);
     }
 
     #[test]
     fn auto_tap_spends_what_is_already_floating_first() {
         let lands = [basic(0, Mana::White), basic(1, Mana::Green)];
-        let plan = plan_from(pool([1, 0, 0, 0, 0, 0]), &lands, &cost("{W}"), 0).expect("payable");
+        let plan = plan_for(pool([1, 0, 0, 0, 0, 0]), &lands, &cost("{W}"), 0).expect("payable");
         assert!(plan.taps.is_empty(), "floating mana costs nobody a land");
     }
 
     #[test]
     fn an_x_cost_taps_for_the_value_that_was_chosen() {
         let lands = [basic(0, Mana::Green), basic(1, Mana::Green), basic(2, Mana::Green)];
-        let plan = plan_from(ManaPool::default(), &lands, &cost("{X}{G}"), 2).expect("payable");
+        let plan = plan_for(ManaPool::default(), &lands, &cost("{X}{G}"), 2).expect("payable");
         assert_eq!(plan.taps.len(), 3);
-        assert_eq!(plan_from(ManaPool::default(), &lands, &cost("{X}{G}"), 3), None);
+        assert_eq!(plan_for(ManaPool::default(), &lands, &cost("{X}{G}"), 3), None);
     }
 
     #[test]
