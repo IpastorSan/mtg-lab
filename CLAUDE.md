@@ -38,6 +38,7 @@ before bumping it.
 | `packages/deckbuilder`   | RAG retrieval, deck model, pi extension, Arena export                         |
 | `apps/web`               | Next.js UI — **Phase 4, does not exist yet**                                  |
 | `data/cards/`            | `compiled/`, `tests/`, `gaps/`, `support.json` — committed                    |
+| `data/cards.sqlite`      | the Standard pool, rebuilt by `pnpm cards build` — gitignored                 |
 | `data/decks/`            | `starters/` (the benchmark), `built/` (deck builder output)                   |
 | `scripts/`               | one-off maintenance scripts, run directly with `node`                         |
 
@@ -80,6 +81,20 @@ mise exec -- cargo fmt --all -- --check
 
 Every one of those except `format` is a gate: all nine must pass before anything is called done.
 `format` rewrites files and always exits 0, so it proves nothing — `format:check` is its gate.
+
+The card pipeline has its own CLI, one module per subcommand under `packages/cards/src/cli/`:
+
+```bash
+mise exec -- pnpm cards                    # usage
+mise exec -- pnpm cards build              # (re)build data/cards.sqlite, ~1 s on a warm cache
+mise exec -- pnpm cards build --refresh    # ... fetching the Scryfall pool again first
+mise exec -- pnpm cards stats [--json]     # pool size, per-set counts, legality, collection
+```
+
+The `cards` bin is `packages/cards/dist/cli/index.js`, **not** the sources: Node 26 strips types but
+does not rewrite the `./x.js` specifiers the packages are written with, so the CLI runs from the
+build. The root `cards` script rebuilds the package before running it, so `pnpm cards` always
+reflects the working tree.
 
 ## Conventions
 

@@ -1,4 +1,7 @@
 {
   "extends": "./tsconfig.json",
+  // The root `cards` script rebuilds before every run so the CLI always matches
+  // the working tree; incremental keeps the no-change case near-instant.
+  "compilerOptions": { "incremental": true },
   "exclude": ["**/*.test.ts"]
 }
