@@ -163,11 +163,13 @@ TUI = pi with a custom deck-list renderer.
 ## Package: pilots (TS) — decision interface and what we take from mage-bench
 
 Engine-side `DecisionRequest` kinds (Rust, serialised): `priority{options[{id:"cast:42"|
-"land:17"|"activate:42:1"|"pass", text, cost, needsTargets, timing}]}`, `declareAttackers`,
+"land:17"|"activate:42:1"|"pass", text, kind, object, cost, needsTargets, timing}]}` (`kind` and
+`object` so a renderer does not have to parse the id back apart), `declareAttackers`,
 `declareBlockers`, `assignCombatDamage`, `chooseTargets{legal,min,max}`, `chooseMode`, `chooseX`,
 `payAdditional`, `payMana` (only if auto-tap declined/fails), `chooseCards{purpose}`,
-`arrangeCards{scry|surveil|order}`, `yesNo`, `orderTriggers`, `mulligan`, `bottomCards`. Ids are
-stable and human-readable; illegal ids return `illegal_decision`, the engine never guesses.
+`arrangeCards{scry|surveil|order}`, `yesNo`, `orderTriggers`, `mulligan{keep|mulligan}`,
+`bottomCards{choices[{id:"card:17"}]}`. Ids are stable and human-readable; illegal ids return
+`illegal_decision`, the engine never guesses.
 
 TS `PlayerAgent { decide(req, view, ctx) → Decision }` with `LlmAgent` and `ScriptedAgent`
 (random/greedy live in Rust for speed), wrapped by `withAutopilot`: auto mana plan, auto-pass when

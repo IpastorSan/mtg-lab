@@ -10,11 +10,13 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
 ### State and core loop
 
 - `GameState` (all `Serialize`/`Deserialize`): `rng` (xoshiro128** state, string seed), `players`
-  (life, poison, ordered library/hand/graveyard, mana pool, mulligans), `objects: HashMap<ObjectId,
-  GameObject>` (every card/token in any zone: `card: CardKey`, owner/controller, zone, tapped,
-  damage, counters, attachments, `entered_turn`, `timestamp`, `memory` for remembered values),
-  `zones` (battlefield, stack, exile), `turn` (number, active, phase/step, priority, passes, lands
-  played), `combat`, `effects` (floating continuous effects with duration + timestamp),
+  (life, poison, ordered library/hand/graveyard, mana pool, mulligans), `objects: Vec<GameObject>`
+  indexed by `ObjectId` (every card/token in any zone: `card: CardKey`, owner/controller, zone,
+  tapped, damage, counters, attachments, `entered_turn`, `timestamp`, `memory` for remembered
+  values — ids are handed out in order and an object is never removed, so the index is the id and
+  no map key has to survive JSON),
+  `zones` (battlefield, stack, exile), `turn` (number, active, step — the phase is derived from it —
+  priority, passes, lands played), `combat`, `effects` (floating continuous effects with duration + timestamp),
   `delayed_triggers`, `trigger_queue`, `frames`, `pending`, `result`, `version` (memo key).
   Cards are **not** in state: a `CardIndex` is passed to every call. `ObjectRef { id, zcc }` so a
   card that changed zones is a new object (CR 400.7).
