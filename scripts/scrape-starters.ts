@@ -10,31 +10,26 @@
  * offline and produces byte-identical decklists (only `fetchedAt` moves).
  * Delete that directory to re-fetch.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Imported from source with its `.ts` extension: Node 26 strips the types, so
+// there is no build step and nothing to keep in sync with `dist/`.
+import { ScryfallClient } from '../packages/cards/src/scryfall/client.ts';
+import { isUniversesBeyond } from '../packages/cards/src/scryfall/types.ts';
+import type { ScryfallCard, ScryfallList } from '../packages/cards/src/scryfall/types.ts';
+
 const SOURCE_URL = 'https://draftsim.com/mtg-arena-starter-decks/';
-const USER_AGENT = 'mtg-lab/0.1';
-/**
- * Scryfall's published ceiling is 10 requests a second, but it handed out 429s
- * at 5/s from this address, and its 429 body threatens a network block for
- * ignoring it. Two requests a second is plenty: a cold run is ~300 names, so
- * ~3 minutes, and every run after that is served from the cache.
- */
-const SCRYFALL_DELAY_MS = 500;
-/** A 429 asks for 60 seconds; wait double, because retrying too early re-arms it. */
-const RATE_LIMIT_COOLDOWN_MS = 120_000;
-const MAX_ATTEMPTS = 5;
-/** Universes Beyond sets, which the Standard benchmark excludes. */
-const UNIVERSES_BEYOND_SETS = new Set(['fin', 'spm', 'tla', 'tmt']);
 const COLOR_ORDER = ['W', 'U', 'B', 'R', 'G'];
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT_DIR = join(REPO_ROOT, 'data', 'decks', 'starters');
 const CACHE_ROOT = join(homedir(), '.cache', 'mtg-lab');
+
+/** Pacing, retries and the on-disk cache all live in the client. */
+const scryfall = new ScryfallClient({ refresh: process.argv.includes('--refresh') });
 
 /**
  * One sentence per deck, written here rather than scraped: the article's prose
@@ -104,21 +99,6 @@ const STRATEGIES = new Map<string, string>([
   ],
 ]);
 
-interface ScryfallCard {
-  readonly name: string;
-  readonly set: string;
-  readonly collector_number: string;
-  readonly released_at: string;
-  readonly promo: boolean;
-  readonly games: readonly string[];
-  readonly color_identity: readonly string[];
-  readonly legalities: Readonly<Record<string, string>>;
-}
-
-interface ScryfallList {
-  readonly data: readonly ScryfallCard[];
-}
-
 interface DeckEntry {
   readonly count: number;
   readonly name: string;
@@ -172,51 +152,8 @@ function stripTags(value: string): string {
   return decodeEntities(value.replace(/<[^>]+>/g, '')).trim();
 }
 
-let lastRequestAt = 0;
-
-/** Fetch as text, honouring Scryfall's rate limit and backing off on 429. `null` means 404. */
-async function politeFetch(url: string): Promise<string | null> {
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    const waitMs = SCRYFALL_DELAY_MS - (Date.now() - lastRequestAt);
-    if (waitMs > 0) {
-      await delay(waitMs);
-    }
-    lastRequestAt = Date.now();
-
-    const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
-    if (response.status === 404) {
-      return null;
-    }
-    if (response.ok) {
-      return await response.text();
-    }
-    if (response.status !== 429 && response.status < 500) {
-      throw new Error(`GET ${url} -> ${String(response.status)} ${response.statusText}`);
-    }
-    console.warn(`  ${String(response.status)} from Scryfall, cooling off…`);
-    await delay(response.status === 429 ? RATE_LIMIT_COOLDOWN_MS : attempt * 1000);
-  }
-  throw new Error(`GET ${url} -> gave up after ${String(MAX_ATTEMPTS)} attempts`);
-}
-
-/**
- * Fetch `url` unless `cachePath` already holds the answer. A 404 is cached too,
- * as an empty file, so a card that genuinely does not exist is asked for once.
- */
-async function cachedFetch(cachePath: string, url: string): Promise<string | null> {
-  const cached = await readFile(cachePath, 'utf8').catch(() => null);
-  if (cached !== null) {
-    return cached.length === 0 ? null : cached;
-  }
-
-  const body = await politeFetch(url);
-  await mkdir(dirname(cachePath), { recursive: true });
-  await writeFile(cachePath, body ?? '');
-  return body;
-}
-
 async function cachedJson<T>(cachePath: string, url: string): Promise<T | null> {
-  const body = await cachedFetch(cachePath, url);
+  const body = await scryfall.cachedText(cachePath, url);
   return body === null ? null : (JSON.parse(body) as T);
 }
 
@@ -331,7 +268,7 @@ function toReport(deck: ScrapedDeck, entries: readonly ResolvedEntry[]): DeckRep
     total: copies(() => true),
     resolved: copies((card) => card !== null),
     standardLegal: copies((card) => card?.legalities['standard'] === 'legal'),
-    universesBeyond: copies((card) => card !== null && UNIVERSES_BEYOND_SETS.has(card.set)),
+    universesBeyond: copies((card) => card !== null && isUniversesBeyond(card)),
     unresolved: entries.filter((entry) => entry.card === null).map((entry) => entry.name),
   };
 }
@@ -380,9 +317,10 @@ function renderReadme(reports: readonly DeckReport[], fetchedAt: string): string
 async function main(): Promise<void> {
   const fetchedAt = new Date().toISOString();
 
-  const html = await cachedFetch(
+  const html = await scryfall.cachedText(
     join(CACHE_ROOT, 'draftsim', 'mtg-arena-starter-decks.html'),
     SOURCE_URL,
+    'text/html',
   );
   if (html === null) {
     throw new Error(`${SOURCE_URL} is gone (404)`);

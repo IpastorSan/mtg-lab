@@ -1,7 +1,11 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    // Scripts are run straight through Node's type stripping, which does not
+    // rewrite `./x.js` to `./x.ts`, so they import package sources by their
+    // real extension. Only legal because nothing here is emitted.
+    "allowImportingTsExtensions": true
   },
   "include": ["scripts/**/*.ts"]
 }

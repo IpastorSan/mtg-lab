@@ -93,9 +93,10 @@ Every one of those except `format` is a gate: all nine must pass before anything
   into errors by `-D warnings`, `missing_docs`, `unsafe_code` forbidden.
 - **TypeScript** is strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, NodeNext).
   Prettier: single quotes, semicolons, trailing commas, 100 columns — same width as rustfmt.
-- **Scryfall**: set `User-Agent: mtg-lab/0.1`, 500 ms between requests, cache every response under
-  `~/.cache/mtg-lab/scryfall/`. On a 429, wait out double what it asks for — retrying earlier just
-  re-arms the limit. `politeFetch` in `scripts/scrape-starters.ts` is the reference implementation.
+- **Scryfall**: go through `ScryfallClient` (`packages/cards/src/scryfall/client.ts`) — it is the
+  only thing in the repo that talks to the API. It sets `User-Agent: mtg-lab/0.1`, leaves 500 ms
+  between requests, caches every response under `~/.cache/mtg-lab/scryfall/`, and on a 429 waits out
+  double what it asks for, because retrying earlier just re-arms the limit.
 - **No Universes Beyond** (sets FIN, SPM, TLA, TMT) in the Standard benchmark; see
   `data/decks/starters/README.md` for which starter decks qualify.
 
