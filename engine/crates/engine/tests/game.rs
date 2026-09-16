@@ -89,6 +89,12 @@ fn pass_everything(request: &DecisionRequest) -> Decision {
                 .collect();
             Decision::bottom_cards(&ids)
         }
+        // The cleanup discard: throw away whatever is at the front of the hand.
+        DecisionRequest::ChooseCards(request) => {
+            let ids: Vec<String> =
+                request.choices.iter().take(request.min as usize).map(|it| it.id.clone()).collect();
+            Decision::choose_cards(&ids)
+        }
         other => panic!("this milestone should not ask for {}", other.kind()),
     }
 }
@@ -146,9 +152,13 @@ fn a_lands_only_game_runs_to_the_turn_limit() {
         state.result,
         Some(engine::state::GameResult::Draw { reason: engine::state::GameEndReason::TurnLimit })
     );
-    // Ten draw steps each, minus the one the starting player skips (CR 103.7a).
-    assert_eq!(state.player(PlayerId(0)).hand.len(), 7 + 9);
-    assert_eq!(state.player(PlayerId(1)).hand.len(), 7 + 10);
+    // Nobody's hand grows: CR 514.1 discards it back down every cleanup.
+    assert_eq!(state.player(PlayerId(0)).hand.len(), 7);
+    assert_eq!(state.player(PlayerId(1)).hand.len(), 7);
+    // Ten draw steps each, minus the one the starting player skips (CR 103.7a),
+    // and every card drawn past seven ends up discarded.
+    assert_eq!(state.player(PlayerId(0)).graveyard.len(), 9);
+    assert_eq!(state.player(PlayerId(1)).graveyard.len(), 10);
 }
 
 #[test]
@@ -236,7 +246,7 @@ fn a_land_can_be_played_once_a_turn() {
 }
 
 #[test]
-fn drawing_from_an_empty_library_raises_the_flag() {
+fn drawing_from_an_empty_library_loses_the_game() {
     let cards = card_index();
     // Seat zero keeps one card behind its opening hand, so it runs out first.
     let state = new_game(
@@ -250,13 +260,22 @@ fn drawing_from_an_empty_library_raises_the_flag() {
     );
     let state = play_out(&cards, state, pass_everything);
 
-    assert!(
-        state.player(PlayerId(0)).drew_from_empty_library,
-        "the loss flag is up (CR 704.5b); the SBA that reads it lands in MTG-16"
-    );
+    assert!(state.player(PlayerId(0)).drew_from_empty_library, "the flag went up");
     assert!(!state.player(PlayerId(1)).drew_from_empty_library);
-    // Nobody has lost yet: that is what a state-based action is for.
-    assert!(!state.player(PlayerId(0)).has_lost);
+    // CR 704.5b: the draw itself does not end the game; the next state-based
+    // action check does, and the other player wins by being the last one left.
+    assert!(state.player(PlayerId(0)).has_lost);
+    assert_eq!(
+        state.player(PlayerId(0)).loss_reason,
+        Some(engine::state::LossReason::EmptyLibrary)
+    );
+    assert_eq!(
+        state.result,
+        Some(engine::state::GameResult::Winner {
+            player: PlayerId(1),
+            reason: engine::state::GameEndReason::OpponentLost,
+        })
+    );
 }
 
 #[test]

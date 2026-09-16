@@ -476,6 +476,12 @@ impl Decision {
     pub fn bottom_cards(ids: &[String]) -> Self {
         Self::BottomCards(IdsDecision { ids: ids.to_vec() })
     }
+
+    /// Choose these cards — to discard, to sacrifice, to find.
+    #[must_use]
+    pub fn choose_cards(ids: &[String]) -> Self {
+        Self::ChooseCards(IdsDecision { ids: ids.to_vec() })
+    }
 }
 
 /// One option id, chosen from the ones a request offered.

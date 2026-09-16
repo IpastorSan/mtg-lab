@@ -27,6 +27,8 @@
 //! | [`state`] | the game as plain data, and what is deliberately not in it |
 //! | [`mod@advance`] | the core loop: turns, steps, priority, the mulligan |
 //! | [`frames`] | the interpreter: resolution you can pause and serialise |
+//! | [`layers`] | what an object *currently* is, after continuous effects |
+//! | [`sba`] | the rules that fire themselves (CR 704) |
 //! | [`decision`] | every question a player can be asked, and its answer |
 //! | [`events`] | what happened, and the one funnel it comes through |
 //! | [`view`] | the same game with the other player's cards redacted |
@@ -37,7 +39,9 @@ pub mod decision;
 pub mod error;
 pub mod events;
 pub mod frames;
+pub mod layers;
 pub mod rng;
+pub mod sba;
 pub mod state;
 pub mod view;
 
@@ -45,6 +49,7 @@ pub use crate::advance::{DeckConfig, GameConfig, StepResult, advance, legality_o
 pub use crate::decision::{Decision, DecisionRequest};
 pub use crate::error::EngineError;
 pub use crate::events::GameEvent;
+pub use crate::layers::{Characteristics, characteristics};
 pub use crate::state::{CardIndex, CardKey, GameState, ObjectId, ObjectRef, PlayerId};
 pub use crate::view::{PlayerView, view_for};
 pub use carddsl::SupportStatus;

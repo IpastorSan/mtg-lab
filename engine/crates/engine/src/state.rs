@@ -143,6 +143,14 @@ pub struct GameObject {
     pub memory: Env,
     /// Whether it is a token rather than a card.
     pub token: bool,
+    /// Which of the card's abilities this object *is*.
+    ///
+    /// `None` for a card or a token. An activated ability on the stack is an
+    /// object of its own (CR 602.2a) that borrows its source's [`CardKey`] and
+    /// names the ability here, which is what lets it outlive the permanent it
+    /// came from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ability: Option<usize>,
 }
 
 impl GameObject {
@@ -743,6 +751,81 @@ impl GameState {
         let stamp = self.next_timestamp;
         self.next_timestamp += 1;
         stamp
+    }
+
+    /// The zone list an object of this owner and zone is in.
+    #[must_use]
+    pub fn zone_list(&self, owner: PlayerId, zone: Zone) -> &[ObjectId] {
+        match zone {
+            Zone::Library => &self.player(owner).library,
+            Zone::Hand => &self.player(owner).hand,
+            Zone::Graveyard => &self.player(owner).graveyard,
+            Zone::Battlefield => &self.zones.battlefield,
+            Zone::Stack => &self.zones.stack,
+            Zone::Exile => &self.zones.exile,
+        }
+    }
+
+    /// Whether an object is still in the zone it says it is in.
+    ///
+    /// `false` for something that has stopped existing (see
+    /// [`crate::events::cease_to_exist`]), which is the only way the two can
+    /// disagree.
+    #[must_use]
+    pub fn is_somewhere(&self, id: ObjectId) -> bool {
+        let object = self.object(id);
+        self.zone_list(object.owner, object.zone).contains(&id)
+    }
+
+    /// Put a brand-new object into the game: a token, or an ability on the stack.
+    ///
+    /// Ids are handed out in order and never reused, so the new id is simply the
+    /// length of `objects` — see the module docs.
+    pub(crate) fn add_object(
+        &mut self,
+        card: CardKey,
+        controller: PlayerId,
+        zone: Zone,
+        token: bool,
+    ) -> ObjectId {
+        let id = ObjectId(u32::try_from(self.objects.len()).unwrap_or(u32::MAX));
+        let timestamp = self.take_timestamp();
+        self.objects.push(GameObject {
+            id,
+            zcc: 0,
+            card,
+            owner: controller,
+            controller,
+            zone,
+            tapped: false,
+            damage: 0,
+            counters: Vec::new(),
+            attached_to: None,
+            attachments: Vec::new(),
+            entered_turn: (zone == Zone::Battlefield).then_some(self.turn.number),
+            timestamp,
+            memory: BTreeMap::new(),
+            token,
+            ability: None,
+        });
+        self.zone_list_mut(controller, zone).push(id);
+        id
+    }
+
+    /// Take an object out of every zone, for good.
+    ///
+    /// Returns where it was and the reference that has just stopped resolving;
+    /// [`crate::events::cease_to_exist`] is the only caller, and its doc
+    /// comment says why this is not a zone change.
+    pub(crate) fn remove_object(&mut self, id: ObjectId) -> (Zone, ObjectRef) {
+        let object = self.object(id);
+        let (owner, from) = (object.owner, object.zone);
+        self.zone_list_mut(owner, from).retain(|it| *it != id);
+        let object = self.object_mut(id);
+        object.zcc += 1;
+        object.attached_to = None;
+        object.attachments.clear();
+        (from, object.reference())
     }
 
     /// The zone list an object of this owner and zone belongs to.

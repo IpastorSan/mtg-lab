@@ -117,6 +117,14 @@ pub enum GameEvent {
         /// Where it went.
         to: Zone,
     },
+    /// An object stopped existing: a resolved ability, or a token that left the
+    /// battlefield.
+    CeasedToExist {
+        /// What, as it last was.
+        object: ObjectRef,
+        /// The zone it was in.
+        from: Zone,
+    },
     /// A card was drawn.
     CardDrawn {
         /// Who drew it.
@@ -374,4 +382,18 @@ pub(crate) fn move_zone(
     let object = state.object(id).reference();
     emit(state, events, GameEvent::ZoneChanged { object, from, to });
     object
+}
+
+/// Take an object out of the game entirely.
+///
+/// Two things in Magic stop existing rather than going somewhere: a resolved
+/// ability (CR 608.2m) and a token that has left the battlefield (CR 111.7).
+/// Neither has a zone to be in, so the object is removed from the list it was in
+/// and added to none — its zone-change counter is bumped, so every
+/// [`ObjectRef`] to it stops resolving, and nothing that reads the game through
+/// its zones can see it again. The [`crate::state::GameObject`] itself stays in
+/// `objects` because ids are indexes there and are never reused.
+pub(crate) fn cease_to_exist(state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId) {
+    let (from, object) = state.remove_object(id);
+    emit(state, events, GameEvent::CeasedToExist { object, from });
 }

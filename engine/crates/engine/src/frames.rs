@@ -28,12 +28,14 @@
 //!
 //! # What runs in this milestone
 //!
-//! One verb: [`Effect::Draw`]. The draw step pushes a one-effect program rather
-//! than reaching into the library itself, so that when replacement effects
-//! ("if you would draw a card, instead…") arrive in M2 there is a single place a
-//! draw happens. Every other verb answers
-//! [`EngineError::NotImplemented`]: a card
-//! that would quietly do half of what it says is worse than one that refuses.
+//! All ten v0 verbs. The choices a spell made on the way to the stack — its
+//! targets — are already in the frame's `env` under `target:0`, `target:1`, …
+//! when resolution starts, which is why [`Effect::DealDamage`] can just look up
+//! [`Ref::Target`] and find something there.
+//!
+//! Nothing parks yet: none of the ten verbs asks a question mid-resolution
+//! (`scry`, `may` and `choose` are v1). [`Flow::Parked`] is honoured all the
+//! same, so the first one that does is a `match` arm and not a rewrite.
 //!
 //! Playing a land is deliberately *not* a frame. It is a special action
 //! (CR 116.2a), not a resolution: no stack, no program, nothing to pause. It
@@ -41,15 +43,20 @@
 
 use std::collections::BTreeMap;
 
-use carddsl::amount::Amount;
+use carddsl::amount::{Amount, Rounding};
+use carddsl::card::CardType;
+use carddsl::condition::Condition;
+use carddsl::duration::Duration;
 use carddsl::effect::Effect;
-use carddsl::selector::Ref;
+use carddsl::selector::{Affected, AffectedMatching, ObjectSelector, Ref};
+use carddsl::static_effect::{ModifyPt, StaticEffect};
 use serde::{Deserialize, Serialize};
 
 use crate::decision::Decision;
 use crate::error::EngineError;
 use crate::events::{self, GameEvent};
-use crate::state::{CardIndex, GameState, ObjectRef, PlayerId, Zone};
+use crate::layers;
+use crate::state::{CardIndex, FloatingEffect, GameState, ObjectId, ObjectRef, PlayerId, Zone};
 
 /// The values an ability has bound: "the creature you chose", "the damage it
 /// dealt", the answer to a question it asked.
@@ -57,6 +64,12 @@ use crate::state::{CardIndex, GameState, ObjectRef, PlayerId, Zone};
 /// A `BTreeMap` rather than a `HashMap` so that iteration order is fixed and two
 /// equal games serialise to the same bytes — determinism is the whole point.
 pub type Env = BTreeMap<String, EnvValue>;
+
+/// The key the nth target of a spell or ability is bound under.
+#[must_use]
+pub fn target_key(index: u32) -> String {
+    format!("target:{index}")
+}
 
 /// One value an ability remembers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -97,6 +110,19 @@ pub enum EnvValue {
     },
 }
 
+/// Who an ability is acting for, and what it is printed on.
+///
+/// Passed to everything that has to read a [`Ref`] or a selector: "you" is
+/// [`Scope::controller`] and "this" is [`Scope::source`]. It is `Copy` and two
+/// small fields, so it travels by value and nothing has to borrow the frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Scope {
+    /// The object the ability is printed on, when there is one.
+    pub source: Option<ObjectId>,
+    /// The player the ability acts for.
+    pub controller: PlayerId,
+}
+
 /// A program being resolved, and where it has got to.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -120,19 +146,36 @@ impl Frame {
         Self { program, pc: 0, env: Env::new(), source: None, controller }
     }
 
+    /// A frame for an ability of an object, with its choices already bound.
+    #[must_use]
+    pub fn for_source(
+        program: Vec<Effect>,
+        controller: PlayerId,
+        source: ObjectRef,
+        env: Env,
+    ) -> Self {
+        Self { program, pc: 0, env, source: Some(source), controller }
+    }
+
     /// The effect that is about to run, or `None` when the program is done.
     #[must_use]
     pub fn current(&self) -> Option<&Effect> {
         self.program.get(self.pc)
     }
+
+    /// Who this frame acts for, and what it is printed on.
+    #[must_use]
+    pub fn scope(&self, state: &GameState) -> Scope {
+        Scope {
+            // The source may have left the zone it was in — a spell resolving is
+            // the usual case — and then "this" simply names nothing.
+            source: self.source.and_then(|it| state.resolve(it)).map(|it| it.id),
+            controller: self.controller,
+        }
+    }
 }
 
 /// Where a frame goes after one effect.
-///
-/// The park protocol in two words. Nothing returns [`Flow::Parked`] yet — the
-/// first effects that ask a player something are `scry` and `may` in MTG-16 —
-/// but [`run_frames`] already honours it, so those effects are a `match` arm and
-/// not a rewrite.
 pub enum Flow {
     /// On to the next effect.
     Next,
@@ -156,10 +199,6 @@ pub fn run_frames(
     events: &mut Vec<GameEvent>,
     answer: Option<Decision>,
 ) -> Result<(), EngineError> {
-    // MTG-16: the interpreter needs the card index the moment an effect reads a
-    // characteristic ("draw cards equal to its power"); nothing in this
-    // milestone's one verb does.
-    let _ = cards;
     if let Some(decision) = answer {
         resume(state, decision);
     }
@@ -174,8 +213,9 @@ pub fn run_frames(
         // GameState`, and the frame lives inside that state. DSL effects are
         // small trees of plain data, and one clone per effect resolved is not a
         // cost this engine can measure.
-        let controller = frame.controller;
-        match run_effect(state, events, controller, &effect)? {
+        let scope = frame.scope(state);
+        let env = frame.env.clone();
+        match run_effect(cards, state, events, scope, &env, &effect)? {
             // The index, not `frames.last()`: an effect that pushes a subframe
             // must not leave the interpreter bumping the subframe's counter.
             Flow::Next => state.frames[index].pc += 1,
@@ -198,51 +238,192 @@ pub(crate) fn resume(state: &mut GameState, decision: Decision) {
 
 /// Run one effect on behalf of the player whose frame it is.
 fn run_effect(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
-    controller: PlayerId,
+    scope: Scope,
+    env: &Env,
     effect: &Effect,
 ) -> Result<Flow, EngineError> {
     match effect {
-        Effect::Draw(draw) => {
-            let amount = eval_amount(&draw.amount)?;
-            for player in players_of(state, controller, &draw.player)? {
+        Effect::Draw(it) => {
+            let amount = eval_amount(cards, state, scope, env, &it.amount)?;
+            for player in players_of(state, scope, env, &it.player)? {
                 for _ in 0..amount.max(0) {
                     draw_card(state, events, player);
                 }
             }
-            Ok(Flow::Next)
         }
-        // MTG-16 and M2 fill these in; until then a card that reaches one stops
-        // the game with an error a test can read, rather than resolving wrong.
-        Effect::DealDamage(_)
-        | Effect::Destroy(_)
-        | Effect::PumpPt(_)
-        | Effect::GainLife(_)
-        | Effect::LoseLife(_)
-        | Effect::Tap(_)
-        | Effect::Untap(_)
-        | Effect::CreateToken(_)
-        | Effect::If(_) => {
-            Err(EngineError::NotImplemented { what: format!("effect {}", effect_name(effect)) })
+        Effect::DealDamage(it) => {
+            let amount = u32::try_from(eval_amount(cards, state, scope, env, &it.amount)?.max(0))
+                .unwrap_or(0);
+            let source = scope.source.map(|id| state.object(id).reference());
+            for hit in hits_of(state, scope, env, &it.target)? {
+                match hit {
+                    Hit::Object(id) => damage_object(state, events, id, amount, source),
+                    Hit::Player(player) => damage_player(state, events, player, amount, source),
+                }
+            }
+        }
+        Effect::Destroy(it) => {
+            for object in objects_of(state, scope, env, &it.target)? {
+                crate::sba::destroy(cards, state, events, object)?;
+            }
+        }
+        Effect::PumpPt(it) => {
+            let power = eval_amount(cards, state, scope, env, &it.power)?;
+            let toughness = eval_amount(cards, state, scope, env, &it.toughness)?;
+            let affected: Vec<ObjectRef> = objects_of(state, scope, env, &it.target)?
+                .into_iter()
+                .map(|id| state.object(id).reference())
+                .collect();
+            pump(state, scope, affected, power, toughness, it.duration);
+        }
+        Effect::GainLife(it) => {
+            let amount = u32::try_from(eval_amount(cards, state, scope, env, &it.amount)?.max(0))
+                .unwrap_or(0);
+            for player in players_of(state, scope, env, &it.player)? {
+                state.player_mut(player).life += i32::try_from(amount).unwrap_or(i32::MAX);
+                events::emit(state, events, GameEvent::LifeGained { player, amount });
+            }
+        }
+        Effect::LoseLife(it) => {
+            let amount = u32::try_from(eval_amount(cards, state, scope, env, &it.amount)?.max(0))
+                .unwrap_or(0);
+            for player in players_of(state, scope, env, &it.player)? {
+                state.player_mut(player).life -= i32::try_from(amount).unwrap_or(i32::MAX);
+                events::emit(state, events, GameEvent::LifeLost { player, amount });
+            }
+        }
+        Effect::Tap(it) => set_tapped(state, events, scope, env, &it.target, true)?,
+        Effect::Untap(it) => set_tapped(state, events, scope, env, &it.target, false)?,
+        Effect::CreateToken(it) => {
+            let count = eval_amount(cards, state, scope, env, &it.count)?;
+            for player in players_of(state, scope, env, &it.controller)? {
+                for _ in 0..count.max(0) {
+                    create_token(cards, state, events, player, &it.token)?;
+                }
+            }
+        }
+        Effect::If(it) => {
+            let taken = if eval_condition(cards, state, scope, env, &it.condition)? {
+                it.then.clone()
+            } else {
+                it.otherwise.clone()
+            };
+            if !taken.is_empty() {
+                let mut frame = Frame::new(taken, scope.controller);
+                frame.env = env.clone();
+                frame.source = scope.source.map(|id| state.object(id).reference());
+                state.frames.push(frame);
+            }
         }
     }
+    Ok(Flow::Next)
 }
 
-/// The wire name of an effect, for an error a human has to read.
-const fn effect_name(effect: &Effect) -> &'static str {
-    match effect {
-        Effect::DealDamage(_) => "dealDamage",
-        Effect::Destroy(_) => "destroy",
-        Effect::PumpPt(_) => "pumpPt",
-        Effect::GainLife(_) => "gainLife",
-        Effect::LoseLife(_) => "loseLife",
-        Effect::Draw(_) => "draw",
-        Effect::Tap(_) => "tap",
-        Effect::Untap(_) => "untap",
-        Effect::CreateToken(_) => "createToken",
-        Effect::If(_) => "if",
+/// Mark damage on a permanent (CR 120.3); lethal damage is an SBA's business.
+fn damage_object(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    id: ObjectId,
+    amount: u32,
+    source: Option<ObjectRef>,
+) {
+    if amount == 0 {
+        return;
     }
+    state.object_mut(id).damage += amount;
+    let object = state.object(id).reference();
+    events::emit(state, events, GameEvent::ObjectDamaged { object, amount, source });
+}
+
+/// Damage a player: it is life loss, and the SBA that reads it comes later.
+fn damage_player(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player: PlayerId,
+    amount: u32,
+    source: Option<ObjectRef>,
+) {
+    if amount == 0 {
+        return;
+    }
+    state.player_mut(player).life -= i32::try_from(amount).unwrap_or(i32::MAX);
+    events::emit(state, events, GameEvent::PlayerDamaged { player, amount, source });
+}
+
+/// Create the floating continuous effect a pump spell leaves behind (CR 611).
+fn pump(
+    state: &mut GameState,
+    scope: Scope,
+    affected: Vec<ObjectRef>,
+    power: i32,
+    toughness: i32,
+    duration: Duration,
+) {
+    if affected.is_empty() {
+        return;
+    }
+    let timestamp = state.take_timestamp();
+    state.effects.push(FloatingEffect {
+        source: scope.source.map(|id| state.object(id).reference()),
+        controller: scope.controller,
+        // CR 611.2c: the set of affected objects is fixed now, so the layer code
+        // reads this list and not the selector below.
+        affected,
+        effect: StaticEffect::ModifyPt(ModifyPt {
+            affects: Affected::Matching(AffectedMatching { selector: ObjectSelector::default() }),
+            power: const_amount(power),
+            toughness: const_amount(toughness),
+        }),
+        duration,
+        timestamp,
+    });
+}
+
+/// A literal `Amount`, for an effect the engine builds rather than reads.
+fn const_amount(value: i32) -> Amount {
+    Amount::Const(carddsl::amount::ConstAmount { value })
+}
+
+/// Tap or untap every permanent a reference names.
+fn set_tapped(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    scope: Scope,
+    env: &Env,
+    reference: &Ref,
+    tapped: bool,
+) -> Result<(), EngineError> {
+    for id in objects_of(state, scope, env, reference)? {
+        if state.object(id).zone != Zone::Battlefield || state.object(id).tapped == tapped {
+            continue;
+        }
+        state.object_mut(id).tapped = tapped;
+        let object = state.object(id).reference();
+        let event =
+            if tapped { GameEvent::Tapped { object } } else { GameEvent::Untapped { object } };
+        events::emit(state, events, event);
+    }
+    Ok(())
+}
+
+/// Put a token onto the battlefield under a player's control (CR 111).
+fn create_token(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    controller: PlayerId,
+    key: &str,
+) -> Result<(), EngineError> {
+    if !cards.contains_key(key) {
+        return Err(EngineError::UnknownCard { key: key.to_owned() });
+    }
+    let id = state.add_object(key.to_owned(), controller, Zone::Battlefield, true);
+    let object = state.object(id).reference();
+    events::emit(state, events, GameEvent::TokenCreated { object, controller });
+    Ok(())
 }
 
 /// Draw one card, or notice that there was none to draw.
@@ -253,7 +434,7 @@ const fn effect_name(effect: &Effect) -> &'static str {
 ///
 /// Drawing from an empty library does **not** end the game here. CR 704.5b says
 /// the player loses the next time state-based actions are checked, so this only
-/// raises the flag; the SBA that reads it arrives in MTG-16.
+/// raises the flag; [`crate::sba`] is what reads it.
 pub(crate) fn draw_card(state: &mut GameState, events: &mut Vec<GameEvent>, player: PlayerId) {
     let Some(&card) = state.player(player).library.first() else {
         state.player_mut(player).drew_from_empty_library = true;
@@ -264,30 +445,251 @@ pub(crate) fn draw_card(state: &mut GameState, events: &mut Vec<GameEvent>, play
     events::emit(state, events, GameEvent::CardDrawn { player, object });
 }
 
-/// Which players a `Ref` names, from the point of view of `controller`.
-fn players_of(
+/// Which players a `Ref` names, from the point of view of the scope.
+///
+/// # Errors
+///
+/// [`EngineError::NotImplemented`] for a reference v0 cannot resolve.
+pub fn players_of(
     state: &GameState,
-    controller: PlayerId,
+    scope: Scope,
+    env: &Env,
     reference: &Ref,
 ) -> Result<Vec<PlayerId>, EngineError> {
     match reference {
-        Ref::Controller => Ok(vec![controller]),
+        Ref::Controller => Ok(vec![scope.controller]),
         // Two-player Magic: "each opponent" and "the opponent" are one player.
-        Ref::Opponent | Ref::EachOpponent => Ok(vec![state.opponent_of(controller)]),
+        Ref::Opponent | Ref::EachOpponent => Ok(vec![state.opponent_of(scope.controller)]),
         Ref::EachPlayer => Ok(state.turn_order()),
+        Ref::Target(it) => Ok(match env.get(&target_key(it.index)) {
+            Some(EnvValue::Player { player }) => vec![*player],
+            _ => Vec::new(),
+        }),
+        Ref::TargetController(it) => Ok(match env.get(&target_key(it.index)) {
+            Some(EnvValue::Player { player }) => vec![*player],
+            Some(EnvValue::Object { object }) => {
+                state.resolve(*object).map(|it| it.controller).into_iter().collect()
+            }
+            _ => Vec::new(),
+        }),
         other => Err(EngineError::NotImplemented { what: format!("player reference {other:?}") }),
+    }
+}
+
+/// Which objects a `Ref` names, skipping any that have since changed zones.
+///
+/// # Errors
+///
+/// [`EngineError::NotImplemented`] for a reference v0 cannot resolve.
+pub fn objects_of(
+    state: &GameState,
+    scope: Scope,
+    env: &Env,
+    reference: &Ref,
+) -> Result<Vec<ObjectId>, EngineError> {
+    let refs: Vec<ObjectRef> = match reference {
+        Ref::This => scope.source.into_iter().map(|id| state.object(id).reference()).collect(),
+        Ref::Enchanted | Ref::Equipped => {
+            scope.source.and_then(|id| state.object(id).attached_to).into_iter().collect()
+        }
+        Ref::Target(it) => objects_in_env(env, &target_key(it.index)),
+        Ref::Var(it) => objects_in_env(env, &it.name),
+        // A player reference names no object; a caller that accepts either asks
+        // through [`hits_of`].
+        Ref::Controller
+        | Ref::Opponent
+        | Ref::EachPlayer
+        | Ref::EachOpponent
+        | Ref::TargetController(_) => Vec::new(),
+        other @ Ref::Triggered(_) => {
+            return Err(EngineError::NotImplemented {
+                what: format!("object reference {other:?}"),
+            });
+        }
+    };
+    // CR 400.7: a reference to an object that has changed zones resolves to
+    // nothing, which is how a spell finds out its target is gone.
+    Ok(refs.into_iter().filter_map(|it| state.resolve(it)).map(|it| it.id).collect())
+}
+
+/// The objects bound in an environment under one key.
+fn objects_in_env(env: &Env, key: &str) -> Vec<ObjectRef> {
+    match env.get(key) {
+        Some(EnvValue::Object { object }) => vec![*object],
+        Some(EnvValue::Objects { objects }) => objects.clone(),
+        _ => Vec::new(),
+    }
+}
+
+/// Something an effect can point at: "any target" is either of these.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hit {
+    /// A permanent, or anything else that is an object.
+    Object(ObjectId),
+    /// A player.
+    Player(PlayerId),
+}
+
+/// What a reference names, whether that is objects or players.
+///
+/// `dealDamage` is the reason this exists: "any target" is one `Ref` that may
+/// have been answered with either, and an effect should not have to guess which
+/// resolver to call.
+///
+/// # Errors
+///
+/// [`EngineError::NotImplemented`] for a reference v0 cannot resolve.
+pub fn hits_of(
+    state: &GameState,
+    scope: Scope,
+    env: &Env,
+    reference: &Ref,
+) -> Result<Vec<Hit>, EngineError> {
+    match reference {
+        Ref::Controller
+        | Ref::Opponent
+        | Ref::EachPlayer
+        | Ref::EachOpponent
+        | Ref::TargetController(_) => {
+            Ok(players_of(state, scope, env, reference)?.into_iter().map(Hit::Player).collect())
+        }
+        Ref::Target(it)
+            if matches!(env.get(&target_key(it.index)), Some(EnvValue::Player { .. })) =>
+        {
+            Ok(players_of(state, scope, env, reference)?.into_iter().map(Hit::Player).collect())
+        }
+        other => Ok(objects_of(state, scope, env, other)?.into_iter().map(Hit::Object).collect()),
     }
 }
 
 /// What a DSL `Amount` works out to.
 ///
-/// Only literals in this milestone: everything else needs the targets, counters
-/// and characteristics that arrive with MTG-16.
-fn eval_amount(amount: &Amount) -> Result<i32, EngineError> {
+/// # Errors
+///
+/// [`EngineError::NotImplemented`] for an amount v0 cannot evaluate, and
+/// [`EngineError::UnknownCard`] for a card missing from the index.
+pub fn eval_amount(
+    cards: &CardIndex,
+    state: &GameState,
+    scope: Scope,
+    env: &Env,
+    amount: &Amount,
+) -> Result<i32, EngineError> {
+    let binary = |it: &carddsl::amount::BinaryAmount| -> Result<(i32, i32), EngineError> {
+        Ok((
+            eval_amount(cards, state, scope, env, &it.left)?,
+            eval_amount(cards, state, scope, env, &it.right)?,
+        ))
+    };
     match amount {
         Amount::Const(it) => Ok(it.value),
-        other => Err(EngineError::NotImplemented { what: format!("amount {other:?}") }),
+        Amount::X => Ok(match env.get(X_KEY) {
+            Some(EnvValue::Number { value }) => *value,
+            _ => 0,
+        }),
+        Amount::Var(it) => Ok(match env.get(&it.name) {
+            Some(EnvValue::Number { value }) => *value,
+            _ => 0,
+        }),
+        Amount::Count(it) => {
+            let found = layers::matching(cards, state, scope, &it.of)?;
+            Ok(i32::try_from(found.len()).unwrap_or(i32::MAX))
+        }
+        Amount::CountersOn(it) => Ok(objects_of(state, scope, env, &it.object)?
+            .first()
+            .map_or(0, |id| state.object(*id).counters(it.counter))),
+        Amount::PowerOf(it) => match objects_of(state, scope, env, &it.object)?.first() {
+            Some(id) => Ok(layers::characteristics(cards, state, *id)?.power),
+            None => Ok(0),
+        },
+        Amount::Life(it) => Ok(players_of(state, scope, env, &it.player)?
+            .first()
+            .map_or(0, |player| state.player(*player).life)),
+        Amount::HandSize(it) => {
+            Ok(players_of(state, scope, env, &it.player)?.first().map_or(0, |player| {
+                i32::try_from(state.player(*player).hand.len()).unwrap_or(i32::MAX)
+            }))
+        }
+        Amount::Add(it) => binary(it).map(|(left, right)| left + right),
+        Amount::Sub(it) => binary(it).map(|(left, right)| left - right),
+        Amount::Mul(it) => binary(it).map(|(left, right)| left * right),
+        Amount::Max(it) => binary(it).map(|(left, right)| left.max(right)),
+        Amount::Min(it) => binary(it).map(|(left, right)| left.min(right)),
+        Amount::Half(it) => {
+            let value = eval_amount(cards, state, scope, env, &it.of)?;
+            Ok(match it.round {
+                Rounding::Up => value.div_euclid(2) + value.rem_euclid(2),
+                Rounding::Down => value.div_euclid(2),
+            })
+        }
+        other @ Amount::Triggered(_) => {
+            Err(EngineError::NotImplemented { what: format!("amount {other:?}") })
+        }
     }
+}
+
+/// The key the value chosen for `{X}` is bound under.
+pub const X_KEY: &str = "x";
+
+/// Whether a DSL `Condition` holds right now.
+///
+/// # Errors
+///
+/// [`EngineError::NotImplemented`] for a condition v0 cannot evaluate.
+pub fn eval_condition(
+    cards: &CardIndex,
+    state: &GameState,
+    scope: Scope,
+    env: &Env,
+    condition: &Condition,
+) -> Result<bool, EngineError> {
+    match condition {
+        Condition::Compare(it) => {
+            let left = eval_amount(cards, state, scope, env, &it.left)?;
+            let right = eval_amount(cards, state, scope, env, &it.right)?;
+            Ok(layers::compare(it.op, left, right))
+        }
+        Condition::Exists(it) => {
+            Ok(!layers::matching(cards, state, scope, &it.selector)?.is_empty())
+        }
+        Condition::IsYourTurn => Ok(state.turn.active == scope.controller),
+        // Kicker is an optional additional cost, and nothing pays one in v0, so
+        // a spell was never kicked rather than "we do not know".
+        Condition::WasKicked => Ok(false),
+        Condition::Not(it) => Ok(!eval_condition(cards, state, scope, env, &it.condition)?),
+        Condition::And(it) => {
+            for inner in &it.conditions {
+                if !eval_condition(cards, state, scope, env, inner)? {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        }
+        Condition::Or(it) => {
+            for inner in &it.conditions {
+                if eval_condition(cards, state, scope, env, inner)? {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        }
+    }
+}
+
+/// Whether a card is a permanent: it stays on the battlefield when it resolves.
+#[must_use]
+pub fn is_permanent(card: &carddsl::card::CardDef) -> bool {
+    card.printed.types.iter().any(|it| {
+        matches!(
+            it,
+            CardType::Artifact
+                | CardType::Battle
+                | CardType::Creature
+                | CardType::Enchantment
+                | CardType::Land
+                | CardType::Planeswalker
+        )
+    })
 }
 
 #[cfg(test)]
