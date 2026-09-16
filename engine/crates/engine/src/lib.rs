@@ -1,14 +1,16 @@
 //! The rules engine: everything that decides what is legal and what happens.
 //!
-//! This crate owns [`GameState`], the resumable interpreter, the event pipeline,
-//! and — as the milestones land — the layer system, combat, state-based actions
-//! and the scenario runner. It has no I/O and no clock: given the same card
-//! index, seed and decisions it produces the same game, every time, which is
-//! what makes replays, snapshots and parallel games possible.
+//! This crate owns [`GameState`], the resumable interpreter
+//! ([`advance`](advance::advance)), the event pipeline, and — as the milestones
+//! land — the layer system, combat, state-based actions and the scenario runner.
+//! It has no I/O and no clock: given the same card index, seed and decisions it
+//! produces the same game, every time, which is what makes replays, snapshots
+//! and parallel games possible.
 //!
 //! # Rust idiom this crate leans on: ownership as the state machine
 //!
-//! `advance` takes a [`GameState`] **by value** and hands a new one back. There is no shared mutable game anywhere, so no aliasing, no
+//! [`advance`](advance::advance) takes a [`GameState`] **by value** and hands a
+//! new one back. There is no shared mutable game anywhere, so no aliasing, no
 //! defensive copies and no "who mutated this?" bugs; a caller that wants the
 //! previous state simply kept its own. The [`CardIndex`], by contrast, is passed
 //! **by shared reference** everywhere: it is immutable for a whole run and read
@@ -23,11 +25,13 @@
 //! | Module | What lives there |
 //! | --- | --- |
 //! | [`state`] | the game as plain data, and what is deliberately not in it |
+//! | [`mod@advance`] | the core loop: turns, steps, priority, the mulligan |
 //! | [`frames`] | the interpreter: resolution you can pause and serialise |
 //! | [`decision`] | every question a player can be asked, and its answer |
 //! | [`events`] | what happened, and the one funnel it comes through |
 //! | [`rng`] | the only randomness, seeded from a string and serialised |
 
+pub mod advance;
 pub mod decision;
 pub mod error;
 pub mod events;
@@ -35,6 +39,7 @@ pub mod frames;
 pub mod rng;
 pub mod state;
 
+pub use crate::advance::{DeckConfig, GameConfig, StepResult, advance, legality_of, new_game};
 pub use crate::decision::{Decision, DecisionRequest};
 pub use crate::error::EngineError;
 pub use crate::events::GameEvent;

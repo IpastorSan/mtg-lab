@@ -1,0 +1,804 @@
+//! The core loop: one call takes the game as far as it can go on its own.
+//!
+//! ```text
+//! advance(cards, state, input) -> StepResult { state, events, pending }
+//! ```
+//!
+//! The state goes **in by value and comes out by value**. That is the whole
+//! concurrency and replay story of this engine: there is no shared game object,
+//! so a caller holds exactly one version of the game at a time and can keep the
+//! previous one by keeping its own copy. `cards` goes in **by shared reference**
+//! because card definitions are immutable for a whole benchmark run and are read
+//! by every game at once (see [`crate::state`]).
+//!
+//! One call does as much as it can without asking anybody anything: it applies
+//! the decision it was handed, runs frames, moves through steps and turns, and
+//! stops at the first of three things — a question for a player, the end of the
+//! game, or nothing left to do. Everything that happened on the way is in
+//! `events`, and the question, if any, is in `pending`.
+//!
+//! # Errors keep the state, not the caller
+//!
+//! An `Err` consumes the `GameState` it was given: that is the price of moving
+//! it. The engine therefore **validates before it mutates** — see
+//! [`legality_of`], which asks the same question through a shared reference — so
+//! a bridge can check an id first and keep its game alive, and a caller that
+//! prefers to be optimistic can clone before it calls. An illegal id is never a
+//! panic and never a guess: it is
+//! [`EngineError::IllegalDecision`] with
+//! the id echoed back.
+//!
+//! # What this milestone's loop knows
+//!
+//! Turn structure (CR 500s) with every step present, priority passing, the
+//! London mulligan, and one action: playing a land. Combat steps exist and do
+//! nothing; the stack exists and is always empty, so a round of passes always
+//! advances the step. Casting (MTG-16), combat (MTG-17), state-based actions and
+//! triggers (M2) hook into the places marked below.
+
+use carddsl::amount::{Amount, ConstAmount};
+use carddsl::card::CardType;
+use carddsl::effect::{Draw, Effect};
+use carddsl::selector::Ref;
+use serde::{Deserialize, Serialize};
+
+use crate::decision::{
+    ActionKind, ActionOption, BottomCardsRequest, CARD, Choice, Decision, DecisionRequest, KEEP,
+    MULLIGAN, MulliganRequest, PASS, PriorityRequest, Timing, card_id, land_id, object_in_id,
+};
+use crate::error::EngineError;
+use crate::events::{self, GameEvent};
+use crate::frames::{self, Frame};
+use crate::state::{
+    CardIndex, CardKey, GameObject, GameResult, GameRules, GameState, ManaPool, MulliganStage,
+    MulliganState, ObjectId, Pending, PlayerId, PlayerState, Step, Turn, Zone, Zones,
+};
+
+/// How a game is set up.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameConfig {
+    /// The seed every shuffle and coin flip in this game follows from.
+    pub seed: String,
+    /// One deck per player, in seat order.
+    pub decks: Vec<DeckConfig>,
+    /// Who takes the first turn; a coin flip when absent.
+    pub starting_player: Option<PlayerId>,
+    /// The dials that stay constant while the game runs.
+    pub rules: GameRules,
+}
+
+/// One player's deck.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckConfig {
+    /// A label for renderers and logs.
+    pub name: String,
+    /// The cards, one key per physical card, in any order: it gets shuffled.
+    pub cards: Vec<CardKey>,
+}
+
+/// What one call to [`advance`] produced.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StepResult {
+    /// The game, as it now is.
+    pub state: GameState,
+    /// Everything that happened during this call, in order.
+    pub events: Vec<GameEvent>,
+    /// What the game is waiting for, if anything.
+    pub pending: Option<crate::state::Pending>,
+}
+
+/// Set a game up: objects, shuffled libraries, and who goes first.
+///
+/// No cards are drawn yet — the first [`advance`] deals the opening hands, so
+/// that the events for them are reported like every other event rather than
+/// happening before anybody is listening.
+///
+/// Unknown card keys are not rejected here: a game is built from whatever the
+/// caller hands it, and the missing definition surfaces as
+/// [`EngineError::UnknownCard`] the first time
+/// the engine needs to know what the card *is*. That keeps this function
+/// infallible, which is what makes setting up a scenario in a test one line.
+#[must_use]
+pub fn new_game(cards: &CardIndex, config: GameConfig) -> GameState {
+    // The index is part of the signature because setting a game up is where a
+    // scenario (MTG-18) will want to put cards straight onto the battlefield,
+    // which needs to know what they are. Shuffling up a library does not.
+    let _ = cards;
+    let mut rng = crate::rng::RngState::from_seed(&config.seed);
+    let mut players = Vec::with_capacity(config.decks.len());
+    let mut objects: Vec<GameObject> = Vec::new();
+
+    for (seat, deck) in config.decks.iter().enumerate() {
+        let id = PlayerId(u8::try_from(seat).unwrap_or(u8::MAX));
+        let mut library: Vec<ObjectId> = Vec::with_capacity(deck.cards.len());
+        for key in &deck.cards {
+            let object = ObjectId(u32::try_from(objects.len()).unwrap_or(u32::MAX));
+            objects.push(GameObject {
+                id: object,
+                zcc: 0,
+                card: key.clone(),
+                owner: id,
+                controller: id,
+                zone: Zone::Library,
+                tapped: false,
+                damage: 0,
+                counters: Vec::new(),
+                attached_to: None,
+                attachments: Vec::new(),
+                entered_turn: None,
+                timestamp: 0,
+                memory: crate::frames::Env::new(),
+                token: false,
+            });
+            library.push(object);
+        }
+        rng.shuffle(&mut library);
+        players.push(PlayerState {
+            id,
+            name: deck.name.clone(),
+            life: config.rules.starting_life,
+            poison: 0,
+            library,
+            hand: Vec::new(),
+            graveyard: Vec::new(),
+            mana_pool: ManaPool::default(),
+            mulligans: 0,
+            cards_to_bottom: 0,
+            drew_from_empty_library: false,
+            has_lost: false,
+            loss_reason: None,
+        });
+    }
+
+    let seats = u32::try_from(players.len()).unwrap_or(1).max(1);
+    let starting_player = config
+        .starting_player
+        .unwrap_or_else(|| PlayerId(u8::try_from(rng.below(seats)).unwrap_or(0)));
+
+    GameState {
+        version: 0,
+        rng,
+        rules: config.rules,
+        starting_player,
+        players,
+        objects,
+        zones: Zones::default(),
+        // Turn zero, already at its end: the first thing the loop does is begin
+        // turn one, so there is one code path for starting a turn and not two.
+        turn: Turn {
+            number: 0,
+            active: starting_player,
+            step: Step::Cleanup,
+            priority: None,
+            consecutive_passes: 0,
+            lands_played: 0,
+        },
+        combat: None,
+        effects: Vec::new(),
+        delayed_triggers: Vec::new(),
+        trigger_queue: Vec::new(),
+        frames: Vec::new(),
+        pending: None,
+        mulligan: Some(MulliganState { stage: MulliganStage::Opening, seat: 0 }),
+        result: None,
+        next_timestamp: 1,
+    }
+}
+
+/// Take the game as far as it can go, given this answer.
+///
+/// Pass `None` when nothing is pending — at the start of a game, or after a call
+/// that ended with `pending: None`. Once the game is over, further calls are a
+/// no-op that returns the same state, so a naive `while pending.is_some()` loop
+/// always terminates.
+///
+/// # Errors
+///
+/// - [`EngineError::MissingDecision`] if a
+///   question is pending and no answer came.
+/// - [`EngineError::UnexpectedDecision`]
+///   if an answer came when nothing was asked, or answers a different question.
+/// - [`EngineError::IllegalDecision`] for an
+///   id that is not on offer.
+/// - [`EngineError::NotImplemented`] or
+///   [`EngineError::UnknownCard`] from the
+///   interpreter.
+pub fn advance(
+    cards: &CardIndex,
+    mut state: GameState,
+    input: Option<Decision>,
+) -> Result<StepResult, EngineError> {
+    let mut events = Vec::new();
+    if state.is_over() {
+        return Ok(StepResult { state, events, pending: None });
+    }
+    match (state.pending.take(), input) {
+        (Some(pending), Some(decision)) => {
+            apply(cards, &mut state, &mut events, pending, &decision)?;
+        }
+        (Some(pending), None) => {
+            return Err(EngineError::MissingDecision {
+                expected: pending.request.kind().to_owned(),
+            });
+        }
+        (None, Some(decision)) => {
+            return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
+        }
+        (None, None) => {}
+    }
+    run(cards, &mut state, &mut events)?;
+    let pending = state.pending.clone();
+    Ok(StepResult { state, events, pending })
+}
+
+/// Whether this decision would be accepted, without touching the game.
+///
+/// Exactly the validation [`advance`] runs — the same `validate` call — but
+/// through a shared reference: a bridge can ask before it commits, and a pilot
+/// can be told why an id is wrong without the game having to survive being
+/// consumed.
+///
+/// # Errors
+///
+/// The same errors [`advance`] would have raised for this decision.
+pub fn legality_of(state: &GameState, decision: &Decision) -> Result<(), EngineError> {
+    let Some(pending) = state.pending.as_ref() else {
+        return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
+    };
+    validate(&pending.request, decision).map(|_| ())
+}
+
+/// A decision that has been checked against the question that was asked.
+///
+/// Validation and mutation are two steps on purpose: everything that can refuse
+/// a decision happens while the state is still only borrowed, so
+/// [`legality_of`] and [`advance`] cannot drift apart, and an illegal id cannot
+/// leave a half-applied game behind.
+enum Action {
+    /// Act, or pass.
+    Priority(PriorityAction),
+    /// Keep this hand, or take another mulligan.
+    Mulligan {
+        /// Whether the hand is kept.
+        keep: bool,
+    },
+    /// Put these cards on the bottom, in this order.
+    BottomCards(Vec<ObjectId>),
+    /// A frame parked for this answer; the interpreter knows what to do with it.
+    Resume,
+}
+
+/// Check an answer against the question, without changing anything.
+fn validate(request: &DecisionRequest, decision: &Decision) -> Result<Action, EngineError> {
+    if request.kind() != decision.kind() {
+        return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
+    }
+    match (request, decision) {
+        (DecisionRequest::Priority(request), Decision::Priority(answer)) => {
+            priority_action(request, &answer.option).map(Action::Priority)
+        }
+        (DecisionRequest::Mulligan(request), Decision::Mulligan(answer)) => {
+            mulligan_choice(request, &answer.option).map(|keep| Action::Mulligan { keep })
+        }
+        (DecisionRequest::BottomCards(request), Decision::BottomCards(answer)) => {
+            bottom_choice(request, &answer.ids).map(Action::BottomCards)
+        }
+        // Every other kind was parked by a frame, which is the only code that
+        // knows what shape of answer it asked for (see [`crate::frames`]).
+        _ => Ok(Action::Resume),
+    }
+}
+
+/// Apply an answer to the question that was pending.
+fn apply(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    pending: Pending,
+    decision: &Decision,
+) -> Result<(), EngineError> {
+    let action = validate(&pending.request, decision)?;
+    let player = pending.request.player();
+    match action {
+        Action::Priority(PriorityAction::Pass) => pass_priority(state, events, player),
+        Action::Priority(PriorityAction::PlayLand(land)) => {
+            play_land(state, events, player, land);
+        }
+        Action::Mulligan { keep } => resolve_mulligan(state, events, player, keep),
+        Action::BottomCards(chosen) => bottom_cards(state, events, player, &chosen),
+        Action::Resume => {
+            // The question goes back on the state, `resume_key` and all, because
+            // the interpreter takes it off again as it writes the answer into
+            // the frame that asked for it.
+            state.pending = Some(pending);
+            frames::run_frames(cards, state, events, Some(decision.clone()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Run the game until it needs something, or ends.
+fn run(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+) -> Result<(), EngineError> {
+    while state.pending.is_none() && !state.is_over() {
+        // M2 hook: state-based actions to a fixpoint, then queued triggers onto
+        // the stack in APNAP order, belong here — before anybody gets priority.
+        if state.mulligan.is_some() {
+            mulligan_step(state, events);
+            continue;
+        }
+        if !state.frames.is_empty() {
+            frames::run_frames(cards, state, events, None)?;
+            continue;
+        }
+        if let Some(player) = state.turn.priority {
+            ask_for_priority(cards, state, player)?;
+            continue;
+        }
+        step_forward(state, events);
+    }
+    Ok(())
+}
+
+// --- the mulligan (CR 103.4-103.5, London) -----------------------------------
+
+/// Move the mulligan procedure along by one question.
+fn mulligan_step(state: &mut GameState, events: &mut Vec<GameEvent>) {
+    let Some(mulligan) = state.mulligan else { return };
+    let next = match mulligan.stage {
+        MulliganStage::Opening => {
+            open_hands(state, events);
+            MulliganState { stage: MulliganStage::Deciding, seat: 0 }
+        }
+        MulliganStage::Deciding => match seat_at(state, mulligan.seat) {
+            Some(player) => {
+                ask_for_mulligan(state, player);
+                mulligan
+            }
+            // Everybody has decided; now the ones who mulliganed pay for it.
+            None => MulliganState { stage: MulliganStage::Bottoming, seat: 0 },
+        },
+        MulliganStage::Bottoming => match seat_at(state, mulligan.seat) {
+            Some(player) if state.player(player).cards_to_bottom > 0 => {
+                ask_for_bottom(state, player);
+                mulligan
+            }
+            Some(_) => mulligan.next_seat(),
+            // Everybody has a hand they are happy with: the game can begin.
+            None => {
+                state.mulligan = None;
+                return;
+            }
+        },
+    };
+    state.mulligan = Some(next);
+}
+
+/// Announce the game and deal everybody an opening hand.
+fn open_hands(state: &mut GameState, events: &mut Vec<GameEvent>) {
+    let seed = state.rng.seed().to_owned();
+    let starting_player = state.starting_player;
+    events::emit(state, events, GameEvent::GameStarted { starting_player, seed });
+    for player in state.seats_from(state.starting_player) {
+        events::emit(state, events, GameEvent::LibraryShuffled { player });
+        deal_hand(state, events, player);
+    }
+}
+
+/// The nth seat in turn order, or `None` once the procedure has run out of them.
+fn seat_at(state: &GameState, seat: u8) -> Option<PlayerId> {
+    state.seat_after(state.starting_player, usize::from(seat))
+}
+
+/// Deal a fresh opening hand.
+fn deal_hand(state: &mut GameState, events: &mut Vec<GameEvent>, player: PlayerId) {
+    let count = state.rules.starting_hand_size;
+    for _ in 0..count {
+        frames::draw_card(state, events, player);
+    }
+    events::emit(state, events, GameEvent::HandDealt { player, count });
+}
+
+/// Ask a player whether to keep.
+fn ask_for_mulligan(state: &mut GameState, player: PlayerId) {
+    let taken = state.player(player).mulligans;
+    let hand = hand_choices(state, player);
+    let mut options = vec![Choice { id: KEEP.to_owned(), text: "Keep this hand".to_owned() }];
+    // CR 103.5: a hand may be mulliganed down to nothing, and no further.
+    if taken < state.rules.starting_hand_size {
+        options.push(Choice { id: MULLIGAN.to_owned(), text: "Mulligan".to_owned() });
+    }
+    ask(state, DecisionRequest::Mulligan(MulliganRequest { player, taken, hand, options }));
+}
+
+/// Park a question the turn structure asked.
+///
+/// `resume_key` is `None`: nothing is mid-resolution, so the answer goes to
+/// [`apply`] rather than into a frame's environment.
+fn ask(state: &mut GameState, request: DecisionRequest) {
+    state.pending = Some(Pending { request, resume_key: None });
+}
+
+/// Read a mulligan answer: `true` to keep.
+fn mulligan_choice(request: &MulliganRequest, option: &str) -> Result<bool, EngineError> {
+    if !request.options.iter().any(|it| it.id == option) {
+        return Err(EngineError::IllegalDecision {
+            id: option.to_owned(),
+            reason: format!("answer a mulligan with `{KEEP}` or `{MULLIGAN}`"),
+        });
+    }
+    Ok(option == KEEP)
+}
+
+/// Keep, or shuffle back and draw a fresh seven.
+fn resolve_mulligan(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player: PlayerId,
+    keep: bool,
+) {
+    if keep {
+        // The London tax: you keep the cards you drew and put back as many as
+        // you have mulliganed.
+        let to_bottom = state.player(player).mulligans;
+        state.player_mut(player).cards_to_bottom = to_bottom;
+        events::emit(state, events, GameEvent::HandKept { player, to_bottom });
+        state.mulligan = state.mulligan.map(MulliganState::next_seat);
+        return;
+    }
+    for card in std::mem::take(&mut state.player_mut(player).hand) {
+        events::move_zone(state, events, card, Zone::Library);
+    }
+    let mut library = std::mem::take(&mut state.player_mut(player).library);
+    state.rng.shuffle(&mut library);
+    state.player_mut(player).library = library;
+    events::emit(state, events, GameEvent::LibraryShuffled { player });
+    let taken = state.player(player).mulligans + 1;
+    state.player_mut(player).mulligans = taken;
+    events::emit(state, events, GameEvent::MulliganTaken { player, taken });
+    deal_hand(state, events, player);
+}
+
+/// Ask a player which cards go back on the bottom.
+fn ask_for_bottom(state: &mut GameState, player: PlayerId) {
+    let count = state.player(player).cards_to_bottom;
+    let choices = hand_choices(state, player);
+    ask(state, DecisionRequest::BottomCards(BottomCardsRequest { player, count, choices }));
+}
+
+/// Read a bottom-cards answer: exactly `count` distinct cards from that hand.
+fn bottom_choice(
+    request: &BottomCardsRequest,
+    ids: &[String],
+) -> Result<Vec<ObjectId>, EngineError> {
+    if ids.len() != request.count as usize {
+        return Err(EngineError::IllegalDecision {
+            id: ids.join(","),
+            reason: format!("put exactly {} card(s) on the bottom", request.count),
+        });
+    }
+    let mut chosen = Vec::with_capacity(ids.len());
+    for id in ids {
+        // Checked against the choices the request carried, not against the hand:
+        // the engine is bound by what it offered.
+        if !request.choices.iter().any(|it| it.id == *id) {
+            return Err(EngineError::IllegalDecision {
+                id: id.clone(),
+                reason: "that card was not among the choices".to_owned(),
+            });
+        }
+        let object = object_in_id(id, CARD).ok_or_else(|| EngineError::IllegalDecision {
+            id: id.clone(),
+            reason: "not a card id".to_owned(),
+        })?;
+        if chosen.contains(&object) {
+            return Err(EngineError::IllegalDecision {
+                id: id.clone(),
+                reason: "that card was named twice".to_owned(),
+            });
+        }
+        chosen.push(object);
+    }
+    Ok(chosen)
+}
+
+/// Put the chosen cards on the bottom of the library, first one deepest.
+fn bottom_cards(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player: PlayerId,
+    chosen: &[ObjectId],
+) {
+    for card in chosen {
+        // A zone list is appended to, and a library is stored top-first, so
+        // appending is exactly "put it on the bottom".
+        events::move_zone(state, events, *card, Zone::Library);
+    }
+    let count = u32::try_from(chosen.len()).unwrap_or(u32::MAX);
+    state.player_mut(player).cards_to_bottom = 0;
+    events::emit(state, events, GameEvent::CardsBottomed { player, count });
+    state.mulligan = state.mulligan.map(MulliganState::next_seat);
+}
+
+/// A player's hand as a list of choices.
+fn hand_choices(state: &GameState, player: PlayerId) -> Vec<Choice> {
+    state
+        .player(player)
+        .hand
+        .iter()
+        .map(|id| Choice { id: card_id(*id), text: state.object(*id).card.clone() })
+        .collect()
+}
+
+// --- priority and actions (CR 117) -------------------------------------------
+
+/// Ask the player with priority what they want to do.
+fn ask_for_priority(
+    cards: &CardIndex,
+    state: &mut GameState,
+    player: PlayerId,
+) -> Result<(), EngineError> {
+    let options = priority_options(cards, state, player)?;
+    ask(state, DecisionRequest::Priority(PriorityRequest { player, options }));
+    Ok(())
+}
+
+/// Everything this player may do right now.
+///
+/// MTG-16 adds casting and activated abilities here; the shape of an option is
+/// already what they need, which is why `kind`, `cost` and `timing` are on it.
+fn priority_options(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+) -> Result<Vec<ActionOption>, EngineError> {
+    let mut options = vec![ActionOption {
+        id: PASS.to_owned(),
+        text: "Pass".to_owned(),
+        kind: ActionKind::Pass,
+        object: None,
+        cost: None,
+        needs_targets: false,
+        timing: Timing::Instant,
+    }];
+    if can_play_land(state, player) {
+        for card in &state.player(player).hand {
+            let definition = state.card_of(cards, *card)?;
+            if definition.printed.types.contains(&CardType::Land) {
+                options.push(ActionOption {
+                    id: land_id(*card),
+                    text: format!("Play {}", definition.name),
+                    kind: ActionKind::Land,
+                    object: Some(*card),
+                    cost: None,
+                    needs_targets: false,
+                    timing: Timing::Sorcery,
+                });
+            }
+        }
+    }
+    Ok(options)
+}
+
+/// Whether this player could play a land right now (CR 305.1).
+fn can_play_land(state: &GameState, player: PlayerId) -> bool {
+    player == state.turn.active
+        && state.turn.step.is_main()
+        && state.zones.stack.is_empty()
+        && state.frames.is_empty()
+        && state.turn.lands_played < state.rules.land_drops_per_turn
+}
+
+/// What a player chose to do with priority.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PriorityAction {
+    /// Pass priority.
+    Pass,
+    /// Play this land from hand.
+    PlayLand(ObjectId),
+}
+
+/// Read a priority answer, refusing anything that was not on offer.
+///
+/// Checked against the options the request actually carried rather than against
+/// a freshly derived list: the engine is then bound by what it offered, and a
+/// pilot can never be refused something it was shown.
+fn priority_action(request: &PriorityRequest, option: &str) -> Result<PriorityAction, EngineError> {
+    let offered = request.options.iter().find(|it| it.id == option).ok_or_else(|| {
+        EngineError::IllegalDecision {
+            id: option.to_owned(),
+            reason: "not one of the options offered".to_owned(),
+        }
+    })?;
+    match offered.kind {
+        ActionKind::Pass => Ok(PriorityAction::Pass),
+        ActionKind::Land => offered.object.map(PriorityAction::PlayLand).ok_or_else(|| {
+            EngineError::IllegalDecision {
+                id: option.to_owned(),
+                reason: "that option names no card".to_owned(),
+            }
+        }),
+        // MTG-16 fills these in; nothing offers them yet.
+        ActionKind::Cast | ActionKind::Activate => {
+            Err(EngineError::NotImplemented { what: format!("action {}", offered.id) })
+        }
+    }
+}
+
+/// Pass priority, and advance the step once everybody has (CR 117.4).
+fn pass_priority(state: &mut GameState, events: &mut Vec<GameEvent>, player: PlayerId) {
+    events::emit(state, events, GameEvent::PriorityPassed { player });
+    state.turn.consecutive_passes += 1;
+    let everybody_passed =
+        state.turn.consecutive_passes >= u32::try_from(state.players.len()).unwrap_or(2);
+    if !everybody_passed {
+        grant_priority(state, state.next_player(player));
+        return;
+    }
+    state.turn.consecutive_passes = 0;
+    // MTG-16: with a non-empty stack, this is where the top object resolves and
+    // the active player gets priority again (CR 117.4). The stack cannot have
+    // anything on it in this milestone, so a full round of passes always ends
+    // the step.
+    state.turn.priority = None;
+}
+
+/// Play a land: a special action, no stack, once per turn (CR 116.2a, 305.1).
+fn play_land(state: &mut GameState, events: &mut Vec<GameEvent>, player: PlayerId, land: ObjectId) {
+    let object = events::move_zone(state, events, land, Zone::Battlefield);
+    state.object_mut(land).controller = player;
+    events::emit(state, events, GameEvent::LandPlayed { player, object });
+    state.turn.lands_played += 1;
+    // CR 117.3c: the player who took the action keeps priority, and the round of
+    // passes starts over.
+    state.turn.consecutive_passes = 0;
+    grant_priority(state, player);
+}
+
+// --- turn structure (CR 500s) -------------------------------------------------
+
+/// Move to the next step, or to the next turn.
+fn step_forward(state: &mut GameState, events: &mut Vec<GameEvent>) {
+    events::emit(state, events, GameEvent::StepEnded { step: state.turn.step });
+    match state.turn.step.next() {
+        Some(step) => begin_step(state, events, step),
+        None => begin_turn(state, events),
+    }
+}
+
+/// Begin a turn, or end the game if the turn limit says so.
+fn begin_turn(state: &mut GameState, events: &mut Vec<GameEvent>) {
+    let number = state.turn.number + 1;
+    if state.rules.turn_limit.is_some_and(|limit| number > limit) {
+        let result = GameResult::Draw { reason: crate::state::GameEndReason::TurnLimit };
+        state.result = Some(result.clone());
+        events::emit(state, events, GameEvent::GameEnded { result });
+        return;
+    }
+    // Turn one goes to whoever won the coin flip; after that the seats alternate.
+    let active = if state.turn.number == 0 {
+        state.starting_player
+    } else {
+        state.next_player(state.turn.active)
+    };
+    state.turn = Turn {
+        number,
+        active,
+        step: Step::Untap,
+        priority: None,
+        consecutive_passes: 0,
+        lands_played: 0,
+    };
+    events::emit(state, events, GameEvent::TurnBegan { number, active });
+    begin_step(state, events, Step::Untap);
+}
+
+/// Enter a step: turn-based actions first, then priority if the step gives any.
+fn begin_step(state: &mut GameState, events: &mut Vec<GameEvent>, step: Step) {
+    state.turn.step = step;
+    state.turn.consecutive_passes = 0;
+    let active = state.turn.active;
+    events::emit(state, events, GameEvent::StepBegan { step, active });
+    empty_mana_pools(state, events);
+
+    match step {
+        Step::Untap => untap_step(state, events),
+        Step::Draw => draw_step(state),
+        Step::Cleanup => cleanup_step(state),
+        // MTG-17 hangs the combat turn-based actions off these; they exist as
+        // steps now so that priority passes through them exactly as the rules
+        // say, and nothing has to be renumbered later.
+        Step::Upkeep
+        | Step::PrecombatMain
+        | Step::BeginningOfCombat
+        | Step::DeclareAttackers
+        | Step::DeclareBlockers
+        | Step::FirstStrikeDamage
+        | Step::CombatDamage
+        | Step::EndOfCombat
+        | Step::PostcombatMain
+        | Step::EndStep => {}
+    }
+    if step.grants_priority() {
+        grant_priority(state, active);
+    } else {
+        state.turn.priority = None;
+    }
+}
+
+/// Give a player priority (CR 117.1).
+///
+/// One function, because CR 704.3 makes "a player is about to receive priority"
+/// the moment state-based actions run to a fixpoint and queued triggers go on
+/// the stack. M2 puts both inside here rather than at the three call sites.
+fn grant_priority(state: &mut GameState, player: PlayerId) {
+    state.turn.priority = Some(player);
+}
+
+/// Empty every mana pool (CR 500.4).
+fn empty_mana_pools(state: &mut GameState, events: &mut Vec<GameEvent>) {
+    for seat in 0..state.players.len() {
+        let player = state.players[seat].id;
+        if !state.player(player).mana_pool.is_empty() {
+            state.player_mut(player).mana_pool = ManaPool::default();
+            events::emit(state, events, GameEvent::ManaPoolEmptied { player });
+        }
+    }
+}
+
+/// Untap everything the active player controls (CR 502.2).
+fn untap_step(state: &mut GameState, events: &mut Vec<GameEvent>) {
+    let active = state.turn.active;
+    let tapped: Vec<ObjectId> = state
+        .zones
+        .battlefield
+        .iter()
+        .copied()
+        .filter(|id| {
+            let object = state.object(*id);
+            object.controller == active && object.tapped
+        })
+        .collect();
+    for id in tapped {
+        state.object_mut(id).tapped = false;
+        let object = state.object(id).reference();
+        events::emit(state, events, GameEvent::Untapped { object });
+    }
+}
+
+/// Draw for the turn, unless this is the starting player's first one (CR 103.7a).
+fn draw_step(state: &mut GameState) {
+    let active = state.turn.active;
+    if state.turn.number == 1 && active == state.starting_player {
+        return;
+    }
+    // Through a frame, and therefore through `Effect::Draw`, so that every draw
+    // in the game has one implementation for M2's replacement effects to hook.
+    state.frames.push(Frame::new(
+        vec![Effect::Draw(Draw {
+            player: Ref::Controller,
+            amount: Amount::Const(ConstAmount { value: 1 }),
+        })],
+        active,
+    ));
+}
+
+/// Clean up at the end of the turn (CR 514).
+fn cleanup_step(state: &mut GameState) {
+    // MTG-16 hook: discarding down to `rules.max_hand_size` needs a
+    // `chooseCards` decision, which is the milestone that introduces one. Until
+    // then a hand may grow past seven — visible in the tests, and deliberate.
+    for object in &mut state.objects {
+        if object.zone == Zone::Battlefield {
+            object.damage = 0;
+        }
+    }
+    // M2 hook: "until end of turn" effects wear off here (CR 514.2), together
+    // with the layer system that reads them.
+    state.effects.retain(|effect| effect.duration != carddsl::duration::Duration::EndOfTurn);
+}
