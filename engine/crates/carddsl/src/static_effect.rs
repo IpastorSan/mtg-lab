@@ -22,9 +22,9 @@ pub enum StaticEffect {
     /// Grant keyword abilities — layer 6.
     GrantKeywords(GrantKeywords),
     /// The affected creatures can't attack.
-    CantAttack(CantAttack),
+    CantAttack(Restriction),
     /// The affected creatures can't block.
-    CantBlock(CantBlock),
+    CantBlock(Restriction),
 }
 
 /// Add to power and toughness.
@@ -49,18 +49,14 @@ pub struct GrantKeywords {
     pub keywords: Vec<Keyword>,
 }
 
-/// The affected creatures can't attack.
+/// Something the affected creatures may not do.
+///
+/// One struct serves `cantAttack` and `cantBlock`: both say only which creatures
+/// are stopped, and which action is stopped is the variant of [`StaticEffect`]
+/// it sits in.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct CantAttack {
-    /// Which objects this applies to.
-    pub affects: Affected,
-}
-
-/// The affected creatures can't block.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct CantBlock {
+pub struct Restriction {
     /// Which objects this applies to.
     pub affects: Affected,
 }

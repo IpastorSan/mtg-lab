@@ -12,7 +12,10 @@
 //! before any game exists: `schema` prints the JSON Schema of the card DSL,
 //! which is what generates the TS types and steers the compiler's structured
 //! output, and `validate-card` says whether one file would load, exiting 0 or 1
-//! so a pipeline can branch on it.
+//! so a pipeline can branch on it. `validate-card` is the offline form of the
+//! bridge's `validate_card` method in `docs/plan.md`: the compile loop will call
+//! that one over a running `serve`, thousands of times, rather than paying for a
+//! process per card. Both go through `carddsl::validate`, so they cannot drift.
 //!
 //! # Rust idiom this crate leans on: parse, don't validate
 //!

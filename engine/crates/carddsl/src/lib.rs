@@ -101,8 +101,10 @@ const SCHEMA_ID_PREFIX: &str = "urn:mtg-lab:carddsl:card-def:v";
 /// becomes the vocabulary the compiler is taught.
 #[must_use]
 pub fn schema() -> serde_json::Value {
-    let mut schema = schemars::schema_for!(CardDef).to_value();
-    strip_numeric_formats(&mut schema);
+    let generator = schemars::generate::SchemaSettings::default()
+        .with_transform(schemars::transform::RecursiveTransform(drop_numeric_format))
+        .into_generator();
+    let mut schema = generator.into_root_schema_for::<CardDef>().to_value();
     if let Some(object) = schema.as_object_mut() {
         object.insert(
             "$id".to_owned(),
@@ -112,34 +114,24 @@ pub fn schema() -> serde_json::Value {
     schema
 }
 
-/// Drop the `"format": "uint32"` hints schemars puts on integer fields.
+/// Drop the `"format": "uint32"` hint schemars puts on an integer field.
 ///
-/// They are not JSON Schema formats, and both consumers of this schema refuse
-/// what they do not recognise: `ajv` in strict mode will not compile a schema
+/// It is not a JSON Schema format, and both consumers of this schema refuse what
+/// they do not recognise: `ajv` in strict mode will not compile a schema
 /// carrying an unknown format, and a model's structured-output mode rejects
-/// keywords outside the subset it implements. What they describe — that a number
+/// keywords outside the subset it implements. What it describes — that a number
 /// fits in 32 bits — is not a fact about Magic anybody needs, and `minimum: 0`
 /// survives, so nothing is lost.
-fn strip_numeric_formats(value: &mut serde_json::Value) {
-    match value {
-        serde_json::Value::Object(object) => {
-            let is_number = matches!(
-                object.get("type").and_then(serde_json::Value::as_str),
-                Some("integer" | "number")
-            );
-            if is_number {
-                object.remove("format");
-            }
-            for child in object.values_mut() {
-                strip_numeric_formats(child);
-            }
-        }
-        serde_json::Value::Array(items) => {
-            for item in items {
-                strip_numeric_formats(item);
-            }
-        }
-        _ => {}
+///
+/// Applied through schemars' own `Transform` hook, which walks every subschema
+/// it generated, rather than by re-walking the finished JSON ourselves.
+fn drop_numeric_format(schema: &mut schemars::Schema) {
+    let is_number = matches!(
+        schema.get("type").and_then(serde_json::Value::as_str),
+        Some("integer" | "number")
+    );
+    if is_number {
+        schema.remove("format");
     }
 }
 

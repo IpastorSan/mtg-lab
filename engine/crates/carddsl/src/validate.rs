@@ -12,6 +12,12 @@
 //! should report three problems, because the caller is usually a compiler loop
 //! writing the reasons into `data/cards/gaps/` and not a program deciding
 //! whether to continue.
+//!
+//! One check `docs/plan.md` asks of `validate_card` is **not** here yet: that
+//! each ability's `text` is part of the printed oracle text, which is what
+//! catches a model translating a card it half-remembers. It needs the compiler's
+//! notion of how oracle text is split into abilities to say anything useful, and
+//! that lands with the compiler in M2.
 
 use std::fmt;
 
@@ -76,17 +82,29 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
         let mut walk = Walk::default();
         walk.ability(&format!("abilities[{index}]"), ability);
         let declared = u32::try_from(ability.targets().len()).unwrap_or(u32::MAX);
+        // Only a trigger captures the values a `triggered` reference reads, so
+        // one anywhere else has nothing to resolve against.
+        let captures_trigger_values = matches!(ability, Ability::Triggered(_));
 
         for (path, found) in walk.found {
             match found {
                 Found::TargetIndex(index) if index >= declared => violations.push(Violation::new(
                     path,
-                    format!("target {index} does not exist: the ability asks for {declared}"),
+                    format!(
+                        "target {index} does not exist: the ability asks for {declared}, \
+                         numbered from 0"
+                    ),
                 )),
                 Found::Var(name) => violations.push(Violation::new(
                     path,
                     format!("nothing binds the variable {name:?}; no v0 effect binds one"),
                 )),
+                Found::TriggerValue(name) if !captures_trigger_values => {
+                    violations.push(Violation::new(
+                        path,
+                        format!("nothing captures {name:?}; only a triggered ability does"),
+                    ));
+                }
                 Found::Enchanted if !def.has_subtype(AURA) => violations.push(Violation::new(
                     path,
                     format!("only an {AURA} has something it enchants"),
@@ -95,7 +113,10 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
                     path,
                     format!("only an {EQUIPMENT} has something it is attached to"),
                 )),
-                Found::TargetIndex(_) | Found::Enchanted | Found::Equipped => {}
+                Found::TargetIndex(_)
+                | Found::TriggerValue(_)
+                | Found::Enchanted
+                | Found::Equipped => {}
             }
         }
     }
@@ -110,6 +131,8 @@ enum Found {
     TargetIndex(u32),
     /// A reference to a named variable.
     Var(String),
+    /// A reference to a value the trigger captured.
+    TriggerValue(String),
     /// A reference to what an Aura enchants.
     Enchanted,
     /// A reference to what an Equipment is attached to.
@@ -218,18 +241,9 @@ impl Walk {
                 self.amount(&format!("{path}.power"), &it.power);
                 self.amount(&format!("{path}.toughness"), &it.toughness);
             }
-            Effect::GainLife(it) => {
-                self.reference(&format!("{path}.player"), &it.player);
-                self.amount(&format!("{path}.amount"), &it.amount);
-            }
-            Effect::LoseLife(it) => {
-                self.reference(&format!("{path}.player"), &it.player);
-                self.amount(&format!("{path}.amount"), &it.amount);
-            }
-            Effect::Draw(it) => {
-                self.reference(&format!("{path}.player"), &it.player);
-                self.amount(&format!("{path}.amount"), &it.amount);
-            }
+            Effect::GainLife(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::LoseLife(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::Draw(it) => self.player_and_amount(path, &it.player, &it.amount),
             Effect::Tap(it) => self.reference(&format!("{path}.target"), &it.target),
             Effect::Untap(it) => self.reference(&format!("{path}.target"), &it.target),
             Effect::CreateToken(it) => {
@@ -242,6 +256,12 @@ impl Walk {
                 self.effects(&format!("{path}.otherwise"), &it.otherwise);
             }
         }
+    }
+
+    /// The three effects that are only ever "this player, this many".
+    fn player_and_amount(&mut self, path: &str, player: &Ref, amount: &Amount) {
+        self.reference(&format!("{path}.player"), player);
+        self.amount(&format!("{path}.amount"), amount);
     }
 
     fn static_effect(&mut self, path: &str, effect: &StaticEffect) {
@@ -257,8 +277,9 @@ impl Walk {
                     self.keyword(&format!("{path}.keywords[{index}]"), keyword);
                 }
             }
-            StaticEffect::CantAttack(it) => self.affected(&format!("{path}.affects"), &it.affects),
-            StaticEffect::CantBlock(it) => self.affected(&format!("{path}.affects"), &it.affects),
+            StaticEffect::CantAttack(it) | StaticEffect::CantBlock(it) => {
+                self.affected(&format!("{path}.affects"), &it.affects);
+            }
         }
     }
 
@@ -306,7 +327,10 @@ impl Walk {
                 self.amount(&format!("{path}.right"), &it.right);
             }
             Amount::Half(it) => self.amount(&format!("{path}.of"), &it.of),
-            Amount::Const(_) | Amount::X | Amount::Triggered(_) => {}
+            Amount::Triggered(it) => {
+                self.found.push((path.to_owned(), Found::TriggerValue(it.var.clone())));
+            }
+            Amount::Const(_) | Amount::X => {}
         }
     }
 
@@ -332,14 +356,12 @@ impl Walk {
         let found = match reference {
             Ref::Target(it) | Ref::TargetController(it) => Found::TargetIndex(it.index),
             Ref::Var(it) => Found::Var(it.name.clone()),
+            Ref::Triggered(it) => Found::TriggerValue(it.var.clone()),
             Ref::Enchanted => Found::Enchanted,
             Ref::Equipped => Found::Equipped,
-            Ref::This
-            | Ref::Controller
-            | Ref::Opponent
-            | Ref::EachPlayer
-            | Ref::EachOpponent
-            | Ref::Triggered(_) => return,
+            Ref::This | Ref::Controller | Ref::Opponent | Ref::EachPlayer | Ref::EachOpponent => {
+                return;
+            }
         };
         self.found.push((path.to_owned(), found));
     }
@@ -350,13 +372,13 @@ mod tests {
     use super::{Violation, validate};
     use crate::SCHEMA_VERSION;
     use crate::ability::{Ability, SpellAbility, StaticAbility};
-    use crate::amount::{Amount, ConstAmount};
+    use crate::amount::{Amount, ConstAmount, TriggeredAmount};
     use crate::card::{CardDef, CardType, Meta, Printed, Support, SupportStatus};
-    use crate::effect::{DealDamage, Effect};
+    use crate::effect::{DealDamage, Effect, GainLife};
     use crate::selector::{
         Affected, AffectedObject, ObjectSelector, ObjectTarget, Ref, TargetRef, TargetSpec, VarRef,
     };
-    use crate::static_effect::{CantAttack, StaticEffect};
+    use crate::static_effect::{Restriction, StaticEffect};
 
     /// A card with the given subtypes and abilities and nothing else going on.
     fn card(subtypes: &[&str], abilities: Vec<Ability>) -> CardDef {
@@ -421,7 +443,7 @@ mod tests {
         let pacify = || {
             Ability::Static(StaticAbility {
                 text: "Enchanted creature can't attack.".to_owned(),
-                effect: StaticEffect::CantAttack(CantAttack {
+                effect: StaticEffect::CantAttack(Restriction {
                     affects: Affected::Object(AffectedObject { object: Ref::Enchanted }),
                 }),
                 condition: None,
@@ -447,6 +469,22 @@ mod tests {
         let violations = validate(&card(&[], vec![ability]));
         assert_eq!(paths(&violations), ["abilities[0].effects[0].target"]);
         assert!(violations[0].message.contains("\"chosen\""), "{}", violations[0]);
+    }
+
+    #[test]
+    fn a_value_only_a_trigger_could_capture_is_caught() {
+        let ability = Ability::Spell(SpellAbility {
+            text: "You gain life equal to the damage dealt.".to_owned(),
+            targets: Vec::new(),
+            additional_costs: Vec::new(),
+            effects: vec![Effect::GainLife(GainLife {
+                player: Ref::Controller,
+                amount: Amount::Triggered(TriggeredAmount { var: "damage".to_owned() }),
+            })],
+        });
+        let violations = validate(&card(&[], vec![ability]));
+        assert_eq!(paths(&violations), ["abilities[0].effects[0].amount"]);
+        assert!(violations[0].message.contains("\"damage\""), "{}", violations[0]);
     }
 
     #[test]
