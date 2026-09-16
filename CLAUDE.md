@@ -49,7 +49,7 @@ and nothing else:
 1. **Card DSL JSON** in `data/cards/compiled/`. Rust owns the schema (`mtg-engine schema`);
    TypeScript generates cards that conform to it and uses it for structured LLM output.
 2. **The bridge**: JSON-RPC 2.0 over stdin/stdout, one message per line, LF-only framing. Errors are
-   data (`illegal_decision`, `unknown_game`, `invalid_card`, `unsupported_card`), never panics.
+   data a pilot can read, never panics — `docs/plan.md` lists the codes.
 3. **Result/replay JSON** written by both arenas in the same shape, so analysis and the viewer are
    shared.
 
@@ -61,11 +61,12 @@ TypeScript, from the repo root:
 
 ```bash
 mise exec -- pnpm install
-mise exec -- pnpm run typecheck   # tsc --noEmit over scripts/ and every package
-mise exec -- pnpm run lint        # eslint over the whole workspace
-mise exec -- pnpm run test        # vitest, per package
-mise exec -- pnpm run build       # tsc, per package
-mise exec -- pnpm run format      # prettier --write .
+mise exec -- pnpm run typecheck      # tsc --noEmit over scripts/ and every package
+mise exec -- pnpm run lint           # eslint over the whole workspace
+mise exec -- pnpm run test           # vitest, per package
+mise exec -- pnpm run build          # tsc, per package
+mise exec -- pnpm run format:check   # prettier --check . (the gate)
+mise exec -- pnpm run format         # prettier --write . (the fixer, never a gate)
 ```
 
 Rust, from the repo root:
@@ -77,7 +78,8 @@ mise exec -- cargo clippy --workspace --all-targets -- -D warnings
 mise exec -- cargo fmt --all -- --check
 ```
 
-All eight must pass before anything is called done.
+Every one of those except `format` is a gate: all nine must pass before anything is called done.
+`format` rewrites files and always exits 0, so it proves nothing — `format:check` is its gate.
 
 ## Conventions
 
@@ -92,7 +94,8 @@ All eight must pass before anything is called done.
 - **TypeScript** is strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, NodeNext).
   Prettier: single quotes, semicolons, trailing commas, 100 columns — same width as rustfmt.
 - **Scryfall**: set `User-Agent: mtg-lab/0.1`, 500 ms between requests, cache every response under
-  `~/.cache/mtg-lab/scryfall/`. A 429 means a 60-second cool-off, not a retry loop.
+  `~/.cache/mtg-lab/scryfall/`. On a 429, wait out double what it asks for — retrying earlier just
+  re-arms the limit. `politeFetch` in `scripts/scrape-starters.ts` is the reference implementation.
 - **No Universes Beyond** (sets FIN, SPM, TLA, TMT) in the Standard benchmark; see
   `data/decks/starters/README.md` for which starter decks qualify.
 
