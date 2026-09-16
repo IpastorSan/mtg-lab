@@ -27,6 +27,7 @@
 //! | [`state`] | the game as plain data, and what is deliberately not in it |
 //! | [`mod@advance`] | the core loop: turns, steps, priority, the mulligan |
 //! | [`frames`] | the interpreter: resolution you can pause and serialise |
+//! | [`mana`] | mana costs, the pool, and the auto-tapper |
 //! | [`layers`] | what an object *currently* is, after continuous effects |
 //! | [`sba`] | the rules that fire themselves (CR 704) |
 //! | [`decision`] | every question a player can be asked, and its answer |
@@ -40,6 +41,7 @@ pub mod error;
 pub mod events;
 pub mod frames;
 pub mod layers;
+pub mod mana;
 pub mod rng;
 pub mod sba;
 pub mod state;
@@ -50,6 +52,7 @@ pub use crate::decision::{Decision, DecisionRequest};
 pub use crate::error::EngineError;
 pub use crate::events::GameEvent;
 pub use crate::layers::{Characteristics, characteristics};
+pub use crate::mana::{Mana, ManaCost, ManaPlan};
 pub use crate::state::{CardIndex, CardKey, GameState, ObjectId, ObjectRef, PlayerId};
 pub use crate::view::{PlayerView, view_for};
 pub use carddsl::SupportStatus;

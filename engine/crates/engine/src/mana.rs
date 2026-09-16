@@ -1,0 +1,799 @@
+//! Mana: the symbols on a card, the pool a player holds, and which lands to tap.
+//!
+//! Three things live here, in the order a cast uses them:
+//!
+//! 1. [`ManaCost::parse`] turns the Scryfall string a card is printed with
+//!    (`"{2}{W}{W}"`, `"{W/U}"`, `"{2/W}"`, `"{X}"`, `"{C}"`) into a list of
+//!    [`ManaSymbol`]s. The DSL keeps costs as strings on purpose
+//!    (`carddsl::cost::ManaCost`) so that the parser lives in exactly one place:
+//!    this one.
+//! 2. [`spend`] answers "can this pool pay this cost, and what is left?" It is
+//!    the authority on payment; everything else only *proposes*.
+//! 3. [`auto_tap`] proposes: it picks permanents to tap and returns a
+//!    [`ManaPlan`], then checks its own work with [`spend`] before handing it
+//!    back. A greedy solver that verifies itself can be simple without being
+//!    wrong — the worst it can do is refuse a cast it could in principle pay.
+//!
+//! # Rust idiom this module leans on: propose, then verify
+//!
+//! The greedy in [`auto_tap`] is a heuristic ("colored pips first, keep colours
+//! open, prefer basics"), and heuristics are where subtle bugs live. Rather than
+//! make the heuristic airtight, the last thing it does is run the pool it would
+//! end up with through [`spend`], the same function payment itself uses. A
+//! `Option<ManaPlan>` therefore means "checked", and no caller has to trust the
+//! greedy.
+//!
+//! # Where mana abilities come from
+//!
+//! [`mana_abilities`] recognises two shapes, and no others:
+//!
+//! - **Basic lands**, by their supertype and subtype. "`{T}`: Add `{G}`" is not
+//!   printed on a Forest; CR 305.6 gives it to every basic land intrinsically,
+//!   so the engine owns that rule the way it owns what flying means.
+//! - **`Activated { is_mana_ability: true }`** abilities whose only cost is
+//!   `{T}`, with the mana they make read out of the ability's oracle `text`
+//!   ("`{T}`: Add `{B}{B}`.").
+//!
+//! Reading the text is a **stopgap**, and it is fenced in: it only ever happens
+//! for an ability the compiler already flagged as a mana ability. v0 of the DSL
+//! has ten effect verbs and none of them is `addMana` (`docs/engine-design.md`
+//! lists it among v1's ~55), so there is no structured way to say what a mana
+//! ability produces yet. When `Effect::AddMana` lands, [`produced_by`] is the
+//! one function that changes.
+
+use carddsl::ability::Ability;
+use carddsl::card::{CardDef, Color, Supertype};
+use carddsl::cost::Cost;
+use serde::{Deserialize, Serialize};
+
+use crate::error::EngineError;
+use crate::state::{CardIndex, GameState, ManaPool, ObjectId, PlayerId, Zone};
+
+/// One kind of mana: the five colors, plus colorless.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Mana {
+    /// White, `{W}`.
+    White,
+    /// Blue, `{U}`.
+    Blue,
+    /// Black, `{B}`.
+    Black,
+    /// Red, `{R}`.
+    Red,
+    /// Green, `{G}`.
+    Green,
+    /// Colorless, `{C}`.
+    Colorless,
+}
+
+impl Mana {
+    /// Every kind of mana, in Scryfall's order.
+    pub const ALL: [Self; 6] =
+        [Self::White, Self::Blue, Self::Black, Self::Red, Self::Green, Self::Colorless];
+
+    /// The letter this mana is written with, as in `{W}`.
+    #[must_use]
+    pub const fn letter(self) -> char {
+        match self {
+            Self::White => 'W',
+            Self::Blue => 'U',
+            Self::Black => 'B',
+            Self::Red => 'R',
+            Self::Green => 'G',
+            Self::Colorless => 'C',
+        }
+    }
+
+    /// The mana one of the DSL's colors is spent as.
+    #[must_use]
+    pub const fn of_color(color: Color) -> Self {
+        match color {
+            Color::White => Self::White,
+            Color::Blue => Self::Blue,
+            Color::Black => Self::Black,
+            Color::Red => Self::Red,
+            Color::Green => Self::Green,
+        }
+    }
+
+    /// The mana a letter names, or `None` for anything else.
+    #[must_use]
+    pub const fn from_letter(letter: char) -> Option<Self> {
+        match letter {
+            'W' => Some(Self::White),
+            'U' => Some(Self::Blue),
+            'B' => Some(Self::Black),
+            'R' => Some(Self::Red),
+            'G' => Some(Self::Green),
+            'C' => Some(Self::Colorless),
+            _ => None,
+        }
+    }
+}
+
+/// One symbol of a mana cost.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ManaSymbol {
+    /// `{2}`: that many mana of any kind.
+    Generic {
+        /// How many.
+        amount: u32,
+    },
+    /// `{W}` or `{C}`: one mana of exactly this kind.
+    Colored {
+        /// Which.
+        mana: Mana,
+    },
+    /// `{W/U}`: one mana of either kind.
+    Hybrid {
+        /// One way to pay it.
+        left: Mana,
+        /// The other.
+        right: Mana,
+    },
+    /// `{2/W}`: one mana of this color, or that much generic.
+    MonoHybrid {
+        /// The generic half.
+        amount: u32,
+        /// The colored half.
+        mana: Mana,
+    },
+    /// `{X}`: as much as the caster chose.
+    X,
+}
+
+impl ManaSymbol {
+    /// What this symbol adds to a mana value, given the chosen `{X}` (CR 202.3).
+    #[must_use]
+    pub const fn mana_value(self, x: u32) -> u32 {
+        match self {
+            Self::Generic { amount } | Self::MonoHybrid { amount, .. } => amount,
+            Self::Colored { .. } | Self::Hybrid { .. } => 1,
+            Self::X => x,
+        }
+    }
+}
+
+/// A mana cost, parsed out of the string a card is printed with.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManaCost {
+    /// The symbols, in printed order.
+    pub symbols: Vec<ManaSymbol>,
+}
+
+impl ManaCost {
+    /// Parse a cost in Scryfall notation: `"{2}{W}{W}"`, `"{W/U}"`, `"{2/W}"`.
+    ///
+    /// An empty string is a cost of nothing, which is what a land has.
+    ///
+    /// # Errors
+    ///
+    /// [`EngineError::InvalidCost`] for a string that is not a run of `{…}`
+    /// groups, or for a symbol this engine does not know. A cost it guessed at
+    /// would change what a card does, so it refuses instead.
+    pub fn parse(source: &str) -> Result<Self, EngineError> {
+        let bad = |reason: &str| EngineError::InvalidCost {
+            cost: source.to_owned(),
+            reason: reason.to_owned(),
+        };
+        let mut symbols = Vec::new();
+        let mut rest = source.trim();
+        while !rest.is_empty() {
+            let body = rest
+                .strip_prefix('{')
+                .ok_or_else(|| bad("a mana cost is a run of `{…}` symbols"))?;
+            let (token, tail) = body.split_once('}').ok_or_else(|| bad("unclosed `{`"))?;
+            symbols
+                .push(symbol(token).ok_or_else(|| bad(&format!("unknown symbol `{{{token}}}`")))?);
+            rest = tail;
+        }
+        Ok(Self { symbols })
+    }
+
+    /// Whether this cost asks for nothing at all.
+    #[must_use]
+    pub fn is_free(&self) -> bool {
+        self.symbols.is_empty()
+    }
+
+    /// Whether the cost contains an `{X}`, which the caster must choose first.
+    #[must_use]
+    pub fn has_x(&self) -> bool {
+        self.symbols.contains(&ManaSymbol::X)
+    }
+
+    /// The mana value of this cost, given the chosen `{X}` (CR 202.3).
+    #[must_use]
+    pub fn mana_value(&self, x: u32) -> u32 {
+        self.symbols.iter().map(|it| it.mana_value(x)).sum()
+    }
+
+    /// The cost written the way it was printed, for a request a player reads.
+    #[must_use]
+    pub fn to_symbols(&self) -> String {
+        self.symbols.iter().copied().map(symbol_text).collect()
+    }
+}
+
+/// Parse one symbol out of the text between a pair of braces.
+fn symbol(token: &str) -> Option<ManaSymbol> {
+    if token == "X" {
+        return Some(ManaSymbol::X);
+    }
+    if let Ok(amount) = token.parse::<u32>() {
+        return Some(ManaSymbol::Generic { amount });
+    }
+    if let Some((left, right)) = token.split_once('/') {
+        let right = one_letter(right).and_then(Mana::from_letter)?;
+        return match one_letter(left).and_then(Mana::from_letter) {
+            Some(left) => Some(ManaSymbol::Hybrid { left, right }),
+            // `{2/W}`: the generic half is a number, not a letter.
+            None => left
+                .parse::<u32>()
+                .ok()
+                .map(|amount| ManaSymbol::MonoHybrid { amount, mana: right }),
+        };
+    }
+    one_letter(token).and_then(Mana::from_letter).map(|mana| ManaSymbol::Colored { mana })
+}
+
+/// The single character of a one-character string, or `None`.
+fn one_letter(token: &str) -> Option<char> {
+    let mut letters = token.chars();
+    let letter = letters.next()?;
+    letters.next().is_none().then_some(letter)
+}
+
+/// One symbol, back in the notation it was parsed from.
+fn symbol_text(symbol: ManaSymbol) -> String {
+    match symbol {
+        ManaSymbol::Generic { amount } => format!("{{{amount}}}"),
+        ManaSymbol::Colored { mana } => format!("{{{}}}", mana.letter()),
+        ManaSymbol::Hybrid { left, right } => {
+            format!("{{{}/{}}}", left.letter(), right.letter())
+        }
+        ManaSymbol::MonoHybrid { amount, mana } => format!("{{{amount}/{}}}", mana.letter()),
+        ManaSymbol::X => "{X}".to_owned(),
+    }
+}
+
+/// A run of mana in Scryfall notation, e.g. `"{G}{G}"`.
+#[must_use]
+pub fn symbols(mana: &[Mana]) -> String {
+    let mut text = String::with_capacity(mana.len() * 3);
+    for it in mana {
+        text.push('{');
+        text.push(it.letter());
+        text.push('}');
+    }
+    text
+}
+
+impl ManaPool {
+    /// How much mana of one kind the pool holds.
+    #[must_use]
+    pub const fn get(self, mana: Mana) -> u32 {
+        match mana {
+            Mana::White => self.white,
+            Mana::Blue => self.blue,
+            Mana::Black => self.black,
+            Mana::Red => self.red,
+            Mana::Green => self.green,
+            Mana::Colorless => self.colorless,
+        }
+    }
+
+    /// The slot one kind of mana is counted in.
+    const fn slot_mut(&mut self, mana: Mana) -> &mut u32 {
+        match mana {
+            Mana::White => &mut self.white,
+            Mana::Blue => &mut self.blue,
+            Mana::Black => &mut self.black,
+            Mana::Red => &mut self.red,
+            Mana::Green => &mut self.green,
+            Mana::Colorless => &mut self.colorless,
+        }
+    }
+
+    /// Put mana into the pool.
+    pub const fn add(&mut self, mana: Mana, amount: u32) {
+        *self.slot_mut(mana) += amount;
+    }
+
+    /// Take mana out of the pool; `false` and no change if it is not there.
+    pub const fn take(&mut self, mana: Mana, amount: u32) -> bool {
+        let slot = self.slot_mut(mana);
+        if *slot < amount {
+            return false;
+        }
+        *slot -= amount;
+        true
+    }
+
+    /// The pool in Scryfall notation, e.g. `"{W}{W}{G}"`.
+    #[must_use]
+    pub fn to_symbols(self) -> String {
+        let held: Vec<Mana> = Mana::ALL
+            .into_iter()
+            .flat_map(|it| std::iter::repeat_n(it, self.get(it) as usize))
+            .collect();
+        symbols(&held)
+    }
+}
+
+/// Pay a cost out of a pool, and say what is left.
+///
+/// The authority on whether a cost is payable: `None` means it is not, and the
+/// pool handed in is untouched because it was taken by value. Colored pips are
+/// paid first, hybrids from whichever half the pool has more of, and generic
+/// last out of the mana that is least useful — colorless before colors, and the
+/// color there is most of before the one there is least of, so that what stays
+/// floating is the flexible half.
+#[must_use]
+pub fn spend(mut pool: ManaPool, cost: &ManaCost, x: u32) -> Option<ManaPool> {
+    let mut generic = 0;
+    let mut hybrids = Vec::new();
+    let mut mono_hybrids = Vec::new();
+    for symbol in &cost.symbols {
+        match *symbol {
+            ManaSymbol::Generic { amount } => generic += amount,
+            ManaSymbol::X => generic += x,
+            ManaSymbol::Colored { mana } => {
+                if !pool.take(mana, 1) {
+                    return None;
+                }
+            }
+            ManaSymbol::Hybrid { left, right } => hybrids.push((left, right)),
+            ManaSymbol::MonoHybrid { amount, mana } => mono_hybrids.push((amount, mana)),
+        }
+    }
+    for (left, right) in hybrids {
+        // The half there is more of, so the scarcer color stays in the pool.
+        let (first, second) =
+            if pool.get(left) >= pool.get(right) { (left, right) } else { (right, left) };
+        if !pool.take(first, 1) && !pool.take(second, 1) {
+            return None;
+        }
+    }
+    for (amount, mana) in mono_hybrids {
+        // The colored half is one mana and the generic half is several, so pay
+        // the color whenever the pool has it.
+        if !pool.take(mana, 1) {
+            generic += amount;
+        }
+    }
+    for _ in 0..generic {
+        let spare = Mana::ALL
+            .into_iter()
+            .filter(|it| pool.get(*it) > 0)
+            .max_by_key(|it| (*it == Mana::Colorless, pool.get(*it)))?;
+        pool.take(spare, 1);
+    }
+    Some(pool)
+}
+
+/// One mana ability of one object: what tapping it produces.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManaAbility {
+    /// Which of the card's abilities this is.
+    ///
+    /// A basic land's mana ability is intrinsic (CR 305.6) and is numbered `0`,
+    /// which costs nothing because a basic land prints no abilities of its own.
+    pub index: usize,
+    /// The mana it adds, all of it, every time.
+    pub produces: Vec<Mana>,
+}
+
+/// The mana abilities of a card that this engine can tap for mana.
+///
+/// Only the `{T}`-only shape: an ability with any other cost is a decision the
+/// auto-tapper has no business making on a player's behalf.
+#[must_use]
+pub fn mana_abilities(card: &CardDef) -> Vec<ManaAbility> {
+    if let Some(mana) = basic_land_mana(card) {
+        return vec![ManaAbility { index: 0, produces: vec![mana] }];
+    }
+    card.abilities
+        .iter()
+        .enumerate()
+        .filter_map(|(index, ability)| {
+            let Ability::Activated(activated) = ability else { return None };
+            let taps_only = activated.costs.as_slice() == [Cost::Tap];
+            if !activated.is_mana_ability || !taps_only {
+                return None;
+            }
+            let produces = produced_by(&activated.text);
+            (!produces.is_empty()).then_some(ManaAbility { index, produces })
+        })
+        .collect()
+}
+
+/// The mana a basic land taps for, or `None` if this is not a basic land.
+fn basic_land_mana(card: &CardDef) -> Option<Mana> {
+    if !card.printed.supertypes.contains(&Supertype::Basic) {
+        return None;
+    }
+    card.printed.subtypes.iter().find_map(|subtype| match subtype.as_str() {
+        "Plains" => Some(Mana::White),
+        "Island" => Some(Mana::Blue),
+        "Swamp" => Some(Mana::Black),
+        "Mountain" => Some(Mana::Red),
+        "Forest" => Some(Mana::Green),
+        "Wastes" => Some(Mana::Colorless),
+        _ => None,
+    })
+}
+
+/// The mana an "`{T}`: Add `{G}{G}`." line produces.
+///
+/// The stopgap the module docs call out: v0 of the DSL has no `addMana` verb, so
+/// the only structured thing a mana ability carries is `is_mana_ability`, and
+/// the amount has to come from the oracle line. Everything after the word `Add`
+/// is read as mana symbols, and anything that is not one ends the run — so a
+/// line the engine does not understand produces nothing and the ability is
+/// quietly not offered, rather than producing the wrong mana.
+#[must_use]
+pub fn produced_by(text: &str) -> Vec<Mana> {
+    let Some(after) = text.split_once("Add ").map(|it| it.1) else { return Vec::new() };
+    let mut produced = Vec::new();
+    let mut rest = after;
+    while let Some(body) = rest.strip_prefix('{') {
+        let Some((token, tail)) = body.split_once('}') else { break };
+        let Some(mana) = one_letter(token).and_then(Mana::from_letter) else { break };
+        produced.push(mana);
+        rest = tail;
+    }
+    produced
+}
+
+/// One permanent that could be tapped for mana, and what it would make.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManaSource {
+    /// The permanent.
+    pub object: ObjectId,
+    /// Its mana abilities.
+    pub abilities: Vec<ManaAbility>,
+    /// Whether it is a basic land, which the solver taps first.
+    pub basic: bool,
+}
+
+/// Tap this permanent's nth ability for mana.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManaTap {
+    /// What to tap.
+    pub source: ObjectId,
+    /// Which of its abilities to activate.
+    pub ability: usize,
+    /// What that produces.
+    pub produces: Vec<Mana>,
+}
+
+/// How a cost is going to be paid: what to tap, in what order.
+///
+/// Mana already floating in the pool is spent first and is not part of the plan,
+/// because it needs no action from anybody.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManaPlan {
+    /// The permanents to tap, in order.
+    pub taps: Vec<ManaTap>,
+}
+
+/// Every untapped permanent this player could tap for mana right now.
+///
+/// # Errors
+///
+/// [`EngineError::UnknownCard`] if a permanent on the battlefield is missing
+/// from the card index.
+pub fn mana_sources(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+) -> Result<Vec<ManaSource>, EngineError> {
+    let mut sources = Vec::new();
+    for id in &state.zones.battlefield {
+        let object = state.object(*id);
+        if object.controller != player || object.tapped || object.zone != Zone::Battlefield {
+            continue;
+        }
+        let card = state.card_of(cards, *id)?;
+        // CR 302.6: a creature that has not been under its controller's control
+        // since their turn began cannot pay a `{T}` cost. A land can.
+        let sick = crate::layers::is_summoning_sick(cards, state, *id)?;
+        if sick {
+            continue;
+        }
+        let abilities = mana_abilities(card);
+        if abilities.is_empty() {
+            continue;
+        }
+        let basic = card.printed.supertypes.contains(&Supertype::Basic);
+        sources.push(ManaSource { object: *id, abilities, basic });
+    }
+    Ok(sources)
+}
+
+/// Work out which permanents to tap to pay a cost, or `None` if it cannot be.
+///
+/// Colored pips first (so the sources that can only make one color are spent on
+/// the pip that needs them), then generic out of whatever is left, preferring
+/// basics and the color there is most of — which is what "keep colours open"
+/// means in practice. The plan is verified with [`spend`] before it is returned.
+///
+/// # Errors
+///
+/// [`EngineError::UnknownCard`] if a permanent on the battlefield is missing
+/// from the card index.
+pub fn auto_tap(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+    cost: &ManaCost,
+    x: u32,
+) -> Result<Option<ManaPlan>, EngineError> {
+    let sources = mana_sources(cards, state, player)?;
+    Ok(plan_from(state.player(player).mana_pool, &sources, cost, x))
+}
+
+/// The solver proper, over a pool and a list of sources.
+fn plan_from(pool: ManaPool, sources: &[ManaSource], cost: &ManaCost, x: u32) -> Option<ManaPlan> {
+    let mut available: Vec<&ManaSource> = sources.iter().collect();
+    let mut plan = ManaPlan::default();
+    let mut have = pool;
+    let mut generic = 0;
+
+    for symbol in &cost.symbols {
+        let wanted: Vec<Mana> = match *symbol {
+            ManaSymbol::Generic { amount } => {
+                generic += amount;
+                continue;
+            }
+            ManaSymbol::X => {
+                generic += x;
+                continue;
+            }
+            ManaSymbol::Colored { mana } | ManaSymbol::MonoHybrid { mana, .. } => vec![mana],
+            ManaSymbol::Hybrid { left, right } => vec![left, right],
+        };
+        if wanted.iter().any(|it| have.take(*it, 1)) {
+            continue;
+        }
+        if take_source(&mut available, &mut have, &mut plan, &wanted) {
+            // The source was tapped for this pip, so spend what it made.
+            let paid = wanted.iter().any(|it| have.take(*it, 1));
+            debug_assert!(paid, "a source was tapped for mana it does not make");
+        } else if let ManaSymbol::MonoHybrid { amount, .. } = *symbol {
+            // `{2/W}` has a generic half to fall back on; a plain pip does not.
+            generic += amount;
+        } else {
+            return None;
+        }
+    }
+
+    for _ in 0..generic {
+        if let Some(mana) = spare(&have) {
+            have.take(mana, 1);
+            continue;
+        }
+        if !take_source(&mut available, &mut have, &mut plan, ANY_MANA) {
+            return None;
+        }
+        let mana = spare(&have)?;
+        have.take(mana, 1);
+    }
+
+    // Propose, then verify: the greedy above never decides whether the cost is
+    // paid, it only decides what to tap.
+    let mut produced = pool;
+    for tap in &plan.taps {
+        for mana in &tap.produces {
+            produced.add(*mana, 1);
+        }
+    }
+    spend(produced, cost, x).map(|_| plan)
+}
+
+/// The `wanted` list that means "any mana will do", as a generic pip asks.
+const ANY_MANA: &[Mana] = &[];
+
+/// The first ability of a source that makes one of the wanted kinds of mana.
+fn ability_for<'a>(source: &'a ManaSource, wanted: &[Mana]) -> Option<&'a ManaAbility> {
+    source
+        .abilities
+        .iter()
+        .find(|it| wanted.is_empty() || it.produces.iter().any(|made| wanted.contains(made)))
+}
+
+/// Tap the best source that can make one of `wanted`, adding what it makes.
+///
+/// "Best" is the least flexible one — a source that makes one color is spent
+/// before a source that makes two, so the choices stay open — then basics, then
+/// the lowest id, which is what makes the solver deterministic.
+fn take_source(
+    available: &mut Vec<&ManaSource>,
+    have: &mut ManaPool,
+    plan: &mut ManaPlan,
+    wanted: &[Mana],
+) -> bool {
+    let Some(position) = available
+        .iter()
+        .enumerate()
+        .filter(|(_, source)| ability_for(source, wanted).is_some())
+        .min_by_key(|(_, source)| (source.abilities.len(), !source.basic, source.object.0))
+        .map(|(position, _)| position)
+    else {
+        return false;
+    };
+    let source = available.remove(position);
+    let Some(ability) = ability_for(source, wanted) else { return false };
+    for mana in &ability.produces {
+        have.add(*mana, 1);
+    }
+    plan.taps.push(ManaTap {
+        source: source.object,
+        ability: ability.index,
+        produces: ability.produces.clone(),
+    });
+    true
+}
+
+/// The mana in a pool that is least worth keeping: colorless, else the most
+/// plentiful color.
+fn spare(pool: &ManaPool) -> Option<Mana> {
+    Mana::ALL
+        .into_iter()
+        .filter(|it| pool.get(*it) > 0)
+        .max_by_key(|it| (*it == Mana::Colorless, pool.get(*it)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Mana, ManaCost, ManaPlan, ManaPool, ManaSource, ManaSymbol, plan_from, spend};
+    use crate::mana::{ManaAbility, produced_by};
+    use crate::state::ObjectId;
+
+    fn cost(source: &str) -> ManaCost {
+        ManaCost::parse(source).expect("a cost the engine knows")
+    }
+
+    fn pool(counts: [u32; 6]) -> ManaPool {
+        let mut pool = ManaPool::default();
+        for (mana, count) in Mana::ALL.into_iter().zip(counts) {
+            pool.add(mana, count);
+        }
+        pool
+    }
+
+    fn basic(id: u32, mana: Mana) -> ManaSource {
+        ManaSource {
+            object: ObjectId(id),
+            abilities: vec![ManaAbility { index: 0, produces: vec![mana] }],
+            basic: true,
+        }
+    }
+
+    fn tapped(plan: &ManaPlan) -> Vec<u32> {
+        plan.taps.iter().map(|it| it.source.0).collect()
+    }
+
+    #[test]
+    fn a_cost_parses_into_the_symbols_it_is_printed_with() {
+        assert_eq!(
+            cost("{2}{W}{W}").symbols,
+            [
+                ManaSymbol::Generic { amount: 2 },
+                ManaSymbol::Colored { mana: Mana::White },
+                ManaSymbol::Colored { mana: Mana::White },
+            ]
+        );
+        assert_eq!(
+            cost("{X}{W/U}{2/W}{C}").symbols,
+            [
+                ManaSymbol::X,
+                ManaSymbol::Hybrid { left: Mana::White, right: Mana::Blue },
+                ManaSymbol::MonoHybrid { amount: 2, mana: Mana::White },
+                ManaSymbol::Colored { mana: Mana::Colorless },
+            ]
+        );
+        assert_eq!(cost("").symbols, [], "a land costs nothing");
+    }
+
+    #[test]
+    fn a_cost_round_trips_through_its_own_notation() {
+        for source in ["{2}{W}{W}", "{X}{R}", "{W/U}{2/W}{C}", ""] {
+            assert_eq!(cost(source).to_symbols(), source);
+        }
+    }
+
+    #[test]
+    fn a_symbol_the_engine_does_not_know_is_refused() {
+        assert!(ManaCost::parse("{Q}").is_err(), "an untap symbol is not mana this engine pays");
+        assert!(ManaCost::parse("2W").is_err(), "a cost is a run of braces");
+        assert!(ManaCost::parse("{2").is_err());
+    }
+
+    #[test]
+    fn a_mana_value_counts_the_generic_half_of_a_mono_hybrid() {
+        assert_eq!(cost("{2}{W}{W}").mana_value(0), 4);
+        assert_eq!(cost("{2/W}{W/U}").mana_value(0), 3);
+        assert_eq!(cost("{X}{X}{R}").mana_value(3), 7);
+    }
+
+    #[test]
+    fn spending_pays_colored_pips_before_generic() {
+        // {1}{W}{W} from two white and a green leaves nothing.
+        let left = spend(pool([2, 0, 0, 0, 1, 0]), &cost("{1}{W}{W}"), 0);
+        assert_eq!(left, Some(ManaPool::default()));
+        // The same pool cannot pay a third white pip.
+        assert_eq!(spend(pool([2, 0, 0, 0, 1, 0]), &cost("{W}{W}{W}"), 0), None);
+    }
+
+    #[test]
+    fn generic_is_paid_with_the_mana_that_is_least_useful() {
+        // One colorless, two green: the generic pip takes the colorless.
+        let left = spend(pool([0, 0, 0, 0, 2, 1]), &cost("{1}{G}"), 0).expect("payable");
+        assert_eq!(left, pool([0, 0, 0, 0, 1, 0]));
+    }
+
+    #[test]
+    fn a_hybrid_is_paid_from_whichever_half_there_is_more_of() {
+        let left = spend(pool([2, 1, 0, 0, 0, 0]), &cost("{W/U}"), 0).expect("payable");
+        assert_eq!(left, pool([1, 1, 0, 0, 0, 0]), "the scarce blue stays in the pool");
+        assert_eq!(spend(pool([0, 0, 1, 0, 0, 0]), &cost("{W/U}"), 0), None);
+    }
+
+    #[test]
+    fn auto_tap_pays_the_colored_pips_from_the_lands_that_can() {
+        let lands = [basic(0, Mana::White), basic(1, Mana::White), basic(2, Mana::Green)];
+        let plan = plan_from(ManaPool::default(), &lands, &cost("{1}{W}{W}"), 0)
+            .expect("Plains, Plains and a Forest pay {1}{W}{W}");
+        assert_eq!(
+            tapped(&plan),
+            [0, 1, 2],
+            "both Plains for the pips, the Forest for the generic"
+        );
+    }
+
+    #[test]
+    fn auto_tap_refuses_when_the_colours_are_short() {
+        let lands = [basic(0, Mana::White), basic(1, Mana::Green), basic(2, Mana::Green)];
+        assert_eq!(plan_from(ManaPool::default(), &lands, &cost("{1}{W}{W}"), 0), None);
+    }
+
+    #[test]
+    fn auto_tap_keeps_a_colour_open_when_it_can() {
+        // One Plains and two Forests, paying {G}: a Forest goes, the Plains stays.
+        let lands = [basic(0, Mana::White), basic(1, Mana::Green), basic(2, Mana::Green)];
+        let plan = plan_from(ManaPool::default(), &lands, &cost("{G}"), 0).expect("payable");
+        assert_eq!(tapped(&plan), [1]);
+    }
+
+    #[test]
+    fn auto_tap_spends_what_is_already_floating_first() {
+        let lands = [basic(0, Mana::White), basic(1, Mana::Green)];
+        let plan = plan_from(pool([1, 0, 0, 0, 0, 0]), &lands, &cost("{W}"), 0).expect("payable");
+        assert!(plan.taps.is_empty(), "floating mana costs nobody a land");
+    }
+
+    #[test]
+    fn an_x_cost_taps_for_the_value_that_was_chosen() {
+        let lands = [basic(0, Mana::Green), basic(1, Mana::Green), basic(2, Mana::Green)];
+        let plan = plan_from(ManaPool::default(), &lands, &cost("{X}{G}"), 2).expect("payable");
+        assert_eq!(plan.taps.len(), 3);
+        assert_eq!(plan_from(ManaPool::default(), &lands, &cost("{X}{G}"), 3), None);
+    }
+
+    #[test]
+    fn a_mana_ability_says_what_it_adds_in_its_oracle_line() {
+        assert_eq!(produced_by("{T}: Add {B}{B}."), [Mana::Black, Mana::Black]);
+        assert_eq!(produced_by("{T}: Add {C}."), [Mana::Colorless]);
+        assert_eq!(produced_by("{T}: Add one mana of any color."), [], "not a shape v0 reads");
+        assert_eq!(produced_by("Flying"), []);
+    }
+}

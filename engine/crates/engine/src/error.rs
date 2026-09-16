@@ -47,6 +47,19 @@ pub enum EngineError {
         /// The [`crate::state::CardKey`] that could not be looked up.
         key: String,
     },
+    /// A cost on a card is not something the engine can parse.
+    ///
+    /// A card file problem rather than a pilot's: the mana cost comes from
+    /// Scryfall and the ability costs from the compiler, so this means the card
+    /// index handed in is wrong, and guessing what `{Q}` meant would change what
+    /// the card does.
+    #[error("cannot read the cost `{cost}`: {reason}")]
+    InvalidCost {
+        /// The cost as it was written.
+        cost: String,
+        /// What is wrong with it.
+        reason: String,
+    },
     /// The DSL asked for something this milestone does not implement yet.
     ///
     /// Never a silent no-op: a card that would quietly do half of what it says
