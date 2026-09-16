@@ -322,7 +322,8 @@ pub fn serve(input: &mut impl BufRead, output: &mut impl Write) -> io::Result<()
 impl From<engine::EngineError> for BridgeError {
     fn from(error: engine::EngineError) -> Self {
         use engine::EngineError::{
-            IllegalDecision, MissingDecision, NotImplemented, UnexpectedDecision, UnknownCard,
+            IllegalDecision, InvalidCost, MissingDecision, NotImplemented, UnexpectedDecision,
+            UnknownCard,
         };
         let code = match &error {
             // All three are "your message does not answer the question I asked",
@@ -330,7 +331,9 @@ impl From<engine::EngineError> for BridgeError {
             IllegalDecision { .. } | MissingDecision { .. } | UnexpectedDecision { .. } => {
                 ErrorCode::IllegalDecision
             }
-            UnknownCard { .. } => ErrorCode::InvalidCard,
+            // Both are about the cards that were loaded, not about the game: a
+            // cost the engine cannot read is a card file the compiler got wrong.
+            UnknownCard { .. } | InvalidCost { .. } => ErrorCode::InvalidCard,
             NotImplemented { .. } => ErrorCode::UnsupportedCard,
         };
         Self::new(code, error.to_string())
