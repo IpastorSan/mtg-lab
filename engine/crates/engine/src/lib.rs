@@ -29,6 +29,7 @@
 //! | [`frames`] | the interpreter: resolution you can pause and serialise |
 //! | [`decision`] | every question a player can be asked, and its answer |
 //! | [`events`] | what happened, and the one funnel it comes through |
+//! | [`view`] | the same game with the other player's cards redacted |
 //! | [`rng`] | the only randomness, seeded from a string and serialised |
 
 pub mod advance;
@@ -38,12 +39,14 @@ pub mod events;
 pub mod frames;
 pub mod rng;
 pub mod state;
+pub mod view;
 
 pub use crate::advance::{DeckConfig, GameConfig, StepResult, advance, legality_of, new_game};
 pub use crate::decision::{Decision, DecisionRequest};
 pub use crate::error::EngineError;
 pub use crate::events::GameEvent;
 pub use crate::state::{CardIndex, CardKey, GameState, ObjectId, ObjectRef, PlayerId};
+pub use crate::view::{PlayerView, view_for};
 pub use carddsl::SupportStatus;
 
 /// Whether the engine can run a deck made of cards with these support statuses.

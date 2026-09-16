@@ -10,7 +10,7 @@ use carddsl::card::{CardDef, CardType, Meta, Printed, Supertype, Support, Suppor
 use engine::advance::{DeckConfig, GameConfig, advance, new_game};
 use engine::decision::{Choice, Decision, DecisionRequest};
 use engine::state::{CardIndex, GameRules, GameState, PlayerId, Step, Zone};
-use engine::EngineError;
+use engine::{EngineError, view_for};
 
 // --- fixtures ----------------------------------------------------------------
 
@@ -315,6 +315,22 @@ fn an_illegal_decision_is_refused_rather_than_guessed_at() {
     assert!(
         matches!(refused, Err(EngineError::IllegalDecision { ref id, .. }) if id == "cast:999")
     );
+}
+
+#[test]
+fn a_player_sees_their_own_hand_and_not_the_others() {
+    let (cards, state) = lands_only_game("seed-8", 3);
+    let state = play_until_priority(&cards, state);
+    let view = view_for(&cards, &state, PlayerId(0));
+
+    let mine = &view.players[PlayerId(0).index()];
+    let theirs = &view.players[PlayerId(1).index()];
+    assert!(matches!(&mine.hand, engine::view::HandView::Cards { cards } if cards.len() == 7));
+    assert!(matches!(theirs.hand, engine::view::HandView::Hidden { count: 7 }));
+    assert_eq!(mine.library, 53, "a count, never an order");
+    assert_eq!(view.turn.step, Step::Upkeep);
+    assert!(view.pending.is_some(), "seat zero is the one being asked");
+    assert!(view_for(&cards, &state, PlayerId(1)).pending.is_none());
 }
 
 #[test]
