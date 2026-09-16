@@ -17,6 +17,11 @@ export type PlayerId = number;
  */
 export type ObjectId = number;
 /**
+ * The card types.
+ */
+export type CardType =
+  "artifact" | "battle" | "creature" | "enchantment" | "instant" | "kindred" | "land" | "planeswalker" | "sorcery";
+/**
  * A question the engine is waiting on.
  */
 export type DecisionRequest =
@@ -152,6 +157,13 @@ export interface PlayerView {
    */
   battlefield: CardView[];
   /**
+   * Who is attacking whom, while there is a combat.
+   *
+   * Not redacted, because none of it is hidden: attackers and blocks are
+   * announced to everybody as they are declared.
+   */
+  combat?: Combat | null;
+  /**
    * Exile.
    */
   exile: CardView[];
@@ -188,7 +200,9 @@ export interface PlayerView {
  * One object, as a player sees it.
  *
  * Printed characteristics only: what a card *currently* is, after counters and
- * continuous effects, is the layer system's answer and arrives with it in M2.
+ * continuous effects, is [`crate::layers::characteristics`]'s answer, and a
+ * caller that wants it has the state and the index to ask with. What is here is
+ * what a renderer can draw without a rules engine.
  */
 export interface CardView {
   /**
@@ -231,6 +245,10 @@ export interface CardView {
    * The type line as printed.
    */
   typeLine: string;
+  /**
+   * Its card types, so a reader never has to read the type line for them.
+   */
+  types: CardType[];
 }
 /**
  * A reference to an object *as it was*, per CR 400.7.
@@ -247,6 +265,98 @@ export interface ObjectRef {
    * The zone-change counter it had when this reference was taken.
    */
   zcc: number;
+}
+/**
+ * What is attacking what this turn, and how the damage has been divided.
+ *
+ * The rules that fill this in live in [`crate::combat`]; the shape lives here
+ * because it is state, and everything a game is at one instant is in
+ * [`GameState`].
+ */
+export interface Combat {
+  /**
+   * Who is attacking, and whom.
+   */
+  attackers: Attack[];
+  /**
+   * Who is blocking what.
+   */
+  blocks: Block[];
+  /**
+   * How each creature's controller has divided its combat damage, while a
+   * damage step is collecting the answers; emptied once it is dealt.
+   */
+  damageAssigned?: AssignedDamage[];
+}
+/**
+ * One attacking creature and its defender.
+ */
+export interface Attack {
+  /**
+   * The attacking creature.
+   */
+  attacker: ObjectRef;
+  /**
+   * Whether anything blocked it (CR 509.1h).
+   *
+   * Not the same question as "is anything blocking it now": a creature whose
+   * blockers all died to first strike stays *blocked* and deals no combat
+   * damage (CR 510.1a), which is a fact about the declaration and cannot be
+   * read off the list of blocks that are left.
+   */
+  blocked?: boolean;
+  /**
+   * The player being attacked; planeswalkers and battles come later.
+   */
+  defender: PlayerId;
+}
+/**
+ * One blocking creature and what it blocks.
+ */
+export interface Block {
+  /**
+   * The creature it blocks.
+   */
+  attacker: ObjectRef;
+  /**
+   * The blocking creature.
+   */
+  blocker: ObjectRef;
+}
+/**
+ * How one creature's combat damage has been divided up (CR 510.1c).
+ *
+ * Parked on the state rather than held in a local, because dividing damage can
+ * be a question for a player and everything the engine is in the middle of has
+ * to survive being serialised — see [`crate::frames`].
+ */
+export interface AssignedDamage {
+  /**
+   * The creature dealing it.
+   */
+  source: ObjectRef;
+  /**
+   * How much each creature is assigned.
+   */
+  toCreatures: DamagePortion[];
+  /**
+   * How much is assigned to the player being attacked — an unblocked
+   * attacker's whole power, or what tramples over (CR 702.19b).
+   */
+  toPlayer: number;
+}
+/**
+ * One creature's share of an attacker's combat damage.
+ */
+export interface DamagePortion {
+  /**
+   * How much.
+   */
+  amount: number;
+  /**
+   * Who takes it.
+   */
+  object: ObjectRef;
 }
 /**
  * You have priority: act or pass.
@@ -295,59 +405,129 @@ export interface ActionOption {
   timing: Timing;
 }
 /**
- * Declare attackers (MTG-17).
+ * Declare attackers (CR 508.1).
+ *
+ * The request carries the answer: every creature that may legally attack, and
+ * for each of them everyone it may legally attack. A pilot never has to know
+ * what defender, summoning sickness or an aura do — and the engine is bound by
+ * what it offered, because [`crate::advance::legality_of`] checks an answer
+ * against this list and nothing else.
  */
 export interface DeclareAttackersRequest {
   /**
-   * The creatures that could attack.
+   * One entry per creature that could attack; attacking with none is legal.
    */
-  candidates: ObjectRef[];
-  /**
-   * Who they could attack.
-   */
-  defenders: PlayerId[];
+  candidates: AttackerOption[];
   /**
    * Who is being asked.
    */
   player: PlayerId;
 }
 /**
- * Declare blockers (MTG-17).
+ * One creature that could attack, and who it could attack (CR 508.1).
+ */
+export interface AttackerOption {
+  /**
+   * The creature, as `"card:<id>"`.
+   */
+  attacker: Choice;
+  /**
+   * Who it may attack, as `"player:<seat>"`.
+   */
+  defenders: Choice[];
+}
+/**
+ * One thing a player may choose, and how to describe it.
+ *
+ * The `{ id, text }` pair every list of choices is made of: the id is what an
+ * answer names, the text is what a renderer or a model reads.
+ */
+export interface Choice {
+  /**
+   * The stable id an answer names.
+   */
+  id: string;
+  /**
+   * A line a renderer or a model reads, e.g. `"Play Forest"`.
+   */
+  text: string;
+}
+/**
+ * Declare blockers (CR 509.1).
  */
 export interface DeclareBlockersRequest {
   /**
-   * What is attacking.
+   * One entry per attacking creature; blocking with nothing is legal.
    */
-  attackers: ObjectRef[];
-  /**
-   * The creatures that could block.
-   */
-  candidates: ObjectRef[];
+  attackers: BlockerOption[];
   /**
    * Who is being asked.
    */
   player: PlayerId;
 }
 /**
- * Divide an attacker's combat damage among its blockers (MTG-17).
+ * One attacking creature and what may block it (CR 509.1b).
+ */
+export interface BlockerOption {
+  /**
+   * The attacker, as `"card:<id>"`.
+   */
+  attacker: Choice;
+  /**
+   * The creatures that may block it, as `"card:<id>"`; evasion has already
+   * been applied, so anything listed here is a legal block.
+   */
+  blockers: Choice[];
+  /**
+   * How many creatures must block it together if any do — two for menace
+   * (CR 702.110b), one otherwise.
+   */
+  minBlockers: number;
+}
+/**
+ * Divide one creature's combat damage (CR 510.1c).
+ *
+ * Only asked when the division is a real choice: two or more blockers, or
+ * trample. One blocker and no trample is assigned everything without anybody
+ * being asked.
  */
 export interface AssignCombatDamageRequest {
   /**
-   * How much damage there is to divide.
+   * How much damage there is to divide; the answer must use all of it.
    */
   amount: number;
   /**
-   * The creature dealing the damage.
+   * The creature dealing the damage, as `"card:<id>"`.
    */
-  attacker: ObjectRef;
+  attacker: Choice;
   /**
-   * Its blockers, in the order damage must be assigned.
+   * Everything blocking it, and what counts as lethal damage on each.
    */
-  blockers: ObjectRef[];
+  blockers: DamageOption[];
   /**
    * Who is being asked.
    */
   player: PlayerId;
+  /**
+   * The player the excess may be assigned to, when the attacker has trample
+   * (CR 702.19b), as `"player:<seat>"`; absent when it has not.
+   */
+  trampleTo?: Choice | null;
+}
+/**
+ * One creature combat damage may be assigned to (CR 510.1c).
+ */
+export interface DamageOption {
+  /**
+   * What counts as lethal damage on it right now: its remaining toughness,
+   * or 1 if the damage comes from a source with deathtouch (CR 702.2b).
+   * Only trample has to respect this — without it the division is free.
+   */
+  lethal: number;
+  /**
+   * The creature, as `"card:<id>"`.
+   */
+  object: Choice;
 }
 /**
  * Choose the targets of a spell or ability (MTG-16).
@@ -377,22 +557,6 @@ export interface ChooseTargetsRequest {
    * What is asking.
    */
   source: ObjectRef;
-}
-/**
- * One thing a player may choose, and how to describe it.
- *
- * The `{ id, text }` pair every list of choices is made of: the id is what an
- * answer names, the text is what a renderer or a model reads.
- */
-export interface Choice {
-  /**
-   * The stable id an answer names.
-   */
-  id: string;
-  /**
-   * A line a renderer or a model reads, e.g. `"Play Forest"`.
-   */
-  text: string;
 }
 /**
  * Choose which modes a modal spell uses (MTG-16).
@@ -637,6 +801,11 @@ export interface TurnView {
    * Whose turn.
    */
   active: PlayerId;
+  /**
+   * How many they may still play, so a renderer never has to do the
+   * subtraction and get the house rules wrong.
+   */
+  landDropsRemaining: number;
   /**
    * How many lands the active player has played this turn.
    */

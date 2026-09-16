@@ -70,11 +70,11 @@ export interface OptionDecision {
   option: string;
 }
 /**
- * Attack with these creatures (MTG-17).
+ * Attack with these creatures (CR 508.1).
  */
 export interface DeclareAttackersDecision {
   /**
-   * One entry per attacking creature.
+   * One entry per attacking creature; an empty list attacks with nothing.
    */
   attackers: AttackerChoice[];
 }

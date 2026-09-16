@@ -2826,10 +2826,10 @@
         "type": "object"
       },
       "DeclareAttackersDecision": {
-        "description": "Attack with these creatures (MTG-17).",
+        "description": "Attack with these creatures (CR 508.1).",
         "properties": {
           "attackers": {
-            "description": "One entry per attacking creature.",
+            "description": "One entry per attacking creature; an empty list attacks with nothing.",
             "items": {
               "$ref": "#/$defs/AttackerChoice"
             },
@@ -3326,25 +3326,25 @@
         "title": "ArrangePurpose"
       },
       "AssignCombatDamageRequest": {
-        "description": "Divide an attacker's combat damage among its blockers (MTG-17).",
+        "description": "Divide one creature's combat damage (CR 510.1c).\n\nOnly asked when the division is a real choice: two or more blockers, or\ntrample. One blocker and no trample is assigned everything without anybody\nbeing asked.",
         "properties": {
           "amount": {
-            "description": "How much damage there is to divide.",
+            "description": "How much damage there is to divide; the answer must use all of it.",
             "minimum": 0,
             "type": "integer"
           },
           "attacker": {
             "allOf": [
               {
-                "$ref": "#/$defs/ObjectRef"
+                "$ref": "#/$defs/Choice"
               }
             ],
-            "description": "The creature dealing the damage."
+            "description": "The creature dealing the damage, as `\"card:<id>\"`."
           },
           "blockers": {
-            "description": "Its blockers, in the order damage must be assigned.",
+            "description": "Everything blocking it, and what counts as lethal damage on each.",
             "items": {
-              "$ref": "#/$defs/ObjectRef"
+              "$ref": "#/$defs/DamageOption"
             },
             "type": "array"
           },
@@ -3355,15 +3355,84 @@
               }
             ],
             "description": "Who is being asked."
+          },
+          "trampleTo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Choice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player the excess may be assigned to, when the attacker has trample\n(CR 702.19b), as `\"player:<seat>\"`; absent when it has not."
           }
         },
         "required": [
           "player",
           "attacker",
-          "blockers",
-          "amount"
+          "amount",
+          "blockers"
         ],
         "title": "AssignCombatDamageRequest",
+        "type": "object"
+      },
+      "AttackerOption": {
+        "description": "One creature that could attack, and who it could attack (CR 508.1).",
+        "properties": {
+          "attacker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Choice"
+              }
+            ],
+            "description": "The creature, as `\"card:<id>\"`."
+          },
+          "defenders": {
+            "description": "Who it may attack, as `\"player:<seat>\"`.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "attacker",
+          "defenders"
+        ],
+        "title": "AttackerOption",
+        "type": "object"
+      },
+      "BlockerOption": {
+        "description": "One attacking creature and what may block it (CR 509.1b).",
+        "properties": {
+          "attacker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Choice"
+              }
+            ],
+            "description": "The attacker, as `\"card:<id>\"`."
+          },
+          "blockers": {
+            "description": "The creatures that may block it, as `\"card:<id>\"`; evasion has already\nbeen applied, so anything listed here is a legal block.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "minBlockers": {
+            "description": "How many creatures must block it together if any do — two for menace\n(CR 702.110b), one otherwise.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attacker",
+          "blockers",
+          "minBlockers"
+        ],
+        "title": "BlockerOption",
         "type": "object"
       },
       "BottomCardsRequest": {
@@ -3639,20 +3708,37 @@
         "title": "ChooseXRequest",
         "type": "object"
       },
+      "DamageOption": {
+        "description": "One creature combat damage may be assigned to (CR 510.1c).",
+        "properties": {
+          "lethal": {
+            "description": "What counts as lethal damage on it right now: its remaining toughness,\nor 1 if the damage comes from a source with deathtouch (CR 702.2b).\nOnly trample has to respect this — without it the division is free.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Choice"
+              }
+            ],
+            "description": "The creature, as `\"card:<id>\"`."
+          }
+        },
+        "required": [
+          "object",
+          "lethal"
+        ],
+        "title": "DamageOption",
+        "type": "object"
+      },
       "DeclareAttackersRequest": {
-        "description": "Declare attackers (MTG-17).",
+        "description": "Declare attackers (CR 508.1).\n\nThe request carries the answer: every creature that may legally attack, and\nfor each of them everyone it may legally attack. A pilot never has to know\nwhat defender, summoning sickness or an aura do — and the engine is bound by\nwhat it offered, because [`crate::advance::legality_of`] checks an answer\nagainst this list and nothing else.",
         "properties": {
           "candidates": {
-            "description": "The creatures that could attack.",
+            "description": "One entry per creature that could attack; attacking with none is legal.",
             "items": {
-              "$ref": "#/$defs/ObjectRef"
-            },
-            "type": "array"
-          },
-          "defenders": {
-            "description": "Who they could attack.",
-            "items": {
-              "$ref": "#/$defs/PlayerId"
+              "$ref": "#/$defs/AttackerOption"
             },
             "type": "array"
           },
@@ -3667,26 +3753,18 @@
         },
         "required": [
           "player",
-          "candidates",
-          "defenders"
+          "candidates"
         ],
         "title": "DeclareAttackersRequest",
         "type": "object"
       },
       "DeclareBlockersRequest": {
-        "description": "Declare blockers (MTG-17).",
+        "description": "Declare blockers (CR 509.1).",
         "properties": {
           "attackers": {
-            "description": "What is attacking.",
+            "description": "One entry per attacking creature; blocking with nothing is legal.",
             "items": {
-              "$ref": "#/$defs/ObjectRef"
-            },
-            "type": "array"
-          },
-          "candidates": {
-            "description": "The creatures that could block.",
-            "items": {
-              "$ref": "#/$defs/ObjectRef"
+              "$ref": "#/$defs/BlockerOption"
             },
             "type": "array"
           },
@@ -3701,7 +3779,6 @@
         },
         "required": [
           "player",
-          "candidates",
           "attackers"
         ],
         "title": "DeclareBlockersRequest",
@@ -4383,25 +4460,25 @@
         "title": "ArrangePurpose"
       },
       "AssignCombatDamageRequest": {
-        "description": "Divide an attacker's combat damage among its blockers (MTG-17).",
+        "description": "Divide one creature's combat damage (CR 510.1c).\n\nOnly asked when the division is a real choice: two or more blockers, or\ntrample. One blocker and no trample is assigned everything without anybody\nbeing asked.",
         "properties": {
           "amount": {
-            "description": "How much damage there is to divide.",
+            "description": "How much damage there is to divide; the answer must use all of it.",
             "minimum": 0,
             "type": "integer"
           },
           "attacker": {
             "allOf": [
               {
-                "$ref": "#/$defs/ObjectRef"
+                "$ref": "#/$defs/Choice"
               }
             ],
-            "description": "The creature dealing the damage."
+            "description": "The creature dealing the damage, as `\"card:<id>\"`."
           },
           "blockers": {
-            "description": "Its blockers, in the order damage must be assigned.",
+            "description": "Everything blocking it, and what counts as lethal damage on each.",
             "items": {
-              "$ref": "#/$defs/ObjectRef"
+              "$ref": "#/$defs/DamageOption"
             },
             "type": "array"
           },
@@ -4412,15 +4489,175 @@
               }
             ],
             "description": "Who is being asked."
+          },
+          "trampleTo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Choice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player the excess may be assigned to, when the attacker has trample\n(CR 702.19b), as `\"player:<seat>\"`; absent when it has not."
           }
         },
         "required": [
           "player",
           "attacker",
-          "blockers",
-          "amount"
+          "amount",
+          "blockers"
         ],
         "title": "AssignCombatDamageRequest",
+        "type": "object"
+      },
+      "AssignedDamage": {
+        "description": "How one creature's combat damage has been divided up (CR 510.1c).\n\nParked on the state rather than held in a local, because dividing damage can\nbe a question for a player and everything the engine is in the middle of has\nto survive being serialised — see [`crate::frames`].",
+        "properties": {
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The creature dealing it."
+          },
+          "toCreatures": {
+            "description": "How much each creature is assigned.",
+            "items": {
+              "$ref": "#/$defs/DamagePortion"
+            },
+            "type": "array"
+          },
+          "toPlayer": {
+            "description": "How much is assigned to the player being attacked — an unblocked\nattacker's whole power, or what tramples over (CR 702.19b).",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "toCreatures",
+          "toPlayer"
+        ],
+        "title": "AssignedDamage",
+        "type": "object"
+      },
+      "Attack": {
+        "description": "One attacking creature and its defender.",
+        "properties": {
+          "attacker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The attacking creature."
+          },
+          "blocked": {
+            "default": false,
+            "description": "Whether anything blocked it (CR 509.1h).\n\nNot the same question as \"is anything blocking it now\": a creature whose\nblockers all died to first strike stays *blocked* and deals no combat\ndamage (CR 510.1a), which is a fact about the declaration and cannot be\nread off the list of blocks that are left.",
+            "type": "boolean"
+          },
+          "defender": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "The player being attacked; planeswalkers and battles come later."
+          }
+        },
+        "required": [
+          "attacker",
+          "defender"
+        ],
+        "title": "Attack",
+        "type": "object"
+      },
+      "AttackerOption": {
+        "description": "One creature that could attack, and who it could attack (CR 508.1).",
+        "properties": {
+          "attacker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Choice"
+              }
+            ],
+            "description": "The creature, as `\"card:<id>\"`."
+          },
+          "defenders": {
+            "description": "Who it may attack, as `\"player:<seat>\"`.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "attacker",
+          "defenders"
+        ],
+        "title": "AttackerOption",
+        "type": "object"
+      },
+      "Block": {
+        "description": "One blocking creature and what it blocks.",
+        "properties": {
+          "attacker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The creature it blocks."
+          },
+          "blocker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The blocking creature."
+          }
+        },
+        "required": [
+          "blocker",
+          "attacker"
+        ],
+        "title": "Block",
+        "type": "object"
+      },
+      "BlockerOption": {
+        "description": "One attacking creature and what may block it (CR 509.1b).",
+        "properties": {
+          "attacker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Choice"
+              }
+            ],
+            "description": "The attacker, as `\"card:<id>\"`."
+          },
+          "blockers": {
+            "description": "The creatures that may block it, as `\"card:<id>\"`; evasion has already\nbeen applied, so anything listed here is a legal block.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "minBlockers": {
+            "description": "How many creatures must block it together if any do — two for menace\n(CR 702.110b), one otherwise.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attacker",
+          "blockers",
+          "minBlockers"
+        ],
+        "title": "BlockerOption",
         "type": "object"
       },
       "BottomCardsRequest": {
@@ -4455,8 +4692,59 @@
         "title": "BottomCardsRequest",
         "type": "object"
       },
+      "CardType": {
+        "description": "The card types.",
+        "oneOf": [
+          {
+            "const": "artifact",
+            "description": "Artifact.",
+            "type": "string"
+          },
+          {
+            "const": "battle",
+            "description": "Battle.",
+            "type": "string"
+          },
+          {
+            "const": "creature",
+            "description": "Creature.",
+            "type": "string"
+          },
+          {
+            "const": "enchantment",
+            "description": "Enchantment.",
+            "type": "string"
+          },
+          {
+            "const": "instant",
+            "description": "Instant.",
+            "type": "string"
+          },
+          {
+            "const": "kindred",
+            "description": "Kindred (formerly tribal).",
+            "type": "string"
+          },
+          {
+            "const": "land",
+            "description": "Land.",
+            "type": "string"
+          },
+          {
+            "const": "planeswalker",
+            "description": "Planeswalker.",
+            "type": "string"
+          },
+          {
+            "const": "sorcery",
+            "description": "Sorcery.",
+            "type": "string"
+          }
+        ],
+        "title": "CardType"
+      },
       "CardView": {
-        "description": "One object, as a player sees it.\n\nPrinted characteristics only: what a card *currently* is, after counters and\ncontinuous effects, is the layer system's answer and arrives with it in M2.",
+        "description": "One object, as a player sees it.\n\nPrinted characteristics only: what a card *currently* is, after counters and\ncontinuous effects, is [`crate::layers::characteristics`]'s answer, and a\ncaller that wants it has the state and the index to ask with. What is here is\nwhat a renderer can draw without a rules engine.",
         "properties": {
           "controller": {
             "allOf": [
@@ -4512,12 +4800,20 @@
           "typeLine": {
             "description": "The type line as printed.",
             "type": "string"
+          },
+          "types": {
+            "description": "Its card types, so a reader never has to read the type line for them.",
+            "items": {
+              "$ref": "#/$defs/CardType"
+            },
+            "type": "array"
           }
         },
         "required": [
           "object",
           "name",
           "typeLine",
+          "types",
           "controller",
           "tapped",
           "damage",
@@ -4766,6 +5062,87 @@
           "max"
         ],
         "title": "ChooseXRequest",
+        "type": "object"
+      },
+      "Combat": {
+        "description": "What is attacking what this turn, and how the damage has been divided.\n\nThe rules that fill this in live in [`crate::combat`]; the shape lives here\nbecause it is state, and everything a game is at one instant is in\n[`GameState`].",
+        "properties": {
+          "attackers": {
+            "description": "Who is attacking, and whom.",
+            "items": {
+              "$ref": "#/$defs/Attack"
+            },
+            "type": "array"
+          },
+          "blocks": {
+            "description": "Who is blocking what.",
+            "items": {
+              "$ref": "#/$defs/Block"
+            },
+            "type": "array"
+          },
+          "damageAssigned": {
+            "default": [],
+            "description": "How each creature's controller has divided its combat damage, while a\ndamage step is collecting the answers; emptied once it is dealt.",
+            "items": {
+              "$ref": "#/$defs/AssignedDamage"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "attackers",
+          "blocks"
+        ],
+        "title": "Combat",
+        "type": "object"
+      },
+      "DamageOption": {
+        "description": "One creature combat damage may be assigned to (CR 510.1c).",
+        "properties": {
+          "lethal": {
+            "description": "What counts as lethal damage on it right now: its remaining toughness,\nor 1 if the damage comes from a source with deathtouch (CR 702.2b).\nOnly trample has to respect this — without it the division is free.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Choice"
+              }
+            ],
+            "description": "The creature, as `\"card:<id>\"`."
+          }
+        },
+        "required": [
+          "object",
+          "lethal"
+        ],
+        "title": "DamageOption",
+        "type": "object"
+      },
+      "DamagePortion": {
+        "description": "One creature's share of an attacker's combat damage.",
+        "properties": {
+          "amount": {
+            "description": "How much.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "Who takes it."
+          }
+        },
+        "required": [
+          "object",
+          "amount"
+        ],
+        "title": "DamagePortion",
         "type": "object"
       },
       "DecisionRequest": {
@@ -5045,19 +5422,12 @@
         "title": "DecisionRequest"
       },
       "DeclareAttackersRequest": {
-        "description": "Declare attackers (MTG-17).",
+        "description": "Declare attackers (CR 508.1).\n\nThe request carries the answer: every creature that may legally attack, and\nfor each of them everyone it may legally attack. A pilot never has to know\nwhat defender, summoning sickness or an aura do — and the engine is bound by\nwhat it offered, because [`crate::advance::legality_of`] checks an answer\nagainst this list and nothing else.",
         "properties": {
           "candidates": {
-            "description": "The creatures that could attack.",
+            "description": "One entry per creature that could attack; attacking with none is legal.",
             "items": {
-              "$ref": "#/$defs/ObjectRef"
-            },
-            "type": "array"
-          },
-          "defenders": {
-            "description": "Who they could attack.",
-            "items": {
-              "$ref": "#/$defs/PlayerId"
+              "$ref": "#/$defs/AttackerOption"
             },
             "type": "array"
           },
@@ -5072,26 +5442,18 @@
         },
         "required": [
           "player",
-          "candidates",
-          "defenders"
+          "candidates"
         ],
         "title": "DeclareAttackersRequest",
         "type": "object"
       },
       "DeclareBlockersRequest": {
-        "description": "Declare blockers (MTG-17).",
+        "description": "Declare blockers (CR 509.1).",
         "properties": {
           "attackers": {
-            "description": "What is attacking.",
+            "description": "One entry per attacking creature; blocking with nothing is legal.",
             "items": {
-              "$ref": "#/$defs/ObjectRef"
-            },
-            "type": "array"
-          },
-          "candidates": {
-            "description": "The creatures that could block.",
-            "items": {
-              "$ref": "#/$defs/ObjectRef"
+              "$ref": "#/$defs/BlockerOption"
             },
             "type": "array"
           },
@@ -5106,7 +5468,6 @@
         },
         "required": [
           "player",
-          "candidates",
           "attackers"
         ],
         "title": "DeclareBlockersRequest",
@@ -5613,6 +5974,11 @@
             ],
             "description": "Whose turn."
           },
+          "landDropsRemaining": {
+            "description": "How many they may still play, so a renderer never has to do the\nsubtraction and get the house rules wrong.",
+            "minimum": 0,
+            "type": "integer"
+          },
           "landsPlayed": {
             "description": "How many lands the active player has played this turn.",
             "minimum": 0,
@@ -5647,7 +6013,8 @@
           "number",
           "active",
           "step",
-          "landsPlayed"
+          "landsPlayed",
+          "landDropsRemaining"
         ],
         "title": "TurnView",
         "type": "object"
@@ -5696,6 +6063,17 @@
           "$ref": "#/$defs/CardView"
         },
         "type": "array"
+      },
+      "combat": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Combat"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Who is attacking whom, while there is a combat.\n\nNot redacted, because none of it is hidden: attackers and blocks are\nannounced to everybody as they are declared."
       },
       "exile": {
         "description": "Exile.",

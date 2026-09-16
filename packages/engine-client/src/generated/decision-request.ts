@@ -129,75 +129,129 @@ export interface ActionOption {
   timing: Timing;
 }
 /**
- * Declare attackers (MTG-17).
+ * Declare attackers (CR 508.1).
+ *
+ * The request carries the answer: every creature that may legally attack, and
+ * for each of them everyone it may legally attack. A pilot never has to know
+ * what defender, summoning sickness or an aura do — and the engine is bound by
+ * what it offered, because [`crate::advance::legality_of`] checks an answer
+ * against this list and nothing else.
  */
 export interface DeclareAttackersRequest {
   /**
-   * The creatures that could attack.
+   * One entry per creature that could attack; attacking with none is legal.
    */
-  candidates: ObjectRef[];
-  /**
-   * Who they could attack.
-   */
-  defenders: PlayerId[];
+  candidates: AttackerOption[];
   /**
    * Who is being asked.
    */
   player: PlayerId;
 }
 /**
- * A reference to an object *as it was*, per CR 400.7.
- *
- * Holding one of these and finding [`GameState::resolve`] return `None` is the
- * normal way a spell learns its target left the battlefield.
+ * One creature that could attack, and who it could attack (CR 508.1).
  */
-export interface ObjectRef {
+export interface AttackerOption {
   /**
-   * Which object.
+   * The creature, as `"card:<id>"`.
    */
-  id: ObjectId;
+  attacker: Choice;
   /**
-   * The zone-change counter it had when this reference was taken.
+   * Who it may attack, as `"player:<seat>"`.
    */
-  zcc: number;
+  defenders: Choice[];
 }
 /**
- * Declare blockers (MTG-17).
+ * One thing a player may choose, and how to describe it.
+ *
+ * The `{ id, text }` pair every list of choices is made of: the id is what an
+ * answer names, the text is what a renderer or a model reads.
+ */
+export interface Choice {
+  /**
+   * The stable id an answer names.
+   */
+  id: string;
+  /**
+   * A line a renderer or a model reads, e.g. `"Play Forest"`.
+   */
+  text: string;
+}
+/**
+ * Declare blockers (CR 509.1).
  */
 export interface DeclareBlockersRequest {
   /**
-   * What is attacking.
+   * One entry per attacking creature; blocking with nothing is legal.
    */
-  attackers: ObjectRef[];
-  /**
-   * The creatures that could block.
-   */
-  candidates: ObjectRef[];
+  attackers: BlockerOption[];
   /**
    * Who is being asked.
    */
   player: PlayerId;
 }
 /**
- * Divide an attacker's combat damage among its blockers (MTG-17).
+ * One attacking creature and what may block it (CR 509.1b).
+ */
+export interface BlockerOption {
+  /**
+   * The attacker, as `"card:<id>"`.
+   */
+  attacker: Choice;
+  /**
+   * The creatures that may block it, as `"card:<id>"`; evasion has already
+   * been applied, so anything listed here is a legal block.
+   */
+  blockers: Choice[];
+  /**
+   * How many creatures must block it together if any do — two for menace
+   * (CR 702.110b), one otherwise.
+   */
+  minBlockers: number;
+}
+/**
+ * Divide one creature's combat damage (CR 510.1c).
+ *
+ * Only asked when the division is a real choice: two or more blockers, or
+ * trample. One blocker and no trample is assigned everything without anybody
+ * being asked.
  */
 export interface AssignCombatDamageRequest {
   /**
-   * How much damage there is to divide.
+   * How much damage there is to divide; the answer must use all of it.
    */
   amount: number;
   /**
-   * The creature dealing the damage.
+   * The creature dealing the damage, as `"card:<id>"`.
    */
-  attacker: ObjectRef;
+  attacker: Choice;
   /**
-   * Its blockers, in the order damage must be assigned.
+   * Everything blocking it, and what counts as lethal damage on each.
    */
-  blockers: ObjectRef[];
+  blockers: DamageOption[];
   /**
    * Who is being asked.
    */
   player: PlayerId;
+  /**
+   * The player the excess may be assigned to, when the attacker has trample
+   * (CR 702.19b), as `"player:<seat>"`; absent when it has not.
+   */
+  trampleTo?: Choice | null;
+}
+/**
+ * One creature combat damage may be assigned to (CR 510.1c).
+ */
+export interface DamageOption {
+  /**
+   * What counts as lethal damage on it right now: its remaining toughness,
+   * or 1 if the damage comes from a source with deathtouch (CR 702.2b).
+   * Only trample has to respect this — without it the division is free.
+   */
+  lethal: number;
+  /**
+   * The creature, as `"card:<id>"`.
+   */
+  object: Choice;
 }
 /**
  * Choose the targets of a spell or ability (MTG-16).
@@ -229,20 +283,20 @@ export interface ChooseTargetsRequest {
   source: ObjectRef;
 }
 /**
- * One thing a player may choose, and how to describe it.
+ * A reference to an object *as it was*, per CR 400.7.
  *
- * The `{ id, text }` pair every list of choices is made of: the id is what an
- * answer names, the text is what a renderer or a model reads.
+ * Holding one of these and finding [`GameState::resolve`] return `None` is the
+ * normal way a spell learns its target left the battlefield.
  */
-export interface Choice {
+export interface ObjectRef {
   /**
-   * The stable id an answer names.
+   * Which object.
    */
-  id: string;
+  id: ObjectId;
   /**
-   * A line a renderer or a model reads, e.g. `"Play Forest"`.
+   * The zone-change counter it had when this reference was taken.
    */
-  text: string;
+  zcc: number;
 }
 /**
  * Choose which modes a modal spell uses (MTG-16).
