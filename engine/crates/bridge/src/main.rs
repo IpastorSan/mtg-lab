@@ -8,15 +8,25 @@
 //! read (`illegal_decision`, `unknown_game`, `invalid_card`, `unsupported_card`),
 //! never as a panic or a dropped connection.
 //!
+//! Two subcommands work today, and they are the ones the TypeScript half needs
+//! before any game exists: `schema` prints the JSON Schema of the card DSL,
+//! which is what generates the TS types and steers the compiler's structured
+//! output, and `validate-card` says whether one file would load, exiting 0 or 1
+//! so a pipeline can branch on it.
+//!
 //! # Rust idiom this crate leans on: parse, don't validate
 //!
 //! `clap`'s derive turns the command line into a `Cli` value whose variants are
 //! the only shapes the program can be in; there is no `if args.len() > 2` and no
-//! stringly-typed dispatch. The same move happens one layer in, where a request
-//! is deserialised straight into the enum of methods the engine implements.
+//! stringly-typed dispatch. The same move happens one layer in, where a card
+//! file is deserialised straight into `CardDef` — after that line, no code has
+//! to wonder whether a field is missing or a `kind` is one the engine knows.
 
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use carddsl::{CardDef, validate};
 use clap::{Parser, Subcommand};
 
 /// Exit code for a subcommand that is scaffolded but not implemented yet.
@@ -35,6 +45,11 @@ enum Command {
     Serve,
     /// Print the JSON Schema of the card DSL, views and decision requests.
     Schema,
+    /// Check that one compiled card file would load, and say why if it would not.
+    ValidateCard {
+        /// The card JSON to check.
+        path: PathBuf,
+    },
     /// Play games between two decks with native pilots.
     RunMatch,
     /// Play seeded random-pilot games, looking for panics and rule violations.
@@ -51,6 +66,7 @@ impl Command {
         match self {
             Self::Serve => "serve",
             Self::Schema => "schema",
+            Self::ValidateCard { .. } => "validate-card",
             Self::RunMatch => "run-match",
             Self::Fuzz => "fuzz",
             Self::Replay => "replay",
@@ -60,9 +76,61 @@ impl Command {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
-    eprintln!("mtg-engine {}: not implemented", cli.command.name());
-    ExitCode::from(EXIT_NOT_IMPLEMENTED)
+    let command = Cli::parse().command;
+    match &command {
+        Command::Schema => print_schema(),
+        Command::ValidateCard { path } => validate_card(path),
+        Command::Serve
+        | Command::RunMatch
+        | Command::Fuzz
+        | Command::Replay
+        | Command::TestCards => {
+            eprintln!("mtg-engine {}: not implemented", command.name());
+            ExitCode::from(EXIT_NOT_IMPLEMENTED)
+        }
+    }
+}
+
+/// Print the card DSL schema on stdout, ready to be piped into a file.
+fn print_schema() -> ExitCode {
+    let schema = carddsl::schema();
+    match serde_json::to_string_pretty(&schema) {
+        Ok(json) => {
+            println!("{json}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => fail(&format!("the schema could not be printed: {error}")),
+    }
+}
+
+/// Check one card file, reporting every problem rather than just the first.
+fn validate_card(path: &Path) -> ExitCode {
+    let source = match fs::read_to_string(path) {
+        Ok(source) => source,
+        Err(error) => return fail(&format!("{}: {error}", path.display())),
+    };
+
+    let card: CardDef = match serde_json::from_str(&source) {
+        Ok(card) => card,
+        Err(error) => return fail(&format!("{}: {error}", path.display())),
+    };
+
+    let violations = validate(&card);
+    if violations.is_empty() {
+        println!("{}: ok", card.name);
+        return ExitCode::SUCCESS;
+    }
+
+    for violation in &violations {
+        eprintln!("{}: {violation}", path.display());
+    }
+    ExitCode::FAILURE
+}
+
+/// Report a problem on stderr and ask for a non-zero exit.
+fn fail(message: &str) -> ExitCode {
+    eprintln!("mtg-engine: {message}");
+    ExitCode::FAILURE
 }
 
 #[cfg(test)]
@@ -80,5 +148,18 @@ mod tests {
         let cli = Cli::try_parse_from(["mtg-engine", "run-match"]).expect("run-match parses");
         assert!(matches!(cli.command, Command::RunMatch));
         assert_eq!(cli.command.name(), "run-match");
+    }
+
+    #[test]
+    fn validate_card_takes_the_file_to_check() {
+        let cli = Cli::try_parse_from(["mtg-engine", "validate-card", "pacifism.json"])
+            .expect("validate-card parses");
+        let Command::ValidateCard { path } = cli.command else { panic!("wrong subcommand") };
+        assert_eq!(path.as_os_str(), "pacifism.json");
+    }
+
+    #[test]
+    fn validate_card_needs_a_file() {
+        Cli::try_parse_from(["mtg-engine", "validate-card"]).expect_err("the path is required");
     }
 }

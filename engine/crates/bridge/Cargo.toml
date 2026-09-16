@@ -12,7 +12,9 @@ name = "mtg-engine"
 path = "src/main.rs"
 
 [dependencies]
+carddsl.workspace = true
 clap.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true
