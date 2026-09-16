@@ -12,8 +12,8 @@
 //! `ajv` each want handed to them, and the duplication costs a few kilobytes of
 //! a generated file nobody reads.
 
+use carddsl::root_schema_for;
 use engine::{Decision, DecisionRequest, PlayerView};
-use schemars::JsonSchema;
 use serde_json::{Value, json};
 
 /// The `$id` of the bundle, versioned alongside the DSL it carries.
@@ -26,15 +26,10 @@ pub fn bundle() -> Value {
         "$id": format!("{BUNDLE_ID_PREFIX}{}", carddsl::SCHEMA_VERSION),
         "schemaVersion": carddsl::SCHEMA_VERSION,
         "cardDef": carddsl::schema(),
-        "playerView": schema_for::<PlayerView>(),
-        "decisionRequest": schema_for::<DecisionRequest>(),
-        "decision": schema_for::<Decision>(),
+        "playerView": root_schema_for::<PlayerView>(),
+        "decisionRequest": root_schema_for::<DecisionRequest>(),
+        "decision": root_schema_for::<Decision>(),
     })
-}
-
-/// One engine type's schema, built the way `carddsl` builds its own.
-fn schema_for<T: JsonSchema>() -> Value {
-    carddsl::schema_generator().into_root_schema_for::<T>().to_value()
 }
 
 #[cfg(test)]

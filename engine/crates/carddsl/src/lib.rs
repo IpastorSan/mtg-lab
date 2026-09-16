@@ -101,7 +101,7 @@ const SCHEMA_ID_PREFIX: &str = "urn:mtg-lab:carddsl:card-def:v";
 /// becomes the vocabulary the compiler is taught.
 #[must_use]
 pub fn schema() -> serde_json::Value {
-    let mut schema = schema_generator().into_root_schema_for::<CardDef>().to_value();
+    let mut schema = root_schema_for::<CardDef>();
     if let Some(object) = schema.as_object_mut() {
         object.insert(
             "$id".to_owned(),
@@ -111,18 +111,54 @@ pub fn schema() -> serde_json::Value {
     schema
 }
 
-/// The generator every schema this repo exports is built with.
+/// The JSON Schema of one exported type, built the one way this repo builds them.
 ///
 /// The bridge exports the view and decision types the same way this crate
-/// exports [`CardDef`] (`mtg-engine schema` prints all of them), and they go to
-/// the same two consumers, so they have to come out of the same settings — see
-/// [`drop_numeric_format`] for what one of those consumers would otherwise
-/// refuse to compile.
+/// exports [`CardDef`] (`mtg-engine schema` prints all four), and they go to the
+/// same consumers, so they have to come out of the same settings — see
+/// [`drop_numeric_format`] and [`title_definitions`] for what each of those
+/// consumers would otherwise do with them.
+///
+/// `RemoveRefSiblings` is the third: a `#[serde(tag = "kind")]` variant comes out
+/// as a `$ref` to the struct it wraps *plus* the `kind` that discriminates it,
+/// which draft 2020-12 allows and older tooling reads as only one of the two —
+/// `json-schema-to-typescript` keeps the `kind` and silently drops everything the
+/// reference pointed at. The transform says the same thing as an `allOf`, which
+/// every consumer reads the same way. Doing it here rather than in the generator
+/// is what keeps the exported schema and the generated types the same document.
 #[must_use]
-pub fn schema_generator() -> schemars::generate::SchemaGenerator {
-    schemars::generate::SchemaSettings::default()
+pub fn root_schema_for<T: schemars::JsonSchema>() -> serde_json::Value {
+    let generator = schemars::generate::SchemaSettings::default()
         .with_transform(schemars::transform::RecursiveTransform(drop_numeric_format))
-        .into_generator()
+        // `default()` rather than the unit value: the type is `#[non_exhaustive]`,
+        // so only its own crate may name it directly.
+        .with_transform(schemars::transform::RemoveRefSiblings::default())
+        .into_generator();
+    let mut schema = generator.into_root_schema_for::<T>().to_value();
+    title_definitions(&mut schema);
+    schema
+}
+
+/// Give every entry in `$defs` its own name as a `title`.
+///
+/// schemars files each named type under `$defs` but leaves it untitled, and a
+/// title is how a consumer learns what to *call* it. Without one,
+/// `json-schema-to-typescript` inlines each definition wherever it is used:
+/// `Effect` becomes an anonymous shape repeated in a dozen places, and the DSL's
+/// honest recursion (an `if` effect holds effects) either explodes into a
+/// 260 kB file or overflows the generator's stack. With one, the generated file
+/// is a named interface per type, recursion included — which is also what makes
+/// the generated code reviewable in a diff.
+fn title_definitions(schema: &mut serde_json::Value) {
+    let Some(definitions) = schema.get_mut("$defs").and_then(serde_json::Value::as_object_mut)
+    else {
+        return;
+    };
+    for (name, definition) in definitions {
+        if let Some(object) = definition.as_object_mut() {
+            object.entry("title").or_insert_with(|| serde_json::Value::String(name.clone()));
+        }
+    }
 }
 
 /// Drop the `"format": "uint32"` hint schemars puts on an integer field.
@@ -182,6 +218,16 @@ mod tests {
         assert_eq!(schema["title"], "CardDef");
         assert_eq!(schema["type"], "object");
         assert_eq!(schema["additionalProperties"], false);
+    }
+
+    #[test]
+    fn every_definition_carries_its_own_name_as_a_title() {
+        let schema = schema();
+        let definitions = schema["$defs"].as_object().expect("the DSL has named types");
+        assert!(definitions.contains_key("Effect"), "the recursive one above all");
+        for (name, definition) in definitions {
+            assert_eq!(definition["title"], name.as_str(), "{name} has no title");
+        }
     }
 
     #[test]
