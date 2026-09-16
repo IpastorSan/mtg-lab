@@ -31,22 +31,37 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
 - Layers 1 (slot only) 2 4 5 6 7a–7d, timestamp order; CR 613.8 dependency deliberately not
   implemented (documented). Rule-modifying statics (CantAttack/Block, CantBeBlockedBy, MustAttack,
   CostModification, CantBeTargeted for hexproof/ward, EntersTapped, MaxHandSize, extra land drop)
-  are consulted by legality functions.
+  are consulted by legality functions. `characteristics` is **not** memoised as first planned: it is
+  recomputed per call. The only place a cache could live without interior mutability in the state is
+  a thread-local, and one keyed on `version` cannot tell two games apart — a wrong power rather than
+  a slow one. `version` remains the memo key for when a caller-owned cache is worth it. A selector
+  consulted *while* the layers run reads the printed card, which is the CR 613.8 case again.
 - Turn structure per CR 500s (draw skipped turn 1 for the starter, first-strike step only when
   needed, pools empty between steps); casting per CR 601 (modes → targets → cost determination →
   payment frames → cast event). Combat: no damage-assignment order (2024 rules), attacker divides
   damage under the lethal constraint (deathtouch = 1), trample, menace, flying/reach, vigilance;
   single-blocker assignment automatic.
 - Costs: mana symbols incl. hybrid `{W/U}`, `{2/W}`, `{X}`, `{C}`; auto-tap solver over `{T}`-only
-  mana abilities (colored pips first, keep colors open, prefer basics), overridable by `mana_plan`;
+  mana abilities (colored pips first, keep colors open, prefer basics), which proposes a plan and
+  then checks it with the same function payment uses. The override is the declared `payMana`
+  decision rather than a `mana_plan` field on the answer: a player declines the auto-tapper with the
+  option id `cast:<id>:manual`, and the engine also asks when the solver cannot find a plan.
   Tap/Untap/Sacrifice/Discard/PayLife/RemoveCounters/ExileFrom/Loyalty; additional costs incl.
-  optional kicker.
+  optional kicker. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
+  to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
-  annihilation, tokens off the battlefield, simultaneous loss = draw.
+  annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the
+  newest copy **without asking**: a state-based action that can ask a question has to be resumable,
+  and that is a lot of machinery for a rule two starter decks will meet. An object that ceases to
+  exist (a resolved ability, CR 608.2m; a token off the battlefield, CR 111.7) is removed from its
+  zone list and added to no other, so every reference to it stops resolving.
 - Keywords: flying, reach, menace, defender, vigilance, haste, trample, first/double strike,
   deathtouch, lifelink, indestructible, hexproof, flash as flags read by engine code; ward as static
-  + engine template; prowess expands to a trigger; enchant/equip via attachment rules; scry/surveil
+  + engine template — until a cost can be paid on the way to the stack, a warded permanent is simply
+  not offered to an opponent as a target, which is the reading that can never let a spell resolve
+  that should have been countered; prowess expands to a trigger; enchant/equip via attachment rules; scry/surveil
   as effects with `arrangeCards`; kicker as optional cost + `WasKicked`; tokens from a hand-written
   `TokenDef` catalogue (`data/tokens/*.json`). **Deferred**: adventure, DFC/MDFC, sagas, rooms,
   mutate, disguise, impending, offspring, gift, day/night, escape, foretell, copy effects;
