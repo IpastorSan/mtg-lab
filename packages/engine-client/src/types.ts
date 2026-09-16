@@ -10,7 +10,17 @@
 import type { CardDef } from './generated/card-def.js';
 import type { Decision } from './generated/decision.js';
 import type { DecisionRequest } from './generated/decision-request.js';
-import type { GameResult, PlayerId, PlayerView } from './generated/player-view.js';
+import type {
+  ActionOption,
+  CardView,
+  Choice,
+  GameResult,
+  ObjectRef,
+  PlayerId,
+  PlayerSummary,
+  PlayerView,
+  Step,
+} from './generated/player-view.js';
 
 /**
  * Every code the bridge answers with, as `data.code` in a JSON-RPC error.
@@ -192,4 +202,17 @@ export interface SchemaBundle {
   readonly decision: object;
 }
 
-export type { CardDef, Decision, DecisionRequest, GameResult, PlayerId, PlayerView };
+export type {
+  ActionOption,
+  CardDef,
+  CardView,
+  Choice,
+  Decision,
+  DecisionRequest,
+  GameResult,
+  ObjectRef,
+  PlayerId,
+  PlayerSummary,
+  PlayerView,
+  Step,
+};

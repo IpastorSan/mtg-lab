@@ -6,12 +6,11 @@
  * things a mock cannot break. It builds the engine first, so a run can never
  * pass against a binary from last week.
  */
-import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { repoRoot } from './binary.js';
+import { buildEngineBinary, repoRoot } from './binary.js';
 import { EngineClient } from './client.js';
 import { BridgeError, type Decision, type DecisionRequest, type DeckSpec } from './types.js';
 
@@ -46,7 +45,7 @@ const RUNAWAY_GAME = 5_000;
 let engine: EngineClient;
 
 beforeAll(() => {
-  buildEngine();
+  buildEngineBinary(root);
   engine = EngineClient.start();
   return engine.loadCards({ dir: FIXTURES }).then(() => undefined);
 }, BUILD_TIMEOUT_MS);
@@ -279,44 +278,4 @@ function seeded(seed: number): () => number {
     value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
     return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/**
- * Build the engine this test talks to.
- *
- * Skipped when `MTG_ENGINE_BIN` says which binary to use — that is the contract
- * of the override, and building something else would defeat it.
- */
-function buildEngine(): void {
-  if ((process.env['MTG_ENGINE_BIN'] ?? '') !== '') return;
-  const attempts = [
-    { command: 'mise', args: ['exec', '--', 'cargo', 'build', '--bin', 'mtg-engine'] },
-    { command: 'cargo', args: ['build', '--bin', 'mtg-engine'] },
-  ];
-  for (const { command, args } of attempts) {
-    try {
-      execFileSync(command, args, { cwd: root, stdio: 'pipe' });
-      return;
-    } catch (error) {
-      if (isMissing(error)) continue;
-      throw new Error(`\`${command} ${args.join(' ')}\` failed:\n${outputOf(error)}`, {
-        cause: error,
-      });
-    }
-  }
-  throw new Error('neither mise nor cargo is on PATH: build mtg-engine, or set MTG_ENGINE_BIN');
-}
-
-/** Whether a spawn failed because the command is not installed. */
-function isMissing(error: unknown): boolean {
-  return (error as { code?: unknown } | null)?.code === 'ENOENT';
-}
-
-/** Whatever a failed build said. */
-function outputOf(error: unknown): string {
-  const failure = error as { stderr?: unknown; stdout?: unknown } | null;
-  return [failure?.stdout, failure?.stderr]
-    .map((stream) => (Buffer.isBuffer(stream) ? stream.toString('utf8') : ''))
-    .join('')
-    .trim();
 }

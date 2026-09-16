@@ -18,15 +18,25 @@
  * await engine.stop();
  * ```
  */
-export { ENGINE_BINARY_ENV, repoRoot, resolveEngineBinary } from './binary.js';
-export { cardDefViolations, isCardDef, schemaBundle } from './cards.js';
+export { ENGINE_BINARY_ENV, buildEngineBinary, repoRoot, resolveEngineBinary } from './binary.js';
+export {
+  cardDefViolations,
+  decisionRequestViolations,
+  decisionViolations,
+  isCardDef,
+  playerViewViolations,
+  schemaBundle,
+} from './cards.js';
 export { EngineClient, type EngineClientOptions } from './client.js';
 export { RECORD_SEPARATOR, RecordSplitter, encodeRecord } from './framing.js';
 export {
   BRIDGE_ERROR_CODES,
   BridgeError,
+  type ActionOption,
   type BridgeErrorCode,
   type CardDef,
+  type CardView,
+  type Choice,
   type Decision,
   type DecisionRequest,
   type DeckSpec,
@@ -37,9 +47,12 @@ export {
   type LoadCardsParams,
   type LoadCardsResult,
   type NewGameParams,
+  type ObjectRef,
   type PlayerId,
+  type PlayerSummary,
   type PlayerView,
   type SchemaBundle,
+  type Step,
   type StepResult,
   type ValidateCardResult,
   type Violation,

@@ -26,11 +26,14 @@ import type { SchemaBundle, Violation } from './types.js';
 /** Where the committed bundle sits, relative to the repository root. */
 const SCHEMA_PATH = 'packages/engine-client/src/generated/schema.json';
 
+/** Which of the bundle's schemas to check against. */
+type SchemaName = 'cardDef' | 'playerView' | 'decisionRequest' | 'decision';
+
 /** The bundle, read once. */
 let bundle: SchemaBundle | undefined;
 
-/** The compiled `CardDef` validator, built once. */
-let validator: ValidateFunction | undefined;
+/** The compiled validators, one per schema, built on first use. */
+const validators = new Map<SchemaName, ValidateFunction>();
 
 /**
  * The schemas `pnpm engine-client gen-types` last wrote.
@@ -52,20 +55,56 @@ export function schemaBundle(): SchemaBundle {
  * violation here and not something that quietly loads.
  */
 export function cardDefViolations(card: unknown): Violation[] {
-  const validate = cardValidator();
-  if (validate(card)) return [];
-  return (validate.errors ?? []).map(toViolation);
+  return violations('cardDef', card);
 }
 
 /** Whether a value is a card the DSL can express. */
 export function isCardDef(card: unknown): card is CardDef {
-  return cardValidator()(card);
+  return validatorFor('cardDef')(card);
 }
 
-/** The `CardDef` validator, compiled on first use. */
-function cardValidator(): ValidateFunction {
-  validator ??= new Ajv2020({ allErrors: true, strict: true }).compile(schemaBundle().cardDef);
-  return validator;
+/**
+ * Everything wrong with a question the engine might ask; empty means it is one.
+ *
+ * For the hand-built request fixtures a renderer is tested against: twelve of
+ * the fifteen kinds are ones the engine cannot emit yet, and without this the
+ * only thing standing between a fixture and the protocol is a human eye.
+ */
+export function decisionRequestViolations(request: unknown): Violation[] {
+  return violations('decisionRequest', request);
+}
+
+/** Everything wrong with an answer to one; empty means the engine would read it. */
+export function decisionViolations(decision: unknown): Violation[] {
+  return violations('decision', decision);
+}
+
+/** Everything wrong with a view of the game; empty means it is one. */
+export function playerViewViolations(view: unknown): Violation[] {
+  return violations('playerView', view);
+}
+
+/** Whatever `ajv` finds wrong with `value` against one of the four schemas. */
+function violations(schema: SchemaName, value: unknown): Violation[] {
+  const validate = validatorFor(schema);
+  if (validate(value)) return [];
+  return (validate.errors ?? []).map(toViolation);
+}
+
+/**
+ * One schema's validator, compiled on first use.
+ *
+ * An `Ajv` instance each: the four schemas are separate documents that reuse
+ * `$id`s between them, and one instance holding all four would reject the second
+ * as a duplicate.
+ */
+function validatorFor(schema: SchemaName): ValidateFunction {
+  let compiled = validators.get(schema);
+  if (compiled === undefined) {
+    compiled = new Ajv2020({ allErrors: true, strict: true }).compile(schemaBundle()[schema]);
+    validators.set(schema, compiled);
+  }
+  return compiled;
 }
 
 /** An `ajv` error, in the shape the bridge reports its own violations in. */
