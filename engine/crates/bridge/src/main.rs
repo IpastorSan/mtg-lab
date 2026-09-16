@@ -34,12 +34,10 @@ mod rpc;
 mod schema;
 mod server;
 
-use std::fs;
-use std::io::{self, BufReader};
+use std::io::{self, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use carddsl::{CardDef, validate};
 use clap::{Parser, Subcommand};
 
 /// Exit code for a subcommand that is scaffolded but not implemented yet.
@@ -116,39 +114,34 @@ fn serve() -> ExitCode {
 }
 
 /// Print the schema bundle on stdout, ready to be piped into a file.
+///
+/// Written rather than `println!`ed because this output is *made* to be piped,
+/// and a reader that stops early — `| head`, `| jq .cardDef` — closes the pipe
+/// under us. That is the reader's business, not a panic and not a failure.
 fn print_schema() -> ExitCode {
-    let schema = schema::bundle();
-    match serde_json::to_string_pretty(&schema) {
-        Ok(json) => {
-            println!("{json}");
-            ExitCode::SUCCESS
-        }
+    let json = match serde_json::to_string_pretty(&schema::bundle()) {
+        Ok(json) => json,
+        Err(error) => return fail(&format!("the schema could not be printed: {error}")),
+    };
+    match writeln!(io::stdout().lock(), "{json}") {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(error) => fail(&format!("the schema could not be printed: {error}")),
     }
 }
 
 /// Check one card file, reporting every problem rather than just the first.
+///
+/// The same [`server::read_card`] the bridge's `load_cards` calls, so the CLI
+/// and the wire cannot come to different conclusions about the same file.
 fn validate_card(path: &Path) -> ExitCode {
-    let source = match fs::read_to_string(path) {
-        Ok(source) => source,
-        Err(error) => return fail(&format!("{}: {error}", path.display())),
-    };
-
-    let card: CardDef = match serde_json::from_str(&source) {
-        Ok(card) => card,
-        Err(error) => return fail(&format!("{}: {error}", path.display())),
-    };
-
-    let violations = validate(&card);
-    if violations.is_empty() {
-        println!("{}: ok", card.name);
-        return ExitCode::SUCCESS;
+    match server::read_card(path) {
+        Ok(card) => {
+            println!("{}: ok", card.name);
+            ExitCode::SUCCESS
+        }
+        Err(error) => fail(&error.message),
     }
-
-    for violation in &violations {
-        eprintln!("{}: {violation}", path.display());
-    }
-    ExitCode::FAILURE
 }
 
 /// Report a problem on stderr and ask for a non-zero exit.

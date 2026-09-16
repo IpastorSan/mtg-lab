@@ -31,12 +31,12 @@
 //! way past, because a bridge that "helpfully" rewrote the engine's vocabulary
 //! is how a replay stops matching the state it came from.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
-use carddsl::{CardDef, SupportStatus};
+use carddsl::CardDef;
 use engine::{
     CardIndex, Decision, DeckConfig, GameConfig, GameState, PlayerId, advance, legality_of,
     new_game, view_for,
@@ -80,17 +80,19 @@ impl Session {
         match method {
             "schema" => Ok(schema::bundle()),
             "load_cards" => self.load_cards(&parse(method, params)?),
-            "validate_card" => Ok(validate_card(&parse::<ValidateCardParams>(method, params)?)),
+            "validate_card" => Ok(validate_card(parse::<ValidateCardParams>(method, params)?)),
             "new_game" => self.new_game(parse(method, params)?),
             "advance" => self.advance(parse(method, params)?),
             "view" => self.view(&parse(method, params)?),
             "state" => self.state(&parse(method, params)?),
             "legality" => self.legality(&parse(method, params)?),
             "close" => self.close(&parse(method, params)?),
-            // M2, with the scenario runner and the replay checker (MTG-18).
+            // Named by `docs/plan.md` but not built yet, which JSON-RPC has one
+            // answer for: there is no such method here, and the message says
+            // when there will be.
             "run_scenario" | "replay" => Err(BridgeError::new(
-                ErrorCode::NotImplemented,
-                format!("`{method}` arrives with the scenario runner in M2"),
+                ErrorCode::MethodNotFound,
+                format!("`{method}` arrives with the scenario runner in M2 (MTG-18)"),
             )),
             _ => Err(BridgeError::new(
                 ErrorCode::MethodNotFound,
@@ -135,7 +137,7 @@ impl Session {
             seed: params.seed,
             decks: params.decks,
             starting_player: params.starting_player,
-            rules: params.rules.unwrap_or_default(),
+            rules: params.rules.unwrap_or_default().into_rules(),
         };
         let state = new_game(&self.cards, config);
 
@@ -152,10 +154,12 @@ impl Session {
         let state = self.game(&params.game_id)?;
         match (state.pending.as_ref(), params.decision.as_ref()) {
             (Some(pending), None) => {
-                return Err(BridgeError::new(
-                    ErrorCode::IllegalDecision,
-                    format!("the game is waiting for a {} decision", pending.request.kind()),
-                ));
+                // The engine's own refusal, raised here only because `advance`
+                // would have had to eat the game to say it.
+                return Err(engine::EngineError::MissingDecision {
+                    expected: pending.request.kind().to_owned(),
+                }
+                .into());
             }
             (_, Some(decision)) => legality_of(state, decision)?,
             (None, None) => {}
@@ -250,16 +254,25 @@ impl Session {
     }
 
     /// Refuse a deck this session could not play before a game exists.
+    ///
+    /// One pass over the *distinct* keys — a sixty-card deck is a dozen cards
+    /// repeated, and a player reading "Grizzly Bears is unsupported" four times
+    /// learns nothing the first line did not tell them.
     fn check_deck(&self, deck: &DeckConfig) -> Result<(), BridgeError> {
-        let mut missing: Vec<&str> = deck
-            .cards
-            .iter()
-            .filter(|key| !self.cards.contains_key(*key))
-            .map(String::as_str)
-            .collect();
+        let keys: BTreeSet<&str> = deck.cards.iter().map(String::as_str).collect();
+        let mut missing = Vec::new();
+        let mut refused = Vec::new();
+        for key in keys {
+            match self.cards.get(key) {
+                None => missing.push(key),
+                Some(card) if !card.support.status.is_playable() => {
+                    refused.push(format!("{} ({})", card.name, card.support.reasons.join("; ")));
+                }
+                Some(_) => {}
+            }
+        }
+
         if !missing.is_empty() {
-            missing.sort_unstable();
-            missing.dedup();
             return Err(BridgeError::new(
                 ErrorCode::InvalidCard,
                 format!(
@@ -269,22 +282,9 @@ impl Session {
                 ),
             ));
         }
-
-        let definitions: Vec<&CardDef> =
-            deck.cards.iter().filter_map(|key| self.cards.get(key)).collect();
-        let statuses: Vec<SupportStatus> =
-            definitions.iter().map(|card| card.support.status).collect();
-        if engine::deck_is_playable(&statuses) {
+        if refused.is_empty() {
             return Ok(());
         }
-
-        let mut refused: Vec<String> = definitions
-            .iter()
-            .filter(|card| !card.support.status.is_playable())
-            .map(|card| format!("{} ({})", card.name, card.support.reasons.join("; ")))
-            .collect();
-        refused.sort_unstable();
-        refused.dedup();
         Err(BridgeError::new(
             ErrorCode::UnsupportedCard,
             format!(
@@ -379,7 +379,51 @@ struct NewGameParams {
     starting_player: Option<PlayerId>,
     /// The dials of the game; the defaults when absent.
     #[serde(default)]
-    rules: Option<engine::state::GameRules>,
+    rules: Option<RulesParams>,
+}
+
+/// The dials a caller may turn, each one optional.
+///
+/// Not `GameRules` itself: serde asks for every one of its fields, so requesting
+/// a twenty-turn limit would mean restating the starting life, the hand size and
+/// the land drops as well — four chances to typo a rule you did not mean to
+/// change. Here, what is absent is what the engine already thinks.
+///
+/// The deeper fix is `#[serde(default)]` on `GameRules` in the engine crate,
+/// which would delete this struct. That crate belongs to another milestone this
+/// week, so the seam holds the adapter for now.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct RulesParams {
+    /// Life each player starts with.
+    #[serde(default)]
+    starting_life: Option<i32>,
+    /// Cards in an opening hand.
+    #[serde(default)]
+    starting_hand_size: Option<u32>,
+    /// Maximum hand size at cleanup.
+    #[serde(default)]
+    max_hand_size: Option<u32>,
+    /// Lands the active player may play per turn.
+    #[serde(default)]
+    land_drops_per_turn: Option<u32>,
+    /// Turn after which the game is a draw; absent for no limit.
+    #[serde(default)]
+    turn_limit: Option<u32>,
+}
+
+impl RulesParams {
+    /// The engine's dials, with the ones that were asked for turned.
+    fn into_rules(self) -> engine::state::GameRules {
+        let defaults = engine::state::GameRules::default();
+        engine::state::GameRules {
+            starting_life: self.starting_life.unwrap_or(defaults.starting_life),
+            starting_hand_size: self.starting_hand_size.unwrap_or(defaults.starting_hand_size),
+            max_hand_size: self.max_hand_size.unwrap_or(defaults.max_hand_size),
+            land_drops_per_turn: self.land_drops_per_turn.unwrap_or(defaults.land_drops_per_turn),
+            turn_limit: self.turn_limit.or(defaults.turn_limit),
+        }
+    }
 }
 
 /// The params of `advance`.
@@ -435,7 +479,10 @@ fn unknown_game(id: &str) -> BridgeError {
 }
 
 /// Read one card file, refusing it with every reason at once.
-fn read_card(path: &Path) -> Result<CardDef, BridgeError> {
+///
+/// The bridge's `load_cards` and the offline `mtg-engine validate-card` both go
+/// through here, so the two can never disagree about whether a file would load.
+pub fn read_card(path: &Path) -> Result<CardDef, BridgeError> {
     let source =
         fs::read_to_string(path).map_err(|error| invalid_card(path, &[error.to_string()]))?;
     let card: CardDef =
@@ -467,8 +514,8 @@ fn json_files_in(dir: &Path) -> Result<Vec<PathBuf>, BridgeError> {
 }
 
 /// Check one card, reporting every problem rather than raising the first.
-fn validate_card(params: &ValidateCardParams) -> Value {
-    let card: CardDef = match serde_json::from_value(params.card.clone()) {
+fn validate_card(params: ValidateCardParams) -> Value {
+    let card: CardDef = match serde_json::from_value(params.card) {
         Ok(card) => card,
         Err(error) => {
             return json!({
@@ -560,6 +607,25 @@ mod tests {
             .expect_err("an unknown card is refused");
         assert_eq!(error.code, ErrorCode::InvalidCard);
         assert!(error.message.contains("nope"), "{}", error.message);
+    }
+
+    #[test]
+    fn a_game_takes_the_dials_it_is_given_and_keeps_the_rest() {
+        let mut session = loaded();
+        let started = session
+            .handle(
+                "new_game",
+                json!({
+                    "decks": [deck("A", 4), deck("B", 4)],
+                    "seed": "s",
+                    "rules": { "turnLimit": 3 },
+                }),
+            )
+            .expect("one dial is enough");
+        let id = started["gameId"].as_str().expect("an id");
+        let state = session.handle("state", json!({ "gameId": id })).expect("the state");
+        assert_eq!(state["rules"]["turnLimit"], 3);
+        assert_eq!(state["rules"]["startingLife"], 20, "the dials nobody touched are the defaults");
     }
 
     #[test]
@@ -689,7 +755,7 @@ mod tests {
         let mut session = Session::new();
         for method in ["run_scenario", "replay"] {
             let error = session.handle(method, json!({})).expect_err("not this milestone");
-            assert_eq!(error.code, ErrorCode::NotImplemented);
+            assert_eq!(error.code, ErrorCode::MethodNotFound);
             assert!(error.message.contains("M2"), "{}", error.message);
         }
     }

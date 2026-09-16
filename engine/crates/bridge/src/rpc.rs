@@ -129,8 +129,6 @@ pub enum ErrorCode {
     InvalidCard,
     /// A card loads but the engine cannot play it.
     UnsupportedCard,
-    /// The method is part of the protocol but not of this milestone.
-    NotImplemented,
 }
 
 impl ErrorCode {
@@ -147,7 +145,6 @@ impl ErrorCode {
             Self::UnknownGame => -32001,
             Self::InvalidCard => -32002,
             Self::UnsupportedCard => -32003,
-            Self::NotImplemented => -32004,
         }
     }
 
@@ -164,7 +161,6 @@ impl ErrorCode {
             Self::UnknownGame => "unknown_game",
             Self::InvalidCard => "invalid_card",
             Self::UnsupportedCard => "unsupported_card",
-            Self::NotImplemented => "not_implemented",
         }
     }
 }
@@ -208,7 +204,12 @@ pub fn read_record(input: &mut impl BufRead) -> io::Result<Option<String>> {
     if bytes.last() == Some(&b'\r') {
         bytes.pop();
     }
-    Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
+    // The normal case takes the bytes as they are; only a record that is not
+    // UTF-8 pays for a copy, and it pays it on the way to a parse error.
+    Ok(Some(
+        String::from_utf8(bytes)
+            .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()),
+    ))
 }
 
 /// Write one record and flush it, so the caller is never left waiting on a
