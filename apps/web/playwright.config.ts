@@ -1,0 +1,34 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * One browser, one smoke test, against a real dev server on a real pool.
+ *
+ * Port 3100 rather than 3000 so a run cannot collide with — or silently reuse —
+ * the dev server someone already has open, and `reuseExistingServer` is off for
+ * the same reason: the point of the test is that a cold start serves the
+ * catalogue. The browser comes from the shared Playwright cache that mise's
+ * `npm:playwright` installs into; `playwright install chromium` fills it.
+ *
+ * `localhost` and not `127.0.0.1`: `next dev` refuses to serve its own chunks to
+ * an origin it was not started on, so the page would load with no JavaScript and
+ * every interactive test would fail for the wrong reason.
+ */
+const PORT = 3100;
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: process.env['CI'] !== undefined,
+  reporter: process.env['CI'] !== undefined ? 'list' : [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL: `http://localhost:${String(PORT)}`,
+    trace: 'retain-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: {
+    command: `pnpm run dev --port ${String(PORT)}`,
+    url: `http://localhost:${String(PORT)}/catalogue`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});

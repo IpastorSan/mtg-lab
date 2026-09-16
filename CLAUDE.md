@@ -36,7 +36,7 @@ before bumping it.
 | `packages/pilots`        | `PlayerAgent`: LLM pilots, autopilot, board renderer, blunder annotator       |
 | `packages/arena`         | benchmark orchestrator over bridge workers                                    |
 | `packages/deckbuilder`   | RAG retrieval, deck model, pi extension, Arena export                         |
-| `apps/web`               | Next.js UI — **Phase 4, does not exist yet**                                  |
+| `apps/web`               | Next.js 16 + shadcn UI: the card catalogue today, decks and benchmarks later  |
 | `data/cards/`            | `compiled/`, `tests/`, `gaps/`, `support.json` — committed                    |
 | `data/cards.sqlite`      | the Standard pool, rebuilt by `pnpm cards build` — gitignored                 |
 | `data/decks/`            | `starters/` (the benchmark), `built/` (deck builder output)                   |
@@ -120,6 +120,36 @@ whenever a DSL type, a decision or a view changes on the Rust side, and read the
 
 Framing is LF-only in both directions: split records on `\n` and nothing else. Never Node's
 `readline`, which also splits on U+2028 and U+2029 — both legal, unescaped, inside a JSON string.
+
+## The web app
+
+`apps/web` is a Next.js 16 App Router app (React 19, Tailwind 4, shadcn `radix-nova`). The root
+`web` script forwards to it, rebuilding `@mtg-lab/cards` first for the same reason `cards` does:
+
+```bash
+mise exec -- pnpm web dev              # http://localhost:3000 → /catalogue
+mise exec -- pnpm web build            # production build
+mise exec -- pnpm web e2e              # the Playwright smoke test (starts its own server on 3100)
+mise exec -- pnpm web e2e --ui         # ... with the Playwright inspector
+```
+
+It needs `data/cards.sqlite`, which `pnpm cards build` writes and which is gitignored — a fresh
+worktree has to build it once. `MTG_LAB_POOL_DB` overrides where it is looked for; otherwise the app
+walks up from its working directory until it finds one.
+
+The app **only reads**: `apps/web/src/lib/pool.ts` is the single `server-only` door to the database
+and opens it read-only, and every query it calls lives in `packages/cards/src/pool/queries.ts` so the
+CLI, the deck builder and the UI share one implementation. Card art is hotlinked from Scryfall
+uncropped, with the artist credited in the card drawer; image optimisation is off on purpose
+(`next.config.ts` says why).
+
+`apps/web/src/components/ui/` is **vanilla shadcn** — as the CLI emitted it, prettier-ignored, and
+not to be edited: the brand pass diffs it against upstream. Everything else under `apps/web` is ours.
+`<html data-theme>` carries one of five themes named for the basic lands (`src/lib/theme.ts`); the
+palettes themselves arrive with the design brief.
+
+Playwright comes from mise (`npm:playwright`), the runner from the app's own `@playwright/test`. If
+the browser is missing: `mise exec -- playwright install chromium`.
 
 ## Conventions
 
