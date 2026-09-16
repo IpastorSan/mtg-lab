@@ -1,18 +1,29 @@
-import * as React from "react"
-import { cn } from "cn"
+import * as React from 'react';
+import { cn } from 'cn';
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+/**
+ * A ruled box on paper: a hairline on all four sides, 3px corners, no fill of
+ * its own beyond the page's.
+ *
+ * Deliberately not a bottom rule only — that is where broadsheet-style designs
+ * lose the field boundary entirely on a dark theme. Focus says so twice, the
+ * border going to `--ring` and the global focus outline appearing, because one
+ * of the two is a colour change and colour is never the only signal here. The
+ * placeholder is `--muted-foreground` at full opacity rather than a faded
+ * `--foreground`, so it stays legible instead of ghosting.
+ */
+function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
   return (
     <input
       type={type}
       data-slot="input"
       className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-        className
+        'border-input bg-background text-foreground placeholder:text-muted-foreground aria-invalid:border-destructive focus-visible:border-ring h-8 w-full min-w-0 rounded-sm border px-2.5 py-1 text-base transition-colors duration-120 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
-export { Input }
+export { Input };

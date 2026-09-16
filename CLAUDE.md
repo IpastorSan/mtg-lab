@@ -146,10 +146,16 @@ CLI, the deck builder and the UI share one implementation. Card art is hotlinked
 uncropped, with the artist credited in the card drawer; image optimisation is off on purpose
 (`next.config.ts` says why).
 
-`apps/web/src/components/ui/` is **vanilla shadcn** — as the CLI emitted it, prettier-ignored, and
-not to be edited: the brand pass diffs it against upstream. Everything else under `apps/web` is ours.
-`<html data-theme>` carries one of five themes named for the basic lands (`src/lib/theme.ts`); the
-palettes themselves arrive with the design brief.
+`apps/web/src/components/ui/` started as vanilla shadcn and now carries the brand pass: the class
+strings are ours, the Radix primitives and their data attributes are not — never fork a primitive to
+get a look. `docs/design/brief.md` is the spec for how they look and `docs/design/pass.md` records
+what the pass decided.
+
+`<html data-theme>` carries one of five themes named for the basic lands (`src/lib/theme.ts`), and
+the palettes live in `docs/design/tokens.css`, which is the source of truth. `src/app/tokens.css` is
+a copy written by `apps/web/scripts/sync-tokens.mjs`; `next build` runs it with `--check`, so
+editing the copy instead of the brief fails a gate. Card art is never tinted, filtered or blended by
+a theme — Scryfall's guidelines forbid it, and the brief's § 0 says why.
 
 Playwright comes from mise (`npm:playwright`), the runner from the app's own `@playwright/test`. If
 the browser is missing: `mise exec -- playwright install chromium`.
