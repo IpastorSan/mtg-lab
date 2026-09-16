@@ -1,0 +1,165 @@
+## Card Reference
+- Forest -- Basic Land — Forest: ({T}: Add {G}.)
+
+## Decision
+Turn 0 cleanup - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=7 lib=53 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53
+  Untapped lands: 0
+  Message: Keep this hand of 7, or mulligan? (0 taken)
+  Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
+  Respond: choice=keep or choice=mulligan
+
+## Decision
+Turn 0 cleanup - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=7 lib=53 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53
+  Untapped lands: 0
+  Message: Keep this hand of 7, or mulligan? (1 taken)
+  Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
+  Respond: choice=keep or choice=mulligan
+
+## Card Reference
+- Forest -- Basic Land — Forest: ({T}: Add {G}.)
+
+## Decision
+Turn 0 cleanup - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53 | pilot-2-1: 20hp hand=7 lib=53
+  Untapped lands: 0
+  Message: Keep this hand of 7, or mulligan? (0 taken)
+  Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
+  Respond: choice=keep or choice=mulligan
+
+## Decision
+Turn 0 cleanup - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53 | pilot-2-1: 20hp hand=7 lib=53
+  Untapped lands: 0
+  Message: Keep this hand of 7, or mulligan? (1 taken)
+  Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
+  Respond: choice=keep or choice=mulligan
+
+## Decision
+Turn 0 cleanup - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=7 lib=53 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53
+  Untapped lands: 0
+  Message: Put 1 card(s) on the bottom of your library
+  Choices (7): Forest [id=card:76], Forest [id=card:66], Forest [id=card:83], Forest [id=card:114], Forest [id=card:100], Forest [id=card:68], Forest [id=card:96]
+  Respond: ids=<id>,... — exactly 1 of them
+
+## Decision
+Turn 0 cleanup - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53 | pilot-2-1: 20hp hand=6 lib=54
+  Untapped lands: 0
+  Message: Put 1 card(s) on the bottom of your library
+  Choices (7): Forest [id=card:30], Forest [id=card:42], Forest [id=card:33], Forest [id=card:50], Forest [id=card:38], Forest [id=card:3], Forest [id=card:59]
+  Respond: ids=<id>,... — exactly 1 of them
+
+## Decision
+Turn 1 upkeep - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54
+  Untapped lands: 0
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 upkeep - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54 | pilot-2-1: 20hp hand=6 lib=54
+  Untapped lands: 0
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 draw - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54
+  Untapped lands: 0
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 draw - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54 | pilot-2-1: 20hp hand=6 lib=54
+  Untapped lands: 0
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 precombatMain - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54
+  Untapped lands: 0, Land drops remaining: 1
+  Message: Play spells and abilities
+  Choices (7): Pass [id=pass, pass], Play Forest [id=land:76, land], Play Forest [id=land:66, land], Play Forest [id=land:83, land], Play Forest [id=land:114, land], Play Forest [id=land:100, land], Play Forest [id=land:96, land]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 precombatMain - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest] lib=54 bf=[Forest (sick)]
+  Untapped lands: 1, Land drops remaining: 0
+  Message: Play spells and abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 precombatMain - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54 | pilot-2-1: 20hp hand=5 lib=54 bf=[Forest (sick)]
+  Untapped lands: 0
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 beginningOfCombat - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest] lib=54 bf=[Forest (sick)]
+  Untapped lands: 1
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 beginningOfCombat - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54 | pilot-2-1: 20hp hand=5 lib=54 bf=[Forest (sick)]
+  Untapped lands: 0
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 declareAttackers - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest] lib=54 bf=[Forest (sick)]
+  Untapped lands: 1
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 declareAttackers - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54 | pilot-2-1: 20hp hand=5 lib=54 bf=[Forest (sick)]
+  Untapped lands: 0
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 declareBlockers - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest] lib=54 bf=[Forest (sick)]
+  Untapped lands: 1
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 declareBlockers - pilot-1-0 (seat 0)
+  Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54 | pilot-2-1: 20hp hand=5 lib=54 bf=[Forest (sick)]
+  Untapped lands: 0
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Decision
+Turn 1 combatDamage - pilot-2-1 (seat 1)
+  Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest] lib=54 bf=[Forest (sick)]
+  Untapped lands: 1
+  Message: Play instants and activated abilities
+  Choices (1): Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass

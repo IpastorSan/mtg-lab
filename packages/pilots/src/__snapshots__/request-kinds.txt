@@ -1,0 +1,186 @@
+### priority
+
+## Card Reference
+- Forest -- Basic Land — Forest: ({T}: Add {G}.)
+- Grizzly Bears {1}{G} -- Creature — Bear 2/2
+- Lightning Bolt {R} -- Instant: Lightning Bolt deals 3 damage to any target.
+- Llanowar Elves {G} -- Creature — Elf Druid 1/1: {T}: Add {G}.
+- Savannah Lions {W} -- Creature — Cat 2/1
+- Wall of Wood {G} -- Creature — Wall 0/3: Defender
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Play instants and activated abilities
+  Choices (4): Cast Lightning Bolt [id=cast:30, cast, {R}], Play Forest [id=land:31, land], {T}: Add {G}. [id=activate:22:0, activate], Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+### declareAttackers
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Combat: attackers not yet declared
+  Untapped lands: 1
+  Message: Declare attackers
+  Defenders (1): South [id=1]
+  Choices (2): Savannah Lions 2/1 (tapped) [id=12], Grizzly Bears 2/2 (tapped, dmg=1) [id=13]
+  Respond: attackers=<creature>:<defender>,... or attackers= to attack with nobody
+
+### declareBlockers
+
+## Decision
+Turn 4 declareBlockers - South (seat 1)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Combat: Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1) -> you
+  Untapped lands: 1
+  Message: Declare blockers
+  Choices (1): Wall of Wood 0/3 [id=21]
+  Respond: blocks=<blocker>:<attacker>,... or blocks= to block with nobody
+
+### assignCombatDamage
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Combat: Grizzly Bears 2/2 (tapped, dmg=1) blocked by Wall of Wood 0/3
+  Untapped lands: 1
+  Message: Assign 2 combat damage from Grizzly Bears
+  Choices (1): Wall of Wood 0/3 [id=21]
+  Respond: amounts=<id>:<n>,... — one per blocker, in order, summing to 2
+
+### chooseTargets
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Choose 1 target(s) for Lightning Bolt (slot 0)
+  Choices (2): Wall of Wood [id=object:21], South [id=player:1]
+  Respond: ids=<id>,... — 1 of them
+
+### chooseMode
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Choose 1-2 mode(s) for Lightning Bolt
+  Choices (2): Destroy target artifact [id=mode:0], Destroy target enchantment [id=mode:1]
+  Respond: ids=<id>,... — 1-2 of them, in the order they apply
+
+### chooseX
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Choose X for Lightning Bolt
+  Choices (0):
+  Respond: value=<n> — between 0 and 3
+
+### payAdditional
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Pay an additional cost for Lightning Bolt?
+  Choices (1): Kicker {2} [id=kicker:0]
+  Respond: ids=<id>,... or ids= to pay none of them
+
+### payMana
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Pay {1}{G} for Lightning Bolt
+  Choices (2): Forest: {T}: Add {G}. [id=activate:11:0], Llanowar Elves: {T}: Add {G}. [id=activate:22:0]
+  Respond: ids=<id>,... — mana abilities to activate, {1}{G} still to pay
+
+### chooseCards
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Choose 1 card(s) to discard
+  Choices (2): Lightning Bolt [id=card:30], Forest [id=card:31]
+  Respond: ids=<id>,... — 1 of them
+
+### arrangeCards
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Arrange 2 card(s) (scry)
+  Choices (2): Forest [id=card:40], Grizzly Bears [id=card:41]
+  Respond: top=<id>,... and rest=<id>,... — every card in exactly one list, topmost first
+
+### yesNo
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Pay 3 life to draw a card?
+  Choices (0):
+  Respond: yes=true or yes=false
+
+### orderTriggers
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Order 2 triggered abilities
+  Choices (2): Savannah Lions — When this attacks, gain 1 life [id=trigger:0], Grizzly Bears — When this attacks, draw a card [id=trigger:1]
+  Respond: ids=<id>,... — every trigger, the one that resolves first last
+
+### mulligan
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Keep this hand of 7, or mulligan? (1 taken)
+  Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
+  Respond: choice=keep or choice=mulligan
+
+### bottomCards
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Stack: [Lightning Bolt]
+  Untapped lands: 1
+  Message: Put 1 card(s) on the bottom of your library
+  Choices (2): Lightning Bolt [id=card:30], Forest [id=card:31]
+  Respond: ids=<id>,... — exactly 1 of them
+
+### priority (precombat main)
+
+## Decision
+Turn 4 precombatMain - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Untapped lands: 1, Land drops remaining: 0
+  Message: Play spells and abilities
+  Choices (4): Cast Lightning Bolt [id=cast:30, cast, {R}], Play Forest [id=land:31, land], {T}: Add {G}. [id=activate:22:0, activate], Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass

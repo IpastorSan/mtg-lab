@@ -1,0 +1,498 @@
+/**
+ * The board, as a pilot reads it.
+ *
+ * One renderer, three readers: the LLM pilot at game time, the blunder
+ * annotator at analysis time, and the golden snapshots that make prompt drift a
+ * reviewable diff. The format is mage-bench's — dense, flat, one line per
+ * player, ids in brackets — because their published error statistics are about
+ * *this* shape of prompt, and a format we invented would throw that away. It is
+ * matched, not copied: mage-bench is MIT-licensed Python we read and did not
+ * import.
+ *
+ * Two rules the format lives by:
+ *
+ * - **Flat strings, never nested JSON.** Every answer a model gives is a line
+ *   like `choice=land:17`, so the prompt shows ids exactly as they must be typed
+ *   back.
+ * - **Oracle text once per game.** The `Card Reference` section only ever grows,
+ *   so everything before the current decision stays byte-identical from one
+ *   prompt to the next and prompt caching keeps working. That is what
+ *   {@link RenderContext} remembers, and why it is per game rather than per call.
+ */
+import type {
+  ActionOption,
+  CardDef,
+  CardView,
+  Choice,
+  DecisionRequest,
+  ObjectRef,
+  PlayerSummary,
+  PlayerView,
+} from '@mtg-lab/engine-client';
+
+import { MAIN_STEPS } from './steps.js';
+
+/** What the `Card Reference` section prints about one card. */
+export interface OracleEntry {
+  /** The card name, as printed. */
+  readonly name: string;
+  /** Its mana cost in Scryfall symbol notation, when it has one. */
+  readonly manaCost?: string | null;
+  /** The full type line. */
+  readonly typeLine: string;
+  /** Printed power, for creatures. */
+  readonly power?: string | null;
+  /** Printed toughness, for creatures. */
+  readonly toughness?: string | null;
+  /** The oracle text, newlines and all. */
+  readonly oracleText: string;
+}
+
+/**
+ * Where oracle text comes from, keyed by the name a view shows a card under.
+ *
+ * A {@link PlayerView} names cards, never keys — `CardView.name` falls back to
+ * the card key only when the index has never heard of it — so the key this is
+ * asked about is whatever string the board line printed. Returning `undefined`
+ * means "say nothing about it", which is how a caller drops basic lands from the
+ * reference section without the renderer owning a list of English card names.
+ */
+export type OracleSource = (cardKey: string) => OracleEntry | undefined;
+
+/**
+ * What one game remembers between renders.
+ *
+ * Only the oracle text, and only whether it has been printed. Everything else in
+ * a render is a function of the view and the request, which is what makes two
+ * renders of the same state identical.
+ */
+export interface RenderContext {
+  /**
+   * The oracle text of a card, whenever it is asked for.
+   *
+   * For a pilot that wants to look a card up again — mage-bench's
+   * `get_oracle_text` — rather than for the reference section, which must record
+   * what it has shown.
+   */
+  oracle(cardKey: string): OracleEntry | undefined;
+  /**
+   * The oracle text of a card, but only the first time this game.
+   *
+   * One method rather than a lookup and a separate "have I shown this?", because
+   * the two only make sense in that order: a card the source knows nothing about
+   * must not be recorded as shown, or it would stay unprinted forever.
+   */
+  firstOracle(cardKey: string): OracleEntry | undefined;
+}
+
+/** A {@link RenderContext} for one game, reading oracle text from `oracle`. */
+export function renderContext(oracle: OracleSource): RenderContext {
+  const shown = new Set<string>();
+  return {
+    oracle,
+    firstOracle(cardKey: string): OracleEntry | undefined {
+      if (shown.has(cardKey)) return undefined;
+      const entry = oracle(cardKey);
+      if (entry !== undefined) shown.add(cardKey);
+      return entry;
+    },
+  };
+}
+
+/** An {@link OracleSource} over the card definitions a game was loaded with. */
+export function oracleFromCards(cards: Iterable<CardDef>): OracleSource {
+  const byName = new Map<string, OracleEntry>();
+  for (const card of cards) {
+    const entry: OracleEntry = {
+      name: card.name,
+      manaCost: card.printed.manaCost ?? null,
+      typeLine: card.printed.typeLine,
+      power: card.printed.power ?? null,
+      toughness: card.printed.toughness ?? null,
+      oracleText: card.printed.oracleText,
+    };
+    // Keyed both ways: a view shows the name when the index knows the card and
+    // the key when it does not, and the reference should survive either.
+    byName.set(card.name, entry);
+    byName.set(card.key, entry);
+  }
+  return (cardKey) => byName.get(cardKey);
+}
+
+/**
+ * One decision, rendered for a pilot to read.
+ *
+ * `view` is the deciding player's own view, so hand redaction needs no argument:
+ * their hand arrives as cards and everyone else's as a count, and the render
+ * shows exactly what the engine was willing to show.
+ */
+export function renderDecision(
+  view: PlayerView,
+  request: DecisionRequest,
+  ctx: RenderContext,
+): string {
+  const board = new Board(view);
+  const sections = requestSections(request, board);
+  const lines: string[] = [header(view, request)];
+
+  lines.push(`  Board: ${boardLine(view)}`);
+  if (view.stack.length > 0) {
+    lines.push(`  Stack: [${view.stack.map((it) => permanent(it)).join(', ')}]`);
+  }
+  if (sections.combat !== undefined) lines.push(`  Combat: ${sections.combat}`);
+  lines.push(`  ${manaLine(view, request)}`);
+  lines.push(`  Message: ${sections.message}`);
+  for (const extra of sections.extra ?? []) lines.push(`  ${extra}`);
+  lines.push(choicesLine(sections.choices));
+  lines.push(`  Respond: ${sections.respond}`);
+
+  const reference = cardReference(board, ctx);
+  const decision = `## Decision\n${lines.join('\n')}`;
+  return reference === '' ? decision : `${reference}\n\n${decision}`;
+}
+
+/**
+ * The view, plus the index a render keeps asking it for.
+ *
+ * Combat requests name objects by id, and every one of them has to be turned
+ * back into a name and a power/toughness. Walking the zones per reference is
+ * quadratic in a board that is already the biggest thing in the prompt, so the
+ * walk happens once and the answers come out of a map.
+ */
+class Board {
+  /** The view this reads. */
+  readonly view: PlayerView;
+  readonly #byId: Map<number, CardView>;
+
+  constructor(view: PlayerView) {
+    this.view = view;
+    this.#byId = new Map(everyCard(view).map((card) => [card.object.id, card]));
+  }
+
+  /** The card a reference points at, wherever in the view it currently is. */
+  resolve(ref: ObjectRef): CardView | undefined {
+    return this.#byId.get(ref.id);
+  }
+
+  /** What a referenced object looks like, with its power and toughness. */
+  label(ref: ObjectRef): string {
+    const card = this.resolve(ref);
+    return card === undefined ? `#${String(ref.id)}` : permanent(card);
+  }
+
+  /** What a referenced object is called, with nothing else attached. */
+  name(ref: ObjectRef): string {
+    return this.resolve(ref)?.name ?? `#${String(ref.id)}`;
+  }
+
+  /** `Savannah Lions 2/1 [id=42]`. */
+  choice(ref: ObjectRef): string {
+    return `${this.label(ref)} [id=${String(ref.id)}]`;
+  }
+
+  /** Every distinct card name in sight. */
+  names(): Iterable<string> {
+    const seen = new Set<string>();
+    for (const card of this.#byId.values()) seen.add(card.name);
+    return seen;
+  }
+}
+
+/** Everything a render says that depends on which question is being asked. */
+interface RequestSections {
+  /** The one-line prompt, e.g. `Play spells and abilities`. */
+  readonly message: string;
+  /** What combat looks like; absent unless the question is about combat. */
+  readonly combat?: string;
+  /** Lines between the message and the choices, e.g. the defenders on offer. */
+  readonly extra?: readonly string[];
+  /** The choices, already formatted. */
+  readonly choices: readonly string[];
+  /** How to answer, in the flat form the answer is typed in. */
+  readonly respond: string;
+}
+
+/**
+ * The per-kind half of a render.
+ *
+ * Exhaustive over {@link DecisionRequest} on purpose: the engine only asks
+ * `priority`, `mulligan` and `bottomCards` today, and the day it learns to ask
+ * something else this switch is what refuses to compile until the renderer has
+ * words for it.
+ */
+function requestSections(request: DecisionRequest, board: Board): RequestSections {
+  const view = board.view;
+  switch (request.kind) {
+    case 'priority':
+      return {
+        message: sorcerySpeed(view, request.player)
+          ? 'Play spells and abilities'
+          : 'Play instants and activated abilities',
+        choices: request.options.map(actionChoice),
+        respond: 'choice=<id> to act, or choice=pass',
+      };
+
+    case 'declareAttackers':
+      return {
+        message: 'Declare attackers',
+        combat: 'attackers not yet declared',
+        extra: [`Defenders (${request.defenders.length}): ${playerIds(request.defenders, view)}`],
+        choices: request.candidates.map((ref) => board.choice(ref)),
+        respond: 'attackers=<creature>:<defender>,... or attackers= to attack with nobody',
+      };
+
+    case 'declareBlockers':
+      return {
+        message: 'Declare blockers',
+        combat: `${request.attackers.map((ref) => board.label(ref)).join(', ')} -> you`,
+        choices: request.candidates.map((ref) => board.choice(ref)),
+        respond: 'blocks=<blocker>:<attacker>,... or blocks= to block with nobody',
+      };
+
+    case 'assignCombatDamage':
+      return {
+        message: `Assign ${String(request.amount)} combat damage from ${board.name(request.attacker)}`,
+        combat: `${board.label(request.attacker)} blocked by ${request.blockers
+          .map((ref) => board.label(ref))
+          .join(', ')}`,
+        choices: request.blockers.map((ref) => board.choice(ref)),
+        respond: `amounts=<id>:<n>,... — one per blocker, in order, summing to ${String(request.amount)}`,
+      };
+
+    case 'chooseTargets':
+      return {
+        message: `Choose ${range(request.min, request.max)} target(s) for ${board.name(request.source)} (slot ${String(request.index)})`,
+        choices: request.legal.map(choice),
+        respond: `ids=<id>,... — ${range(request.min, request.max)} of them`,
+      };
+
+    case 'chooseMode':
+      return {
+        message: `Choose ${range(request.min, request.max)} mode(s) for ${board.name(request.source)}`,
+        choices: request.options.map(choice),
+        respond: `ids=<id>,... — ${range(request.min, request.max)} of them, in the order they apply`,
+      };
+
+    case 'chooseX':
+      return {
+        message: `Choose X for ${board.name(request.source)}`,
+        choices: [],
+        respond: `value=<n> — between ${String(request.min)} and ${String(request.max)}`,
+      };
+
+    case 'payAdditional':
+      return {
+        message: `Pay an additional cost for ${board.name(request.source)}?`,
+        choices: request.options.map(choice),
+        respond: 'ids=<id>,... or ids= to pay none of them',
+      };
+
+    case 'payMana':
+      return {
+        message: `Pay ${request.remaining} for ${board.name(request.source)}`,
+        choices: request.options.map(choice),
+        respond: `ids=<id>,... — mana abilities to activate, ${request.remaining} still to pay`,
+      };
+
+    case 'chooseCards':
+      return {
+        message: `Choose ${range(request.min, request.max)} card(s) to ${request.purpose}`,
+        choices: request.choices.map(choice),
+        respond: `ids=<id>,... — ${range(request.min, request.max)} of them`,
+      };
+
+    case 'arrangeCards':
+      return {
+        message: `Arrange ${String(request.cards.length)} card(s) (${request.purpose})`,
+        choices: request.cards.map(choice),
+        respond: 'top=<id>,... and rest=<id>,... — every card in exactly one list, topmost first',
+      };
+
+    case 'yesNo':
+      return {
+        message: request.question,
+        choices: [],
+        respond: 'yes=true or yes=false',
+      };
+
+    case 'orderTriggers':
+      return {
+        message: `Order ${String(request.triggers.length)} triggered abilities`,
+        choices: request.triggers.map(choice),
+        respond: 'ids=<id>,... — every trigger, the one that resolves first last',
+      };
+
+    case 'mulligan':
+      // Facts only: how big the hand is, and how many mulligans have been taken.
+      // What it would go "down to" is the London rule, and the rules live in
+      // Rust — working them out here is how a prompt ends up describing a
+      // different game from the one the engine is running. The `bottomCards`
+      // request that follows a keep says exactly how many go back.
+      return {
+        message: `Keep this hand of ${String(request.hand.length)}, or mulligan? (${String(request.taken)} taken)`,
+        choices: request.options.map(choice),
+        respond: 'choice=keep or choice=mulligan',
+      };
+
+    case 'bottomCards':
+      return {
+        message: `Put ${String(request.count)} card(s) on the bottom of your library`,
+        choices: request.choices.map(choice),
+        respond: `ids=<id>,... — exactly ${String(request.count)} of them`,
+      };
+  }
+}
+
+/** `Turn 3 precombatMain - North (seat 0)`. */
+function header(view: PlayerView, request: DecisionRequest): string {
+  const name =
+    view.players.find((it) => it.id === request.player)?.name ?? `seat ${request.player}`;
+  return `Turn ${String(view.turn.number)} ${view.turn.step} - ${name} (seat ${String(request.player)})`;
+}
+
+/** Every player on one line, separated by ` | `. */
+function boardLine(view: PlayerView): string {
+  return view.players.map((player) => playerLine(player, view)).join(' | ');
+}
+
+/** `North: 20hp hand=[Forest, Forest] lib=53 bf=[Forest (tapped)]`. */
+function playerLine(player: PlayerSummary, view: PlayerView): string {
+  const hand =
+    player.hand.kind === 'cards'
+      ? `hand=[${player.hand.cards.map((card) => card.name).join(', ')}]`
+      : `hand=${String(player.hand.count)}`;
+  const parts = [`${player.name}: ${String(player.life)}hp`, hand, `lib=${String(player.library)}`];
+  if (player.poison > 0) parts.push(`poison=${String(player.poison)}`);
+  if (player.hasLost) parts.push('(lost)');
+
+  const zone = (
+    label: string,
+    cards: readonly CardView[],
+    show: (card: CardView) => string,
+  ): void => {
+    if (cards.length > 0) parts.push(`${label}=[${cards.map(show).join(', ')}]`);
+  };
+  zone('bf', controlledBy(view.battlefield, player.id), permanent);
+  zone('gy', player.graveyard, (card) => card.name);
+  zone('exile', controlledBy(view.exile, player.id), (card) => card.name);
+  return parts.join(' ');
+}
+
+/** `Savannah Lions 2/1 (tapped, sick, dmg=1, token)`. */
+function permanent(card: CardView): string {
+  const name =
+    card.power == null ? card.name : `${card.name} ${card.power}/${card.toughness ?? '?'}`;
+  const extras: string[] = [];
+  if (card.tapped) extras.push('tapped');
+  if (card.summoningSick) extras.push('sick');
+  if (card.damage > 0) extras.push(`dmg=${String(card.damage)}`);
+  if (card.token) extras.push('token');
+  // Counters and the power/toughness a card *currently* has are the layer
+  // system's answer; `CardView` grows them in M2 and they belong in `extras`.
+  return extras.length === 0 ? name : `${name} (${extras.join(', ')})`;
+}
+
+/**
+ * A type line that says this is a land.
+ *
+ * A word match rather than a substring one, so `Basic Land — Island` counts and
+ * a subtype that merely ends in those letters does not.
+ */
+const LAND_TYPE = /\bland\b/iu;
+
+/** `Untapped lands: 2, Land drops remaining: 1`. */
+function manaLine(view: PlayerView, request: DecisionRequest): string {
+  const untapped = controlledBy(view.battlefield, request.player).filter(
+    (card) => !card.tapped && LAND_TYPE.test(card.typeLine),
+  ).length;
+  const parts = [`Untapped lands: ${String(untapped)}`];
+  // Only where a land could actually be played: a land drop is a sorcery-speed
+  // action, so saying anything about it during a mulligan or in combat is noise
+  // in a prompt that is paid for by the token. How many a player gets per turn is
+  // the one rule this file states on its own — `TurnView` is where it belongs,
+  // and one is what every format but Un-sets uses until it lands there.
+  if (sorcerySpeed(view, request.player)) {
+    parts.push(`Land drops remaining: ${String(Math.max(0, 1 - view.turn.landsPlayed))}`);
+  }
+  return parts.join(', ');
+}
+
+/** `  Choices (2): Play Forest [id=land:17, land], Pass [id=pass, pass]`. */
+function choicesLine(choices: readonly string[]): string {
+  const header = `  Choices (${String(choices.length)}):`;
+  return choices.length === 0 ? header : `${header} ${choices.join(', ')}`;
+}
+
+/** `Play Forest [id=land:17, land, {G}]`. */
+function actionChoice(option: ActionOption): string {
+  const parts = [`id=${option.id}`, option.kind];
+  if (option.cost != null && option.cost !== '') parts.push(option.cost);
+  return `${option.text} [${parts.join(', ')}]`;
+}
+
+/** `Keep this hand [id=keep]`. */
+function choice(option: Choice): string {
+  return `${option.text} [id=${option.id}]`;
+}
+
+/** `North [id=0], South [id=1]`. */
+function playerIds(players: readonly number[], view: PlayerView): string {
+  return players
+    .map(
+      (id) =>
+        `${view.players.find((it) => it.id === id)?.name ?? `seat ${String(id)}`} [id=${String(id)}]`,
+    )
+    .join(', ');
+}
+
+/** The `Card Reference` section, or `''` when every card in sight is old news. */
+function cardReference(board: Board, ctx: RenderContext): string {
+  const entries: OracleEntry[] = [];
+  for (const name of board.names()) {
+    const entry = ctx.firstOracle(name);
+    if (entry !== undefined) entries.push(entry);
+  }
+  if (entries.length === 0) return '';
+  // Sorted, so the order a card first appears in cannot make two otherwise
+  // identical prompts differ. Only the new ones are sorted: after the opening
+  // turns this list is almost always empty.
+  entries.sort((left, right) => left.name.localeCompare(right.name));
+  return `## Card Reference\n${entries.map(referenceEntry).join('\n')}`;
+}
+
+/** `- Savannah Lions {W} -- Creature — Cat 2/1`. */
+function referenceEntry(entry: OracleEntry): string {
+  let line = `- ${entry.name}`;
+  if (entry.manaCost != null && entry.manaCost !== '') line += ` ${entry.manaCost}`;
+  line += ` -- ${entry.typeLine}`;
+  if (entry.power != null) line += ` ${entry.power}/${entry.toughness ?? '?'}`;
+  // Oracle text is condensed onto one line: the format is one fact per line, and
+  // a card's own line breaks would make the reference section ambiguous.
+  if (entry.oracleText !== '') line += `: ${entry.oracleText.replaceAll('\n', ' / ')}`;
+  return line;
+}
+
+/** Every card anywhere in the view, in a stable order. */
+function everyCard(view: PlayerView): CardView[] {
+  const cards = [...view.battlefield, ...view.stack, ...view.exile];
+  for (const player of view.players) {
+    if (player.hand.kind === 'cards') cards.push(...player.hand.cards);
+    cards.push(...player.graveyard);
+  }
+  return cards;
+}
+
+/** The cards in a zone that one player controls. */
+function controlledBy(cards: readonly CardView[], player: number): CardView[] {
+  return cards.filter((card) => card.controller === player);
+}
+
+/** Whether this player could take a sorcery-speed action right now. */
+function sorcerySpeed(view: PlayerView, player: number): boolean {
+  return view.turn.active === player && view.stack.length === 0 && MAIN_STEPS.has(view.turn.step);
+}
+
+/** `2` when a range is a single number, `1-3` when it is not. */
+function range(min: number, max: number): string {
+  return min === max ? String(min) : `${String(min)}-${String(max)}`;
+}
