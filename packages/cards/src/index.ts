@@ -14,3 +14,5 @@ export const packageInfo: PackageInfo = {
   summary:
     'Card data pipeline (MTGA card DB + Scryfall to data/cards.sqlite) and the oracle-text to card-DSL compiler.',
 };
+
+export * from './mtga/index.js';
