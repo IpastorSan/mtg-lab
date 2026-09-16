@@ -96,6 +96,31 @@ does not rewrite the `./x.js` specifiers the packages are written with, so the C
 build. The root `cards` script rebuilds the package before running it, so `pnpm cards` always
 reflects the working tree.
 
+## The bridge and its client
+
+The engine leaves Rust through one door, `mtg-engine serve`, and `@mtg-lab/engine-client` is the
+only thing that knocks on it:
+
+```bash
+mise exec -- cargo build --bin mtg-engine            # what the client spawns
+mise exec -- pnpm -C packages/engine-client test     # framing, the validator, and a whole game
+mise exec -- pnpm engine-client gen-types            # rebuild src/generated/ from the schema
+mise exec -- ./target/debug/mtg-engine schema        # the four schemas, as JSON
+```
+
+The client takes the binary from `MTG_ENGINE_BIN`, and otherwise the more recently built of
+`target/{debug,release}/mtg-engine`. Its integration test runs `cargo build` first and then plays a
+whole game against the binary with a random agent, so a green run cannot mean "passed against last
+week's engine".
+
+`packages/engine-client/src/generated/` is **committed**: the TypeScript types and the JSON Schema
+`ajv` compiles, both written by `gen-types` from what `mtg-engine schema` prints. A clone therefore
+typechecks with no Rust toolchain, and a diff in there is the protocol moving — regenerate it
+whenever a DSL type, a decision or a view changes on the Rust side, and read the diff.
+
+Framing is LF-only in both directions: split records on `\n` and nothing else. Never Node's
+`readline`, which also splits on U+2028 and U+2029 — both legal, unescaped, inside a JSON string.
+
 ## Conventions
 
 - **Branches** `feat/MTG-<n>-<slug>` (also `fix`, `refactor`, `chore`, `docs`, `spike`); worktrees
