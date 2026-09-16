@@ -17,3 +17,11 @@ packages/engine-client/src/generated/
 # Design source: art, the fal ledger and one-off generation scripts. Not app code,
 # and the ledger is append-only evidence of spend that must stay byte-for-byte.
 design/
+apps/web/.next/
+# Written by `next typegen`, and gitignored.
+apps/web/next-env.d.ts
+# Vanilla shadcn, as the CLI emitted it. The brand pass (MTG-39) rewrites these
+# against the upstream source, and a diff is only readable if this repo has not
+# reformatted them first. Everything else under apps/web is ours and is
+# formatted normally.
+apps/web/src/components/ui/

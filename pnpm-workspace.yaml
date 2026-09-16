@@ -17,3 +17,11 @@ minimumReleaseAgeExclude:
   - '@vitest/spy@5.0.1'
   - prettier@3.9.7
   - vitest@5.0.1
+
+# Native postinstall scripts, refused on purpose. `unrs-resolver` (through
+# eslint-import-resolver-typescript) and `sharp` (through Next's image
+# optimiser, which apps/web turns off) both ship a prebuilt binary for this
+# platform and work without their build step.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

@@ -1,0 +1,267 @@
+'use client';
+
+import type { FacetCounts } from '@mtg-lab/cards';
+import { useState } from 'react';
+
+import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Slider } from '@/components/ui/slider';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import {
+  COLOR_OPTIONS,
+  DEFAULT_PARAMS,
+  isFiltered,
+  RARITY_OPTIONS,
+  TYPE_OPTIONS,
+  toggle,
+} from '@/lib/catalogue-params';
+import type { CatalogueParams } from '@/lib/catalogue-params';
+
+interface FilterPanelProps {
+  readonly facets: FacetCounts;
+  /** How many cards the engine can simulate. Hides the switch while it is 0. */
+  readonly simulatableCount: number;
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function CheckboxRow({
+  id,
+  label,
+  count,
+  checked,
+  onCheckedChange,
+  disabled,
+}: {
+  id: string;
+  label: string;
+  count?: number;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Checkbox
+        id={id}
+        checked={checked}
+        disabled={disabled ?? false}
+        onCheckedChange={(value) => {
+          onCheckedChange(value === true);
+        }}
+      />
+      <Label htmlFor={id} className="flex-1 justify-between text-sm font-normal">
+        {label}
+        {count !== undefined && (
+          <span className="text-muted-foreground tabular-nums">{count.toLocaleString()}</span>
+        )}
+      </Label>
+    </div>
+  );
+}
+
+/**
+ * The mana value range, which only reports once you let go of it.
+ *
+ * Dragging a thumb is local state — pushing a URL for every step in between
+ * would fill the history with ranges nobody asked to see — and `onValueCommit`
+ * is the moment the reader has finished asking.
+ */
+function ManaValueRange({
+  min,
+  max,
+  ceiling,
+  onCommit,
+}: {
+  min: number;
+  max: number;
+  ceiling: number;
+  onCommit: (min: number, max: number) => void;
+}) {
+  const [range, setRange] = useState<[number, number]>([min, max]);
+
+  return (
+    <>
+      <Slider
+        value={range}
+        min={0}
+        max={ceiling}
+        step={1}
+        minStepsBetweenThumbs={0}
+        aria-label="Mana value range"
+        onValueChange={(value) => {
+          setRange([value[0] ?? 0, value[1] ?? ceiling]);
+        }}
+        onValueCommit={(value) => {
+          onCommit(value[0] ?? 0, value[1] ?? ceiling);
+        }}
+      />
+      <p className="text-muted-foreground text-xs tabular-nums">
+        {range[0]} to {range[1] >= ceiling ? `${String(ceiling)}+` : range[1]}
+      </p>
+    </>
+  );
+}
+
+/**
+ * Everything you can narrow the pool by, in one rail.
+ *
+ * The counts next to each option are of the whole pool, not of the current
+ * filter: they are there to teach you what Standard contains — 1,950 creatures,
+ * 21 planeswalkers — and numbers that shifted under every click would be noise
+ * instead. Nothing here submits; each control rewrites the URL.
+ */
+export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
+  const { params, update } = useCatalogueParams();
+  const ceiling = Math.max(1, facets.manaValueMax);
+
+  const set = (changes: Partial<CatalogueParams>) => {
+    update(changes);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold">Filters</h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!isFiltered(params)}
+          onClick={() => {
+            set({ ...DEFAULT_PARAMS, card: params.card });
+          }}
+        >
+          Clear
+        </Button>
+      </div>
+
+      <Section title="Colour identity">
+        <ToggleGroup
+          type="multiple"
+          variant="outline"
+          size="sm"
+          className="w-full"
+          value={[...params.colors]}
+          onValueChange={(colors) => {
+            set({ colors: COLOR_OPTIONS.map((o) => o.code).filter((c) => colors.includes(c)) });
+          }}
+        >
+          {COLOR_OPTIONS.map((option) => (
+            <ToggleGroupItem
+              key={option.code}
+              value={option.code}
+              aria-label={option.label}
+              title={`${option.label} — ${(
+                facets.colors.find((facet) => facet.value === option.code)?.cards ?? 0
+              ).toLocaleString()} cards`}
+            >
+              {option.code}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Section>
+
+      <Section title="Mana value">
+        <ManaValueRange
+          // Remounting on a URL change is how the thumbs follow Back, Clear and
+          // a pasted link without an effect that copies props into state.
+          key={`${String(params.manaValueMin)}-${String(params.manaValueMax)}`}
+          min={params.manaValueMin ?? 0}
+          max={params.manaValueMax ?? ceiling}
+          ceiling={ceiling}
+          onCommit={(min, max) => {
+            set({
+              manaValueMin: min === 0 ? null : min,
+              manaValueMax: max >= ceiling ? null : max,
+            });
+          }}
+        />
+      </Section>
+
+      <Section title="Type">
+        <div className="space-y-1.5">
+          {TYPE_OPTIONS.filter(
+            (type) => (facets.types.find((facet) => facet.value === type)?.cards ?? 0) > 0,
+          ).map((type) => (
+            <CheckboxRow
+              key={type}
+              id={`type-${type}`}
+              label={type}
+              count={facets.types.find((facet) => facet.value === type)?.cards ?? 0}
+              checked={params.types.includes(type)}
+              onCheckedChange={() => {
+                set({ types: toggle(params.types, type) });
+              }}
+            />
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Wildcard rarity">
+        <div className="space-y-1.5">
+          {RARITY_OPTIONS.map((option) => (
+            <CheckboxRow
+              key={option.code}
+              id={`rarity-${option.code}`}
+              label={option.label}
+              count={facets.rarities.find((facet) => facet.value === option.code)?.cards ?? 0}
+              checked={params.rarities.includes(option.code)}
+              onCheckedChange={() => {
+                set({ rarities: toggle(params.rarities, option.code) });
+              }}
+            />
+          ))}
+        </div>
+      </Section>
+
+      <Separator />
+
+      <Section title="Pool">
+        <div className="space-y-1.5">
+          <CheckboxRow
+            id="standard-only"
+            label="Standard legal"
+            count={facets.standard}
+            checked={params.standardOnly}
+            onCheckedChange={(checked) => {
+              set({ standardOnly: checked });
+            }}
+          />
+          <CheckboxRow
+            id="owned-only"
+            label={facets.owned === 0 ? 'In my collection (none imported)' : 'In my collection'}
+            {...(facets.owned > 0 ? { count: facets.owned } : {})}
+            disabled={facets.owned === 0}
+            checked={params.ownedOnly}
+            onCheckedChange={(checked) => {
+              set({ ownedOnly: checked });
+            }}
+          />
+          {simulatableCount > 0 && (
+            <CheckboxRow
+              id="simulatable-only"
+              label="Engine can simulate"
+              count={simulatableCount}
+              checked={params.simulatableOnly}
+              onCheckedChange={(checked) => {
+                set({ simulatableOnly: checked });
+              }}
+            />
+          )}
+        </div>
+      </Section>
+    </div>
+  );
+}

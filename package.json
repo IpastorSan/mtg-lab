@@ -14,12 +14,14 @@
     "engine-client": "pnpm --filter @mtg-lab/engine-client run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "cards": "pnpm --filter @mtg-lab/cards run build && node packages/cards/dist/cli/index.js"
+    "cards": "pnpm --filter @mtg-lab/cards run build && node packages/cards/dist/cli/index.js",
+    "web": "pnpm --filter @mtg-lab/cards run build && pnpm --filter @mtg-lab/web run"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "eslint-config-next": "16.3.0",
     "prettier": "^3.9.7",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:"

@@ -1,0 +1,67 @@
+import 'server-only';
+
+/**
+ * The catalogue's one door to `data/cards.sqlite`.
+ *
+ * Everything here runs on the server and nothing writes: the connection is
+ * opened read-only, so a mistake in a page is a SQLite error rather than a
+ * half-edited pool. The queries themselves live in `@mtg-lab/cards` — this
+ * module only decides which file to open and keeps the handle alive between
+ * requests.
+ */
+
+import { resolve } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+
+import {
+  DEFAULT_DB_PATH,
+  facetCounts,
+  getCard,
+  listCards,
+  openPoolDb,
+  type CardDetail,
+  type CardListPage,
+  type FacetCounts,
+  type ListCardsOptions,
+} from '@mtg-lab/cards';
+
+import { repoFile } from './repo';
+
+function poolPath(): string {
+  const override = process.env['MTG_LAB_POOL_DB'];
+  if (override !== undefined && override !== '') return resolve(override);
+  try {
+    return repoFile(DEFAULT_DB_PATH);
+  } catch {
+    throw new Error(
+      `no ${DEFAULT_DB_PATH} above ${process.cwd()} — run \`pnpm cards build\`, ` +
+        'or point MTG_LAB_POOL_DB at one',
+    );
+  }
+}
+
+/**
+ * One connection per process, kept on `globalThis` because `next dev` re-
+ * evaluates modules on every edit and a fresh handle per edit would leak them.
+ */
+const handle = globalThis as typeof globalThis & { __mtgLabPool?: DatabaseSync };
+
+function db(): DatabaseSync {
+  handle.__mtgLabPool ??= openPoolDb(poolPath(), { readOnly: true });
+  return handle.__mtgLabPool;
+}
+
+/** One page of the catalogue grid. */
+export function queryCards(options: ListCardsOptions): CardListPage {
+  return listCards(db(), options);
+}
+
+/** One card for the detail drawer, or `null` when the id is not in the pool. */
+export function queryCard(oracleId: string): CardDetail | null {
+  return getCard(db(), oracleId);
+}
+
+/** The counts the filter panel labels its controls with. */
+export function queryFacets(): FacetCounts {
+  return facetCounts(db());
+}
