@@ -21,9 +21,10 @@
 //!
 //! 704.5a life at or below zero, 704.5b drawing from an empty library, 704.5c
 //! ten poison counters, 704.5f toughness at or below zero, 704.5g lethal damage
-//! (indestructible survives it), 704.5j the legend rule, 704.5m an Aura attached
-//! to something illegal, and 704.5e a token that has left the battlefield.
-//! CR 104.4b — everybody losing at once is a draw — is checked with them.
+//! (indestructible survives it), 704.5h damage from a source with deathtouch,
+//! 704.5j the legend rule, 704.5m an Aura attached to something illegal, and
+//! 704.5e a token that has left the battlefield. CR 104.4b — everybody losing at
+//! once is a draw — is checked with them.
 //!
 //! The legend rule is the one place a player is meant to choose. v0 keeps the
 //! newest copy and puts the rest in the graveyard rather than parking a
@@ -136,8 +137,8 @@ fn losses(state: &mut GameState, events: &mut Vec<GameEvent>) -> bool {
     true
 }
 
-/// 704.5f and 704.5g: creatures with no toughness left, or lethal damage on
-/// them.
+/// 704.5f, 704.5g and 704.5h: creatures with no toughness left, with lethal
+/// damage on them, or touched by deathtouch.
 fn creatures(
     cards: &CardIndex,
     state: &mut GameState,
@@ -151,9 +152,10 @@ fn creatures(
             continue;
         }
         let it = layers::characteristics(cards, state, id)?;
+        let object = state.object(id);
         if it.toughness <= 0 {
             no_toughness.push(id);
-        } else if i64::from(state.object(id).damage) >= i64::from(it.toughness) {
+        } else if i64::from(object.damage) >= i64::from(it.toughness) || object.deathtouch_damaged {
             lethal.push(id);
         }
     }
@@ -164,6 +166,12 @@ fn creatures(
     }
     for id in &lethal {
         destroy(cards, state, events, *id)?;
+    }
+    // "Since the last time state-based actions were checked" (704.5h) is exactly
+    // this moment: the flag has now been read, so it goes. Only an
+    // indestructible creature is still standing to notice.
+    for object in &mut state.objects {
+        object.deathtouch_damaged = false;
     }
     Ok(!no_toughness.is_empty() || !lethal.is_empty())
 }

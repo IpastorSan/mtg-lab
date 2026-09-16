@@ -31,9 +31,10 @@
 //! # What this milestone's loop knows
 //!
 //! Turn structure (CR 500s) with every step present, priority passing, the
-//! London mulligan, playing a land, and — new in MTG-16 — casting, the stack,
-//! resolution and state-based actions. Combat steps exist and do nothing until
-//! MTG-17; triggers and replacement effects are M2.
+//! London mulligan, playing a land, casting, the stack, resolution and
+//! state-based actions — and, new in MTG-17, combat: the three combat
+//! turn-based actions hang off [`begin_step`] and the rules behind them are in
+//! [`crate::combat`]. Triggers and replacement effects are M2.
 //!
 //! The loop has five things it can be doing, checked in this order, and it does
 //! the first one that applies:
@@ -52,6 +53,7 @@ use carddsl::selector::Ref;
 use serde::{Deserialize, Serialize};
 
 use crate::cast::{self, CastAction};
+use crate::combat;
 use crate::decision::{
     ActionKind, ActionOption, BottomCardsRequest, CARD, Choice, ChooseCardsRequest, ChoosePurpose,
     Decision, DecisionRequest, KEEP, MULLIGAN, MulliganRequest, PASS, PriorityRequest, Timing,
@@ -275,6 +277,12 @@ pub fn legality_of(state: &GameState, decision: &Decision) -> Result<(), EngineE
 enum Action {
     /// Act, or pass.
     Priority(PriorityAction),
+    /// Attack with these creatures, each against the defender it names.
+    Attack(Vec<(ObjectId, PlayerId)>),
+    /// Block like this: each blocker against the attacker it blocks.
+    Block(Vec<(ObjectId, ObjectId)>),
+    /// Divide one attacker's combat damage like this.
+    AssignDamage(combat::Assignment),
     /// Keep this hand, or take another mulligan.
     Mulligan {
         /// Whether the hand is kept.
@@ -297,6 +305,17 @@ fn validate(pending: &Pending, decision: &Decision) -> Result<Action, EngineErro
     match (request, decision) {
         (DecisionRequest::Priority(request), Decision::Priority(answer)) => {
             priority_action(request, &answer.option).map(Action::Priority)
+        }
+        // The three combat questions are checked against the request alone; see
+        // [`crate::combat`] for why the request carries every legal answer.
+        (DecisionRequest::DeclareAttackers(request), Decision::DeclareAttackers(answer)) => {
+            combat::read_attackers(request, answer).map(Action::Attack)
+        }
+        (DecisionRequest::DeclareBlockers(request), Decision::DeclareBlockers(answer)) => {
+            combat::read_blockers(request, answer).map(Action::Block)
+        }
+        (DecisionRequest::AssignCombatDamage(request), Decision::AssignCombatDamage(answer)) => {
+            combat::read_assignment(request, answer).map(Action::AssignDamage)
         }
         (DecisionRequest::Mulligan(request), Decision::Mulligan(answer)) => {
             mulligan_choice(request, &answer.option).map(|keep| Action::Mulligan { keep })
@@ -335,6 +354,13 @@ fn apply(
         }
         Action::Priority(PriorityAction::Cast(action)) => {
             cast::begin(cards, state, events, player, action)?;
+        }
+        Action::Attack(attacks) => {
+            combat::declare_attackers(cards, state, events, player, &attacks)?;
+        }
+        Action::Block(blocks) => combat::declare_blockers(state, events, player, &blocks),
+        Action::AssignDamage(assignment) => {
+            combat::assign_damage(cards, state, events, &assignment)?;
         }
         Action::Mulligan { keep } => resolve_mulligan(state, events, player, keep),
         Action::BottomCards(chosen) => bottom_cards(state, events, player, &chosen),
@@ -391,7 +417,7 @@ fn run(
             ask_for_priority(cards, state, player)?;
             continue;
         }
-        step_forward(cards, state, events);
+        step_forward(cards, state, events)?;
     }
     Ok(())
 }
@@ -470,8 +496,9 @@ fn ask_for_mulligan(cards: &CardIndex, state: &mut GameState, player: PlayerId) 
 /// Park a question the turn structure asked.
 ///
 /// `resume_key` is `None`: nothing is mid-resolution, so the answer goes to
-/// [`apply`] rather than into a frame's environment.
-fn ask(state: &mut GameState, request: DecisionRequest) {
+/// [`apply`] rather than into a frame's environment. Shared with
+/// [`crate::combat`], whose turn-based actions ask their questions the same way.
+pub(crate) fn ask(state: &mut GameState, request: DecisionRequest) {
     state.pending = Some(Pending { request, resume_key: None });
 }
 
@@ -691,22 +718,48 @@ fn play_land(state: &mut GameState, events: &mut Vec<GameEvent>, player: PlayerI
 // --- turn structure (CR 500s) -------------------------------------------------
 
 /// Move to the next step, or to the next turn.
-fn step_forward(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>) {
-    events::emit(state, events, GameEvent::StepEnded { step: state.turn.step });
-    match state.turn.step.next() {
+///
+/// Two of the combat steps are conditional, and this is where the condition is
+/// asked — [`Step::next`] is a plain successor function and knows nothing about
+/// the board.
+fn step_forward(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+) -> Result<(), EngineError> {
+    let ending = state.turn.step;
+    events::emit(state, events, GameEvent::StepEnded { step: ending });
+    if ending == Step::EndOfCombat {
+        combat::end(state);
+    }
+    let next = match ending {
+        // CR 506.5: nothing attacked, so there is nothing to block and no combat
+        // damage to deal.
+        Step::DeclareAttackers if combat::nobody_attacked(state) => Some(Step::EndOfCombat),
+        // CR 510.4: the first-strike damage step exists only when it is needed.
+        Step::DeclareBlockers if combat::needs_first_strike_step(cards, state)? => {
+            Some(Step::FirstStrikeDamage)
+        }
+        other => other.next(),
+    };
+    match next {
         Some(step) => begin_step(cards, state, events, step),
         None => begin_turn(cards, state, events),
     }
 }
 
 /// Begin a turn, or end the game if the turn limit says so.
-fn begin_turn(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>) {
+fn begin_turn(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+) -> Result<(), EngineError> {
     let number = state.turn.number + 1;
     if state.rules.turn_limit.is_some_and(|limit| number > limit) {
         let result = GameResult::Draw { reason: crate::state::GameEndReason::TurnLimit };
         state.result = Some(result.clone());
         events::emit(state, events, GameEvent::GameEnded { result });
-        return;
+        return Ok(());
     }
     // Turn one goes to whoever won the coin flip; after that the seats alternate.
     let active = if state.turn.number == 0 {
@@ -723,11 +776,20 @@ fn begin_turn(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEve
         lands_played: 0,
     };
     events::emit(state, events, GameEvent::TurnBegan { number, active });
-    begin_step(cards, state, events, Step::Untap);
+    begin_step(cards, state, events, Step::Untap)
 }
 
 /// Enter a step: turn-based actions first, then priority if the step gives any.
-fn begin_step(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>, step: Step) {
+///
+/// A turn-based action may park a question — declaring attackers is one — in
+/// which case priority is handed over all the same: [`run`] stops at the pending
+/// question, and gets to the priority check once it has been answered.
+fn begin_step(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    step: Step,
+) -> Result<(), EngineError> {
     state.turn.step = step;
     state.turn.consecutive_passes = 0;
     let active = state.turn.active;
@@ -738,16 +800,16 @@ fn begin_step(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEve
         Step::Untap => untap_step(state, events),
         Step::Draw => draw_step(state),
         Step::Cleanup => cleanup_step(cards, state),
-        // MTG-17 hangs the combat turn-based actions off these; they exist as
-        // steps now so that priority passes through them exactly as the rules
-        // say, and nothing has to be renumbered later.
+        // The combat turn-based actions (CR 506-510); the rules themselves are
+        // in [`crate::combat`].
+        Step::BeginningOfCombat => combat::begin(state),
+        Step::DeclareAttackers => combat::declare_attackers_step(cards, state)?,
+        Step::DeclareBlockers => combat::declare_blockers_step(cards, state)?,
+        Step::FirstStrikeDamage | Step::CombatDamage => {
+            combat::damage_step(cards, state, events)?;
+        }
         Step::Upkeep
         | Step::PrecombatMain
-        | Step::BeginningOfCombat
-        | Step::DeclareAttackers
-        | Step::DeclareBlockers
-        | Step::FirstStrikeDamage
-        | Step::CombatDamage
         | Step::EndOfCombat
         | Step::PostcombatMain
         | Step::EndStep => {}
@@ -757,6 +819,7 @@ fn begin_step(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEve
     } else {
         state.turn.priority = None;
     }
+    Ok(())
 }
 
 /// Hand priority to a player (CR 117.1).
@@ -863,6 +926,7 @@ fn wear_off(state: &mut GameState) {
     for object in &mut state.objects {
         if object.zone == Zone::Battlefield {
             object.damage = 0;
+            object.deathtouch_damaged = false;
         }
     }
     state.effects.retain(|effect| effect.duration != carddsl::duration::Duration::EndOfTurn);

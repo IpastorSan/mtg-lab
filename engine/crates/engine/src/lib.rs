@@ -27,6 +27,7 @@
 //! | [`state`] | the game as plain data, and what is deliberately not in it |
 //! | [`mod@advance`] | the core loop: turns, steps, priority, the mulligan |
 //! | [`cast`] | CR 601: announcing, targeting, paying, and resolving |
+//! | [`combat`] | CR 506–510: attacking, blocking and combat damage |
 //! | [`frames`] | the interpreter: resolution you can pause and serialise |
 //! | [`mana`] | mana costs, the pool, and the auto-tapper |
 //! | [`layers`] | what an object *currently* is, after continuous effects |
@@ -38,6 +39,7 @@
 
 pub mod advance;
 pub mod cast;
+pub mod combat;
 pub mod decision;
 pub mod error;
 pub mod events;

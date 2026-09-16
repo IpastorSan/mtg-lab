@@ -162,6 +162,45 @@ pub fn is_summoning_sick(
     Ok(!characteristics(cards, state, id)?.has(&Keyword::Haste))
 }
 
+/// Something a rule-modifying static ability stops a creature doing.
+///
+/// These are not characteristics: a creature under Pacifism is still a 2/2 with
+/// no keywords, it simply may not attack. They are therefore read by the
+/// legality code ([`crate::combat`]) rather than folded into
+/// [`Characteristics`] — CR 613.1 puts them outside the layer system entirely.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Restricted {
+    /// It can't attack (CR 506.3c).
+    Attacking,
+    /// It can't block (CR 509.1a).
+    Blocking,
+}
+
+/// Whether a static ability stops this creature attacking or blocking.
+///
+/// # Errors
+///
+/// [`EngineError::UnknownCard`] for a card missing from the index, and
+/// [`EngineError::NotImplemented`] for a selector v0 cannot evaluate.
+pub fn is_restricted(
+    cards: &CardIndex,
+    state: &GameState,
+    id: ObjectId,
+    what: Restricted,
+) -> Result<bool, EngineError> {
+    for applied in &continuous_effects(cards, state)? {
+        let stops = matches!(
+            (applied.effect, what),
+            (StaticEffect::CantAttack(_), Restricted::Attacking)
+                | (StaticEffect::CantBlock(_), Restricted::Blocking)
+        );
+        if stops && applies_to(cards, state, applied, id)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Printed power or toughness as a number; `*` and friends count as nothing.
 fn printed_number(printed: Option<&str>) -> i32 {
     printed.and_then(|it| it.parse().ok()).unwrap_or(0)

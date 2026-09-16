@@ -261,9 +261,12 @@ fn run_effect(
         Effect::DealDamage(it) => {
             let amount = eval_count(cards, state, scope, env, &it.amount)?;
             let source = scope.source.map(|id| state.object(id).reference());
+            let deathtouch = has_deathtouch(cards, state, scope.source)?;
             for hit in hits_of(state, scope, env, &it.target)? {
                 match hit {
-                    Hit::Object(id) => damage_object(state, events, id, amount, source),
+                    Hit::Object(id) => {
+                        damage_object(state, events, id, amount, source, deathtouch);
+                    }
                     Hit::Player(player) => damage_player(state, events, player, amount, source),
                 }
             }
@@ -319,8 +322,22 @@ fn run_effect(
     Ok(Flow::Next)
 }
 
+/// Whether the source of some damage has deathtouch (CR 702.2b).
+///
+/// A source that is no longer anywhere — a spell that has finished resolving —
+/// has no characteristics to read, and deals its damage without deathtouch.
+pub(crate) fn has_deathtouch(
+    cards: &CardIndex,
+    state: &GameState,
+    source: Option<ObjectId>,
+) -> Result<bool, EngineError> {
+    let Some(id) = source else { return Ok(false) };
+    Ok(crate::layers::characteristics(cards, state, id)?
+        .has(&carddsl::keyword::Keyword::Deathtouch))
+}
+
 /// A gain or a loss of life, which differ only in the sign and the event.
-fn change_life(
+pub(crate) fn change_life(
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
@@ -339,23 +356,30 @@ fn change_life(
 }
 
 /// Mark damage on a permanent (CR 120.3); lethal damage is an SBA's business.
-fn damage_object(
+///
+/// `deathtouch` is a property of the *source*, not of the amount: one point from
+/// a source with deathtouch destroys the permanent whatever its toughness
+/// (CR 702.2b), and the flag it raises is what [`crate::sba`] reads.
+pub(crate) fn damage_object(
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     id: ObjectId,
     amount: u32,
     source: Option<ObjectRef>,
+    deathtouch: bool,
 ) {
     if amount == 0 {
         return;
     }
-    state.object_mut(id).damage += amount;
+    let object = state.object_mut(id);
+    object.damage += amount;
+    object.deathtouch_damaged |= deathtouch;
     let object = state.object(id).reference();
     events::emit(state, events, GameEvent::ObjectDamaged { object, amount, source });
 }
 
 /// Damage a player: it is life loss, and the SBA that reads it comes later.
-fn damage_player(
+pub(crate) fn damage_player(
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
