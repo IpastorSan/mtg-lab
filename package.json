@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "pnpm -r run test",
     "build": "pnpm -r run build",
+    "engine-client": "pnpm --filter @mtg-lab/engine-client run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "cards": "pnpm --filter @mtg-lab/cards run build && node packages/cards/dist/cli/index.js"

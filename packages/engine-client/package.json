@@ -14,12 +14,17 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
+    "gen-types": "pnpm run build && node dist/gen-types.js",
     "lint": "eslint .",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "json-schema-to-typescript": "^16.0.0",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

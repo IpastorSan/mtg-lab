@@ -8,4 +8,7 @@ docs/
 # Card DSL JSON is written by Rust (`carddsl::to_canonical_json`) and compared
 # byte for byte by its tests; prettier disagrees about array wrapping.
 engine/crates/carddsl/examples/
+# Written by `pnpm engine-client gen-types` from what `mtg-engine schema` prints.
+# Reformatting a generated file only makes its next regeneration a fake diff.
+packages/engine-client/src/generated/
 .claude/

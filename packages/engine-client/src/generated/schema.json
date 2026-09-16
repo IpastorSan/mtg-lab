@@ -1,0 +1,5778 @@
+{
+  "$id": "urn:mtg-lab:bridge:schemas:v1",
+  "cardDef": {
+    "$defs": {
+      "Ability": {
+        "description": "One ability of a card.\n\nEvery variant carries the oracle `text` it was compiled from. That is what\nmakes a mis-compiled card reviewable: the text and its translation sit next\nto each other in the file.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A keyword the engine implements itself.",
+            "properties": {
+              "keyword": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Keyword"
+                  }
+                ],
+                "description": "The keyword, with its parameter where it has one."
+              },
+              "kind": {
+                "const": "keyword",
+                "type": "string"
+              },
+              "text": {
+                "description": "The oracle line, e.g. `\"Flying\"`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text",
+              "keyword"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "What an instant or sorcery does when it resolves.",
+            "properties": {
+              "additionalCosts": {
+                "description": "Costs paid on top of the mana cost, such as \"as an additional cost, discard a card\".",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "effects": {
+                "description": "What happens on resolution, in order.",
+                "items": {
+                  "$ref": "#/$defs/Effect"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "spell",
+                "type": "string"
+              },
+              "targets": {
+                "description": "The choices made as the spell is cast.",
+                "items": {
+                  "$ref": "#/$defs/TargetSpec"
+                },
+                "type": "array"
+              },
+              "text": {
+                "description": "The oracle text this was compiled from.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text",
+              "effects"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An ability a player can activate by paying its cost.",
+            "properties": {
+              "costs": {
+                "description": "What activating it costs.",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "effects": {
+                "description": "What happens on resolution, in order.",
+                "items": {
+                  "$ref": "#/$defs/Effect"
+                },
+                "type": "array"
+              },
+              "isManaAbility": {
+                "default": false,
+                "description": "Whether it is a mana ability — one that produces mana, targets nothing\nand therefore never uses the stack (CR 605).",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "activated",
+                "type": "string"
+              },
+              "targets": {
+                "description": "The choices made as it is activated.",
+                "items": {
+                  "$ref": "#/$defs/TargetSpec"
+                },
+                "type": "array"
+              },
+              "text": {
+                "description": "The oracle text this was compiled from.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text",
+              "costs",
+              "effects"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "**v1 placeholder.** An ability that triggers on an event.",
+            "properties": {
+              "kind": {
+                "const": "triggered",
+                "type": "string"
+              },
+              "text": {
+                "description": "The oracle text this was compiled from.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A rule that applies while the source is where it applies from.",
+            "properties": {
+              "condition": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Condition"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "When set, the rule applies only while this holds."
+              },
+              "effect": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/StaticEffect"
+                  }
+                ],
+                "description": "The rule it imposes."
+              },
+              "kind": {
+                "const": "static",
+                "type": "string"
+              },
+              "text": {
+                "description": "The oracle text this was compiled from.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text",
+              "effect"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "**v1 placeholder.** An ability that replaces an event with another.",
+            "properties": {
+              "kind": {
+                "const": "replacement",
+                "type": "string"
+              },
+              "text": {
+                "description": "The oracle text this was compiled from.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Text the compiler could not express in this DSL.",
+            "properties": {
+              "kind": {
+                "const": "unsupported",
+                "type": "string"
+              },
+              "proposal": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Proposal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What would be needed to support it."
+              },
+              "reason": {
+                "description": "Why, in one line: which verb or shape was missing.",
+                "type": "string"
+              },
+              "text": {
+                "description": "The oracle text that could not be compiled.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text",
+              "reason"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "Ability"
+      },
+      "Affected": {
+        "description": "What a static ability applies to.\n\nA static ability is the one place where \"one object\" and \"every object like\nthis\" are equally common — Pacifism stops the creature it enchants, an anthem\npumps a whole team — so it takes either.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "One object the engine can already name.",
+            "properties": {
+              "kind": {
+                "const": "object",
+                "type": "string"
+              },
+              "object": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "The object in question."
+              }
+            },
+            "required": [
+              "kind",
+              "object"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Every object matching a selector.",
+            "properties": {
+              "kind": {
+                "const": "matching",
+                "type": "string"
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "What the affected objects have to be."
+              }
+            },
+            "required": [
+              "kind",
+              "selector"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "Affected"
+      },
+      "Amount": {
+        "description": "A number the engine computes when the ability resolves.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A literal number. Negative values are allowed, for `-1/-1` style effects.",
+            "properties": {
+              "kind": {
+                "const": "const",
+                "type": "string"
+              },
+              "value": {
+                "description": "The number itself.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The value chosen for `{X}` when the spell or ability was paid for.",
+            "properties": {
+              "kind": {
+                "const": "x",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A value bound earlier in the same ability by a binding effect.",
+            "properties": {
+              "kind": {
+                "const": "var",
+                "type": "string"
+              },
+              "name": {
+                "description": "The name the binding effect gave it.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "How many objects match a selector.",
+            "properties": {
+              "kind": {
+                "const": "count",
+                "type": "string"
+              },
+              "of": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "The objects to count, for example \"creatures you control\"."
+              }
+            },
+            "required": [
+              "kind",
+              "of"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "How many counters of one kind sit on an object.",
+            "properties": {
+              "counter": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/CounterKind"
+                  }
+                ],
+                "description": "Which counters to count."
+              },
+              "kind": {
+                "const": "countersOn",
+                "type": "string"
+              },
+              "object": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "The object whose counters are being counted."
+              }
+            },
+            "required": [
+              "kind",
+              "object",
+              "counter"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The current power of an object, after layers.",
+            "properties": {
+              "kind": {
+                "const": "powerOf",
+                "type": "string"
+              },
+              "object": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "The object to read power from."
+              }
+            },
+            "required": [
+              "kind",
+              "object"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A player's current life total.",
+            "properties": {
+              "kind": {
+                "const": "life",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Whose life total to read."
+              }
+            },
+            "required": [
+              "kind",
+              "player"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "How many cards a player is holding.",
+            "properties": {
+              "kind": {
+                "const": "handSize",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Whose hand to count."
+              }
+            },
+            "required": [
+              "kind",
+              "player"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A value captured when the ability triggered, such as the damage dealt.",
+            "properties": {
+              "kind": {
+                "const": "triggered",
+                "type": "string"
+              },
+              "var": {
+                "description": "The name the trigger gave the captured value, such as `\"damage\"`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "var"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`left + right`.",
+            "properties": {
+              "kind": {
+                "const": "add",
+                "type": "string"
+              },
+              "left": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The left operand."
+              },
+              "right": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The right operand."
+              }
+            },
+            "required": [
+              "kind",
+              "left",
+              "right"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`left - right`, floored at nothing: the engine may produce a negative.",
+            "properties": {
+              "kind": {
+                "const": "sub",
+                "type": "string"
+              },
+              "left": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The left operand."
+              },
+              "right": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The right operand."
+              }
+            },
+            "required": [
+              "kind",
+              "left",
+              "right"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "`left * right`.",
+            "properties": {
+              "kind": {
+                "const": "mul",
+                "type": "string"
+              },
+              "left": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The left operand."
+              },
+              "right": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The right operand."
+              }
+            },
+            "required": [
+              "kind",
+              "left",
+              "right"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The larger of the two.",
+            "properties": {
+              "kind": {
+                "const": "max",
+                "type": "string"
+              },
+              "left": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The left operand."
+              },
+              "right": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The right operand."
+              }
+            },
+            "required": [
+              "kind",
+              "left",
+              "right"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The smaller of the two.",
+            "properties": {
+              "kind": {
+                "const": "min",
+                "type": "string"
+              },
+              "left": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The left operand."
+              },
+              "right": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The right operand."
+              }
+            },
+            "required": [
+              "kind",
+              "left",
+              "right"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Half of another amount, rounded as Magic always makes you say.",
+            "properties": {
+              "kind": {
+                "const": "half",
+                "type": "string"
+              },
+              "of": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The amount to halve."
+              },
+              "round": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Rounding"
+                  }
+                ],
+                "description": "Which way to round, because Magic never leaves that implicit."
+              }
+            },
+            "required": [
+              "kind",
+              "of",
+              "round"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "Amount"
+      },
+      "CardType": {
+        "description": "The card types.",
+        "oneOf": [
+          {
+            "const": "artifact",
+            "description": "Artifact.",
+            "type": "string"
+          },
+          {
+            "const": "battle",
+            "description": "Battle.",
+            "type": "string"
+          },
+          {
+            "const": "creature",
+            "description": "Creature.",
+            "type": "string"
+          },
+          {
+            "const": "enchantment",
+            "description": "Enchantment.",
+            "type": "string"
+          },
+          {
+            "const": "instant",
+            "description": "Instant.",
+            "type": "string"
+          },
+          {
+            "const": "kindred",
+            "description": "Kindred (formerly tribal).",
+            "type": "string"
+          },
+          {
+            "const": "land",
+            "description": "Land.",
+            "type": "string"
+          },
+          {
+            "const": "planeswalker",
+            "description": "Planeswalker.",
+            "type": "string"
+          },
+          {
+            "const": "sorcery",
+            "description": "Sorcery.",
+            "type": "string"
+          }
+        ],
+        "title": "CardType"
+      },
+      "Color": {
+        "description": "The five colors, spelled with their Scryfall letters.",
+        "oneOf": [
+          {
+            "const": "W",
+            "description": "White.",
+            "type": "string"
+          },
+          {
+            "const": "U",
+            "description": "Blue.",
+            "type": "string"
+          },
+          {
+            "const": "B",
+            "description": "Black.",
+            "type": "string"
+          },
+          {
+            "const": "R",
+            "description": "Red.",
+            "type": "string"
+          },
+          {
+            "const": "G",
+            "description": "Green.",
+            "type": "string"
+          }
+        ],
+        "title": "Color"
+      },
+      "CompareOp": {
+        "description": "The comparison operators.",
+        "oneOf": [
+          {
+            "const": "eq",
+            "description": "Equal to.",
+            "type": "string"
+          },
+          {
+            "const": "ne",
+            "description": "Not equal to.",
+            "type": "string"
+          },
+          {
+            "const": "lt",
+            "description": "Strictly less than.",
+            "type": "string"
+          },
+          {
+            "const": "le",
+            "description": "Less than or equal to.",
+            "type": "string"
+          },
+          {
+            "const": "gt",
+            "description": "Strictly greater than.",
+            "type": "string"
+          },
+          {
+            "const": "ge",
+            "description": "Greater than or equal to.",
+            "type": "string"
+          }
+        ],
+        "title": "CompareOp"
+      },
+      "Comparison": {
+        "additionalProperties": false,
+        "description": "A comparison an `ObjectSelector` or a condition applies to a number.\n\nThe compared-against amount is boxed because the types are mutually\nrecursive — \"creatures with power greater than the number of Goblins you\ncontrol\" is an `Amount` inside a selector inside an `Amount` — and Rust wants\none pointer somewhere in that loop so the size is finite.",
+        "properties": {
+          "op": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/CompareOp"
+              }
+            ],
+            "description": "How to compare."
+          },
+          "value": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Amount"
+              }
+            ],
+            "description": "What to compare against."
+          }
+        },
+        "required": [
+          "op",
+          "value"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "Condition": {
+        "description": "Something the engine can check about the current game state.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "Compare two amounts.",
+            "properties": {
+              "kind": {
+                "const": "compare",
+                "type": "string"
+              },
+              "left": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The left-hand amount."
+              },
+              "op": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/CompareOp"
+                  }
+                ],
+                "description": "How to compare the two."
+              },
+              "right": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "The right-hand amount."
+              }
+            },
+            "required": [
+              "kind",
+              "left",
+              "op",
+              "right"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "At least one object matches a selector.",
+            "properties": {
+              "kind": {
+                "const": "exists",
+                "type": "string"
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "What has to exist."
+              }
+            },
+            "required": [
+              "kind",
+              "selector"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The spell was kicked.",
+            "properties": {
+              "kind": {
+                "const": "wasKicked",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It is the controller's turn.",
+            "properties": {
+              "kind": {
+                "const": "isYourTurn",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The negation of another condition.",
+            "properties": {
+              "condition": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Condition"
+                  }
+                ],
+                "description": "The condition being negated."
+              },
+              "kind": {
+                "const": "not",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "condition"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Every listed condition holds.",
+            "properties": {
+              "conditions": {
+                "description": "The conditions, all of which must hold.",
+                "items": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "and",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "conditions"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "At least one listed condition holds.",
+            "properties": {
+              "conditions": {
+                "description": "The conditions, one of which must hold.",
+                "items": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "or",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "conditions"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "Condition"
+      },
+      "Cost": {
+        "description": "One component of a cost.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "Mana, in Scryfall symbol notation.",
+            "properties": {
+              "kind": {
+                "const": "mana",
+                "type": "string"
+              },
+              "mana": {
+                "description": "The symbols, e.g. `\"{2}{B}\"`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "mana"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Tap the source — the `{T}` symbol.",
+            "properties": {
+              "kind": {
+                "const": "tap",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Sacrifice a permanent.",
+            "properties": {
+              "kind": {
+                "const": "sacrifice",
+                "type": "string"
+              },
+              "what": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "What is sacrificed; `self` is the common case (\"Sacrifice this token\")."
+              }
+            },
+            "required": [
+              "kind",
+              "what"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Pay life.",
+            "properties": {
+              "amount": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How much life."
+              },
+              "kind": {
+                "const": "payLife",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "amount"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Discard cards.",
+            "properties": {
+              "amount": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How many cards."
+              },
+              "kind": {
+                "const": "discard",
+                "type": "string"
+              },
+              "selector": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the discarded cards have to be; any card when absent."
+              }
+            },
+            "required": [
+              "kind",
+              "amount"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "Cost"
+      },
+      "CounterKind": {
+        "description": "The kinds of counter the v0 engine knows about.\n\nThe names are the ones printed on cards, so the compiler can copy them\nstraight out of the oracle text.",
+        "oneOf": [
+          {
+            "const": "+1/+1",
+            "description": "A `+1/+1` counter.",
+            "type": "string"
+          },
+          {
+            "const": "-1/-1",
+            "description": "A `-1/-1` counter.",
+            "type": "string"
+          },
+          {
+            "const": "loyalty",
+            "description": "A loyalty counter on a planeswalker.",
+            "type": "string"
+          },
+          {
+            "const": "charge",
+            "description": "A charge counter.",
+            "type": "string"
+          },
+          {
+            "const": "stun",
+            "description": "A stun counter.",
+            "type": "string"
+          },
+          {
+            "const": "shield",
+            "description": "A shield counter.",
+            "type": "string"
+          }
+        ],
+        "title": "CounterKind"
+      },
+      "Duration": {
+        "description": "How long a continuous effect created during resolution lasts.\n\nNo variant carries data, so this one is *not* tagged: it is a plain JSON\nstring (`\"endOfTurn\"`). Tagging it would only add a `kind` wrapper around a\nword, and the engine never does anything with a duration but compare it.",
+        "oneOf": [
+          {
+            "const": "endOfTurn",
+            "description": "Until the cleanup step of this turn — the usual duration of a pump spell.",
+            "type": "string"
+          },
+          {
+            "const": "yourNextTurn",
+            "description": "Until the end of the controller's next turn.",
+            "type": "string"
+          },
+          {
+            "const": "permanent",
+            "description": "Until something removes it; the duration of an Aura or an anthem.",
+            "type": "string"
+          },
+          {
+            "const": "whileAttached",
+            "description": "While the source stays attached to something (Auras and Equipment).",
+            "type": "string"
+          },
+          {
+            "const": "whileSourceOnBattlefield",
+            "description": "While the source is on the battlefield.",
+            "type": "string"
+          },
+          {
+            "const": "thisTurn",
+            "description": "For the rest of this turn, including checks that look back at earlier steps.",
+            "type": "string"
+          }
+        ],
+        "title": "Duration"
+      },
+      "Effect": {
+        "description": "One thing that happens when an ability resolves.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "Deal damage to a creature, a player, a planeswalker or a battle.",
+            "properties": {
+              "amount": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How much."
+              },
+              "kind": {
+                "const": "dealDamage",
+                "type": "string"
+              },
+              "target": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "What is dealt damage."
+              }
+            },
+            "required": [
+              "kind",
+              "target",
+              "amount"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Destroy a permanent. Indestructible and regeneration are the engine's problem.",
+            "properties": {
+              "kind": {
+                "const": "destroy",
+                "type": "string"
+              },
+              "target": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "What is destroyed."
+              }
+            },
+            "required": [
+              "kind",
+              "target"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Change power and toughness for a while.",
+            "properties": {
+              "duration": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Duration"
+                  }
+                ],
+                "description": "How long it lasts."
+              },
+              "kind": {
+                "const": "pumpPt",
+                "type": "string"
+              },
+              "power": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "Power change; negative shrinks."
+              },
+              "target": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "What is pumped."
+              },
+              "toughness": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "Toughness change; negative shrinks."
+              }
+            },
+            "required": [
+              "kind",
+              "target",
+              "power",
+              "toughness",
+              "duration"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A player gains life.",
+            "properties": {
+              "amount": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How much."
+              },
+              "kind": {
+                "const": "gainLife",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Who gains it."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "amount"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A player loses life.",
+            "properties": {
+              "amount": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How much."
+              },
+              "kind": {
+                "const": "loseLife",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Who loses it."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "amount"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A player draws cards.",
+            "properties": {
+              "amount": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How many cards."
+              },
+              "kind": {
+                "const": "draw",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Who draws."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "amount"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Tap a permanent.",
+            "properties": {
+              "kind": {
+                "const": "tap",
+                "type": "string"
+              },
+              "target": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "What is tapped."
+              }
+            },
+            "required": [
+              "kind",
+              "target"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Untap a permanent.",
+            "properties": {
+              "kind": {
+                "const": "untap",
+                "type": "string"
+              },
+              "target": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "What is untapped."
+              }
+            },
+            "required": [
+              "kind",
+              "target"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Create token copies of a token definition.",
+            "properties": {
+              "controller": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Who gets them."
+              },
+              "count": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How many."
+              },
+              "kind": {
+                "const": "createToken",
+                "type": "string"
+              },
+              "token": {
+                "description": "The key of the token definition, e.g. `\"token:food\"`.\n\nTokens are hand-written [`crate::card::CardDef`]s in `data/tokens/`, not\nsomething the compiler invents, so that \"a Food token\" means exactly one\nthing across every card that makes one.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "controller",
+              "token",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Branch on a condition.",
+            "properties": {
+              "condition": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Condition"
+                  }
+                ],
+                "description": "What decides the branch."
+              },
+              "kind": {
+                "const": "if",
+                "type": "string"
+              },
+              "otherwise": {
+                "description": "What happens when it does not; nothing when absent.",
+                "items": {
+                  "$ref": "#/$defs/Effect"
+                },
+                "type": "array"
+              },
+              "then": {
+                "description": "What happens when it holds.",
+                "items": {
+                  "$ref": "#/$defs/Effect"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "condition",
+              "then"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "Effect"
+      },
+      "Keyword": {
+        "description": "A keyword ability the engine implements natively.\n\nMost are flags combat and legality code reads. The last four carry a\nparameter, which is the only reason this is a tagged enum rather than a\nstring.",
+        "oneOf": [
+          {
+            "description": "Can only be blocked by creatures with flying or reach.",
+            "properties": {
+              "kind": {
+                "const": "flying",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Can block creatures with flying.",
+            "properties": {
+              "kind": {
+                "const": "reach",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Can't be blocked except by two or more creatures.",
+            "properties": {
+              "kind": {
+                "const": "menace",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Can't attack.",
+            "properties": {
+              "kind": {
+                "const": "defender",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Attacking doesn't cause it to tap.",
+            "properties": {
+              "kind": {
+                "const": "vigilance",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Can attack and tap the turn it comes under your control.",
+            "properties": {
+              "kind": {
+                "const": "haste",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Assigns excess combat damage to the defending player.",
+            "properties": {
+              "kind": {
+                "const": "trample",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Deals combat damage in the first-strike step.",
+            "properties": {
+              "kind": {
+                "const": "firstStrike",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Deals combat damage in both damage steps.",
+            "properties": {
+              "kind": {
+                "const": "doubleStrike",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Any damage it deals to a creature is lethal.",
+            "properties": {
+              "kind": {
+                "const": "deathtouch",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Damage it deals also gains its controller that much life.",
+            "properties": {
+              "kind": {
+                "const": "lifelink",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Destruction doesn't destroy it.",
+            "properties": {
+              "kind": {
+                "const": "indestructible",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Can't be the target of spells or abilities opponents control.",
+            "properties": {
+              "kind": {
+                "const": "hexproof",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Can be cast any time you could cast an instant.",
+            "properties": {
+              "kind": {
+                "const": "flash",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "What this Aura can be attached to.",
+            "properties": {
+              "kind": {
+                "const": "enchant",
+                "type": "string"
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "The permanents this Aura may enchant, e.g. \"creature\"."
+              }
+            },
+            "required": [
+              "kind",
+              "selector"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "What it costs to attach this Equipment.",
+            "properties": {
+              "cost": {
+                "description": "The activation cost, paid at sorcery speed.",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "equip",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "cost"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An optional additional cost paid as the spell is cast.",
+            "properties": {
+              "cost": {
+                "description": "What kicking it costs; whether it was paid is readable as a condition.",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "kicker",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "cost"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Taxes an opponent who targets this permanent.",
+            "properties": {
+              "cost": {
+                "description": "The tax; the targeting spell or ability is countered unless it is paid.",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "ward",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "cost"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "Keyword"
+      },
+      "Meta": {
+        "additionalProperties": false,
+        "description": "Where a compiled card came from.\n\nThis is the cache key of the compiler: change the schema, the prompt or the\noracle text and the card is recompiled instead of quietly kept.",
+        "properties": {
+          "compilerVersion": {
+            "description": "Version of the compiler that produced this file.",
+            "type": "string"
+          },
+          "model": {
+            "description": "The model that compiled it; absent when a human or the fast path did.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schemaVersion": {
+            "description": "The [`crate::SCHEMA_VERSION`] this file was written against.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sourceHash": {
+            "description": "Hash of the Scryfall data it was compiled from.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "compilerVersion",
+          "schemaVersion",
+          "sourceHash"
+        ],
+        "title": "Meta",
+        "type": "object"
+      },
+      "ObjectSelector": {
+        "additionalProperties": false,
+        "description": "A set of objects, described by what is true of them.\n\nEvery field is optional and all of them must hold, so `{}` matches every\nobject in the game and each field you add narrows it. That is what keeps the\nvocabulary finite: \"creatures you control\", \"tapped artifacts\" and \"other\nGoblins\" are all the same shape with different fields filled in.",
+        "properties": {
+          "attachedTo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Ref"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Something it must be attached to."
+          },
+          "attacking": {
+            "description": "Whether it is attacking.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "colors": {
+            "description": "Colors it must all be.",
+            "items": {
+              "$ref": "#/$defs/Color"
+            },
+            "type": "array"
+          },
+          "controller": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PlayerSelector"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who controls it."
+          },
+          "enteredThisTurn": {
+            "description": "Whether it came under its controller's control this turn.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "keywords": {
+            "description": "Keywords it must all have.",
+            "items": {
+              "$ref": "#/$defs/Keyword"
+            },
+            "type": "array"
+          },
+          "manaValue": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Comparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A comparison its mana value must satisfy."
+          },
+          "named": {
+            "description": "The exact card name it must have.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "other": {
+            "description": "`true` excludes the source itself — the \"other\" in \"other creatures you control\".",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "power": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Comparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A comparison its power must satisfy."
+          },
+          "subtypes": {
+            "description": "Subtypes it must all have, spelled as Scryfall spells them (\"Goblin\").",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tapped": {
+            "description": "Whether it is tapped.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "token": {
+            "description": "Whether it is a token.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "toughness": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Comparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A comparison its toughness must satisfy."
+          },
+          "types": {
+            "description": "Card types it must all have.",
+            "items": {
+              "$ref": "#/$defs/CardType"
+            },
+            "type": "array"
+          },
+          "withCounters": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CounterKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A kind of counter it must have at least one of."
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Zone"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the object is. Defaults to the battlefield when the engine needs one."
+          }
+        },
+        "title": "ObjectSelector",
+        "type": "object"
+      },
+      "PlayerSelector": {
+        "description": "Which players something applies to.",
+        "oneOf": [
+          {
+            "description": "The controller of the source.",
+            "properties": {
+              "kind": {
+                "const": "you",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The controller's opponent.",
+            "properties": {
+              "kind": {
+                "const": "opponent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Every player.",
+            "properties": {
+              "kind": {
+                "const": "eachPlayer",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Every opponent.",
+            "properties": {
+              "kind": {
+                "const": "eachOpponent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The player chosen as a target.",
+            "properties": {
+              "index": {
+                "description": "Zero-based index into the ability's `targets`; validation checks it exists.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "target",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "index"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "PlayerSelector"
+      },
+      "Printed": {
+        "additionalProperties": false,
+        "description": "The printed characteristics of a card.\n\nEvery field here comes from the Scryfall cache. The LLM compiler reads this\nhalf and writes the `abilities` half; nothing it produces is ever allowed to\nland in here, because a hallucinated mana cost would silently change the\ngame rather than merely break a card.",
+        "properties": {
+          "colors": {
+            "description": "Colors of the card.",
+            "items": {
+              "$ref": "#/$defs/Color"
+            },
+            "type": "array"
+          },
+          "loyalty": {
+            "description": "Printed starting loyalty, for planeswalkers.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manaCost": {
+            "description": "The mana cost in Scryfall symbol notation; absent for lands and tokens.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manaValue": {
+            "description": "The mana value (converted mana cost).",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "oracleText": {
+            "description": "The oracle text, newlines and all. The abilities are a translation of it.",
+            "type": "string"
+          },
+          "power": {
+            "description": "Printed power, as printed: `\"2\"`, but also `\"*\"`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtypes": {
+            "description": "Subtypes as Scryfall spells them, e.g. `\"Aura\"`, `\"Angel\"`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "supertypes": {
+            "description": "Supertypes, e.g. legendary.",
+            "items": {
+              "$ref": "#/$defs/Supertype"
+            },
+            "type": "array"
+          },
+          "toughness": {
+            "description": "Printed toughness, as printed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "typeLine": {
+            "description": "The full type line as printed, e.g. `\"Enchantment — Aura\"`.",
+            "type": "string"
+          },
+          "types": {
+            "description": "Card types.",
+            "items": {
+              "$ref": "#/$defs/CardType"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "manaValue",
+          "typeLine",
+          "types",
+          "oracleText"
+        ],
+        "title": "Printed",
+        "type": "object"
+      },
+      "Proposal": {
+        "additionalProperties": false,
+        "description": "A proposed addition to the DSL, written by whatever failed to compile a card.",
+        "properties": {
+          "description": {
+            "description": "What it would do.",
+            "type": "string"
+          },
+          "exampleParams": {
+            "description": "A sketch of the parameters it would take. Free-form JSON: it is a\nsuggestion for a human, not something the engine ever executes."
+          },
+          "name": {
+            "description": "The verb or variant being proposed, e.g. `\"exile\"`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "exampleParams"
+        ],
+        "title": "Proposal",
+        "type": "object"
+      },
+      "Ref": {
+        "description": "One thing an ability points at.",
+        "oneOf": [
+          {
+            "description": "The object this ability is printed on.\n\nSpelled `self` on the wire; `Self` is a reserved word in Rust, so the\nvariant is `This` and serde renames it.",
+            "properties": {
+              "kind": {
+                "const": "self",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The player who controls the source.",
+            "properties": {
+              "kind": {
+                "const": "controller",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The single opponent of the source's controller (this is a two-player game).",
+            "properties": {
+              "kind": {
+                "const": "opponent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Every player, in turn order.",
+            "properties": {
+              "kind": {
+                "const": "eachPlayer",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Every opponent, in turn order.",
+            "properties": {
+              "kind": {
+                "const": "eachOpponent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A choice the player made when casting or activating.",
+            "properties": {
+              "index": {
+                "description": "Zero-based index into the ability's `targets`; validation checks it exists.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "target",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "index"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The controller of a chosen target.",
+            "properties": {
+              "index": {
+                "description": "Zero-based index into the ability's `targets`; validation checks it exists.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "targetController",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "index"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A value captured when the ability triggered.",
+            "properties": {
+              "kind": {
+                "const": "triggered",
+                "type": "string"
+              },
+              "var": {
+                "description": "The name the trigger gave it, such as `\"source\"` or `\"attacker\"`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "var"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The permanent this Aura is attached to.",
+            "properties": {
+              "kind": {
+                "const": "enchanted",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The creature this Equipment is attached to.",
+            "properties": {
+              "kind": {
+                "const": "equipped",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Something bound earlier in the same ability by a binding effect.",
+            "properties": {
+              "kind": {
+                "const": "var",
+                "type": "string"
+              },
+              "name": {
+                "description": "The name the binding effect gave it.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "Ref"
+      },
+      "Rounding": {
+        "description": "Which way a division rounds.",
+        "oneOf": [
+          {
+            "const": "up",
+            "description": "Round up, as \"half of X, rounded up\" does.",
+            "type": "string"
+          },
+          {
+            "const": "down",
+            "description": "Round down.",
+            "type": "string"
+          }
+        ],
+        "title": "Rounding"
+      },
+      "StaticEffect": {
+        "description": "A rule a static ability imposes while it applies.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "Add to power and toughness — layer 7c, where anthems live.",
+            "properties": {
+              "affects": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Affected"
+                  }
+                ],
+                "description": "Which objects this applies to."
+              },
+              "kind": {
+                "const": "modifyPt",
+                "type": "string"
+              },
+              "power": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "Added to power; negative shrinks."
+              },
+              "toughness": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "Added to toughness; negative shrinks."
+              }
+            },
+            "required": [
+              "kind",
+              "affects",
+              "power",
+              "toughness"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Grant keyword abilities — layer 6.",
+            "properties": {
+              "affects": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Affected"
+                  }
+                ],
+                "description": "Which objects this applies to."
+              },
+              "keywords": {
+                "description": "The keywords they gain.",
+                "items": {
+                  "$ref": "#/$defs/Keyword"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "grantKeywords",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "affects",
+              "keywords"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The affected creatures can't attack.",
+            "properties": {
+              "affects": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Affected"
+                  }
+                ],
+                "description": "Which objects this applies to."
+              },
+              "kind": {
+                "const": "cantAttack",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "affects"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The affected creatures can't block.",
+            "properties": {
+              "affects": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Affected"
+                  }
+                ],
+                "description": "Which objects this applies to."
+              },
+              "kind": {
+                "const": "cantBlock",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "affects"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "StaticEffect"
+      },
+      "Supertype": {
+        "description": "The supertypes.",
+        "oneOf": [
+          {
+            "const": "basic",
+            "description": "Basic, as in basic lands.",
+            "type": "string"
+          },
+          {
+            "const": "legendary",
+            "description": "Legendary, which the legend rule reads.",
+            "type": "string"
+          },
+          {
+            "const": "snow",
+            "description": "Snow.",
+            "type": "string"
+          },
+          {
+            "const": "world",
+            "description": "World.",
+            "type": "string"
+          }
+        ],
+        "title": "Supertype"
+      },
+      "Support": {
+        "additionalProperties": false,
+        "description": "How much of a card the engine can actually play.",
+        "properties": {
+          "reasons": {
+            "description": "Why, when it is not `supported`: one line per missing piece.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/SupportStatus"
+              }
+            ],
+            "description": "The verdict."
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Support",
+        "type": "object"
+      },
+      "SupportStatus": {
+        "description": "How well the engine can play a given card.\n\nRecorded per card in `data/cards/support.json`, which the deck builder\nfilters on so a deck can never contain something the engine would choke on.",
+        "oneOf": [
+          {
+            "const": "supported",
+            "description": "Every ability compiles to DSL the interpreter implements.",
+            "type": "string"
+          },
+          {
+            "const": "partial",
+            "description": "Some abilities compiled; at least one is `unsupported`.",
+            "type": "string"
+          },
+          {
+            "const": "unsupported",
+            "description": "The card cannot be expressed in the DSL at all (layout or keyword).",
+            "type": "string"
+          },
+          {
+            "const": "needs-review",
+            "description": "It compiled, but its generated tests fail; a human has to look.",
+            "type": "string"
+          }
+        ],
+        "title": "SupportStatus"
+      },
+      "TargetSpec": {
+        "description": "One choice a player makes when putting a spell or ability on the stack.\n\nThe order of these in an ability's `targets` is the order the player is asked\nin, and it is the index [`Ref::Target`] uses; an ability that needs two\nchoices lists two of them.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "Choose an object matching a selector.",
+            "properties": {
+              "kind": {
+                "const": "object",
+                "type": "string"
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "What the chosen object has to be."
+              }
+            },
+            "required": [
+              "kind",
+              "selector"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Choose a player.",
+            "properties": {
+              "kind": {
+                "const": "player",
+                "type": "string"
+              },
+              "who": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/PlayerSelector"
+                  }
+                ],
+                "description": "Which players are legal choices."
+              }
+            },
+            "required": [
+              "kind",
+              "who"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "\"Any target\": a creature, a player, a planeswalker or a battle.",
+            "properties": {
+              "kind": {
+                "const": "any",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "TargetSpec"
+      },
+      "Zone": {
+        "description": "The zones of a game of Magic.",
+        "oneOf": [
+          {
+            "const": "battlefield",
+            "description": "The battlefield.",
+            "type": "string"
+          },
+          {
+            "const": "hand",
+            "description": "A player's hand.",
+            "type": "string"
+          },
+          {
+            "const": "graveyard",
+            "description": "A player's graveyard.",
+            "type": "string"
+          },
+          {
+            "const": "library",
+            "description": "A player's library.",
+            "type": "string"
+          },
+          {
+            "const": "exile",
+            "description": "The shared exile zone.",
+            "type": "string"
+          },
+          {
+            "const": "stack",
+            "description": "The stack.",
+            "type": "string"
+          }
+        ],
+        "title": "Zone"
+      }
+    },
+    "$id": "urn:mtg-lab:carddsl:card-def:v1",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Everything the engine knows about one card.\n\nTokens use this same type — a Food token is a `CardDef` whose key is\n`token:food` — because a token on the battlefield is an object with\ncharacteristics and abilities like any other, and one type means one\ninterpreter rather than two that drift apart.",
+    "properties": {
+      "abilities": {
+        "description": "What the card does, in printed order.",
+        "items": {
+          "$ref": "#/$defs/Ability"
+        },
+        "type": "array"
+      },
+      "key": {
+        "description": "The Scryfall `oracle_id`, or `token:<slug>` for a token definition.",
+        "type": "string"
+      },
+      "meta": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/Meta"
+          }
+        ],
+        "description": "Where this file came from, for cache invalidation and review."
+      },
+      "name": {
+        "description": "The card name, exactly as printed.",
+        "type": "string"
+      },
+      "printed": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/Printed"
+          }
+        ],
+        "description": "The printed characteristics, copied from Scryfall and never invented."
+      },
+      "support": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/Support"
+          }
+        ],
+        "description": "How much of the card the engine can actually play."
+      }
+    },
+    "required": [
+      "key",
+      "name",
+      "printed",
+      "abilities",
+      "support",
+      "meta"
+    ],
+    "title": "CardDef",
+    "type": "object"
+  },
+  "decision": {
+    "$defs": {
+      "ArrangeCardsDecision": {
+        "description": "Cards in this order (M2).",
+        "properties": {
+          "rest": {
+            "description": "The ids that go elsewhere — the bottom of the library, or the graveyard.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "top": {
+            "description": "The ids that stay on top, topmost first.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "top",
+          "rest"
+        ],
+        "title": "ArrangeCardsDecision",
+        "type": "object"
+      },
+      "AssignCombatDamageDecision": {
+        "description": "Divide combat damage like this (MTG-17).",
+        "properties": {
+          "assignments": {
+            "description": "How much damage each blocker is assigned, in the request's order.",
+            "items": {
+              "$ref": "#/$defs/DamageAssignment"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "assignments"
+        ],
+        "title": "AssignCombatDamageDecision",
+        "type": "object"
+      },
+      "AttackerChoice": {
+        "description": "One creature attacking one defender (MTG-17).",
+        "properties": {
+          "attacker": {
+            "description": "The id of the attacking creature, as the request offered it.",
+            "type": "string"
+          },
+          "defender": {
+            "description": "The id of who it attacks.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attacker",
+          "defender"
+        ],
+        "title": "AttackerChoice",
+        "type": "object"
+      },
+      "BlockerChoice": {
+        "description": "One creature blocking one attacker (MTG-17).",
+        "properties": {
+          "attacker": {
+            "description": "The id of the attacker it blocks.",
+            "type": "string"
+          },
+          "blocker": {
+            "description": "The id of the blocking creature.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "blocker",
+          "attacker"
+        ],
+        "title": "BlockerChoice",
+        "type": "object"
+      },
+      "ChooseXDecision": {
+        "description": "`{X}` is this (MTG-16).",
+        "properties": {
+          "value": {
+            "description": "The chosen value.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "ChooseXDecision",
+        "type": "object"
+      },
+      "DamageAssignment": {
+        "description": "How much damage one creature is assigned (MTG-17).",
+        "properties": {
+          "amount": {
+            "description": "How much.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "object": {
+            "description": "The id of the creature being assigned damage.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "amount"
+        ],
+        "title": "DamageAssignment",
+        "type": "object"
+      },
+      "DeclareAttackersDecision": {
+        "description": "Attack with these creatures (MTG-17).",
+        "properties": {
+          "attackers": {
+            "description": "One entry per attacking creature.",
+            "items": {
+              "$ref": "#/$defs/AttackerChoice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "attackers"
+        ],
+        "title": "DeclareAttackersDecision",
+        "type": "object"
+      },
+      "DeclareBlockersDecision": {
+        "description": "Block like this (MTG-17).",
+        "properties": {
+          "blocks": {
+            "description": "One entry per blocking creature.",
+            "items": {
+              "$ref": "#/$defs/BlockerChoice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "blocks"
+        ],
+        "title": "DeclareBlockersDecision",
+        "type": "object"
+      },
+      "IdsDecision": {
+        "description": "A list of option ids, in the order they were chosen.\n\nOne struct for every decision that is \"these ids, in this order\": choosing\ntargets, modes, cards to discard, cards to bottom. They differ in what the\nengine does with the list, never in its shape, and one type means one\nvalidator.",
+        "properties": {
+          "ids": {
+            "description": "The chosen ids, in order.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "IdsDecision",
+        "type": "object"
+      },
+      "OptionDecision": {
+        "description": "One option id, chosen from the ones a request offered.\n\nShared by `priority` and `mulligan` for the same reason [`IdsDecision`] is\nshared: they differ in what the engine does with the id, never in the shape\nof the answer.",
+        "properties": {
+          "option": {
+            "description": "The id of the option taken.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option"
+        ],
+        "title": "OptionDecision",
+        "type": "object"
+      },
+      "YesNoDecision": {
+        "description": "Yes or no (M2).",
+        "properties": {
+          "yes": {
+            "description": "The answer.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "yes"
+        ],
+        "title": "YesNoDecision",
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a player answers with.",
+    "oneOf": [
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/OptionDecision"
+          }
+        ],
+        "description": "Take one of the actions offered, or `pass`.",
+        "properties": {
+          "kind": {
+            "const": "priority",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/DeclareAttackersDecision"
+          }
+        ],
+        "description": "Attack with these creatures (MTG-17).",
+        "properties": {
+          "kind": {
+            "const": "declareAttackers",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/DeclareBlockersDecision"
+          }
+        ],
+        "description": "Block like this (MTG-17).",
+        "properties": {
+          "kind": {
+            "const": "declareBlockers",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/AssignCombatDamageDecision"
+          }
+        ],
+        "description": "Divide combat damage like this (MTG-17).",
+        "properties": {
+          "kind": {
+            "const": "assignCombatDamage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/IdsDecision"
+          }
+        ],
+        "description": "Target these (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "chooseTargets",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/IdsDecision"
+          }
+        ],
+        "description": "Use these modes (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "chooseMode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ChooseXDecision"
+          }
+        ],
+        "description": "`{X}` is this (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "chooseX",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/IdsDecision"
+          }
+        ],
+        "description": "Pay this additional cost, or none (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "payAdditional",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/IdsDecision"
+          }
+        ],
+        "description": "Pay mana like this (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "payMana",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/IdsDecision"
+          }
+        ],
+        "description": "These cards (MTG-16/M2).",
+        "properties": {
+          "kind": {
+            "const": "chooseCards",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ArrangeCardsDecision"
+          }
+        ],
+        "description": "In this order (M2).",
+        "properties": {
+          "kind": {
+            "const": "arrangeCards",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/YesNoDecision"
+          }
+        ],
+        "description": "Yes or no (M2).",
+        "properties": {
+          "kind": {
+            "const": "yesNo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/IdsDecision"
+          }
+        ],
+        "description": "Triggers in this order (M2).",
+        "properties": {
+          "kind": {
+            "const": "orderTriggers",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/OptionDecision"
+          }
+        ],
+        "description": "Keep or mulligan.",
+        "properties": {
+          "kind": {
+            "const": "mulligan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/IdsDecision"
+          }
+        ],
+        "description": "These cards go on the bottom.",
+        "properties": {
+          "kind": {
+            "const": "bottomCards",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      }
+    ],
+    "title": "Decision"
+  },
+  "decisionRequest": {
+    "$defs": {
+      "ActionKind": {
+        "description": "What kind of action an option on a priority request is.",
+        "oneOf": [
+          {
+            "const": "pass",
+            "description": "Pass priority.",
+            "type": "string"
+          },
+          {
+            "const": "land",
+            "description": "Play a land, which is a special action and uses no stack (CR 116.2a).",
+            "type": "string"
+          },
+          {
+            "const": "cast",
+            "description": "Cast a spell.",
+            "type": "string"
+          },
+          {
+            "const": "activate",
+            "description": "Activate an ability.",
+            "type": "string"
+          }
+        ],
+        "title": "ActionKind"
+      },
+      "ActionOption": {
+        "description": "One thing a player may do with priority.",
+        "properties": {
+          "cost": {
+            "description": "Its mana cost as printed, when it has one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The stable id an answer names, e.g. `\"land:17\"`.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ActionKind"
+              }
+            ],
+            "description": "What sort of action it is."
+          },
+          "needsTargets": {
+            "description": "Whether taking it will ask for targets next.",
+            "type": "boolean"
+          },
+          "object": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ObjectId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The object it would play, cast or activate; absent for `pass`."
+          },
+          "text": {
+            "description": "A line a renderer or a model reads.",
+            "type": "string"
+          },
+          "timing": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Timing"
+              }
+            ],
+            "description": "When it may be taken."
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "needsTargets",
+          "timing"
+        ],
+        "title": "ActionOption",
+        "type": "object"
+      },
+      "ArrangeCardsRequest": {
+        "description": "Put a set of cards in an order (M2).",
+        "properties": {
+          "cards": {
+            "description": "The cards being arranged, as they are now.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "purpose": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ArrangePurpose"
+              }
+            ],
+            "description": "What the arrangement is for."
+          }
+        },
+        "required": [
+          "player",
+          "purpose",
+          "cards"
+        ],
+        "title": "ArrangeCardsRequest",
+        "type": "object"
+      },
+      "ArrangePurpose": {
+        "description": "What an arrangement is for.",
+        "oneOf": [
+          {
+            "const": "scry",
+            "description": "Scry: keep on top or put on the bottom.",
+            "type": "string"
+          },
+          {
+            "const": "surveil",
+            "description": "Surveil: keep on top or put in the graveyard.",
+            "type": "string"
+          },
+          {
+            "const": "order",
+            "description": "Put these cards back in an order.",
+            "type": "string"
+          }
+        ],
+        "title": "ArrangePurpose"
+      },
+      "AssignCombatDamageRequest": {
+        "description": "Divide an attacker's combat damage among its blockers (MTG-17).",
+        "properties": {
+          "amount": {
+            "description": "How much damage there is to divide.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "attacker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The creature dealing the damage."
+          },
+          "blockers": {
+            "description": "Its blockers, in the order damage must be assigned.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "attacker",
+          "blockers",
+          "amount"
+        ],
+        "title": "AssignCombatDamageRequest",
+        "type": "object"
+      },
+      "BottomCardsRequest": {
+        "description": "Put cards from your hand on the bottom of your library.",
+        "properties": {
+          "choices": {
+            "description": "Their hand.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "count": {
+            "description": "Exactly how many cards they must put back.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "count",
+          "choices"
+        ],
+        "title": "BottomCardsRequest",
+        "type": "object"
+      },
+      "Choice": {
+        "description": "One thing a player may choose, and how to describe it.\n\nThe `{ id, text }` pair every list of choices is made of: the id is what an\nanswer names, the text is what a renderer or a model reads.",
+        "properties": {
+          "id": {
+            "description": "The stable id an answer names.",
+            "type": "string"
+          },
+          "text": {
+            "description": "A line a renderer or a model reads, e.g. `\"Play Forest\"`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "Choice",
+        "type": "object"
+      },
+      "ChooseCardsRequest": {
+        "description": "Choose cards from a set (MTG-16/M2).",
+        "properties": {
+          "choices": {
+            "description": "What they may choose from.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "max": {
+            "description": "How many may be chosen, at most.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "description": "How many must be chosen, at least.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "purpose": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ChoosePurpose"
+              }
+            ],
+            "description": "Why."
+          }
+        },
+        "required": [
+          "player",
+          "purpose",
+          "choices",
+          "min",
+          "max"
+        ],
+        "title": "ChooseCardsRequest",
+        "type": "object"
+      },
+      "ChooseModeRequest": {
+        "description": "Choose which modes a modal spell uses (MTG-16).",
+        "properties": {
+          "max": {
+            "description": "How many may be chosen, at most.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "description": "How many must be chosen, at least.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "options": {
+            "description": "The modes.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is asking."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "options",
+          "min",
+          "max"
+        ],
+        "title": "ChooseModeRequest",
+        "type": "object"
+      },
+      "ChoosePurpose": {
+        "description": "Why a player is being asked to pick cards.",
+        "oneOf": [
+          {
+            "const": "discard",
+            "description": "Discard them.",
+            "type": "string"
+          },
+          {
+            "const": "sacrifice",
+            "description": "Sacrifice them.",
+            "type": "string"
+          },
+          {
+            "const": "search",
+            "description": "Find them in a library.",
+            "type": "string"
+          },
+          {
+            "const": "reveal",
+            "description": "Reveal them.",
+            "type": "string"
+          },
+          {
+            "const": "return",
+            "description": "Return them to a zone.",
+            "type": "string"
+          },
+          {
+            "const": "exile",
+            "description": "Exile them.",
+            "type": "string"
+          }
+        ],
+        "title": "ChoosePurpose"
+      },
+      "ChooseTargetsRequest": {
+        "description": "Choose the targets of a spell or ability (MTG-16).",
+        "properties": {
+          "index": {
+            "description": "Which of the source's target slots this is.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "legal": {
+            "description": "The legal choices.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "max": {
+            "description": "How many may be chosen, at most.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "description": "How many must be chosen, at least.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is asking."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "index",
+          "legal",
+          "min",
+          "max"
+        ],
+        "title": "ChooseTargetsRequest",
+        "type": "object"
+      },
+      "ChooseXRequest": {
+        "description": "Choose a value for `{X}` (MTG-16).",
+        "properties": {
+          "max": {
+            "description": "The largest value they can pay for.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "description": "The smallest legal value.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is asking."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "min",
+          "max"
+        ],
+        "title": "ChooseXRequest",
+        "type": "object"
+      },
+      "DeclareAttackersRequest": {
+        "description": "Declare attackers (MTG-17).",
+        "properties": {
+          "candidates": {
+            "description": "The creatures that could attack.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "defenders": {
+            "description": "Who they could attack.",
+            "items": {
+              "$ref": "#/$defs/PlayerId"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "candidates",
+          "defenders"
+        ],
+        "title": "DeclareAttackersRequest",
+        "type": "object"
+      },
+      "DeclareBlockersRequest": {
+        "description": "Declare blockers (MTG-17).",
+        "properties": {
+          "attackers": {
+            "description": "What is attacking.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "candidates": {
+            "description": "The creatures that could block.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "candidates",
+          "attackers"
+        ],
+        "title": "DeclareBlockersRequest",
+        "type": "object"
+      },
+      "MulliganRequest": {
+        "description": "Keep this opening hand or take a mulligan.",
+        "properties": {
+          "hand": {
+            "description": "The hand they are looking at.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "options": {
+            "description": "`keep`, and `mulligan` while one is left to take.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "taken": {
+            "description": "How many mulligans they have already taken.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player",
+          "taken",
+          "hand",
+          "options"
+        ],
+        "title": "MulliganRequest",
+        "type": "object"
+      },
+      "ObjectId": {
+        "description": "The identity of one card, token, spell or ability in the game.\n\nAlso its index into [`GameState::objects`].",
+        "minimum": 0,
+        "title": "ObjectId",
+        "type": "integer"
+      },
+      "ObjectRef": {
+        "description": "A reference to an object *as it was*, per CR 400.7.\n\nHolding one of these and finding [`GameState::resolve`] return `None` is the\nnormal way a spell learns its target left the battlefield.",
+        "properties": {
+          "id": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectId"
+              }
+            ],
+            "description": "Which object."
+          },
+          "zcc": {
+            "description": "The zone-change counter it had when this reference was taken.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "zcc"
+        ],
+        "title": "ObjectRef",
+        "type": "object"
+      },
+      "OrderTriggersRequest": {
+        "description": "Put several of your triggers on the stack in an order (M2).",
+        "properties": {
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "triggers": {
+            "description": "The triggers, in the order they went off.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "player",
+          "triggers"
+        ],
+        "title": "OrderTriggersRequest",
+        "type": "object"
+      },
+      "PayAdditionalRequest": {
+        "description": "Choose whether to pay an optional additional cost (MTG-16).",
+        "properties": {
+          "options": {
+            "description": "The costs on offer, e.g. a kicker.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is asking."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "options"
+        ],
+        "title": "PayAdditionalRequest",
+        "type": "object"
+      },
+      "PayManaRequest": {
+        "description": "Pay a mana cost by hand (MTG-16).",
+        "properties": {
+          "options": {
+            "description": "The mana abilities they could activate.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "remaining": {
+            "description": "What is left to pay, in Scryfall symbol notation.",
+            "type": "string"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is being paid for."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "remaining",
+          "options"
+        ],
+        "title": "PayManaRequest",
+        "type": "object"
+      },
+      "PlayerId": {
+        "description": "A seat at the table.",
+        "maximum": 255,
+        "minimum": 0,
+        "title": "PlayerId",
+        "type": "integer"
+      },
+      "PriorityRequest": {
+        "description": "You have priority: act or pass.",
+        "properties": {
+          "options": {
+            "description": "Everything they may do, `pass` always among them.",
+            "items": {
+              "$ref": "#/$defs/ActionOption"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "options"
+        ],
+        "title": "PriorityRequest",
+        "type": "object"
+      },
+      "Timing": {
+        "description": "When an action may be taken.",
+        "oneOf": [
+          {
+            "const": "sorcery",
+            "description": "Only with an empty stack, in your own main phase.",
+            "type": "string"
+          },
+          {
+            "const": "instant",
+            "description": "Any time you have priority.",
+            "type": "string"
+          }
+        ],
+        "title": "Timing"
+      },
+      "YesNoRequest": {
+        "description": "Answer a yes/no question (M2).",
+        "properties": {
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "question": {
+            "description": "The question, as a renderer would show it.",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What is asking, when something is."
+          }
+        },
+        "required": [
+          "player",
+          "question"
+        ],
+        "title": "YesNoRequest",
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A question the engine is waiting on.",
+    "oneOf": [
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/PriorityRequest"
+          }
+        ],
+        "description": "You have priority: act or pass.",
+        "properties": {
+          "kind": {
+            "const": "priority",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/DeclareAttackersRequest"
+          }
+        ],
+        "description": "Declare attackers (MTG-17).",
+        "properties": {
+          "kind": {
+            "const": "declareAttackers",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/DeclareBlockersRequest"
+          }
+        ],
+        "description": "Declare blockers (MTG-17).",
+        "properties": {
+          "kind": {
+            "const": "declareBlockers",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/AssignCombatDamageRequest"
+          }
+        ],
+        "description": "Divide an attacker's combat damage among its blockers (MTG-17).",
+        "properties": {
+          "kind": {
+            "const": "assignCombatDamage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ChooseTargetsRequest"
+          }
+        ],
+        "description": "Choose the targets of a spell or ability (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "chooseTargets",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ChooseModeRequest"
+          }
+        ],
+        "description": "Choose which modes a modal spell uses (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "chooseMode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ChooseXRequest"
+          }
+        ],
+        "description": "Choose a value for `{X}` (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "chooseX",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/PayAdditionalRequest"
+          }
+        ],
+        "description": "Choose whether to pay an optional additional cost, such as kicker (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "payAdditional",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/PayManaRequest"
+          }
+        ],
+        "description": "Pay a mana cost by hand, when the auto-tapper was declined or failed (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "payMana",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ChooseCardsRequest"
+          }
+        ],
+        "description": "Choose cards from a set: discard, sacrifice, search, reveal (MTG-16/M2).",
+        "properties": {
+          "kind": {
+            "const": "chooseCards",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ArrangeCardsRequest"
+          }
+        ],
+        "description": "Put a set of cards in an order: scry, surveil, stack order (M2).",
+        "properties": {
+          "kind": {
+            "const": "arrangeCards",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/YesNoRequest"
+          }
+        ],
+        "description": "Answer a yes/no question, usually a `may` (M2).",
+        "properties": {
+          "kind": {
+            "const": "yesNo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/OrderTriggersRequest"
+          }
+        ],
+        "description": "Put several of your triggers on the stack in an order (M2).",
+        "properties": {
+          "kind": {
+            "const": "orderTriggers",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/MulliganRequest"
+          }
+        ],
+        "description": "Keep this opening hand or take a mulligan (CR 103.5).",
+        "properties": {
+          "kind": {
+            "const": "mulligan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/BottomCardsRequest"
+          }
+        ],
+        "description": "Put cards from your hand on the bottom of your library (the London tax).",
+        "properties": {
+          "kind": {
+            "const": "bottomCards",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      }
+    ],
+    "title": "DecisionRequest"
+  },
+  "playerView": {
+    "$defs": {
+      "ActionKind": {
+        "description": "What kind of action an option on a priority request is.",
+        "oneOf": [
+          {
+            "const": "pass",
+            "description": "Pass priority.",
+            "type": "string"
+          },
+          {
+            "const": "land",
+            "description": "Play a land, which is a special action and uses no stack (CR 116.2a).",
+            "type": "string"
+          },
+          {
+            "const": "cast",
+            "description": "Cast a spell.",
+            "type": "string"
+          },
+          {
+            "const": "activate",
+            "description": "Activate an ability.",
+            "type": "string"
+          }
+        ],
+        "title": "ActionKind"
+      },
+      "ActionOption": {
+        "description": "One thing a player may do with priority.",
+        "properties": {
+          "cost": {
+            "description": "Its mana cost as printed, when it has one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The stable id an answer names, e.g. `\"land:17\"`.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ActionKind"
+              }
+            ],
+            "description": "What sort of action it is."
+          },
+          "needsTargets": {
+            "description": "Whether taking it will ask for targets next.",
+            "type": "boolean"
+          },
+          "object": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ObjectId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The object it would play, cast or activate; absent for `pass`."
+          },
+          "text": {
+            "description": "A line a renderer or a model reads.",
+            "type": "string"
+          },
+          "timing": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Timing"
+              }
+            ],
+            "description": "When it may be taken."
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "needsTargets",
+          "timing"
+        ],
+        "title": "ActionOption",
+        "type": "object"
+      },
+      "ArrangeCardsRequest": {
+        "description": "Put a set of cards in an order (M2).",
+        "properties": {
+          "cards": {
+            "description": "The cards being arranged, as they are now.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "purpose": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ArrangePurpose"
+              }
+            ],
+            "description": "What the arrangement is for."
+          }
+        },
+        "required": [
+          "player",
+          "purpose",
+          "cards"
+        ],
+        "title": "ArrangeCardsRequest",
+        "type": "object"
+      },
+      "ArrangePurpose": {
+        "description": "What an arrangement is for.",
+        "oneOf": [
+          {
+            "const": "scry",
+            "description": "Scry: keep on top or put on the bottom.",
+            "type": "string"
+          },
+          {
+            "const": "surveil",
+            "description": "Surveil: keep on top or put in the graveyard.",
+            "type": "string"
+          },
+          {
+            "const": "order",
+            "description": "Put these cards back in an order.",
+            "type": "string"
+          }
+        ],
+        "title": "ArrangePurpose"
+      },
+      "AssignCombatDamageRequest": {
+        "description": "Divide an attacker's combat damage among its blockers (MTG-17).",
+        "properties": {
+          "amount": {
+            "description": "How much damage there is to divide.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "attacker": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The creature dealing the damage."
+          },
+          "blockers": {
+            "description": "Its blockers, in the order damage must be assigned.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "attacker",
+          "blockers",
+          "amount"
+        ],
+        "title": "AssignCombatDamageRequest",
+        "type": "object"
+      },
+      "BottomCardsRequest": {
+        "description": "Put cards from your hand on the bottom of your library.",
+        "properties": {
+          "choices": {
+            "description": "Their hand.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "count": {
+            "description": "Exactly how many cards they must put back.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "count",
+          "choices"
+        ],
+        "title": "BottomCardsRequest",
+        "type": "object"
+      },
+      "CardView": {
+        "description": "One object, as a player sees it.\n\nPrinted characteristics only: what a card *currently* is, after counters and\ncontinuous effects, is the layer system's answer and arrives with it in M2.",
+        "properties": {
+          "controller": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who controls it."
+          },
+          "damage": {
+            "description": "Damage marked on it.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "The card's name, or its key if the index has never heard of it.",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "A reference a decision can name."
+          },
+          "power": {
+            "description": "Printed power, for creatures.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summoningSick": {
+            "description": "Whether it came under its controller's control this turn.",
+            "type": "boolean"
+          },
+          "tapped": {
+            "description": "Whether it is tapped.",
+            "type": "boolean"
+          },
+          "token": {
+            "description": "Whether it is a token.",
+            "type": "boolean"
+          },
+          "toughness": {
+            "description": "Printed toughness, for creatures.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "typeLine": {
+            "description": "The type line as printed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "name",
+          "typeLine",
+          "controller",
+          "tapped",
+          "damage",
+          "summoningSick",
+          "token"
+        ],
+        "title": "CardView",
+        "type": "object"
+      },
+      "Choice": {
+        "description": "One thing a player may choose, and how to describe it.\n\nThe `{ id, text }` pair every list of choices is made of: the id is what an\nanswer names, the text is what a renderer or a model reads.",
+        "properties": {
+          "id": {
+            "description": "The stable id an answer names.",
+            "type": "string"
+          },
+          "text": {
+            "description": "A line a renderer or a model reads, e.g. `\"Play Forest\"`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "Choice",
+        "type": "object"
+      },
+      "ChooseCardsRequest": {
+        "description": "Choose cards from a set (MTG-16/M2).",
+        "properties": {
+          "choices": {
+            "description": "What they may choose from.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "max": {
+            "description": "How many may be chosen, at most.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "description": "How many must be chosen, at least.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "purpose": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ChoosePurpose"
+              }
+            ],
+            "description": "Why."
+          }
+        },
+        "required": [
+          "player",
+          "purpose",
+          "choices",
+          "min",
+          "max"
+        ],
+        "title": "ChooseCardsRequest",
+        "type": "object"
+      },
+      "ChooseModeRequest": {
+        "description": "Choose which modes a modal spell uses (MTG-16).",
+        "properties": {
+          "max": {
+            "description": "How many may be chosen, at most.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "description": "How many must be chosen, at least.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "options": {
+            "description": "The modes.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is asking."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "options",
+          "min",
+          "max"
+        ],
+        "title": "ChooseModeRequest",
+        "type": "object"
+      },
+      "ChoosePurpose": {
+        "description": "Why a player is being asked to pick cards.",
+        "oneOf": [
+          {
+            "const": "discard",
+            "description": "Discard them.",
+            "type": "string"
+          },
+          {
+            "const": "sacrifice",
+            "description": "Sacrifice them.",
+            "type": "string"
+          },
+          {
+            "const": "search",
+            "description": "Find them in a library.",
+            "type": "string"
+          },
+          {
+            "const": "reveal",
+            "description": "Reveal them.",
+            "type": "string"
+          },
+          {
+            "const": "return",
+            "description": "Return them to a zone.",
+            "type": "string"
+          },
+          {
+            "const": "exile",
+            "description": "Exile them.",
+            "type": "string"
+          }
+        ],
+        "title": "ChoosePurpose"
+      },
+      "ChooseTargetsRequest": {
+        "description": "Choose the targets of a spell or ability (MTG-16).",
+        "properties": {
+          "index": {
+            "description": "Which of the source's target slots this is.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "legal": {
+            "description": "The legal choices.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "max": {
+            "description": "How many may be chosen, at most.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "description": "How many must be chosen, at least.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is asking."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "index",
+          "legal",
+          "min",
+          "max"
+        ],
+        "title": "ChooseTargetsRequest",
+        "type": "object"
+      },
+      "ChooseXRequest": {
+        "description": "Choose a value for `{X}` (MTG-16).",
+        "properties": {
+          "max": {
+            "description": "The largest value they can pay for.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "description": "The smallest legal value.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is asking."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "min",
+          "max"
+        ],
+        "title": "ChooseXRequest",
+        "type": "object"
+      },
+      "DecisionRequest": {
+        "description": "A question the engine is waiting on.",
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PriorityRequest"
+              }
+            ],
+            "description": "You have priority: act or pass.",
+            "properties": {
+              "kind": {
+                "const": "priority",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/DeclareAttackersRequest"
+              }
+            ],
+            "description": "Declare attackers (MTG-17).",
+            "properties": {
+              "kind": {
+                "const": "declareAttackers",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/DeclareBlockersRequest"
+              }
+            ],
+            "description": "Declare blockers (MTG-17).",
+            "properties": {
+              "kind": {
+                "const": "declareBlockers",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/AssignCombatDamageRequest"
+              }
+            ],
+            "description": "Divide an attacker's combat damage among its blockers (MTG-17).",
+            "properties": {
+              "kind": {
+                "const": "assignCombatDamage",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ChooseTargetsRequest"
+              }
+            ],
+            "description": "Choose the targets of a spell or ability (MTG-16).",
+            "properties": {
+              "kind": {
+                "const": "chooseTargets",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ChooseModeRequest"
+              }
+            ],
+            "description": "Choose which modes a modal spell uses (MTG-16).",
+            "properties": {
+              "kind": {
+                "const": "chooseMode",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ChooseXRequest"
+              }
+            ],
+            "description": "Choose a value for `{X}` (MTG-16).",
+            "properties": {
+              "kind": {
+                "const": "chooseX",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PayAdditionalRequest"
+              }
+            ],
+            "description": "Choose whether to pay an optional additional cost, such as kicker (MTG-16).",
+            "properties": {
+              "kind": {
+                "const": "payAdditional",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PayManaRequest"
+              }
+            ],
+            "description": "Pay a mana cost by hand, when the auto-tapper was declined or failed (MTG-16).",
+            "properties": {
+              "kind": {
+                "const": "payMana",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ChooseCardsRequest"
+              }
+            ],
+            "description": "Choose cards from a set: discard, sacrifice, search, reveal (MTG-16/M2).",
+            "properties": {
+              "kind": {
+                "const": "chooseCards",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ArrangeCardsRequest"
+              }
+            ],
+            "description": "Put a set of cards in an order: scry, surveil, stack order (M2).",
+            "properties": {
+              "kind": {
+                "const": "arrangeCards",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/YesNoRequest"
+              }
+            ],
+            "description": "Answer a yes/no question, usually a `may` (M2).",
+            "properties": {
+              "kind": {
+                "const": "yesNo",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/OrderTriggersRequest"
+              }
+            ],
+            "description": "Put several of your triggers on the stack in an order (M2).",
+            "properties": {
+              "kind": {
+                "const": "orderTriggers",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/MulliganRequest"
+              }
+            ],
+            "description": "Keep this opening hand or take a mulligan (CR 103.5).",
+            "properties": {
+              "kind": {
+                "const": "mulligan",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/$defs/BottomCardsRequest"
+              }
+            ],
+            "description": "Put cards from your hand on the bottom of your library (the London tax).",
+            "properties": {
+              "kind": {
+                "const": "bottomCards",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "DecisionRequest"
+      },
+      "DeclareAttackersRequest": {
+        "description": "Declare attackers (MTG-17).",
+        "properties": {
+          "candidates": {
+            "description": "The creatures that could attack.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "defenders": {
+            "description": "Who they could attack.",
+            "items": {
+              "$ref": "#/$defs/PlayerId"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "candidates",
+          "defenders"
+        ],
+        "title": "DeclareAttackersRequest",
+        "type": "object"
+      },
+      "DeclareBlockersRequest": {
+        "description": "Declare blockers (MTG-17).",
+        "properties": {
+          "attackers": {
+            "description": "What is attacking.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "candidates": {
+            "description": "The creatures that could block.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "candidates",
+          "attackers"
+        ],
+        "title": "DeclareBlockersRequest",
+        "type": "object"
+      },
+      "GameEndReason": {
+        "description": "Why a game ended.",
+        "oneOf": [
+          {
+            "const": "opponentLost",
+            "description": "An opponent lost the game.",
+            "type": "string"
+          },
+          {
+            "const": "simultaneousLoss",
+            "description": "Every remaining player lost at once (CR 104.4b).",
+            "type": "string"
+          },
+          {
+            "const": "turnLimit",
+            "description": "The benchmark's turn limit ran out; nobody won.",
+            "type": "string"
+          },
+          {
+            "const": "effect",
+            "description": "An effect ended the game.",
+            "type": "string"
+          }
+        ],
+        "title": "GameEndReason"
+      },
+      "GameResult": {
+        "description": "How the game ended.",
+        "oneOf": [
+          {
+            "description": "Somebody won.",
+            "properties": {
+              "kind": {
+                "const": "winner",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/PlayerId"
+                  }
+                ],
+                "description": "The winner."
+              },
+              "reason": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/GameEndReason"
+                  }
+                ],
+                "description": "Why."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "reason"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Nobody did.",
+            "properties": {
+              "kind": {
+                "const": "draw",
+                "type": "string"
+              },
+              "reason": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/GameEndReason"
+                  }
+                ],
+                "description": "Why."
+              }
+            },
+            "required": [
+              "kind",
+              "reason"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "GameResult"
+      },
+      "HandView": {
+        "description": "A hand, redacted or not.",
+        "oneOf": [
+          {
+            "description": "Your own hand.",
+            "properties": {
+              "cards": {
+                "description": "What is in it.",
+                "items": {
+                  "$ref": "#/$defs/CardView"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "cards",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "cards"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Somebody else's.",
+            "properties": {
+              "count": {
+                "description": "How many cards.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "hidden",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "count"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "HandView"
+      },
+      "MulliganRequest": {
+        "description": "Keep this opening hand or take a mulligan.",
+        "properties": {
+          "hand": {
+            "description": "The hand they are looking at.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "options": {
+            "description": "`keep`, and `mulligan` while one is left to take.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "taken": {
+            "description": "How many mulligans they have already taken.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player",
+          "taken",
+          "hand",
+          "options"
+        ],
+        "title": "MulliganRequest",
+        "type": "object"
+      },
+      "ObjectId": {
+        "description": "The identity of one card, token, spell or ability in the game.\n\nAlso its index into [`GameState::objects`].",
+        "minimum": 0,
+        "title": "ObjectId",
+        "type": "integer"
+      },
+      "ObjectRef": {
+        "description": "A reference to an object *as it was*, per CR 400.7.\n\nHolding one of these and finding [`GameState::resolve`] return `None` is the\nnormal way a spell learns its target left the battlefield.",
+        "properties": {
+          "id": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectId"
+              }
+            ],
+            "description": "Which object."
+          },
+          "zcc": {
+            "description": "The zone-change counter it had when this reference was taken.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "zcc"
+        ],
+        "title": "ObjectRef",
+        "type": "object"
+      },
+      "OrderTriggersRequest": {
+        "description": "Put several of your triggers on the stack in an order (M2).",
+        "properties": {
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "triggers": {
+            "description": "The triggers, in the order they went off.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "player",
+          "triggers"
+        ],
+        "title": "OrderTriggersRequest",
+        "type": "object"
+      },
+      "PayAdditionalRequest": {
+        "description": "Choose whether to pay an optional additional cost (MTG-16).",
+        "properties": {
+          "options": {
+            "description": "The costs on offer, e.g. a kicker.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is asking."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "options"
+        ],
+        "title": "PayAdditionalRequest",
+        "type": "object"
+      },
+      "PayManaRequest": {
+        "description": "Pay a mana cost by hand (MTG-16).",
+        "properties": {
+          "options": {
+            "description": "The mana abilities they could activate.",
+            "items": {
+              "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "remaining": {
+            "description": "What is left to pay, in Scryfall symbol notation.",
+            "type": "string"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What is being paid for."
+          }
+        },
+        "required": [
+          "player",
+          "source",
+          "remaining",
+          "options"
+        ],
+        "title": "PayManaRequest",
+        "type": "object"
+      },
+      "PlayerId": {
+        "description": "A seat at the table.",
+        "maximum": 255,
+        "minimum": 0,
+        "title": "PlayerId",
+        "type": "integer"
+      },
+      "PlayerSummary": {
+        "description": "One player, as seen from a seat.",
+        "properties": {
+          "graveyard": {
+            "description": "Their graveyard, oldest first; public information.",
+            "items": {
+              "$ref": "#/$defs/CardView"
+            },
+            "type": "array"
+          },
+          "hand": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/HandView"
+              }
+            ],
+            "description": "Their hand: the cards if it is yours, the count if it is not."
+          },
+          "hasLost": {
+            "description": "Whether they have lost.",
+            "type": "boolean"
+          },
+          "id": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Their seat."
+          },
+          "library": {
+            "description": "How many cards are in their library. The order is nobody's business.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "life": {
+            "description": "Life total.",
+            "type": "integer"
+          },
+          "mulligans": {
+            "description": "How many mulligans they took.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Their name.",
+            "type": "string"
+          },
+          "poison": {
+            "description": "Poison counters.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "life",
+          "poison",
+          "library",
+          "hand",
+          "graveyard",
+          "mulligans",
+          "hasLost"
+        ],
+        "title": "PlayerSummary",
+        "type": "object"
+      },
+      "PriorityRequest": {
+        "description": "You have priority: act or pass.",
+        "properties": {
+          "options": {
+            "description": "Everything they may do, `pass` always among them.",
+            "items": {
+              "$ref": "#/$defs/ActionOption"
+            },
+            "type": "array"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          }
+        },
+        "required": [
+          "player",
+          "options"
+        ],
+        "title": "PriorityRequest",
+        "type": "object"
+      },
+      "Step": {
+        "description": "The steps of a turn, in the order they happen (CR 500s).",
+        "oneOf": [
+          {
+            "const": "untap",
+            "description": "Untap step: no priority (CR 502.3).",
+            "type": "string"
+          },
+          {
+            "const": "upkeep",
+            "description": "Upkeep step.",
+            "type": "string"
+          },
+          {
+            "const": "draw",
+            "description": "Draw step.",
+            "type": "string"
+          },
+          {
+            "const": "precombatMain",
+            "description": "The first main phase, which is its own single step.",
+            "type": "string"
+          },
+          {
+            "const": "beginningOfCombat",
+            "description": "Beginning of combat step.",
+            "type": "string"
+          },
+          {
+            "const": "declareAttackers",
+            "description": "Declare attackers step.",
+            "type": "string"
+          },
+          {
+            "const": "declareBlockers",
+            "description": "Declare blockers step.",
+            "type": "string"
+          },
+          {
+            "const": "firstStrikeDamage",
+            "description": "First-strike combat damage step: only entered when something has first or\ndouble strike (CR 510.4), which is combat's problem in MTG-17.",
+            "type": "string"
+          },
+          {
+            "const": "combatDamage",
+            "description": "Combat damage step.",
+            "type": "string"
+          },
+          {
+            "const": "endOfCombat",
+            "description": "End of combat step.",
+            "type": "string"
+          },
+          {
+            "const": "postcombatMain",
+            "description": "The second main phase.",
+            "type": "string"
+          },
+          {
+            "const": "endStep",
+            "description": "End step.",
+            "type": "string"
+          },
+          {
+            "const": "cleanup",
+            "description": "Cleanup step: normally no priority (CR 514.3).",
+            "type": "string"
+          }
+        ],
+        "title": "Step"
+      },
+      "Timing": {
+        "description": "When an action may be taken.",
+        "oneOf": [
+          {
+            "const": "sorcery",
+            "description": "Only with an empty stack, in your own main phase.",
+            "type": "string"
+          },
+          {
+            "const": "instant",
+            "description": "Any time you have priority.",
+            "type": "string"
+          }
+        ],
+        "title": "Timing"
+      },
+      "TurnView": {
+        "description": "Where in the turn the game is.",
+        "properties": {
+          "active": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Whose turn."
+          },
+          "landsPlayed": {
+            "description": "How many lands the active player has played this turn.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "number": {
+            "description": "Turn number.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who has priority."
+          },
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Step"
+              }
+            ],
+            "description": "Which step."
+          }
+        },
+        "required": [
+          "number",
+          "active",
+          "step",
+          "landsPlayed"
+        ],
+        "title": "TurnView",
+        "type": "object"
+      },
+      "YesNoRequest": {
+        "description": "Answer a yes/no question (M2).",
+        "properties": {
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who is being asked."
+          },
+          "question": {
+            "description": "The question, as a renderer would show it.",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What is asking, when something is."
+          }
+        },
+        "required": [
+          "player",
+          "question"
+        ],
+        "title": "YesNoRequest",
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The game as one player may see it.",
+    "properties": {
+      "battlefield": {
+        "description": "The battlefield, in the order permanents arrived.",
+        "items": {
+          "$ref": "#/$defs/CardView"
+        },
+        "type": "array"
+      },
+      "exile": {
+        "description": "Exile.",
+        "items": {
+          "$ref": "#/$defs/CardView"
+        },
+        "type": "array"
+      },
+      "pending": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DecisionRequest"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "What the game is waiting for, when it is waiting on *this* player."
+      },
+      "players": {
+        "description": "Every player, in seat order.",
+        "items": {
+          "$ref": "#/$defs/PlayerSummary"
+        },
+        "type": "array"
+      },
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/GameResult"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "How the game ended, once it has."
+      },
+      "stack": {
+        "description": "The stack, bottom first.",
+        "items": {
+          "$ref": "#/$defs/CardView"
+        },
+        "type": "array"
+      },
+      "turn": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/TurnView"
+          }
+        ],
+        "description": "Where in the turn the game is."
+      },
+      "version": {
+        "description": "The state version it was taken at; also its cache key.",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "viewer": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/PlayerId"
+          }
+        ],
+        "description": "Whose view this is."
+      }
+    },
+    "required": [
+      "viewer",
+      "version",
+      "turn",
+      "players",
+      "battlefield",
+      "stack",
+      "exile"
+    ],
+    "title": "PlayerView",
+    "type": "object"
+  },
+  "schemaVersion": 1
+}
