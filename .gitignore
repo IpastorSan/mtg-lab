@@ -1,0 +1,22 @@
+# Node / pnpm
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Rust
+target/
+
+# Generated card data (rebuilt by `packages/cards`)
+data/cards.sqlite*
+data/embeddings/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.DS_Store
+.idea/
+*.swp
+.vscode/

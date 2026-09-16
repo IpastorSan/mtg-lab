@@ -1,0 +1,7 @@
+# Toolchain for mtg-lab. Run every node/pnpm/cargo command through `mise exec --`
+# from inside this repo so nothing resolves to an ambient shim.
+# Never edit mise config outside this repo (`~/Work/.mise.toml` in particular).
+[tools]
+node = "26"
+pnpm = "12"
+rust = "stable"

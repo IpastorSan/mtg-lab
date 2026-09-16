@@ -1,0 +1,7 @@
+node_modules/
+dist/
+target/
+pnpm-lock.yaml
+data/
+# The plan and engine design are the spec as approved; keep them byte-stable.
+docs/
