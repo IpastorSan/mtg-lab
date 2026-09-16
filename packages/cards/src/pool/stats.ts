@@ -10,6 +10,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 import { readMeta } from '../db/schema.js';
+import { countOwnedCards } from './queries.js';
 
 export interface SetCount {
   readonly setCode: string;
@@ -74,11 +75,7 @@ export function readPoolStats(db: DatabaseSync): PoolStats {
     owned: {
       printings: count(db, 'SELECT COUNT(*) AS n FROM owned WHERE count > 0'),
       copies: count(db, 'SELECT COALESCE(SUM(count), 0) AS n FROM owned'),
-      cardsCovered: count(
-        db,
-        `SELECT COUNT(DISTINCT p.oracle_id) AS n
-         FROM printings p JOIN owned o ON o.grp_id = p.grp_id AND o.count > 0`,
-      ),
+      cardsCovered: countOwnedCards(db),
     },
   };
 }

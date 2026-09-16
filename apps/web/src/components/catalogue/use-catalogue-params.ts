@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
 import {
@@ -21,11 +21,9 @@ import {
 export function useCatalogueParams(): {
   params: CatalogueParams;
   update: (changes: Partial<CatalogueParams>) => void;
-  onCatalogue: boolean;
 } {
   const search = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
 
   const params = useMemo(() => parseCatalogueParams(search), [search]);
 
@@ -36,5 +34,5 @@ export function useCatalogueParams(): {
     [router, params],
   );
 
-  return { params, update, onCatalogue: pathname === '/catalogue' };
+  return { params, update };
 }

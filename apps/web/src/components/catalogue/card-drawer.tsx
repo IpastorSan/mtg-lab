@@ -4,6 +4,7 @@ import type { CardDetail } from '@mtg-lab/cards';
 import { PlusIcon } from 'lucide-react';
 import Image from 'next/image';
 
+import { CardStatusBadges } from '@/components/catalogue/card-status-badges';
 import { ManaCost } from '@/components/catalogue/mana-cost';
 import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
 import { Badge } from '@/components/ui/badge';
@@ -53,17 +54,11 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
             </SheetHeader>
 
             <div className="space-y-5 px-4 pb-8">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">
-                  <span className="capitalize">{card.rarityBest}</span> wildcard
-                </Badge>
+              <CardStatusBadges card={card}>
                 <Badge variant={card.legalStandard ? 'secondary' : 'outline'}>
                   {card.legalStandard ? 'Standard legal' : 'Not Standard legal'}
                 </Badge>
-                <Badge variant={card.owned > 0 ? 'secondary' : 'outline'}>
-                  {card.owned > 0 ? `${String(card.owned)} owned` : 'Not owned'}
-                </Badge>
-              </div>
+              </CardStatusBadges>
 
               <Button
                 className="w-full"
@@ -98,15 +93,18 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
                   {face.oracleText !== '' && (
                     <p className="text-sm leading-relaxed whitespace-pre-line">{face.oracleText}</p>
                   )}
-                  {(card.power !== null || card.loyalty !== null) && index === 0 && (
-                    <p className="text-sm font-medium tabular-nums">
-                      {card.power !== null
-                        ? `${card.power}/${card.toughness ?? ''}`
-                        : `Loyalty ${card.loyalty ?? ''}`}
-                    </p>
-                  )}
                 </section>
               ))}
+
+              {/* A card has one of these however many faces it has. */}
+              {card.power !== null && (
+                <p className="text-sm font-medium tabular-nums">
+                  {card.power}/{card.toughness ?? ''}
+                </p>
+              )}
+              {card.power === null && card.loyalty !== null && (
+                <p className="text-sm font-medium tabular-nums">Loyalty {card.loyalty}</p>
+              )}
 
               <Separator />
 

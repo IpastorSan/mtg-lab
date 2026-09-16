@@ -6,10 +6,12 @@ import { FilterPanel } from '@/components/catalogue/filter-panel';
 import { Pagination } from '@/components/catalogue/pagination';
 import { ResultsToolbar } from '@/components/catalogue/results-toolbar';
 import {
+  catalogueHref,
   PAGE_SIZE,
   parseCatalogueParams,
   searchParamsOf,
   toCardFilter,
+  withParams,
 } from '@/lib/catalogue-params';
 import { queryCard, queryCards, queryFacets } from '@/lib/pool';
 import { simulatableOracleIds } from '@/lib/support';
@@ -61,7 +63,11 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
           >
             {results.cards.map((summary, index) => (
               <li key={summary.oracleId}>
-                <CardTile card={summary} priority={index < 6} />
+                <CardTile
+                  card={summary}
+                  href={catalogueHref(withParams(params, { card: summary.oracleId }))}
+                  priority={index < 6}
+                />
               </li>
             ))}
           </ul>

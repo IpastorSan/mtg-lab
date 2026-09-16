@@ -44,7 +44,10 @@ function poolPath(): string {
  * One connection per process, kept on `globalThis` because `next dev` re-
  * evaluates modules on every edit and a fresh handle per edit would leak them.
  */
-const handle = globalThis as typeof globalThis & { __mtgLabPool?: DatabaseSync };
+const handle = globalThis as typeof globalThis & {
+  __mtgLabPool?: DatabaseSync;
+  __mtgLabFacets?: FacetCounts;
+};
 
 function db(): DatabaseSync {
   handle.__mtgLabPool ??= openPoolDb(poolPath(), { readOnly: true });
@@ -61,7 +64,14 @@ export function queryCard(oracleId: string): CardDetail | null {
   return getCard(db(), oracleId);
 }
 
-/** The counts the filter panel labels its controls with. */
+/**
+ * The counts the filter panel labels its controls with.
+ *
+ * Cached for the life of the process, next to the connection: they are counts of
+ * the whole pool, and the pool is a file that only changes when `cards build`
+ * rewrites it — at which point the server is restarted anyway.
+ */
 export function queryFacets(): FacetCounts {
-  return facetCounts(db());
+  handle.__mtgLabFacets ??= facetCounts(db());
+  return handle.__mtgLabFacets;
 }

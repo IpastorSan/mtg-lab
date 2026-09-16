@@ -26,6 +26,17 @@ import { ScryfallClient, STANDARD_POOL_QUERY } from '../scryfall/client.js';
 import { isUniversesBeyond } from '../scryfall/types.js';
 import type { ScryfallCard, ScryfallCardFace } from '../scryfall/types.js';
 
+/**
+ * How a card's faces are joined into the one row the pool stores.
+ *
+ * Exported because `queries.ts` splits them apart again for the card drawer:
+ * writer and reader agreeing by comment is how a separator quietly changes on
+ * one side only.
+ */
+export const FACE_SEPARATOR = ' // ';
+/** Oracle text gets its own separator — a card's text can contain ` // `. */
+export const FACE_TEXT_SEPARATOR = '\n//\n';
+
 /** One Arena printing of a pool card, with MTGA's reading of its rules text. */
 export interface PoolPrinting {
   readonly grpId: number;
@@ -186,9 +197,9 @@ function toPoolCard(card: ScryfallCard, rows: readonly MtgaCard[]): PoolCard {
   return {
     oracleId: poolKey(card),
     name: card.name,
-    manaCost: card.mana_cost ?? joined(' // ', (face) => face.mana_cost),
+    manaCost: card.mana_cost ?? joined(FACE_SEPARATOR, (face) => face.mana_cost),
     manaValue: card.cmc,
-    typeLine: card.type_line ?? joined(' // ', (face) => face.type_line),
+    typeLine: card.type_line ?? joined(FACE_SEPARATOR, (face) => face.type_line),
     // Scryfall keeps the type line as one string; MTGA is the only source that
     // splits it, so a card with no Arena printing has no split to record.
     types: main?.types ?? [],
@@ -199,7 +210,7 @@ function toPoolCard(card: ScryfallCard, rows: readonly MtgaCard[]): PoolCard {
     power: card.power ?? front?.power ?? null,
     toughness: card.toughness ?? front?.toughness ?? null,
     loyalty: card.loyalty ?? front?.loyalty ?? null,
-    oracleText: card.oracle_text ?? joined('\n//\n', (face) => face.oracle_text),
+    oracleText: card.oracle_text ?? joined(FACE_TEXT_SEPARATOR, (face) => face.oracle_text),
     keywords: card.keywords,
     layout: card.layout,
     rarityBest: bestRarity(rows, card.rarity),

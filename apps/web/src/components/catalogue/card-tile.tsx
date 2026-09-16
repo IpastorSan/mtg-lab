@@ -4,11 +4,9 @@ import type { CardSummary } from '@mtg-lab/cards';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { CardStatusBadges } from '@/components/catalogue/card-status-badges';
 import { ManaCost } from '@/components/catalogue/mana-cost';
-import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
-import { Badge } from '@/components/ui/badge';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
-import { catalogueHref, withParams } from '@/lib/catalogue-params';
 
 /** Scryfall's "normal" image. Fixed, so the grid never reflows as art loads. */
 const CARD_WIDTH = 488;
@@ -24,10 +22,17 @@ const CARD_HEIGHT = 680;
  * alongside the two things the printed card does not say: what it costs in
  * wildcards, and how many you own.
  */
-export function CardTile({ card, priority = false }: { card: CardSummary; priority?: boolean }) {
-  const { params } = useCatalogueParams();
-  const href = catalogueHref(withParams(params, { card: card.oracleId }));
-
+export function CardTile({
+  card,
+  href,
+  priority = false,
+}: {
+  card: CardSummary;
+  /** Where clicking opens the drawer. Built by the page, which already holds
+   *  the URL state — forty-eight tiles each parsing it again would not. */
+  href: string;
+  priority?: boolean;
+}) {
   return (
     <HoverCard openDelay={220} closeDelay={80}>
       <HoverCardTrigger asChild>
@@ -66,14 +71,7 @@ export function CardTile({ card, priority = false }: { card: CardSummary; priori
         {card.oracleText !== '' && (
           <p className="text-xs leading-relaxed whitespace-pre-line">{card.oracleText}</p>
         )}
-        <div className="flex items-center gap-2 pt-1">
-          <Badge variant="outline">
-            <span className="capitalize">{card.rarityBest}</span> wildcard
-          </Badge>
-          <Badge variant={card.owned > 0 ? 'secondary' : 'outline'}>
-            {card.owned > 0 ? `${String(card.owned)} owned` : 'Not owned'}
-          </Badge>
-        </div>
+        <CardStatusBadges card={card} className="pt-1" />
       </HoverCardContent>
     </HoverCard>
   );

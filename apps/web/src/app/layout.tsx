@@ -3,7 +3,6 @@ import { Geist } from 'next/font/google';
 
 import { SiteHeader } from '@/components/app-shell/site-header';
 import { DEFAULT_THEME } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 
 import './globals.css';
 
@@ -20,8 +19,8 @@ export const metadata: Metadata = {
  */
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" data-theme={DEFAULT_THEME} className={cn('font-sans', geist.variable)}>
-      <body className="bg-background text-foreground min-h-svh">
+    <html lang="en" data-theme={DEFAULT_THEME} className={geist.variable}>
+      <body className="min-h-svh">
         <SiteHeader />
         {children}
       </body>

@@ -18,6 +18,8 @@ packages/engine-client/src/generated/
 # and the ledger is append-only evidence of spend that must stay byte-for-byte.
 design/
 apps/web/.next/
+apps/web/test-results/
+apps/web/playwright-report/
 # Written by `next typegen`, and gitignored.
 apps/web/next-env.d.ts
 # Vanilla shadcn, as the CLI emitted it. The brand pass (MTG-39) rewrites these

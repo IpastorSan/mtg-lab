@@ -12,6 +12,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./options": {
+      "types": "./src/pool/options.ts",
+      "default": "./dist/pool/options.js"
     }
   },
   "scripts": {

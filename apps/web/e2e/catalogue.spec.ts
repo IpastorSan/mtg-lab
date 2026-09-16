@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
-import { openPoolDb } from '@mtg-lab/cards';
+import { DEFAULT_DB_PATH, openPoolDb } from '@mtg-lab/cards';
 
 /**
  * The catalogue, end to end, over the pool the app actually reads.
@@ -13,7 +13,7 @@ import { openPoolDb } from '@mtg-lab/cards';
  */
 
 /** The same file the server reads, so the fixtures are the real 3,479 cards. */
-const POOL = fileURLToPath(new URL('../../../data/cards.sqlite', import.meta.url));
+const POOL = fileURLToPath(new URL(`../../../${DEFAULT_DB_PATH}`, import.meta.url));
 
 /**
  * A double-faced card, chosen from the pool rather than hard-coded: which

@@ -44,7 +44,7 @@ export function SearchInput() {
   }, [text, update]);
 
   return (
-    <div className="relative">
+    <div className="relative w-full md:w-auto">
       <SearchIcon
         aria-hidden
         className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
@@ -57,7 +57,7 @@ export function SearchInput() {
         }}
         placeholder="Search cards"
         aria-label="Search cards"
-        className="w-64 pl-8"
+        className="w-full pl-8 md:w-64"
       />
       {text !== '' && (
         <Button

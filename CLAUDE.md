@@ -133,6 +133,9 @@ mise exec -- pnpm web e2e              # the Playwright smoke test (starts its o
 mise exec -- pnpm web e2e --ui         # ... with the Playwright inspector
 ```
 
+Next 16 allows one `next dev` per project directory, so stop `pnpm web dev` before running `e2e` —
+otherwise Playwright's own server refuses to start and the run fails before the first test.
+
 It needs `data/cards.sqlite`, which `pnpm cards build` writes and which is gitignored — a fresh
 worktree has to build it once. `MTG_LAB_POOL_DB` overrides where it is looked for; otherwise the app
 walks up from its working directory until it finds one.

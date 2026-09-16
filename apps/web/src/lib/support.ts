@@ -15,19 +15,22 @@ import { repoFile } from './repo';
 
 const SUPPORT_PATH = 'data/cards/support.json';
 
+/** Read once per process: the file is written by a build, not by the app. */
+let cached: readonly string[] | null = null;
+
 /** The oracle ids the engine supports. Empty when nothing has been compiled. */
 export function simulatableOracleIds(): readonly string[] {
-  let raw: string;
-  try {
-    raw = readFileSync(repoFile(SUPPORT_PATH), 'utf8');
-  } catch {
-    return [];
-  }
+  cached ??= read();
+  return cached;
+}
 
+function read(): readonly string[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(readFileSync(repoFile(SUPPORT_PATH), 'utf8'));
   } catch {
+    // No file yet, or half-written by a compiler run: an empty list hides the
+    // filter, which is the right answer either way.
     return [];
   }
 

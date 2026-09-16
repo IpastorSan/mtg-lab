@@ -16,31 +16,18 @@
 
 import type { DatabaseSync } from 'node:sqlite';
 
-/** Colours a card can be filtered by. `C` means "no colour identity at all". */
-export const CARD_COLORS = ['W', 'U', 'B', 'R', 'G', 'C'] as const;
-export type CardColor = (typeof CARD_COLORS)[number];
+import {
+  CARD_COLORS,
+  CARD_RARITIES,
+  CARD_TYPES,
+  defaultDirection,
+  defaultSort,
+  effectiveSort,
+} from './options.js';
+import type { CardColor, CardSortKey, CardRarity, CardType, SortDirection } from './options.js';
+import { FACE_SEPARATOR, FACE_TEXT_SEPARATOR } from './build.js';
 
-/**
- * Wildcard rarities, cheapest first. This is `rarity_best` — the cheapest rarity
- * the card was ever printed at on Arena — because that is the wildcard you would
- * actually spend, not the rarity of any one printing.
- */
-export const CARD_RARITIES = ['basic', 'common', 'uncommon', 'rare', 'mythic'] as const;
-export type CardRarity = (typeof CARD_RARITIES)[number];
-
-/** The card types the type filter offers, in the order it lists them. */
-export const CARD_TYPES = [
-  'Creature',
-  'Instant',
-  'Sorcery',
-  'Artifact',
-  'Enchantment',
-  'Land',
-  'Planeswalker',
-  'Battle',
-  'Kindred',
-] as const;
-export type CardType = (typeof CARD_TYPES)[number];
+export * from './options.js';
 
 /**
  * Layouts whose faces have an image each. Everything else — split, adventure,
@@ -54,11 +41,6 @@ const TWO_IMAGE_LAYOUTS: ReadonlySet<string> = new Set([
   'reversible_card',
   'art_series',
 ]);
-
-/** Which half of a face-split string belongs to which face. */
-const FACE_SEPARATOR = ' // ';
-/** `joinPool` writes oracle text with this between faces, not ` // `. */
-const FACE_TEXT_SEPARATOR = '\n//\n';
 
 export interface CardFilter {
   /** Free text, run through FTS5 over name, type line, oracle text and keywords. */
@@ -80,9 +62,6 @@ export interface CardFilter {
    */
   readonly oracleIds?: readonly string[];
 }
-
-export type CardSortKey = 'relevance' | 'name' | 'mana-value' | 'rarity' | 'owned';
-export type SortDirection = 'asc' | 'desc';
 
 export interface ListCardsOptions {
   readonly filter?: CardFilter;
@@ -185,6 +164,11 @@ function num(row: Row, key: string): number {
   return typeof value === 'number' ? value : Number(value ?? 0);
 }
 
+/** One `COUNT(*) AS n` query, which is most of what a facet is. */
+function count(db: DatabaseSync, sql: string, ...params: readonly Param[]): number {
+  return num(db.prepare(sql).get(...params) ?? {}, 'n');
+}
+
 function strings(row: Row, key: string): string[] {
   try {
     const parsed: unknown = JSON.parse(str(row, key) || '[]');
@@ -238,12 +222,20 @@ interface Conditions {
   readonly params: readonly Param[];
 }
 
-function conditions(filter: CardFilter, searching: boolean): Conditions {
+/**
+ * The WHERE clauses one filter turns into, with the values they bind, in order.
+ * Clause and parameter are pushed together — the two lists agreeing is the whole
+ * contract, and splitting a clause from its value across two functions is how
+ * that quietly stops being true.
+ */
+function conditions(filter: CardFilter, match: string): Conditions {
   const clauses: string[] = [];
   const params: Param[] = [];
 
-  // First, so its parameter binds ahead of every other one.
-  if (searching) clauses.push('cards_fts MATCH ?');
+  if (match !== '') {
+    clauses.push('cards_fts MATCH ?');
+    params.push(match);
+  }
 
   const colors = filter.colors ?? [];
   if (colors.length > 0) {
@@ -328,11 +320,6 @@ function orderBy(sort: CardSortKey, direction: SortDirection): string {
   }
 }
 
-/** `owned` reads best largest-first; everything else reads smallest-first. */
-function defaultDirection(sort: CardSortKey): SortDirection {
-  return sort === 'owned' ? 'desc' : 'asc';
-}
-
 function toSummary(row: Row): CardSummary {
   return {
     oracleId: str(row, 'oracle_id'),
@@ -359,17 +346,13 @@ export function listCards(db: DatabaseSync, options: ListCardsOptions = {}): Car
   const match = toFtsQuery(filter.text ?? '');
   const searching = match !== '';
 
-  const sort = options.sort ?? (searching ? 'relevance' : 'name');
-  // Relevance without a search term would order by a rank column that does not
-  // exist; fall back rather than fail the request.
-  const effectiveSort = sort === 'relevance' && !searching ? 'name' : sort;
-  const direction = options.direction ?? defaultDirection(effectiveSort);
+  const sort = effectiveSort(options.sort ?? defaultSort(match), match);
+  const direction = options.direction ?? defaultDirection(sort);
 
   const pageSize = Math.max(1, Math.trunc(options.pageSize ?? DEFAULT_PAGE_SIZE));
   const requestedPage = Math.max(1, Math.trunc(options.page ?? 1));
 
-  const { clauses, params } = conditions(filter, searching);
-  const bound: Param[] = searching ? [match, ...params] : [...params];
+  const { clauses, params: bound } = conditions(filter, match);
   const from = `FROM cards c ${searching ? 'JOIN cards_fts ON cards_fts.rowid = c.rowid' : ''} ${OWNED_BY_CARD}`;
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
 
@@ -380,7 +363,7 @@ export function listCards(db: DatabaseSync, options: ListCardsOptions = {}): Car
   const rows = db
     .prepare(
       `SELECT ${SUMMARY_COLUMNS} ${from} ${where}
-       ORDER BY ${orderBy(effectiveSort, direction)}
+       ORDER BY ${orderBy(sort, direction)}
        LIMIT ? OFFSET ?`,
     )
     .all(...bound, pageSize, (page - 1) * pageSize);
@@ -478,6 +461,19 @@ export function getCard(db: DatabaseSync, oracleId: string): CardDetail | null {
 }
 
 /**
+ * Oracle cards you hold at least one printing of — the definition of "owned",
+ * in one place, because `cards stats` and the catalogue's filter both count it
+ * and a collection is keyed by printing while a deck is not.
+ */
+export function countOwnedCards(db: DatabaseSync): number {
+  return count(
+    db,
+    `SELECT COUNT(DISTINCT p.oracle_id) AS n
+     FROM printings p JOIN owned w ON w.grp_id = p.grp_id AND w.count > 0`,
+  );
+}
+
+/**
  * How many cards each filter option would match, counted over the whole pool.
  *
  * Deliberately not narrowed by the current filter: these numbers label the
@@ -485,20 +481,23 @@ export function getCard(db: DatabaseSync, oracleId: string): CardDetail | null {
  * something you could learn the pool from.
  */
 export function facetCounts(db: DatabaseSync): FacetCounts {
-  const colors = CARD_COLORS.map((color) => ({
-    value: color,
-    cards: num(
-      db
-        .prepare(
-          color === 'C'
-            ? 'SELECT COUNT(*) AS n FROM cards c WHERE json_array_length(c.color_identity) = 0'
-            : `SELECT COUNT(*) AS n FROM cards c
-               WHERE EXISTS (SELECT 1 FROM json_each(c.color_identity) WHERE json_each.value = ?)`,
-        )
-        .get(...(color === 'C' ? [] : [color])) ?? {},
-      'n',
-    ),
-  }));
+  // One pass per dimension rather than one per option: the grouped forms give
+  // the same numbers as nine `LIKE` counts would, and read as the question being
+  // asked — "how many of each", not "how many of this, nine times".
+  const byColor = new Map(
+    db
+      .prepare(
+        `SELECT json_each.value AS color, COUNT(*) AS n
+         FROM cards c, json_each(c.color_identity)
+         GROUP BY json_each.value`,
+      )
+      .all()
+      .map((row) => [str(row, 'color'), num(row, 'n')] as const),
+  );
+  byColor.set(
+    'C',
+    count(db, 'SELECT COUNT(*) AS n FROM cards WHERE json_array_length(color_identity) = 0'),
+  );
 
   const byRarity = new Map(
     db
@@ -507,13 +506,16 @@ export function facetCounts(db: DatabaseSync): FacetCounts {
       .map((row) => [str(row, 'rarity_best'), num(row, 'n')] as const),
   );
 
-  const types = CARD_TYPES.map((type) => ({
-    value: type,
-    cards: num(
-      db.prepare('SELECT COUNT(*) AS n FROM cards WHERE type_line LIKE ?').get(`%${type}%`) ?? {},
-      'n',
-    ),
-  }));
+  // A type line is one string covering every face, so a card counts once per
+  // type it mentions and `SUM` over the whole table answers all nine at once.
+  const typeSums =
+    db
+      .prepare(
+        `SELECT ${CARD_TYPES.map((type) => `SUM(type_line LIKE '%${type}%') AS "${type}"`).join(
+          ', ',
+        )} FROM cards`,
+      )
+      .get() ?? {};
 
   const totals =
     db
@@ -528,18 +530,10 @@ export function facetCounts(db: DatabaseSync): FacetCounts {
   return {
     total: num(totals, 'total'),
     standard: num(totals, 'standard'),
-    owned: num(
-      db
-        .prepare(
-          `SELECT COUNT(DISTINCT p.oracle_id) AS n
-           FROM printings p JOIN owned w ON w.grp_id = p.grp_id AND w.count > 0`,
-        )
-        .get() ?? {},
-      'n',
-    ),
+    owned: countOwnedCards(db),
     manaValueMax: num(totals, 'mana_value_max'),
-    colors,
+    colors: CARD_COLORS.map((color) => ({ value: color, cards: byColor.get(color) ?? 0 })),
     rarities: CARD_RARITIES.map((rarity) => ({ value: rarity, cards: byRarity.get(rarity) ?? 0 })),
-    types,
+    types: CARD_TYPES.map((type) => ({ value: type, cards: num(typeSums, type) })),
   };
 }

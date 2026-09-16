@@ -21,7 +21,13 @@ export function Pagination({ page, pageCount }: { page: number; pageCount: numbe
 
   const step = (to: number, label: string, icon: React.ReactNode, rel: 'prev' | 'next') => {
     const reachable = to >= 1 && to <= pageCount;
-    const body = rel === 'prev' ? [icon, label] : [label, icon];
+    const body = (
+      <>
+        {rel === 'prev' && icon}
+        {label}
+        {rel === 'next' && icon}
+      </>
+    );
     return reachable ? (
       <Button asChild variant="outline" size="sm">
         <Link href={catalogueHref(withParams(params, { page: to }))} scroll={false} rel={rel}>
@@ -37,11 +43,11 @@ export function Pagination({ page, pageCount }: { page: number; pageCount: numbe
 
   return (
     <nav aria-label="Pages" className="flex items-center justify-center gap-3 pt-2">
-      {step(page - 1, 'Previous', <ChevronLeftIcon key="icon" />, 'prev')}
+      {step(page - 1, 'Previous', <ChevronLeftIcon />, 'prev')}
       <span className="text-muted-foreground text-sm tabular-nums">
         {page} / {pageCount}
       </span>
-      {step(page + 1, 'Next', <ChevronRightIcon key="icon" />, 'next')}
+      {step(page + 1, 'Next', <ChevronRightIcon />, 'next')}
     </nav>
   );
 }

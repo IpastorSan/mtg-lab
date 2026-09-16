@@ -17,7 +17,9 @@ import { Input } from '@/components/ui/input';
 export function SiteHeader() {
   return (
     <header className="bg-background/95 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-40 border-b backdrop-blur">
-      <div className="flex h-14 items-center gap-6 px-4">
+      {/* Wraps to two rows below `md`, where the search box and the three
+          sections cannot share one. */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 md:h-14 md:flex-nowrap md:py-0">
         <Link href="/catalogue" className="text-sm font-semibold tracking-tight">
           mtg-lab
         </Link>
@@ -44,9 +46,11 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 md:ml-auto md:w-auto">
           {/* `useSearchParams` needs a boundary; the skeleton is the same input. */}
-          <Suspense fallback={<Input disabled placeholder="Search cards" className="w-64" />}>
+          <Suspense
+            fallback={<Input disabled placeholder="Search cards" className="w-full md:w-64" />}
+          >
             <SearchInput />
           </Suspense>
           <ThemeSwitcher />

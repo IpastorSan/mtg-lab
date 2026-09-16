@@ -9,17 +9,11 @@ import type { NextConfig } from 'next';
  * CDN-cached, already the right size (488×680 "normal"), and credited to its
  * artist in the card drawer.
  *
- * `remotePatterns` stays here anyway. It costs nothing while the optimiser is
- * off and it is the allowlist anyone would have to edit first if a later issue
- * turns optimisation back on for a subset of images. */
+ * Turning it back on would mean adding an `images.remotePatterns` allowlist for
+ * `cards.scryfall.io` and `api.scryfall.com`; there is no point carrying one the
+ * optimiser never consults. */
 const nextConfig: NextConfig = {
-  images: {
-    unoptimized: true,
-    remotePatterns: [
-      new URL('https://cards.scryfall.io/**'),
-      new URL('https://api.scryfall.com/cards/**'),
-    ],
-  },
+  images: { unoptimized: true },
   /* `node:sqlite` is a builtin, but `@mtg-lab/cards` reaches for the MTGA client
    * database and the Scryfall cache at import time in code the UI never calls.
    * Leaving it external keeps the bundler from following those paths. */

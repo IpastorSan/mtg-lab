@@ -18,27 +18,22 @@ import tseslint from 'typescript-eslint';
  */
 const WEB_PLUGINS = ['react-hooks', '@next/next'];
 
-function nextRulesFor(...names) {
-  const chosen = names.map((name) => {
-    const config = nextConfigs.find((candidate) => candidate.name === name);
-    if (config === undefined) throw new Error(`eslint-config-next has no ${name} config`);
-    return config;
-  });
+const nextPlugins = Object.assign({}, ...nextConfigs.map((config) => config.plugins ?? {}));
+const nextRules = Object.assign({}, ...nextConfigs.map((config) => config.rules ?? {}));
 
-  const plugins = Object.assign({}, ...chosen.map((config) => config.plugins ?? {}));
-  const rules = Object.assign({}, ...chosen.map((config) => config.rules ?? {}));
-  const kept = (name) => WEB_PLUGINS.some((plugin) => name.startsWith(`${plugin}/`));
-
-  return {
-    name: 'mtg-lab/web',
-    files: ['apps/web/**/*.{ts,tsx}'],
-    plugins: Object.fromEntries(WEB_PLUGINS.map((plugin) => [plugin, plugins[plugin]])),
-    // The app is not at the root of the repo, and `@next/next` looks for the
-    // router directory relative to it.
-    settings: { next: { rootDir: 'apps/web' } },
-    rules: Object.fromEntries(Object.entries(rules).filter(([name]) => kept(name))),
-  };
-}
+const webConfig = {
+  name: 'mtg-lab/web',
+  files: ['apps/web/**/*.{ts,tsx}'],
+  plugins: Object.fromEntries(WEB_PLUGINS.map((plugin) => [plugin, nextPlugins[plugin]])),
+  // The app is not at the root of the repo, and `@next/next` looks for the
+  // router directory relative to it.
+  settings: { next: { rootDir: 'apps/web' } },
+  rules: Object.fromEntries(
+    Object.entries(nextRules).filter(([rule]) =>
+      WEB_PLUGINS.some((plugin) => rule.startsWith(`${plugin}/`)),
+    ),
+  ),
+};
 
 export default tseslint.config(
   {
@@ -72,7 +67,7 @@ export default tseslint.config(
       },
     },
   },
-  nextRulesFor('next', 'next/core-web-vitals'),
+  webConfig,
   {
     // Config files, which no tsconfig includes and no type information covers.
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],

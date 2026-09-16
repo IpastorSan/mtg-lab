@@ -7,50 +7,62 @@
  * paste to someone, reload, or step back through with the browser's own Back
  * button, and it is why there is no client-side store here.
  *
- * Only types are imported from `@mtg-lab/cards` — this module is bundled into
- * the browser and the package it queries is `node:sqlite` all the way down.
+ * The codes come from `@mtg-lab/cards/options`, the labels from here: the
+ * package decides what a colour identity *is*, this file decides that `C` reads
+ * as "Colourless" and comes last. That subpath imports nothing, so it is safe to
+ * bundle — the query module next to it is `node:sqlite` all the way down.
  */
 
-import type { CardColor, CardFilter, CardSortKey, SortDirection } from '@mtg-lab/cards';
+import {
+  CARD_COLORS,
+  CARD_RARITIES,
+  CARD_SORTS,
+  CARD_TYPES,
+  defaultDirection,
+  defaultSort,
+  effectiveSort,
+} from '@mtg-lab/cards/options';
+import type {
+  CardColor,
+  CardRarity,
+  CardSortKey,
+  CardType,
+  SortDirection,
+} from '@mtg-lab/cards/options';
+import type { CardFilter } from '@mtg-lab/cards';
 
-/** Colours, in the order Magic always lists them, plus colourless. */
-export const COLOR_OPTIONS: readonly { readonly code: CardColor; readonly label: string }[] = [
-  { code: 'W', label: 'White' },
-  { code: 'U', label: 'Blue' },
-  { code: 'B', label: 'Black' },
-  { code: 'R', label: 'Red' },
-  { code: 'G', label: 'Green' },
-  { code: 'C', label: 'Colourless' },
-];
+export { defaultDirection };
 
-export const RARITY_OPTIONS: readonly { readonly code: string; readonly label: string }[] = [
-  { code: 'common', label: 'Common' },
-  { code: 'uncommon', label: 'Uncommon' },
-  { code: 'rare', label: 'Rare' },
-  { code: 'mythic', label: 'Mythic' },
-  { code: 'basic', label: 'Basic' },
-];
+/** What each colour is called, in the order Magic always lists them. */
+const COLOR_LABELS: Readonly<Record<CardColor, string>> = {
+  W: 'White',
+  U: 'Blue',
+  B: 'Black',
+  R: 'Red',
+  G: 'Green',
+  C: 'Colourless',
+};
+
+export const COLOR_OPTIONS: readonly { readonly code: CardColor; readonly label: string }[] =
+  CARD_COLORS.map((code) => ({ code, label: COLOR_LABELS[code] }));
+
+/** Cheapest wildcard first, which is the order the package already keeps. */
+export const RARITY_OPTIONS: readonly { readonly code: CardRarity; readonly label: string }[] =
+  CARD_RARITIES.map((code) => ({ code, label: `${code[0]?.toUpperCase() ?? ''}${code.slice(1)}` }));
 
 /** The card types the filter panel offers, in the order it lists them. */
-export const TYPE_OPTIONS: readonly string[] = [
-  'Creature',
-  'Instant',
-  'Sorcery',
-  'Artifact',
-  'Enchantment',
-  'Land',
-  'Planeswalker',
-  'Battle',
-  'Kindred',
-];
+export const TYPE_OPTIONS: readonly CardType[] = CARD_TYPES;
 
-export const SORT_OPTIONS: readonly { readonly key: CardSortKey; readonly label: string }[] = [
-  { key: 'relevance', label: 'Best match' },
-  { key: 'name', label: 'Name' },
-  { key: 'mana-value', label: 'Mana value' },
-  { key: 'rarity', label: 'Rarity' },
-  { key: 'owned', label: 'Copies owned' },
-];
+const SORT_LABELS: Readonly<Record<CardSortKey, string>> = {
+  relevance: 'Best match',
+  name: 'Name',
+  'mana-value': 'Mana value',
+  rarity: 'Rarity',
+  owned: 'Copies owned',
+};
+
+export const SORT_OPTIONS: readonly { readonly key: CardSortKey; readonly label: string }[] =
+  CARD_SORTS.map((key) => ({ key, label: SORT_LABELS[key] }));
 
 export const PAGE_SIZE = 48;
 
@@ -60,8 +72,8 @@ export interface CatalogueParams {
   /** `null` at either end means "no bound", which is not the same as 0. */
   readonly manaValueMin: number | null;
   readonly manaValueMax: number | null;
-  readonly types: readonly string[];
-  readonly rarities: readonly string[];
+  readonly types: readonly CardType[];
+  readonly rarities: readonly CardRarity[];
   readonly ownedOnly: boolean;
   readonly standardOnly: boolean;
   readonly simulatableOnly: boolean;
@@ -70,16 +82,6 @@ export interface CatalogueParams {
   readonly page: number;
   /** Oracle id of the card whose drawer is open, if any. */
   readonly card: string | null;
-}
-
-/** A search box full of text is asking for the best match, not for A-to-Z. */
-function defaultSort(text: string): CardSortKey {
-  return text === '' ? 'name' : 'relevance';
-}
-
-/** Owned counts read best largest-first; everything else reads smallest-first. */
-export function defaultDirection(sort: CardSortKey): SortDirection {
-  return sort === 'owned' ? 'desc' : 'asc';
 }
 
 /** What `/catalogue` shows with nothing in its query string. */
@@ -103,11 +105,10 @@ export const DEFAULT_PARAMS: CatalogueParams = {
 
 /** `?colors=WUB` — codes are one character, so no separator is needed. */
 function parseColors(value: string): CardColor[] {
-  const codes = COLOR_OPTIONS.map((option) => option.code);
-  return codes.filter((code) => value.toUpperCase().includes(code));
+  return CARD_COLORS.filter((code) => value.toUpperCase().includes(code));
 }
 
-function parseList(value: string, allowed: readonly string[]): string[] {
+function parseList<T extends string>(value: string, allowed: readonly T[]): T[] {
   const wanted = new Set(value.split(',').map((item) => item.trim().toLowerCase()));
   return allowed.filter((item) => wanted.has(item.toLowerCase()));
 }
@@ -139,9 +140,7 @@ export interface ReadableSearchParams {
 export function parseCatalogueParams(search: ReadableSearchParams): CatalogueParams {
   const text = (search.get('q') ?? '').trim();
   const sortRaw = search.get('sort');
-  const sort = SORT_OPTIONS.find((option) => option.key === sortRaw)?.key ?? defaultSort(text);
-  // Relevance means bm25, which only exists while there is something to match.
-  const effectiveSort = sort === 'relevance' && text === '' ? 'name' : sort;
+  const sort = effectiveSort(CARD_SORTS.find((key) => key === sortRaw) ?? defaultSort(text), text);
   const dir = search.get('dir');
   const range = parseRange(search.get('mv') ?? '');
 
@@ -150,16 +149,13 @@ export function parseCatalogueParams(search: ReadableSearchParams): CataloguePar
     colors: parseColors(search.get('colors') ?? ''),
     manaValueMin: range.min,
     manaValueMax: range.max,
-    types: parseList(search.get('types') ?? '', TYPE_OPTIONS),
-    rarities: parseList(
-      search.get('rarity') ?? '',
-      RARITY_OPTIONS.map((option) => option.code),
-    ),
+    types: parseList(search.get('types') ?? '', CARD_TYPES),
+    rarities: parseList(search.get('rarity') ?? '', CARD_RARITIES),
     ownedOnly: parseFlag(search.get('owned'), false),
     standardOnly: parseFlag(search.get('standard'), DEFAULT_PARAMS.standardOnly),
     simulatableOnly: parseFlag(search.get('sim'), false),
-    sort: effectiveSort,
-    direction: dir === 'asc' || dir === 'desc' ? dir : defaultDirection(effectiveSort),
+    sort,
+    direction: dir === 'asc' || dir === 'desc' ? dir : defaultDirection(sort),
     page: Math.max(1, Number.parseInt(search.get('page') ?? '1', 10) || 1),
     card: search.get('card'),
   };
