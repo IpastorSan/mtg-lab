@@ -1,7 +1,7 @@
 import type { CardSummary } from '@mtg-lab/cards';
 import Image from 'next/image';
-import Link from 'next/link';
 
+import { CardTileLink } from '@/components/catalogue/card-tile-link';
 import { ManaCost } from '@/components/catalogue/mana-cost';
 import {
   Card,
@@ -11,7 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { washStyle } from '@/lib/identity';
 
 /** Scryfall's "normal" image. Fixed, so the hover card never reflows. */
@@ -35,53 +34,18 @@ const CARD_HEIGHT = 680;
  * uncropped, unmodified and untinted, which is the only way we are allowed to
  * show them and, as it happens, the only way worth showing them.
  *
- * No `'use client'`: the only client thing here is Radix's HoverCard, which
- * carries its own. Leaving the tile on the server keeps forty-eight of these,
- * and the Card parts they are built from, out of the browser's bundle and out of
- * hydration.
+ * No `'use client'`: the link and the hover card carry their own
+ * (`card-tile-link.tsx`, which says why they are a component at all). Leaving
+ * the tile itself on the server keeps forty-eight of these, and the Card parts
+ * they are built from, out of the browser's bundle and out of hydration.
  */
 export function CardTile({ card, href }: { card: CardSummary; href: string }) {
   return (
-    <HoverCard openDelay={260} closeDelay={80}>
-      <HoverCardTrigger asChild>
-        <Link
-          href={href}
-          scroll={false}
-          data-testid="card-tile"
-          data-card-name={card.name}
-          className="block h-full rounded-card"
-        >
-          <Card interactive style={washStyle(card.colorIdentity)} className="identity-wash h-full">
-            <CardHeader>
-              <div className="flex items-start justify-between gap-2">
-                <CardTitle>{card.name}</CardTitle>
-                <ManaCost cost={card.manaCost} className="mt-1 shrink-0" />
-              </div>
-              <CardDescription>{card.typeLine}</CardDescription>
-            </CardHeader>
-
-            {card.oracleText !== '' && (
-              <CardContent className="text-sm whitespace-pre-line">
-                {/* Four lines is what a 268px tile holds at 13px, which is what
-                    the grid's column width was chosen for. */}
-                <span className="line-clamp-4">{card.oracleText}</span>
-              </CardContent>
-            )}
-
-            {/* The two things the printed card cannot tell you: what it costs
-                to make one, and whether you already have it. */}
-            <CardFooter>
-              <span className="capitalize">{card.rarityBest} wildcard</span>
-              {card.owned > 0 && <span className="text-foreground">{card.owned} owned</span>}
-            </CardFooter>
-          </Card>
-        </Link>
-      </HoverCardTrigger>
-
-      {/* The printed card, once, on demand: hotlinked from Scryfall at full
-          fidelity, never cropped and never touched by the theme. */}
-      <HoverCardContent side="right" align="start" className="w-64 p-1.5">
-        {card.imageNormal === null ? (
+    <CardTileLink
+      href={href}
+      name={card.name}
+      preview={
+        card.imageNormal === null ? (
           <p className="text-muted-foreground p-2 text-sm">Scryfall has no image for this card.</p>
         ) : (
           <Image
@@ -92,8 +56,33 @@ export function CardTile({ card, href }: { card: CardSummary; href: string }) {
             sizes="244px"
             className="h-auto w-full rounded-[4.75%]"
           />
+        )
+      }
+    >
+      <Card interactive style={washStyle(card.colorIdentity)} className="identity-wash h-full">
+        <CardHeader>
+          <div className="flex items-start justify-between gap-2">
+            <CardTitle>{card.name}</CardTitle>
+            <ManaCost cost={card.manaCost} className="mt-1 shrink-0" />
+          </div>
+          <CardDescription>{card.typeLine}</CardDescription>
+        </CardHeader>
+
+        {card.oracleText !== '' && (
+          <CardContent className="text-sm whitespace-pre-line">
+            {/* Four lines is what a 268px tile holds at 13px, which is what
+                the grid's column width was chosen for. */}
+            <span className="line-clamp-4">{card.oracleText}</span>
+          </CardContent>
         )}
-      </HoverCardContent>
-    </HoverCard>
+
+        {/* The two things the printed card cannot tell you: what it costs to
+            make one, and whether you already have it. */}
+        <CardFooter>
+          <span className="capitalize">{card.rarityBest} wildcard</span>
+          {card.owned > 0 && <span className="text-foreground">{card.owned} owned</span>}
+        </CardFooter>
+      </Card>
+    </CardTileLink>
   );
 }

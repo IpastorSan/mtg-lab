@@ -11,6 +11,12 @@ import { HoverCard as HoverCardPrimitive } from 'radix-ui';
  * tile being lifted, not to a tooltip.
  *
  * Radix's open/close delays, portal and side flipping are as generated.
+ *
+ * One rule for the trigger, which holds for every `asChild` in this directory:
+ * the element you hand it must be composed in a client component. A Slot takes
+ * exactly one real element, and a child that came through the RSC payload may
+ * arrive deferred instead — see `catalogue/card-tile-link.tsx`, which is that
+ * bug and its fix.
  */
 function HoverCard({ ...props }: React.ComponentProps<typeof HoverCardPrimitive.Root>) {
   return <HoverCardPrimitive.Root data-slot="hover-card" {...props} />;
