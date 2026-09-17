@@ -1,18 +1,31 @@
 //! The native match runner: many games of `engine`, as fast as the CPU allows.
 //!
-//! This crate will own the scripted pilots (random, greedy), the rayon fan-out
-//! over games, the fuzz loop that hunts for panics and rule violations, replay
-//! verification, and the result JSON — the same shape the TypeScript arena
-//! writes, so the viewer and the analysis code are shared. LLM pilots never live
-//! here; they sit behind the bridge, because anything that waits on a network
-//! call does not belong in a loop measured in microseconds.
+//! This crate owns the scripted pilots, the loop that plays one game, the fuzz
+//! run that hunts for panics and rule violations, replay verification, and the
+//! result JSON — the same shape the TypeScript arena writes, so the viewer and
+//! the analysis code are shared. LLM pilots never live here; they sit behind the
+//! bridge, because anything that waits on a network call does not belong in a
+//! loop measured in microseconds.
+//!
+//! # Where to start reading
+//!
+//! | Module | What lives there |
+//! | --- | --- |
+//! | [`cards`] | where a native run gets its card definitions, and their hash |
+//! | [`deck`] | decklists into sixty cards the engine can play |
+//!
+//! The pilots, the game loop, the fuzzer and replay verification land on top of
+//! these two; the rayon fan-out over many games and a greedy pilot are MTG-35.
 //!
 //! # Rust idiom this crate leans on: fearless parallelism
 //!
 //! One game is sequential by the rules of Magic, so the parallelism is *across*
 //! games: each worker owns its own `GameState` outright. Because `advance` moves
 //! state instead of sharing it, there is nothing to lock, and rayon's
-//! `par_iter()` is safe by construction rather than by review.
+//! `par_iter()` will be safe by construction rather than by review.
+
+pub mod cards;
+pub mod deck;
 
 pub use engine::SupportStatus;
 

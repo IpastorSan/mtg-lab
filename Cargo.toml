@@ -10,6 +10,7 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+arena = { path = "engine/crates/arena" }
 carddsl = { path = "engine/crates/carddsl" }
 engine = { path = "engine/crates/engine" }
 clap = { version = "4.6", features = ["derive"] }
