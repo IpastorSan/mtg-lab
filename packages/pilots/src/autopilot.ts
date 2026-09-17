@@ -180,15 +180,16 @@ export function autoAnswer(
         : undefined;
 
     case 'declareBlockers':
-      return request.candidates.length === 0 || request.attackers.length === 0
+      // Every attacker with nothing legal in front of it is every attacker
+      // getting through, which is not a decision anybody made.
+      return request.attackers.every((it) => it.blockers.length < it.minBlockers)
         ? answer({ kind: 'declareBlockers', blocks: [] }, 'nothing-to-choose')
         : undefined;
 
     case 'assignCombatDamage':
-      // One blocker takes all of it, and there is nothing to decide. More than
-      // one is a real decision about trample and deathtouch — MTG-17's, and the
-      // pilot's until then.
-      return request.blockers.length === 1
+      // One blocker takes all of it, and there is nothing to decide — unless the
+      // attacker tramples, when how much to leave behind is the whole question.
+      return request.blockers.length === 1 && request.trampleTo == null
         ? answer(
             { kind: 'assignCombatDamage', assignments: defaultDamage(request) },
             'default-damage',

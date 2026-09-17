@@ -14,7 +14,13 @@
  * The LLM pilot lands in MTG-25 and is a third implementation of this same
  * interface, no wider.
  */
-import type { Choice, Decision, DecisionRequest, PlayerView } from '@mtg-lab/engine-client';
+import type {
+  BlockerOption,
+  Choice,
+  Decision,
+  DecisionRequest,
+  PlayerView,
+} from '@mtg-lab/engine-client';
 
 import type { RenderContext } from './render.js';
 
@@ -131,24 +137,13 @@ export class RandomAgent implements PlayerAgent {
         return {
           kind: 'declareAttackers',
           attackers: this.#subset(request.candidates).map((candidate) => ({
-            attacker: String(candidate.id),
-            defender: String(this.#pick(request.defenders)),
+            attacker: candidate.attacker.id,
+            defender: this.#pick(candidate.defenders).id,
           })),
         };
 
       case 'declareBlockers':
-        // Nothing to block is not the same as declining to block, and a subset of
-        // an empty list is empty either way.
-        return {
-          kind: 'declareBlockers',
-          blocks:
-            request.attackers.length === 0
-              ? []
-              : this.#subset(request.candidates).map((candidate) => ({
-                  blocker: String(candidate.id),
-                  attacker: String(this.#pick(request.attackers).id),
-                })),
-        };
+        return { kind: 'declareBlockers', blocks: this.#blocks(request.attackers) };
 
       case 'assignCombatDamage':
         return { kind: 'assignCombatDamage', assignments: defaultDamage(request) };
@@ -200,6 +195,28 @@ export class RandomAgent implements PlayerAgent {
     return chosen;
   }
 
+  /**
+   * A random set of blocks that is legal *by construction*.
+   *
+   * Not by luck: a creature blocks at most one attacker, and menace wants two at
+   * once (CR 702.110b), so an attacker is either given the whole crew its
+   * `minBlockers` asks for or waved through. A random subset of the blockers
+   * would fail the second rule about half the time it met a menacing attacker.
+   */
+  #blocks(attackers: readonly BlockerOption[]): { blocker: string; attacker: string }[] {
+    const taken = new Set<string>();
+    const blocks: { blocker: string; attacker: string }[] = [];
+    for (const option of attackers) {
+      const free = option.blockers.filter((it) => !taken.has(it.id));
+      if (free.length < option.minBlockers || this.#random() < 0.5) continue;
+      for (const blocker of free.slice(0, option.minBlockers)) {
+        taken.add(blocker.id);
+        blocks.push({ blocker: blocker.id, attacker: option.attacker.id });
+      }
+    }
+    return blocks;
+  }
+
   /** A random subset, in the order the request offered them. */
   #subset<T>(options: readonly T[]): T[] {
     return options.filter(() => this.#random() < 0.5);
@@ -231,16 +248,16 @@ export class RandomAgent implements PlayerAgent {
 /**
  * The obvious way to divide combat damage: everything onto the first blocker.
  *
- * Legal by CR 510.1c — damage is assigned to blockers in the order the attacking
- * player chose, and lethal only has to be assigned to a blocker before the *next*
- * one gets any. It is a stub in the sense that matters: it is never clever, and
- * real assignment (trample, deathtouch, ordering) arrives with combat in MTG-17.
+ * Legal by CR 510.1c. The 2024 rules left no damage assignment order to respect,
+ * so any division that uses every point is legal, and putting nothing on the
+ * defending player keeps trample's own constraint (CR 702.19b) out of it. It is
+ * a stub in the sense that matters: it is never clever.
  */
 export function defaultDamage(
   request: Extract<DecisionRequest, { kind: 'assignCombatDamage' }>,
 ): { object: string; amount: number }[] {
   return request.blockers.map((blocker, index) => ({
-    object: String(blocker.id),
+    object: blocker.object.id,
     amount: index === 0 ? request.amount : 0,
   }));
 }

@@ -10,7 +10,14 @@
  *
  * Test material, excluded from the published build.
  */
-import type { CardView, DecisionRequest, PlayerView, Step } from '@mtg-lab/engine-client';
+import type {
+  CardType,
+  CardView,
+  Choice,
+  DecisionRequest,
+  PlayerView,
+  Step,
+} from '@mtg-lab/engine-client';
 
 import type { AgentContext } from './agent.js';
 import { type OracleEntry, type OracleSource, renderContext } from './render.js';
@@ -20,6 +27,23 @@ export const NORTH = 0;
 
 /** Seat 1. */
 export const SOUTH = 1;
+
+/** The card types a sample type line names, so a view carries them as the engine does. */
+function typesOf(typeLine: string): CardType[] {
+  const known: CardType[] = ['artifact', 'creature', 'enchantment', 'instant', 'land', 'sorcery'];
+  const before = typeLine.split('\u2014')[0]?.toLowerCase() ?? '';
+  return known.filter((it) => before.includes(it));
+}
+
+/** A card as a request offers it: the option id a pilot types, and its name. */
+function pick(card: CardView): Choice {
+  return { id: `card:${String(card.object.id)}`, text: card.name };
+}
+
+/** The same, for a player. */
+function seat(player: number): Choice {
+  return { id: `player:${String(player)}`, text: player === NORTH ? 'North' : 'South' };
+}
 
 /** One card on the battlefield or the stack. */
 function card(
@@ -38,6 +62,7 @@ function card(
     tapped: false,
     token: false,
     typeLine,
+    types: typesOf(typeLine),
     ...extra,
   };
 }
@@ -73,7 +98,14 @@ export function sampleView(overrides: Partial<PlayerView> = {}): PlayerView {
   return {
     viewer: NORTH,
     version: 42,
-    turn: { number: 4, step: 'declareBlockers', active: NORTH, landsPlayed: 1, priority: SOUTH },
+    turn: {
+      number: 4,
+      step: 'declareBlockers',
+      active: NORTH,
+      landsPlayed: 1,
+      landDropsRemaining: 0,
+      priority: SOUTH,
+    },
     players: [
       {
         id: NORTH,
@@ -239,21 +271,26 @@ export const SAMPLE_REQUESTS: readonly DecisionRequest[] = [
   {
     kind: 'declareAttackers',
     player: NORTH,
-    candidates: [LIONS.object, BEARS.object],
-    defenders: [SOUTH],
+    candidates: [
+      { attacker: pick(LIONS), defenders: [seat(SOUTH)] },
+      { attacker: pick(BEARS), defenders: [seat(SOUTH)] },
+    ],
   },
   {
     kind: 'declareBlockers',
     player: SOUTH,
-    attackers: [LIONS.object, BEARS.object],
-    candidates: [WALL.object],
+    attackers: [
+      { attacker: pick(LIONS), blockers: [pick(WALL)], minBlockers: 1 },
+      { attacker: pick(BEARS), blockers: [], minBlockers: 2 },
+    ],
   },
   {
     kind: 'assignCombatDamage',
     player: NORTH,
-    attacker: BEARS.object,
+    attacker: pick(BEARS),
     amount: 2,
-    blockers: [WALL.object],
+    blockers: [{ object: pick(WALL), lethal: 3 }],
+    trampleTo: null,
   },
   {
     kind: 'chooseTargets',

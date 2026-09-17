@@ -141,7 +141,7 @@ Turn 1 declareAttackers - pilot-1-0 (seat 0)
   Respond: choice=<id> to act, or choice=pass
 
 ## Decision
-Turn 1 declareBlockers - pilot-2-1 (seat 1)
+Turn 1 endOfCombat - pilot-2-1 (seat 1)
   Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest] lib=54 bf=[Forest (sick)]
   Untapped lands: 1
   Message: Play instants and activated abilities
@@ -149,7 +149,7 @@ Turn 1 declareBlockers - pilot-2-1 (seat 1)
   Respond: choice=<id> to act, or choice=pass
 
 ## Decision
-Turn 1 declareBlockers - pilot-1-0 (seat 0)
+Turn 1 endOfCombat - pilot-1-0 (seat 0)
   Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest] lib=54 | pilot-2-1: 20hp hand=5 lib=54 bf=[Forest (sick)]
   Untapped lands: 0
   Message: Play instants and activated abilities
@@ -157,9 +157,9 @@ Turn 1 declareBlockers - pilot-1-0 (seat 0)
   Respond: choice=<id> to act, or choice=pass
 
 ## Decision
-Turn 1 combatDamage - pilot-2-1 (seat 1)
+Turn 1 postcombatMain - pilot-2-1 (seat 1)
   Board: pilot-1-0: 20hp hand=6 lib=54 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest] lib=54 bf=[Forest (sick)]
-  Untapped lands: 1
-  Message: Play instants and activated abilities
+  Untapped lands: 1, Land drops remaining: 0
+  Message: Play spells and abilities
   Choices (1): Pass [id=pass, pass]
   Respond: choice=<id> to act, or choice=pass

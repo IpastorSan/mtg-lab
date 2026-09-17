@@ -210,7 +210,6 @@ describe('combat', () => {
       kind: 'declareAttackers',
       player: NORTH,
       candidates: [],
-      defenders: [SOUTH],
     };
     expect(autoAnswer(request, view)?.reason).toBe('nothing-to-choose');
   });
@@ -219,8 +218,12 @@ describe('combat', () => {
     const request: DecisionRequest = {
       kind: 'declareAttackers',
       player: NORTH,
-      candidates: [{ id: 12, zcc: 1 }],
-      defenders: [SOUTH],
+      candidates: [
+        {
+          attacker: { id: 'card:12', text: 'Savannah Lions' },
+          defenders: [{ id: `player:${String(SOUTH)}`, text: 'South' }],
+        },
+      ],
     };
     expect(autoAnswer(request, view)).toBeUndefined();
   });
@@ -229,12 +232,13 @@ describe('combat', () => {
     const request: DecisionRequest = {
       kind: 'assignCombatDamage',
       player: NORTH,
-      attacker: { id: 13, zcc: 1 },
+      attacker: { id: 'card:13', text: 'Grizzly Bears' },
       amount: 2,
-      blockers: [{ id: 21, zcc: 1 }],
+      blockers: [{ object: { id: 'card:21', text: 'Wall of Wood' }, lethal: 3 }],
+      trampleTo: null,
     };
     expect(autoAnswer(request, view)).toEqual({
-      decision: { kind: 'assignCombatDamage', assignments: [{ object: '21', amount: 2 }] },
+      decision: { kind: 'assignCombatDamage', assignments: [{ object: 'card:21', amount: 2 }] },
       reason: 'default-damage',
     });
   });
@@ -243,12 +247,27 @@ describe('combat', () => {
     const request: DecisionRequest = {
       kind: 'assignCombatDamage',
       player: NORTH,
-      attacker: { id: 13, zcc: 1 },
+      attacker: { id: 'card:13', text: 'Grizzly Bears' },
       amount: 2,
       blockers: [
-        { id: 21, zcc: 1 },
-        { id: 22, zcc: 1 },
+        { object: { id: 'card:21', text: 'Wall of Wood' }, lethal: 3 },
+        { object: { id: 'card:22', text: 'Grizzly Bears' }, lethal: 2 },
       ],
+      trampleTo: null,
+    };
+    expect(autoAnswer(request, view)).toBeUndefined();
+  });
+
+  it('leaves trample to the pilot even with one blocker', () => {
+    // CR 702.19b: how much to leave behind before the rest goes through is the
+    // whole decision, and it exists with a single blocker too.
+    const request: DecisionRequest = {
+      kind: 'assignCombatDamage',
+      player: NORTH,
+      attacker: { id: 'card:13', text: 'Rampaging Brute' },
+      amount: 4,
+      blockers: [{ object: { id: 'card:21', text: 'Wall of Wood' }, lethal: 3 }],
+      trampleTo: { id: `player:${String(SOUTH)}`, text: 'South' },
     };
     expect(autoAnswer(request, view)).toBeUndefined();
   });

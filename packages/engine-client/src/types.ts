@@ -9,9 +9,15 @@
  */
 import type { CardDef } from './generated/card-def.js';
 import type { Decision } from './generated/decision.js';
-import type { DecisionRequest } from './generated/decision-request.js';
+import type {
+  AttackerOption,
+  BlockerOption,
+  DamageOption,
+  DecisionRequest,
+} from './generated/decision-request.js';
 import type {
   ActionOption,
+  CardType,
   CardView,
   Choice,
   GameResult,
@@ -204,9 +210,13 @@ export interface SchemaBundle {
 
 export type {
   ActionOption,
+  AttackerOption,
+  BlockerOption,
   CardDef,
+  CardType,
   CardView,
   Choice,
+  DamageOption,
   Decision,
   DecisionRequest,
   GameResult,

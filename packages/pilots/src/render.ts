@@ -22,6 +22,7 @@
 import type {
   ActionOption,
   CardDef,
+  BlockerOption,
   CardView,
   Choice,
   DecisionRequest,
@@ -190,6 +191,24 @@ class Board {
     return `${this.label(ref)} [id=${String(ref.id)}]`;
   }
 
+  /**
+   * The same, for a choice a request offered: `Savannah Lions 2/1 [id=card:42]`.
+   *
+   * The id comes from the request and is printed exactly as it must be typed
+   * back; the power and toughness come from the board, because a request says
+   * what a thing is called and not what it currently is. A card the board has
+   * never heard of falls back to the name the request gave it.
+   */
+  offered(option: Choice): string {
+    return `${this.shown(option)} [id=${option.id}]`;
+  }
+
+  /** The same without the id, for the combat picture rather than the choices. */
+  shown(option: Choice): string {
+    const card = this.#byId.get(objectIn(option.id) ?? -1);
+    return card === undefined ? option.text : permanent(card);
+  }
+
   /** Every distinct card name in sight. */
   names(): Iterable<string> {
     const seen = new Set<string>();
@@ -236,27 +255,38 @@ function requestSections(request: DecisionRequest, board: Board): RequestSection
       return {
         message: 'Declare attackers',
         combat: 'attackers not yet declared',
-        extra: [`Defenders (${request.defenders.length}): ${playerIds(request.defenders, view)}`],
-        choices: request.candidates.map((ref) => board.choice(ref)),
+        extra: request.candidates.map(
+          (it) =>
+            `  ${board.offered(it.attacker)} may attack ${it.defenders.map(choice).join(', ')}`,
+        ),
+        choices: request.candidates.map((it) => board.offered(it.attacker)),
         respond: 'attackers=<creature>:<defender>,... or attackers= to attack with nobody',
       };
 
     case 'declareBlockers':
       return {
         message: 'Declare blockers',
-        combat: `${request.attackers.map((ref) => board.label(ref)).join(', ')} -> you`,
-        choices: request.candidates.map((ref) => board.choice(ref)),
+        combat: `${request.attackers.map((it) => board.shown(it.attacker)).join(', ')} -> you`,
+        // One line per attacker: which creatures may block it is a rule the
+        // engine has already applied, and a pilot should never re-derive it.
+        extra: request.attackers.map(
+          (it) => `  ${board.offered(it.attacker)}${blockedBy(board, it)}`,
+        ),
+        choices: blockerChoices(board, request.attackers),
         respond: 'blocks=<blocker>:<attacker>,... or blocks= to block with nobody',
       };
 
     case 'assignCombatDamage':
       return {
-        message: `Assign ${String(request.amount)} combat damage from ${board.name(request.attacker)}`,
-        combat: `${board.label(request.attacker)} blocked by ${request.blockers
-          .map((ref) => board.label(ref))
+        message: `Assign ${String(request.amount)} combat damage from ${request.attacker.text}`,
+        combat: `${board.shown(request.attacker)} blocked by ${request.blockers
+          .map((it) => `${board.shown(it.object)} (lethal ${String(it.lethal)})`)
           .join(', ')}`,
-        choices: request.blockers.map((ref) => board.choice(ref)),
-        respond: `amounts=<id>:<n>,... — one per blocker, in order, summing to ${String(request.amount)}`,
+        choices: [
+          ...request.blockers.map((it) => board.offered(it.object)),
+          ...(request.trampleTo ? [`${choice(request.trampleTo)} (trample)`] : []),
+        ],
+        respond: `amounts=<id>:<n>,... — summing to ${String(request.amount)}`,
       };
 
     case 'chooseTargets':
@@ -435,14 +465,28 @@ function choice(option: Choice): string {
   return `${option.text} [id=${option.id}]`;
 }
 
-/** `North [id=0], South [id=1]`. */
-function playerIds(players: readonly number[], view: PlayerView): string {
-  return players
-    .map(
-      (id) =>
-        `${view.players.find((it) => it.id === id)?.name ?? `seat ${String(id)}`} [id=${String(id)}]`,
-    )
-    .join(', ');
+/** What may block one attacker, or why nothing may. */
+function blockedBy(board: Board, option: BlockerOption): string {
+  if (option.blockers.length < option.minBlockers) return ' cannot be blocked';
+  const crew = option.minBlockers > 1 ? ` (needs ${String(option.minBlockers)} at once)` : '';
+  return `${crew} may be blocked by ${option.blockers.map((it) => board.offered(it)).join(', ')}`;
+}
+
+/** Every creature that may block anything, each listed once. */
+function blockerChoices(board: Board, attackers: readonly BlockerOption[]): string[] {
+  const seen = new Map<string, Choice>();
+  for (const option of attackers) {
+    for (const blocker of option.blockers) seen.set(blocker.id, blocker);
+  }
+  return [...seen.values()].map((it) => board.offered(it));
+}
+
+/** The object a `card:42` option id names, or `undefined` if it names none. */
+function objectIn(id: string): number | undefined {
+  const digits = id.split(':')[1];
+  if (digits === undefined) return undefined;
+  const object = Number(digits);
+  return Number.isInteger(object) ? object : undefined;
 }
 
 /** The `Card Reference` section, or `''` when every card in sight is old news. */

@@ -26,8 +26,9 @@ Turn 4 declareBlockers - North (seat 0)
   Combat: attackers not yet declared
   Untapped lands: 1
   Message: Declare attackers
-  Defenders (1): South [id=1]
-  Choices (2): Savannah Lions 2/1 (tapped) [id=12], Grizzly Bears 2/2 (tapped, dmg=1) [id=13]
+    Savannah Lions 2/1 (tapped) [id=card:12] may attack South [id=player:1]
+    Grizzly Bears 2/2 (tapped, dmg=1) [id=card:13] may attack South [id=player:1]
+  Choices (2): Savannah Lions 2/1 (tapped) [id=card:12], Grizzly Bears 2/2 (tapped, dmg=1) [id=card:13]
   Respond: attackers=<creature>:<defender>,... or attackers= to attack with nobody
 
 ### declareBlockers
@@ -39,7 +40,9 @@ Turn 4 declareBlockers - South (seat 1)
   Combat: Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1) -> you
   Untapped lands: 1
   Message: Declare blockers
-  Choices (1): Wall of Wood 0/3 [id=21]
+    Savannah Lions 2/1 (tapped) [id=card:12] may be blocked by Wall of Wood 0/3 [id=card:21]
+    Grizzly Bears 2/2 (tapped, dmg=1) [id=card:13] cannot be blocked
+  Choices (1): Wall of Wood 0/3 [id=card:21]
   Respond: blocks=<blocker>:<attacker>,... or blocks= to block with nobody
 
 ### assignCombatDamage
@@ -48,11 +51,11 @@ Turn 4 declareBlockers - South (seat 1)
 Turn 4 declareBlockers - North (seat 0)
   Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
   Stack: [Lightning Bolt]
-  Combat: Grizzly Bears 2/2 (tapped, dmg=1) blocked by Wall of Wood 0/3
+  Combat: Grizzly Bears 2/2 (tapped, dmg=1) blocked by Wall of Wood 0/3 (lethal 3)
   Untapped lands: 1
   Message: Assign 2 combat damage from Grizzly Bears
-  Choices (1): Wall of Wood 0/3 [id=21]
-  Respond: amounts=<id>:<n>,... — one per blocker, in order, summing to 2
+  Choices (1): Wall of Wood 0/3 [id=card:21]
+  Respond: amounts=<id>:<n>,... — summing to 2
 
 ### chooseTargets
 

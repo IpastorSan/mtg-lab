@@ -52,17 +52,15 @@ function offered(request: DecisionRequest): Set<string> {
     case 'orderTriggers':
       return new Set(request.triggers.map((it) => it.id));
     case 'declareAttackers':
-      return new Set([
-        ...request.candidates.map((it) => String(it.id)),
-        ...request.defenders.map(String),
-      ]);
+      return new Set(
+        request.candidates.flatMap((it) => [it.attacker.id, ...it.defenders.map((to) => to.id)]),
+      );
     case 'declareBlockers':
-      return new Set([
-        ...request.candidates.map((it) => String(it.id)),
-        ...request.attackers.map((it) => String(it.id)),
-      ]);
+      return new Set(
+        request.attackers.flatMap((it) => [it.attacker.id, ...it.blockers.map((by) => by.id)]),
+      );
     case 'assignCombatDamage':
-      return new Set(request.blockers.map((it) => String(it.id)));
+      return new Set(request.blockers.map((it) => it.object.id));
     case 'chooseX':
     case 'yesNo':
       return new Set<string>();
@@ -169,10 +167,33 @@ describe('RandomAgent', () => {
       kind: 'declareBlockers',
       player: 1,
       attackers: [],
-      candidates: [{ id: 21, zcc: 1 }],
     };
     const decision = await ask(agent, request);
     expect(decision).toEqual({ kind: 'declareBlockers', blocks: [] });
+  });
+
+  it('never blocks a menacing attacker with one creature alone', async () => {
+    // CR 702.110b is a rule the request states (`minBlockers`) and the agent has
+    // to respect, because the engine will refuse the answer if it does not.
+    const request: DecisionRequest = {
+      kind: 'declareBlockers',
+      player: 1,
+      attackers: [
+        {
+          attacker: { id: 'card:13', text: 'Snarling Pack' },
+          blockers: [
+            { id: 'card:21', text: 'Wall of Wood' },
+            { id: 'card:22', text: 'Grizzly Bears' },
+          ],
+          minBlockers: 2,
+        },
+      ],
+    };
+    for (let seed = 0; seed < 50; seed += 1) {
+      const decision = await ask(new RandomAgent(seed), request);
+      if (decision.kind !== 'declareBlockers') throw new Error('wrong kind');
+      expect([0, 2]).toContain(decision.blocks.length);
+    }
   });
 });
 
@@ -210,13 +231,13 @@ describe('defaultDamage', () => {
       ...sampleRequest('assignCombatDamage'),
       amount: 5,
       blockers: [
-        { id: 1, zcc: 1 },
-        { id: 2, zcc: 1 },
+        { object: { id: 'card:1', text: 'Wall of Wood' }, lethal: 3 },
+        { object: { id: 'card:2', text: 'Grizzly Bears' }, lethal: 2 },
       ],
     };
     expect(defaultDamage(request)).toEqual([
-      { object: '1', amount: 5 },
-      { object: '2', amount: 0 },
+      { object: 'card:1', amount: 5 },
+      { object: 'card:2', amount: 0 },
     ]);
   });
 });

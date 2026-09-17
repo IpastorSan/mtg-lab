@@ -103,7 +103,7 @@ describe('combat', () => {
 
   it('shows the block that damage is being divided across', () => {
     expect(line(render(sampleRequest('assignCombatDamage')), 'Combat:')).toBe(
-      'Combat: Grizzly Bears 2/2 (tapped, dmg=1) blocked by Wall of Wood 0/3',
+      'Combat: Grizzly Bears 2/2 (tapped, dmg=1) blocked by Wall of Wood 0/3 (lethal 3)',
     );
   });
 
@@ -150,7 +150,7 @@ describe('the choices', () => {
 
   it('names the creatures behind object references', () => {
     expect(line(render(sampleRequest('declareAttackers')), 'Choices')).toBe(
-      'Choices (2): Savannah Lions 2/1 (tapped) [id=12], Grizzly Bears 2/2 (tapped, dmg=1) [id=13]',
+      'Choices (2): Savannah Lions 2/1 (tapped) [id=card:12], Grizzly Bears 2/2 (tapped, dmg=1) [id=card:13]',
     );
   });
 
