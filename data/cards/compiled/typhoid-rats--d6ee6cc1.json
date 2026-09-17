@@ -1,0 +1,38 @@
+{
+  "key": "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc",
+  "name": "Typhoid Rats",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Rat",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)",
+    "manaCost": "{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Rat"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Deathtouch",
+      "keyword": {
+        "kind": "deathtouch"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "2c9237516ea3247b18e1c586e17b2174119d8b0d6b47b284450a3c446e040dd1"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "key": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+  "name": "Druid of the Cowl",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Elf Druid",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{T}: Add {G}.",
+    "manaCost": "{1}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Elf",
+      "Druid"
+    ],
+    "power": "1",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{T}: Add {G}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{G}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "cbc475e2e318be4444d4bec262e6db1d7fd19e6736045e8944c731eaee1b01a0"
+  }
+}

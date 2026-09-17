@@ -1,0 +1,30 @@
+{
+  "key": "e666bae7-dd51-4921-8b89-7e8d423caba0",
+  "name": "Gigantosaurus",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Dinosaur",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "",
+    "manaCost": "{G}{G}{G}{G}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Dinosaur"
+    ],
+    "power": "10",
+    "toughness": "10"
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "7579bfc1dd94b08790e43f8a5679d16d3e0941960fe0d7491b86614f383a3d04"
+  }
+}

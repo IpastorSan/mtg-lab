@@ -1,0 +1,27 @@
+{
+  "key": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+  "name": "Mountain",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Mountain",
+    "types": [
+      "land"
+    ],
+    "oracleText": "({T}: Add {R}.)",
+    "subtypes": [
+      "Mountain"
+    ],
+    "supertypes": [
+      "basic"
+    ]
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "ed36c9257d5d19861f1faa5d773d769b4403227e2f8b974f44ab6589e0ecb5cf"
+  }
+}

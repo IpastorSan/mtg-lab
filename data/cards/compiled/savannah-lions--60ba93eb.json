@@ -1,0 +1,30 @@
+{
+  "key": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+  "name": "Savannah Lions",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Cat",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "",
+    "manaCost": "{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Cat"
+    ],
+    "power": "2",
+    "toughness": "1"
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "b47052d35506eefd55442158e949fd53eb6a8cdad66e61e63a5b8d72dff26d8c"
+  }
+}

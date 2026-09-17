@@ -1,0 +1,38 @@
+{
+  "key": "d481630c-83c4-47d2-a770-db331154d2b9",
+  "name": "Skyraker Giant",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Giant",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Reach (This creature can block creatures with flying.)",
+    "manaCost": "{2}{R}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Giant"
+    ],
+    "power": "4",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Reach",
+      "keyword": {
+        "kind": "reach"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "f82eafb50962b766b776aaf8b8c6e46a5ed221ea5b2e8516a92bebe33e4f1905"
+  }
+}

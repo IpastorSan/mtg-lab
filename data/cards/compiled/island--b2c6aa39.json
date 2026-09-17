@@ -1,0 +1,27 @@
+{
+  "key": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+  "name": "Island",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Island",
+    "types": [
+      "land"
+    ],
+    "oracleText": "({T}: Add {U}.)",
+    "subtypes": [
+      "Island"
+    ],
+    "supertypes": [
+      "basic"
+    ]
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "abca3a7f252f95caa6be73077adec37ec70d56ccc80ebf81d39f9dc52c1eef35"
+  }
+}

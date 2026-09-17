@@ -1,1 +1,122 @@
-{}
+{
+  "1b9ec782-0ba1-41f1-bc39-d3302494ecb3": {
+    "name": "Bake into a Pie",
+    "status": "supported"
+  },
+  "28a52ba1-95da-44e1-8ac5-0dc23c902394": {
+    "name": "Healer's Hawk",
+    "status": "supported"
+  },
+  "2f810936-2ba6-4c2b-84a0-ff4c1deb026b": {
+    "name": "Fencing Ace",
+    "status": "supported"
+  },
+  "3191c6ca-4d25-4ba3-bfe1-4aeab1295573": {
+    "name": "Rumbling Baloth",
+    "status": "supported"
+  },
+  "4b7ac066-e5c7-43e6-9e7e-2739b24a905d": {
+    "name": "Serra Angel",
+    "status": "supported"
+  },
+  "4cdbc466-42fc-471f-beab-397caec18101": {
+    "name": "Vengeful Bloodwitch",
+    "status": "supported"
+  },
+  "4fb9c040-c684-4ba8-970e-58313af5584a": {
+    "name": "Wildwood Patrol",
+    "status": "supported"
+  },
+  "56719f6a-1a6c-4c0a-8d21-18f7d7350b68": {
+    "name": "Swamp",
+    "status": "supported"
+  },
+  "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330": {
+    "name": "Pacifism",
+    "status": "supported"
+  },
+  "60ba93eb-39e6-4af2-9c66-cd38f72daff2": {
+    "name": "Savannah Lions",
+    "status": "supported"
+  },
+  "68954295-54e3-4303-a6bc-fc4547a4e3a3": {
+    "name": "Llanowar Elves",
+    "status": "supported"
+  },
+  "6996c354-d3fa-40c3-8534-27d2f5b74756": {
+    "name": "Woodland Mystic",
+    "status": "supported"
+  },
+  "994db177-03f5-43dd-bf7b-2994e8d430d3": {
+    "name": "Volcanic Dragon",
+    "status": "supported"
+  },
+  "9f63ab29-b86e-4337-b9dd-2b35c8415f90": {
+    "name": "Sworn Guardian",
+    "status": "supported"
+  },
+  "a37c9b13-dc45-4b55-a63d-5314abde7aab": {
+    "name": "Sentinel Spider",
+    "status": "supported"
+  },
+  "a3fb7228-e76b-4e96-a40e-20b5fed75685": {
+    "name": "Mountain",
+    "status": "supported"
+  },
+  "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d": {
+    "name": "Shock",
+    "status": "supported"
+  },
+  "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b": {
+    "name": "Burst Lightning",
+    "status": "supported"
+  },
+  "b1793c3b-25d6-4fae-a99d-cfdd2210ca67": {
+    "name": "Druid of the Cowl",
+    "status": "supported"
+  },
+  "b2c6aa39-2d2a-459c-a555-fb48ba993373": {
+    "name": "Island",
+    "status": "supported"
+  },
+  "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6": {
+    "name": "Forest",
+    "status": "supported"
+  },
+  "b52824f9-7897-46b7-a4e5-a0261861cb5b": {
+    "name": "Magnigoth Sentry",
+    "status": "supported"
+  },
+  "b909ff27-423f-4e84-887b-7840149a85be": {
+    "name": "Nest Robber",
+    "status": "supported"
+  },
+  "bc71ebf6-2056-41f7-be35-b2e5c34afa99": {
+    "name": "Plains",
+    "status": "supported"
+  },
+  "d481630c-83c4-47d2-a770-db331154d2b9": {
+    "name": "Skyraker Giant",
+    "status": "supported"
+  },
+  "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc": {
+    "name": "Typhoid Rats",
+    "status": "supported"
+  },
+  "e666bae7-dd51-4921-8b89-7e8d423caba0": {
+    "name": "Gigantosaurus",
+    "status": "supported"
+  },
+  "f1d8e9a6-1903-4be5-8609-1009a463f393": {
+    "name": "Anthem of Champions",
+    "status": "supported"
+  },
+  "f84c30e7-2ea8-43ff-9356-1f907558cfd9": {
+    "name": "Aegis Turtle",
+    "status": "supported"
+  },
+  "feb244f8-bcb1-44cf-9940-2719221a7309": {
+    "name": "Vampire Nighthawk",
+    "status": "supported"
+  }
+}

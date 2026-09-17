@@ -1,0 +1,45 @@
+{
+  "key": "28a52ba1-95da-44e1-8ac5-0dc23c902394",
+  "name": "Healer's Hawk",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Bird",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nLifelink (Damage dealt by this creature also causes you to gain that much life.)",
+    "manaCost": "{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Bird"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Lifelink",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "b494ab88cc5a6a5a2254e414f9e00f222d5fef7784c1ef0a8ab108ea557d01b5"
+  }
+}

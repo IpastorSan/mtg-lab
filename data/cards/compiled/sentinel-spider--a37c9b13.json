@@ -1,0 +1,45 @@
+{
+  "key": "a37c9b13-dc45-4b55-a63d-5314abde7aab",
+  "name": "Sentinel Spider",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Spider",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Reach, vigilance",
+    "manaCost": "{3}{G}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Spider"
+    ],
+    "power": "4",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Reach",
+      "keyword": {
+        "kind": "reach"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "vigilance",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "1b3937cbd475bc6a79fa94c52e8bd2421d7aca63d404ae389db02a6ad47cf62f"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "key": "b52824f9-7897-46b7-a4e5-a0261861cb5b",
+  "name": "Magnigoth Sentry",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Treefolk",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Reach (This creature can block creatures with flying.)",
+    "manaCost": "{3}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Treefolk"
+    ],
+    "power": "4",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Reach",
+      "keyword": {
+        "kind": "reach"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "f65ac98684da93a62ec3f9b399a086ad9188b5f2df2c2f65c36c3079d39d24eb"
+  }
+}

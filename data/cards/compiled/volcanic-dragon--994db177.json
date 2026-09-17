@@ -1,0 +1,45 @@
+{
+  "key": "994db177-03f5-43dd-bf7b-2994e8d430d3",
+  "name": "Volcanic Dragon",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Creature — Dragon",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying, haste",
+    "manaCost": "{4}{R}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Dragon"
+    ],
+    "power": "4",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "haste",
+      "keyword": {
+        "kind": "haste"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "6e8618e181b40cefc4a1e2ab809a6b323ae68ad694b47a1812c02a4901b612cd"
+  }
+}

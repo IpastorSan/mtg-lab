@@ -1,0 +1,30 @@
+{
+  "key": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+  "name": "Aegis Turtle",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Turtle",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "",
+    "manaCost": "{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Turtle"
+    ],
+    "power": "0",
+    "toughness": "5"
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "cd8b88daf005272fbea2a9164ec3d87e6bd03539413053cbc1ebf119ac060cc6"
+  }
+}

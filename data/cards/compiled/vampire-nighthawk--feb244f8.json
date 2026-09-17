@@ -1,0 +1,53 @@
+{
+  "key": "feb244f8-bcb1-44cf-9940-2719221a7309",
+  "name": "Vampire Nighthawk",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Vampire Shaman",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)",
+    "manaCost": "{1}{B}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Vampire",
+      "Shaman"
+    ],
+    "power": "2",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Deathtouch",
+      "keyword": {
+        "kind": "deathtouch"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Lifelink",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "0dafc0a8dc4a6346f929cba3edd1f91916f80ab559f59aeb62cd328c2c26eb97"
+  }
+}

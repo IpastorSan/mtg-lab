@@ -1,0 +1,51 @@
+{
+  "key": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+  "name": "Llanowar Elves",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Elf Druid",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{T}: Add {G}.",
+    "manaCost": "{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Elf",
+      "Druid"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{T}: Add {G}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{G}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "9a1281b0c4085f0f8ed93c09107e55a5230db82278568f5bffc5d4816606104d"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "key": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+  "name": "Swamp",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Swamp",
+    "types": [
+      "land"
+    ],
+    "oracleText": "({T}: Add {B}.)",
+    "subtypes": [
+      "Swamp"
+    ],
+    "supertypes": [
+      "basic"
+    ]
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "02b2fef19b5c3f468633e78e20d561595789755e9a976af92569534c1463e951"
+  }
+}

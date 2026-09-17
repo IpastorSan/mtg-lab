@@ -1,0 +1,27 @@
+{
+  "key": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+  "name": "Plains",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Plains",
+    "types": [
+      "land"
+    ],
+    "oracleText": "({T}: Add {W}.)",
+    "subtypes": [
+      "Plains"
+    ],
+    "supertypes": [
+      "basic"
+    ]
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "ddfbc3c0efe4009f0f230c99dcb7afb43c6572f7255e07d9be97f872d3bf9322"
+  }
+}

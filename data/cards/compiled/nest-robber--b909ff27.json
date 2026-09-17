@@ -1,0 +1,38 @@
+{
+  "key": "b909ff27-423f-4e84-887b-7840149a85be",
+  "name": "Nest Robber",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Dinosaur",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Haste",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Dinosaur"
+    ],
+    "power": "2",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Haste",
+      "keyword": {
+        "kind": "haste"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "5ec2332cae26e239c08aaa2a117017d9ef103b5bc3ce845e31417d036f1ab25c"
+  }
+}

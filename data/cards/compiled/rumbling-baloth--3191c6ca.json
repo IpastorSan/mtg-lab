@@ -1,0 +1,30 @@
+{
+  "key": "3191c6ca-4d25-4ba3-bfe1-4aeab1295573",
+  "name": "Rumbling Baloth",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Beast",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "",
+    "manaCost": "{2}{G}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Beast"
+    ],
+    "power": "4",
+    "toughness": "4"
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "5e359c7cfc59a66d24fa465c05dc609dbf1a611ce2ec21425c8b644b267fdbf6"
+  }
+}

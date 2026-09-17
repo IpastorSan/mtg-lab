@@ -1,0 +1,39 @@
+{
+  "key": "2f810936-2ba6-4c2b-84a0-ff4c1deb026b",
+  "name": "Fencing Ace",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Human Soldier",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Double strike (This creature deals both first-strike and regular combat damage.)",
+    "manaCost": "{1}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Human",
+      "Soldier"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Double strike",
+      "keyword": {
+        "kind": "doubleStrike"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "430676b2c690dc6ad18de93c41a9350a588dbc724088047c949e241a665ce9f4"
+  }
+}

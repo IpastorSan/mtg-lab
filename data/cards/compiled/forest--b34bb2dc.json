@@ -1,0 +1,27 @@
+{
+  "key": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+  "name": "Forest",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Basic Land — Forest",
+    "types": [
+      "land"
+    ],
+    "oracleText": "({T}: Add {G}.)",
+    "subtypes": [
+      "Forest"
+    ],
+    "supertypes": [
+      "basic"
+    ]
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "01a77e331992e27b612386bfe1d89cd4b0f8937ca86255d59f6eb8f2b8ac1c76"
+  }
+}

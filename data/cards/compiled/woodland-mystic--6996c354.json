@@ -1,0 +1,51 @@
+{
+  "key": "6996c354-d3fa-40c3-8534-27d2f5b74756",
+  "name": "Woodland Mystic",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Elf Druid",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{T}: Add {G}.",
+    "manaCost": "{1}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Elf",
+      "Druid"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{T}: Add {G}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{G}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "df389f0e8833b80e0561f1a0be7b26a53795ba7c94cfcb15071eeb168feaaf37"
+  }
+}
