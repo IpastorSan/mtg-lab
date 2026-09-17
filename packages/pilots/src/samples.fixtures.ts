@@ -170,6 +170,20 @@ export function sampleRequest<K extends DecisionRequest['kind']>(
   return found as Extract<DecisionRequest, { kind: K }>;
 }
 
+/**
+ * A request that offers nothing at all.
+ *
+ * The protocol allows it — a cost with no optional part, a payment with no mana
+ * ability left — and every pilot has to answer it without being asked twice, so
+ * both the schema and the LLM pilot are held to it.
+ */
+export const EMPTY_REQUEST: DecisionRequest = {
+  kind: 'payAdditional',
+  player: NORTH,
+  source: BOLT_ON_STACK.object,
+  options: [],
+};
+
 /** A context to hand an agent, with a render memory of its own. */
 export function sampleContext(overrides: Partial<AgentContext> = {}): AgentContext {
   return { gameId: 'sample', index: 0, render: renderContext(SAMPLE_ORACLE), ...overrides };
