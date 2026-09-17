@@ -24,7 +24,13 @@ import { parseArgs } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
 import { EngineClient, repoRoot, schemaBundle, type CardDef } from '@mtg-lab/engine-client';
 
-import { COMPILED_DIR, SUPPORT_PATH, compiledKeys, writeSupport } from '../compile/cache.js';
+import {
+  COMPILED_DIR,
+  SUPPORT_PATH,
+  compiledKeys,
+  readSupport,
+  writeSupport,
+} from '../compile/cache.js';
 import { DEFAULT_MODEL, MODEL_PRICES } from '../compile/compiler.js';
 import { loadCorpus } from '../compile/corpus.js';
 import { distinctCards, readDeck } from '../compile/decks.js';
@@ -60,7 +66,8 @@ type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values'
 /** The card source the flags ask for, and the database it may be holding open. */
 interface OpenSource {
   readonly source: CardSource;
-  close(): void;
+  /** A property rather than a method, so it can be destructured off safely. */
+  readonly close: () => void;
 }
 
 function openSource(values: Values): OpenSource {
@@ -273,5 +280,70 @@ export const compileCommand: CliCommand = {
       close();
       await engine?.stop();
     }
+  },
+};
+
+/**
+ * `cards coverage` — how much of a deck the engine can actually play.
+ *
+ * The minimal form: `support.json` joined to a deck list, counted by card and by
+ * copy. It lives here rather than in its own module because it is the same two
+ * files `compile` already reads, and it answers the question `compile` leaves
+ * open — "so can we play this deck yet?". The per-ability breakdown and the gap
+ * report are MTG-23's.
+ */
+export const coverageCommand: CliCommand = {
+  name: 'coverage',
+  describe: 'how much of a deck the engine can play [--deck <file>]',
+
+  run(argv) {
+    const { values } = parseArgs({
+      args: [...argv],
+      options: { deck: { type: 'string' } },
+    });
+    if (values.deck === undefined) throw new Error('give --deck <file>');
+
+    const support = readSupport(join(repoRoot(), SUPPORT_PATH));
+    const byName = new Map(Object.values(support).map((entry) => [entry.name, entry] as const));
+
+    const cards = distinctCards(readDeck(values.deck));
+    const rows: [string, string][] = [];
+    let playableCards = 0;
+    let playableCopies = 0;
+    let copies = 0;
+    const missing: string[] = [];
+
+    for (const card of cards) {
+      copies += card.copies;
+      const entry = byName.get(card.name);
+      // `partial` still loads and still plays; it is the abilities inside it
+      // that are missing, which is what `cards gaps` will report.
+      if (entry === undefined) missing.push(card.name);
+      else {
+        playableCards += 1;
+        playableCopies += card.copies;
+      }
+    }
+
+    const pct = (part: number, whole: number): string =>
+      whole === 0 ? '—' : `${((100 * part) / whole).toFixed(1)}%`;
+    rows.push(
+      [
+        'cards compiled',
+        `${String(playableCards)}/${String(cards.length)} (${pct(playableCards, cards.length)})`,
+      ],
+      [
+        'copies playable',
+        `${String(playableCopies)}/${String(copies)} (${pct(playableCopies, copies)})`,
+      ],
+      [
+        'of those, partial',
+        String(cards.filter((card) => byName.get(card.name)?.status === 'partial').length),
+      ],
+    );
+
+    const lines = [table(rows)];
+    if (missing.length > 0) lines.push('', preview('Not compiled yet', missing));
+    console.log(lines.join('\n'));
   },
 };

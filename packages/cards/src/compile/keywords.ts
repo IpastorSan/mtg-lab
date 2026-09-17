@@ -81,14 +81,7 @@ export function engineKeyword(word: string): SimpleKeywordKind | null {
   );
 }
 
-/**
- * One keyword ability.
- *
- * The cast is the one place a `SimpleKeywordKind` becomes a `Keyword`: the
- * generated type is a union of object types, so a variable holding the union of
- * their `kind`s is not assignable to it however true that is. `tsc` has already
- * checked the names above are real; this is the assignment it cannot see.
- */
+/** One keyword ability, with the oracle span it was read from as its `text`. */
 export function keywordAbility(text: string, kind: SimpleKeywordKind): KeywordAbility {
-  return { kind: 'keyword', text, keyword: { kind } as Keyword };
+  return { kind: 'keyword', text, keyword: { kind } };
 }

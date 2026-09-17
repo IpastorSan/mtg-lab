@@ -90,7 +90,18 @@ mise exec -- pnpm cards                    # usage
 mise exec -- pnpm cards build              # (re)build data/cards.sqlite, ~1 s on a warm cache
 mise exec -- pnpm cards build --refresh    # ... fetching the Scryfall pool again first
 mise exec -- pnpm cards stats [--json]     # pool size, per-set counts, legality, collection
+mise exec -- pnpm cards compile --deck data/decks/starters/<one>.json --dry-run
+mise exec -- pnpm cards compile --deck data/decks/starters/<one>.json
+mise exec -- pnpm cards coverage --deck data/decks/starters/<one>.json
 ```
+
+`compile` turns oracle text into the card DSL: a no-LLM fast path for the cards whose every line is
+an engine keyword, a bare mana ability or a line already translated elsewhere (38.9% of the copies in
+the starter decks), and `claude-sonnet-5` against the engine's own JSON Schema for the rest, with
+`ajv` + `validate_card` behind it and one retry. **`docs/compiler.md` is the full account, including
+how to run the first live compile once there are credentials** — there are none on this machine, and
+a run without a key compiles the fast path, writes it, and says the rest are still to do rather than
+failing. Re-running a deck is free: the cache key lives in each compiled card's `meta`.
 
 The `cards` bin is `packages/cards/dist/cli/index.js`, **not** the sources: Node 26 strips types but
 does not rewrite the `./x.js` specifiers the packages are written with, so the CLI runs from the
@@ -121,8 +132,11 @@ typechecks with no Rust toolchain, and a diff in there is the protocol moving �
 whenever a DSL type, a decision or a view changes on the Rust side, and read the diff.
 
 `schema --vocabulary` prints the same DSL as Markdown, generated from the `///` comments the schema
-already carries. That is the compiler's prompt material, so it is **printed, never committed**: a
-copy on disk would be wrong the first time somebody adds a verb.
+already carries. That is the compiler's prompt material, and it _is_ committed — as
+`packages/cards/src/compile/prompts/vocabulary.md`, because the system prompt has to be byte-stable
+to cache and a clone with no Rust toolchain still has to test the compiler. A copy on disk would be
+wrong the first time somebody adds a verb, so it is gated: `prompt.test.ts` builds the engine and
+compares the two byte for byte, the way `next build` compares `apps/web`'s token stylesheet.
 
 Framing is LF-only in both directions: split records on `\n` and nothing else. Never Node's
 `readline`, which also splits on U+2028 and U+2029 — both legal, unescaped, inside a JSON string.
@@ -249,6 +263,8 @@ the browser is missing: `mise exec -- playwright install chromium`.
 
 - `docs/plan.md` — the whole project: layout, bridge protocol, packages, phases, verification plan.
 - `docs/engine-design.md` — the engine in detail: state, interpreter, layers, DSL, scenario DSL.
+- `docs/compiler.md` — the oracle→DSL compiler: the two paths, the cache key, how the structured
+  output is wired to the Rust schema, and how to run it live.
 
 Both are the approved spec. Read the relevant section before starting an issue, and change them in
 their own commit when a decision changes.

@@ -207,7 +207,7 @@ describe('compileWithModel', () => {
     const second = client.requests[1]?.messages ?? [];
     expect(second).toHaveLength(3);
     expect(second[1]?.role).toBe('assistant');
-    expect(String(second[2]?.content)).toContain('target 0 does not exist');
+    expect(JSON.stringify(second[2]?.content)).toContain('target 0 does not exist');
   });
 
   it('re-asks when the answer is not even JSON', async () => {
