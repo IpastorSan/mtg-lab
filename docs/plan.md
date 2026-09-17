@@ -132,14 +132,22 @@ prompt, streaming. Validation = `validate_card` on the bridge (serde `deny_unkno
 indices, bound variables, `text` ⊂ oracle) → re-ask with the messages, max 2. Cache key
 hash(sourceHash, schemaVersion, promptVersion, model).
 
-Tests per card in `data/cards/tests/`: **baseline** (generated, no LLM: castable, resolves, lands
-with printed P/T and keywords, target specs have legal targets and fizzle, activated abilities pay
-and resolve), **behaviour** (`claude-sonnet-5`, 2–4 scenarios asserting the text), **human**
-regressions. Review loop: fail → recompile with `{previousOutput, failingTests, engineErrors}`
-(max 3, second at effort `xhigh`) → `needs-review` with a diff report. Failures classified as
-card-compile-wrong / engine-bug (reproducible with fixture cards; retry skipped) / vocabulary gap.
-`cards coverage --deck`, `cards gaps` (dedupes `Unsupported.proposal` into `data/cards/gaps/`),
-`cards eval` (30 hand-verified cards, exact-match and test-pass rate per prompt version).
+Tests per card in `data/cards/tests/`, one scenario per file with the source in the file *name*
+(`<slug>--<id8>.baseline|llm|human[-n].test.json`) because `carddsl::Scenario` denies unknown fields:
+**baseline** (generated, no LLM: castable for the printed cost, resolves, lands with printed P/T and
+keywords, every `TargetSpec` has a legal target on the canonical board, activated abilities pay and
+resolve — a fizzle scenario is *not* generated, since for a spell whose whole effect is on the target
+that left, fizzling and resolving leave the same state, so such a test would assert nothing),
+**behaviour** (`claude-sonnet-5`, 2–4 scenarios asserting the text, checked by the engine rather than
+by a hand-mirrored schema), **human** regressions (never overwritten). Review loop: fail → recompile
+with `{previousOutput, failingTests, engineErrors}` (max 3; every repair is `claude-opus-5` at effort
+`xhigh`) → `needs-review` in `support.json` + a report in `data/cards/review/`. Failures classified as
+card-compile-wrong / engine-bug (the fixture canary failed in the same session; no card marked, retry
+skipped) / vocabulary-gap (the card already records an `unsupported` line) / test-wrong (the
+generator's own board or target, never a reason to recompile).
+`cards test` runs the same loop over already-compiled cards, `cards coverage --deck|--standard`,
+`cards gaps` (dedupes `Unsupported.proposal` into `data/cards/gaps/`), `cards eval` (hand-verified
+cards, exact-match and test-pass rate per prompt version).
 
 ## Package: deckbuilder (RAG + pi extension, TS)
 
