@@ -63,20 +63,6 @@ impl Ability {
         }
     }
 
-    /// The wire name of this shape, as `kind` spells it.
-    #[must_use]
-    pub const fn kind(&self) -> &'static str {
-        match self {
-            Self::Keyword(_) => "keyword",
-            Self::Spell(_) => "spell",
-            Self::Activated(_) => "activated",
-            Self::Triggered(_) => "triggered",
-            Self::Static(_) => "static",
-            Self::Replacement(_) => "replacement",
-            Self::Unsupported(_) => "unsupported",
-        }
-    }
-
     /// The oracle text this ability was compiled from.
     #[must_use]
     pub fn text(&self) -> &str {

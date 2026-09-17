@@ -638,7 +638,7 @@ export type Effect =
       /**
        * When it comes back; absent exiles it for good.
        */
-      until?: Until | null;
+      until?: Delay | null;
     }
   | {
       kind: "returnToHand";
@@ -728,12 +728,12 @@ export type Effect =
     }
   | {
       /**
-       * How many cards.
+       * How much, or how many.
        */
       amount: Amount;
       kind: "draw";
       /**
-       * Who draws.
+       * Who it happens to.
        */
       player: Ref;
     }
@@ -754,56 +754,56 @@ export type Effect =
     }
   | {
       /**
-       * How many cards.
+       * How much, or how many.
        */
       amount: Amount;
       kind: "mill";
       /**
-       * Who mills.
+       * Who it happens to.
        */
       player: Ref;
     }
   | {
       /**
-       * How much.
+       * How much, or how many.
        */
       amount: Amount;
       kind: "gainLife";
       /**
-       * Who gains it.
+       * Who it happens to.
        */
       player: Ref;
     }
   | {
       /**
-       * How much.
+       * How much, or how many.
        */
       amount: Amount;
       kind: "loseLife";
       /**
-       * Who loses it.
+       * Who it happens to.
        */
       player: Ref;
     }
   | {
       /**
-       * How many cards they look at.
+       * How much, or how many.
        */
       amount: Amount;
       kind: "scry";
       /**
-       * Who scries.
+       * Who it happens to.
        */
       player: Ref;
     }
   | {
       /**
-       * How many cards they look at.
+       * How much, or how many.
        */
       amount: Amount;
       kind: "surveil";
       /**
-       * Who surveils.
+       * Who it happens to.
        */
       player: Ref;
     }
@@ -1132,9 +1132,15 @@ export type Effect =
 export type Duration =
   "endOfTurn" | "yourNextTurn" | "permanent" | "whileAttached" | "whileSourceOnBattlefield" | "thisTurn";
 /**
- * When an exiled object comes back.
+ * A moment later in the game.
+ *
+ * Shared by [`DelayedTrigger`] and by [`Exile`]: "at the beginning of the next
+ * end step" is the same moment whether something *happens* then or something
+ * *comes back* then. Two enums three values apart would have been two entries
+ * in the vocabulary a compiler has to tell apart, and one of them would
+ * eventually gain a moment the other did not.
  */
-export type Until = "sourceLeaves" | "nextEndStep" | "yourNextUpkeep";
+export type Delay = "nextEndStep" | "yourNextUpkeep" | "endOfCombat" | "sourceLeaves";
 /**
  * Something the engine can check about the current game state.
  */
@@ -1439,10 +1445,6 @@ export type TriggerEvent =
       event: TriggerEvent;
       kind: "oneOrMore";
     };
-/**
- * When a delayed trigger goes off.
- */
-export type Delay = "nextEndStep" | "yourNextUpkeep" | "endOfCombat" | "sourceLeaves";
 /**
  * One choice a player makes when putting a spell or ability on the stack.
  *

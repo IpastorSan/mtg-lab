@@ -59,7 +59,9 @@ pub fn auto_answer(request: &DecisionRequest) -> Option<Decision> {
         // tapping one ability on every source offered pays whatever the
         // auto-tapper could have paid, and floating mana empties at the end of
         // the step (CR 500.4).
-        DecisionRequest::PayMana(it) => Some(Decision::pay_mana(&one_per_source(it))),
+        DecisionRequest::PayMana(it) => {
+            Some(Decision::pay_mana(&crate::cast::one_ability_per_source(it)))
+        }
         DecisionRequest::ChooseCards(_)
         | DecisionRequest::AssignCombatDamage(_)
         | DecisionRequest::ChooseTargets(_)
@@ -75,22 +77,4 @@ pub fn auto_answer(request: &DecisionRequest) -> Option<Decision> {
 /// The first `count` of something, as a list of ids.
 fn first(ids: impl Iterator<Item = String>, count: usize) -> Vec<String> {
     ids.take(count).collect()
-}
-
-/// One mana ability per source that was offered.
-///
-/// Naming two abilities of one land would tap it once and take mana twice, so
-/// the options are collapsed by the object they belong to. `activate:<object>:<n>`
-/// is [`crate::cast`]'s grammar and [`crate::cast::action_in_id`] is the only
-/// thing that reads it.
-fn one_per_source(request: &crate::decision::PayManaRequest) -> Vec<String> {
-    let mut seen = std::collections::BTreeSet::new();
-    let mut ids = Vec::new();
-    for option in &request.options {
-        let Some(action) = crate::cast::action_in_id(&option.id) else { continue };
-        if seen.insert(action.object) {
-            ids.push(option.id.clone());
-        }
-    }
-    ids
 }

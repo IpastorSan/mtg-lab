@@ -88,9 +88,9 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
         // reference reads, and each event captures its own fixed set of names,
         // so one anywhere else has nothing to resolve against.
         let captured = captured_names(ability);
-        let bound = walk.bound.clone();
+        let Walk { found, bound } = walk;
 
-        for (path, found) in walk.found {
+        for (path, found) in found {
             match found {
                 Found::TargetIndex(index) if index >= declared => violations.push(Violation::new(
                     path,
@@ -253,19 +253,19 @@ impl Walk {
             match cost {
                 Cost::Sacrifice(it) => {
                     self.reference(&format!("{path}.what"), &it.what);
-                    self.maybe_selector(&path, it.selector.as_ref());
+                    self.maybe_selector(&format!("{path}.selector"), it.selector.as_ref());
                 }
                 Cost::PayLife(it) => self.amount(&format!("{path}.amount"), &it.amount),
                 Cost::Discard(it) => {
                     self.amount(&format!("{path}.amount"), &it.amount);
-                    self.maybe_selector(&path, it.selector.as_ref());
+                    self.maybe_selector(&format!("{path}.selector"), it.selector.as_ref());
                 }
                 Cost::RemoveCounters(it) => {
                     self.reference(&format!("{path}.what"), &it.what);
                     self.amount(&format!("{path}.amount"), &it.amount);
                 }
                 Cost::ExileFrom(it) => {
-                    self.maybe_selector(&path, it.selector.as_ref());
+                    self.maybe_selector(&format!("{path}.selector"), it.selector.as_ref());
                     self.amount(&format!("{path}.amount"), &it.amount);
                 }
                 Cost::Mana(_) | Cost::Tap | Cost::Untap | Cost::Loyalty(_) => {}
@@ -354,13 +354,13 @@ impl Walk {
                 self.reference(&format!("{path}.controller"), &it.controller);
                 self.amount(&format!("{path}.count"), &it.count);
             }
-            Effect::Draw(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::Draw(it)
+            | Effect::Mill(it)
+            | Effect::GainLife(it)
+            | Effect::LoseLife(it)
+            | Effect::Scry(it)
+            | Effect::Surveil(it) => self.player_and_amount(path, &it.player, &it.amount),
             Effect::Discard(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::Mill(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::GainLife(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::LoseLife(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::Scry(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::Surveil(it) => self.player_and_amount(path, &it.player, &it.amount),
             Effect::AddMana(it) => self.reference(&format!("{path}.player"), &it.player),
             Effect::PumpPt(it) => {
                 self.reference(&format!("{path}.target"), &it.target);
@@ -526,7 +526,7 @@ impl Walk {
                 self.selector(&format!("{path}.object"), &it.object);
             }
             TriggerEvent::Discards(it) | TriggerEvent::LandPlayed(it) => {
-                self.maybe_selector(path, it.object.as_ref());
+                self.maybe_selector(&format!("{path}.object"), it.object.as_ref());
             }
             TriggerEvent::OneOrMore(it) => self.trigger(&format!("{path}.event"), &it.event),
             TriggerEvent::LifeGained(_)
@@ -623,10 +623,14 @@ impl Walk {
         }
     }
 
-    /// Walk a selector that may not be there, at `<path>.selector`.
+    /// Walk a selector that may not be there.
+    ///
+    /// `path` is the field's whole path and not the struct around it: the field
+    /// is called `selector` on a cost and `object` on a trigger, and a violation
+    /// reported at a path the card file does not have is worse than no path.
     fn maybe_selector(&mut self, path: &str, selector: Option<&ObjectSelector>) {
         if let Some(selector) = selector {
-            self.selector(&format!("{path}.selector"), selector);
+            self.selector(path, selector);
         }
     }
 
@@ -668,7 +672,7 @@ mod tests {
     use crate::ability::{Ability, SpellAbility, StaticAbility};
     use crate::amount::{Amount, ConstAmount, TriggeredAmount};
     use crate::card::{CardDef, CardType, Meta, Printed, Support, SupportStatus};
-    use crate::effect::{DealDamage, Effect, GainLife};
+    use crate::effect::{DealDamage, Effect, PlayerAmount};
     use crate::selector::{
         Affected, AffectedObject, ObjectSelector, ObjectTarget, Ref, TargetRef, TargetSpec, VarRef,
     };
@@ -771,7 +775,7 @@ mod tests {
             text: "You gain life equal to the damage dealt.".to_owned(),
             targets: Vec::new(),
             additional_costs: Vec::new(),
-            effects: vec![Effect::GainLife(GainLife {
+            effects: vec![Effect::GainLife(PlayerAmount {
                 player: Ref::Controller,
                 amount: Amount::Triggered(TriggeredAmount { var: "damage".to_owned() }),
             })],

@@ -175,6 +175,34 @@ fn an_attack_takes_the_life_it_should() {
 }
 
 #[test]
+fn a_library_the_scenario_names_is_drawn_from_the_top() {
+    // Seat zero skips its draw step on turn one (CR 103.7a), so the card that
+    // proves the order is seat one's, drawn on turn two.
+    let scenario = scenario(
+        r#"{
+          "name": "the top of the library is the first card listed",
+          "setup": {
+            "players": [
+              {},
+              {
+                "library": [
+                  { "card": "fixture:grizzly-bears", "label": "top" },
+                  { "card": "fixture:hill-giant", "label": "under" }
+                ]
+              }
+            ]
+          },
+          "steps": [{ "kind": "endTurn" }],
+          "expect": [
+            { "kind": "zone", "card": "top", "zone": "hand" },
+            { "kind": "zone", "card": "under", "zone": "library" }
+          ]
+        }"#,
+    );
+    passes(&run_scenario(&cards(), &scenario));
+}
+
+#[test]
 fn an_anthem_is_read_through_the_layers() {
     let scenario = scenario(
         r#"{

@@ -36,24 +36,6 @@ pub enum Cost {
     Loyalty(LoyaltyCost),
 }
 
-impl Cost {
-    /// The wire name of this cost, as `kind` spells it.
-    #[must_use]
-    pub const fn kind(&self) -> &'static str {
-        match self {
-            Self::Mana(_) => "mana",
-            Self::Tap => "tap",
-            Self::Untap => "untap",
-            Self::Sacrifice(_) => "sacrifice",
-            Self::PayLife(_) => "payLife",
-            Self::Discard(_) => "discard",
-            Self::RemoveCounters(_) => "removeCounters",
-            Self::ExileFrom(_) => "exileFrom",
-            Self::Loyalty(_) => "loyalty",
-        }
-    }
-}
-
 /// Mana written the way Scryfall writes it: `{2}{B}`, `{W/U}`, `{X}`.
 ///
 /// The symbols stay a string here. The engine's `mana` module parses them into

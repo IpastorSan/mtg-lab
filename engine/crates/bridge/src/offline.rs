@@ -120,14 +120,15 @@ pub fn test_cards(dir: &Path, card_dirs: &[PathBuf]) -> ExitCode {
         Ok(tokens) => tokens,
         Err(error) => return fail(&error.to_string()),
     };
-    if card_dirs.is_empty() {
-        match cards::fixtures() {
-            Ok(fixtures) => index.extend(fixtures),
-            Err(error) => return fail(&error.to_string()),
-        }
-    }
-    for card_dir in card_dirs {
-        match cards::load_dir(card_dir) {
+    // `None` is the engine's fixtures, exactly as `fuzz` and `replay` read the
+    // same flag; the only difference here is that the flag may be repeated.
+    let sources: Vec<Option<&Path>> = if card_dirs.is_empty() {
+        vec![None]
+    } else {
+        card_dirs.iter().map(|it| Some(it.as_path())).collect()
+    };
+    for source in sources {
+        match load_cards(source) {
             Ok(loaded) => index.extend(loaded),
             Err(error) => return fail(&error.to_string()),
         }

@@ -134,14 +134,15 @@ A test is a JSON value, not a Rust function — `carddsl::Scenario`, specified i
 run it, and a human can read it in a diff:
 
 ```bash
-mise exec -- ./target/debug/mtg-engine test-cards data/cards/tests
 mise exec -- ./target/debug/mtg-engine test-cards engine/crates/carddsl/examples/tests \
   --cards engine/crates/carddsl/examples --cards engine/crates/engine/tests/fixtures
+mise exec -- ./target/debug/mtg-engine test-cards data/cards/tests   # empty until the compiler
 ```
 
 `test-cards` runs every `*.test.json` in the directory, prints a line each and exits 1 if one did
 not hold; `--cards` may be repeated, defaults to the engine's fixtures, and the token catalogue
-(`data/tokens/`) is always loaded on top. The bridge's `run_scenario` method takes one scenario
+(`data/tokens/`) is always loaded on top. A directory with no scenarios in it is a **failure**, not
+a green run of nothing — which is why `data/cards/tests` is not in CI until the compiler fills it. The bridge's `run_scenario` method takes one scenario
 inline and answers with the same result — a scenario that fails is a _result_, not an error.
 
 `engine::testing::auto_answer` is the one list of "questions with a single answer": pass priority,

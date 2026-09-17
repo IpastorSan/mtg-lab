@@ -48,7 +48,7 @@
 
 use carddsl::amount::{Amount, ConstAmount};
 use carddsl::card::CardType;
-use carddsl::effect::{Draw, Effect};
+use carddsl::effect::{Effect, PlayerAmount};
 use carddsl::selector::Ref;
 use serde::{Deserialize, Serialize};
 
@@ -887,7 +887,7 @@ fn draw_step(state: &mut GameState) {
     // Through a frame, and therefore through `Effect::Draw`, so that every draw
     // in the game has one implementation for M2's replacement effects to hook.
     state.frames.push(Frame::new(
-        vec![Effect::Draw(Draw {
+        vec![Effect::Draw(PlayerAmount {
             player: Ref::Controller,
             amount: Amount::Const(ConstAmount { value: 1 }),
         })],

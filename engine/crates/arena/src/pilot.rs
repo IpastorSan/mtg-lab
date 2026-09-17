@@ -31,9 +31,8 @@
 //! runner. The cost is one virtual call per decision, against a `GameState`
 //! clone per transition — it does not show up.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use engine::cast::action_in_id;
 use engine::decision::{
     ArrangeCardsDecision, ArrangeCardsRequest, AssignCombatDamageRequest, BottomCardsRequest,
     Choice, ChooseCardsRequest, ChooseModeRequest, ChooseTargetsRequest, ChooseXRequest, Decision,
@@ -116,20 +115,10 @@ impl RandomPilot {
     /// mana abilities exist, not which subset pays `{1}{G}`. Tapping one ability
     /// on **every** source pays whatever the auto-tapper could have paid, and
     /// overpaying is legal (the leftover floats until the step ends and CR 500.4
-    /// empties the pool). One ability per source, because naming two abilities
-    /// of one land would tap it once and take mana twice.
+    /// empties the pool). `engine::cast` owns both the `activate:<object>:<n>`
+    /// grammar and that rule, so this asks it rather than reading ids here.
     fn pay_mana(request: &PayManaRequest) -> Decision {
-        let mut per_source: BTreeMap<ObjectId, &str> = BTreeMap::new();
-        for option in &request.options {
-            // `engine::cast` owns the `activate:<object>:<n>` grammar and is the
-            // only thing that should read it; the object is what may be tapped
-            // only once.
-            if let Some(action) = action_in_id(&option.id) {
-                per_source.entry(action.object).or_insert(&option.id);
-            }
-        }
-        let ids: Vec<String> = per_source.into_values().map(ToOwned::to_owned).collect();
-        Decision::pay_mana(&ids)
+        Decision::pay_mana(&engine::cast::one_ability_per_source(request))
     }
 }
 

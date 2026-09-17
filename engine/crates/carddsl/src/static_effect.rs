@@ -75,37 +75,6 @@ pub enum StaticEffect {
     CantGainLife(PlayerRule),
 }
 
-impl StaticEffect {
-    /// The wire name of this rule, as `kind` spells it.
-    ///
-    /// Used where a static effect has to be *named* rather than applied: the
-    /// `NotImplemented` error of a rule the engine does not consult yet, and a
-    /// renderer's line for it.
-    #[must_use]
-    pub const fn kind(&self) -> &'static str {
-        match self {
-            Self::ModifyPt(_) => "modifyPt",
-            Self::SetPt(_) => "setPt",
-            Self::GrantKeywords(_) => "grantKeywords",
-            Self::GrantAbility(_) => "grantAbility",
-            Self::AddTypes(_) => "addTypes",
-            Self::Cda(_) => "cda",
-            Self::CantAttack(_) => "cantAttack",
-            Self::CantBlock(_) => "cantBlock",
-            Self::CantBeBlockedBy(_) => "cantBeBlockedBy",
-            Self::MustAttack(_) => "mustAttack",
-            Self::CantBeTargeted(_) => "cantBeTargeted",
-            Self::CostModification(_) => "costModification",
-            Self::EntersTapped(_) => "entersTapped",
-            Self::EntersWithCounters(_) => "entersWithCounters",
-            Self::HasFlash(_) => "hasFlash",
-            Self::AdditionalLandDrop(_) => "additionalLandDrop",
-            Self::MaxHandSize(_) => "maxHandSize",
-            Self::CantGainLife(_) => "cantGainLife",
-        }
-    }
-}
-
 /// Add to power and toughness.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]

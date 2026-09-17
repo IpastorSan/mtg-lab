@@ -1481,7 +1481,7 @@
         "title": "CounterKind"
       },
       "Delay": {
-        "description": "When a delayed trigger goes off.",
+        "description": "A moment later in the game.\n\nShared by [`DelayedTrigger`] and by [`Exile`]: \"at the beginning of the next\nend step\" is the same moment whether something *happens* then or something\n*comes back* then. Two enums three values apart would have been two entries\nin the vocabulary a compiler has to tell apart, and one of them would\neventually gain a moment the other did not.",
         "oneOf": [
           {
             "const": "nextEndStep",
@@ -1500,7 +1500,7 @@
           },
           {
             "const": "sourceLeaves",
-            "description": "When the source next leaves the battlefield.",
+            "description": "When the source leaves the battlefield — the \"oblivion ring\" wording,\nwhen it is what brings an exiled card back.",
             "type": "string"
           }
         ],
@@ -1770,7 +1770,7 @@
               "until": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/Until"
+                    "$ref": "#/$defs/Delay"
                   },
                   {
                     "type": "null"
@@ -2008,7 +2008,7 @@
                     "$ref": "#/$defs/Amount"
                   }
                 ],
-                "description": "How many cards."
+                "description": "How much, or how many."
               },
               "kind": {
                 "const": "draw",
@@ -2020,7 +2020,7 @@
                     "$ref": "#/$defs/Ref"
                   }
                 ],
-                "description": "Who draws."
+                "description": "Who it happens to."
               }
             },
             "required": [
@@ -2076,7 +2076,7 @@
                     "$ref": "#/$defs/Amount"
                   }
                 ],
-                "description": "How many cards."
+                "description": "How much, or how many."
               },
               "kind": {
                 "const": "mill",
@@ -2088,7 +2088,7 @@
                     "$ref": "#/$defs/Ref"
                   }
                 ],
-                "description": "Who mills."
+                "description": "Who it happens to."
               }
             },
             "required": [
@@ -2108,7 +2108,7 @@
                     "$ref": "#/$defs/Amount"
                   }
                 ],
-                "description": "How much."
+                "description": "How much, or how many."
               },
               "kind": {
                 "const": "gainLife",
@@ -2120,7 +2120,7 @@
                     "$ref": "#/$defs/Ref"
                   }
                 ],
-                "description": "Who gains it."
+                "description": "Who it happens to."
               }
             },
             "required": [
@@ -2140,7 +2140,7 @@
                     "$ref": "#/$defs/Amount"
                   }
                 ],
-                "description": "How much."
+                "description": "How much, or how many."
               },
               "kind": {
                 "const": "loseLife",
@@ -2152,7 +2152,7 @@
                     "$ref": "#/$defs/Ref"
                   }
                 ],
-                "description": "Who loses it."
+                "description": "Who it happens to."
               }
             },
             "required": [
@@ -2172,7 +2172,7 @@
                     "$ref": "#/$defs/Amount"
                   }
                 ],
-                "description": "How many cards they look at."
+                "description": "How much, or how many."
               },
               "kind": {
                 "const": "scry",
@@ -2184,7 +2184,7 @@
                     "$ref": "#/$defs/Ref"
                   }
                 ],
-                "description": "Who scries."
+                "description": "Who it happens to."
               }
             },
             "required": [
@@ -2204,7 +2204,7 @@
                     "$ref": "#/$defs/Amount"
                   }
                 ],
-                "description": "How many cards they look at."
+                "description": "How much, or how many."
               },
               "kind": {
                 "const": "surveil",
@@ -2216,7 +2216,7 @@
                     "$ref": "#/$defs/Ref"
                   }
                 ],
-                "description": "Who surveils."
+                "description": "Who it happens to."
               }
             },
             "required": [
@@ -5438,27 +5438,6 @@
           }
         ],
         "title": "TriggerStep"
-      },
-      "Until": {
-        "description": "When an exiled object comes back.",
-        "oneOf": [
-          {
-            "const": "sourceLeaves",
-            "description": "Until the source leaves the battlefield — the \"oblivion ring\" wording.",
-            "type": "string"
-          },
-          {
-            "const": "nextEndStep",
-            "description": "At the beginning of the next end step.",
-            "type": "string"
-          },
-          {
-            "const": "yourNextUpkeep",
-            "description": "At the beginning of the controller's next upkeep.",
-            "type": "string"
-          }
-        ],
-        "title": "Until"
       },
       "Zone": {
         "description": "The zones of a game of Magic.",

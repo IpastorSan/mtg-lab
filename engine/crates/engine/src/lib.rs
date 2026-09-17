@@ -36,6 +36,7 @@
 //! | [`events`] | what happened, and the one funnel it comes through |
 //! | [`view`] | the same game with the other player's cards redacted |
 //! | [`rng`] | the only randomness, seeded from a string and serialised |
+//! | [`testing`] | running a `carddsl::Scenario`, and the pilot the tests share |
 
 pub mod advance;
 pub mod cast;

@@ -241,6 +241,12 @@ pub(crate) fn resume(state: &mut GameState, decision: Decision) {
 }
 
 /// Run one effect on behalf of the player whose frame it is.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per verb of the DSL, including the ones that are not \
+              implemented yet: naming them is what makes MTG-21 a checklist the \
+              compiler keeps, and hiding them behind a wildcard is the bug"
+)]
 fn run_effect(
     cards: &CardIndex,
     state: &mut GameState,
@@ -322,8 +328,44 @@ fn run_effect(
         // (MTG-20); the interpreter for them is MTG-21. Refusing by name is the
         // point: a card that quietly did half of what it says would pass its own
         // test, and this is what puts it in `data/cards/support.json` instead.
-        other => {
-            return Err(EngineError::NotImplemented { what: format!("effect {}", other.kind()) });
+        //
+        // Listed one by one rather than caught by a wildcard, which is the rule
+        // the other three interpretation sites follow: a verb added to the DSL
+        // after this has to stop the build until somebody decides whether it is
+        // implemented, instead of falling silently into this arm.
+        Effect::Fight(_)
+        | Effect::PreventDamage(_)
+        | Effect::Counter(_)
+        | Effect::Exile(_)
+        | Effect::ReturnToHand(_)
+        | Effect::PutOntoBattlefield(_)
+        | Effect::Sacrifice(_)
+        | Effect::Attach(_)
+        | Effect::SearchLibrary(_)
+        | Effect::Discard(_)
+        | Effect::Mill(_)
+        | Effect::Scry(_)
+        | Effect::Surveil(_)
+        | Effect::AddMana(_)
+        | Effect::SetPt(_)
+        | Effect::GainKeyword(_)
+        | Effect::GrantAbility(_)
+        | Effect::LoseAllAbilities(_)
+        | Effect::AddType(_)
+        | Effect::CantAttack(_)
+        | Effect::CantBlock(_)
+        | Effect::CantBeBlocked(_)
+        | Effect::AddCounters(_)
+        | Effect::RemoveCounters(_)
+        | Effect::GainControl(_)
+        | Effect::ForEach(_)
+        | Effect::Let(_)
+        | Effect::Choose(_)
+        | Effect::May(_)
+        | Effect::Repeat(_)
+        | Effect::DelayedTrigger(_)
+        | Effect::UnlessPays(_) => {
+            return Err(EngineError::NotImplemented { what: format!("effect {}", effect.kind()) });
         }
     }
     Ok(Flow::Next)
@@ -795,8 +837,15 @@ pub fn eval_condition(
         }
         // The v1 questions, declared in MTG-20 and answered in MTG-21. A
         // condition the engine cannot evaluate is never guessed at: guessing
-        // `false` would silently take the wrong branch of an `if`.
-        other => Err(EngineError::NotImplemented { what: format!("condition {}", other.kind()) }),
+        // `false` would silently take the wrong branch of an `if`. Named one by
+        // one for the same reason the effects above are.
+        Condition::Matches(_)
+        | Condition::Phase(_)
+        | Condition::SelfIsAttacking
+        | Condition::SelfIsBlocking
+        | Condition::ThisTurn(_) => {
+            Err(EngineError::NotImplemented { what: format!("condition {}", condition.kind()) })
+        }
     }
 }
 
@@ -819,7 +868,7 @@ pub fn is_permanent(card: &carddsl::card::CardDef) -> bool {
 #[cfg(test)]
 mod tests {
     use carddsl::amount::{Amount, ConstAmount};
-    use carddsl::effect::{Draw, Effect};
+    use carddsl::effect::{Effect, PlayerAmount};
     use carddsl::selector::Ref;
 
     use super::{EnvValue, Frame};
@@ -827,7 +876,7 @@ mod tests {
     use crate::state::PlayerId;
 
     fn draw_one() -> Effect {
-        Effect::Draw(Draw {
+        Effect::Draw(PlayerAmount {
             player: Ref::Controller,
             amount: Amount::Const(ConstAmount { value: 1 }),
         })

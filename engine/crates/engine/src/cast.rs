@@ -417,6 +417,30 @@ pub struct CastAction {
     pub manual: bool,
 }
 
+/// One mana ability per source, out of the ones a `payMana` request offered.
+///
+/// The answer to "which of these pay the cost" that is not a preference:
+/// tapping one ability on every source pays whatever the auto-tapper could have
+/// paid, and naming two abilities of one land would tap it once and take mana
+/// twice. It lives next to [`action_in_id`] because that is the grammar it
+/// reads, and both the random pilot and the scenario runner need the rule.
+///
+/// A `BTreeMap` so the answer comes out in object order whatever order the
+/// request offered them in: a replay is a list of ids, and one that depended on
+/// how the options happened to be built would stop matching the day they are
+/// built differently.
+#[must_use]
+pub fn one_ability_per_source(request: &crate::decision::PayManaRequest) -> Vec<String> {
+    let mut per_source: std::collections::BTreeMap<ObjectId, &str> =
+        std::collections::BTreeMap::new();
+    for option in &request.options {
+        if let Some(action) = action_in_id(&option.id) {
+            per_source.entry(action.object).or_insert(&option.id);
+        }
+    }
+    per_source.into_values().map(ToOwned::to_owned).collect()
+}
+
 /// Read a `cast:<id>`, `cast:<id>:manual` or `activate:<id>:<n>` option id.
 #[must_use]
 pub fn action_in_id(id: &str) -> Option<CastAction> {
@@ -987,7 +1011,17 @@ fn enter_battlefield(
 }
 
 /// Attach an Aura or Equipment to a permanent (CR 301.5c, 303.4).
-fn attach(state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId, host: ObjectId) {
+///
+/// Crate-visible because a scenario's setup attaches an Aura too
+/// ([`crate::testing::scenario`]), and a board built by a second code path that
+/// forgot the `Attached` event is a board where nothing hung off attachment
+/// applies — the exact class of bug a scenario exists to catch.
+pub(crate) fn attach(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    id: ObjectId,
+    host: ObjectId,
+) {
     let to = state.object(host).reference();
     let object = state.object(id).reference();
     state.object_mut(id).attached_to = Some(to);

@@ -73,19 +73,19 @@ pub enum Effect {
 
     // --- cards, life and mana ---
     /// A player draws cards.
-    Draw(Draw),
+    Draw(PlayerAmount),
     /// A player discards cards.
     Discard(Discard),
     /// A player puts cards from the top of their library into their graveyard.
-    Mill(Mill),
+    Mill(PlayerAmount),
     /// A player gains life.
-    GainLife(GainLife),
+    GainLife(PlayerAmount),
     /// A player loses life.
-    LoseLife(LoseLife),
+    LoseLife(PlayerAmount),
     /// Look at the top cards and put any of them on the bottom (CR 701.18).
-    Scry(Scry),
+    Scry(PlayerAmount),
     /// Look at the top cards and put any of them in the graveyard (CR 701.44).
-    Surveil(Surveil),
+    Surveil(PlayerAmount),
     /// Add mana to a player's pool.
     AddMana(AddMana),
 
@@ -271,19 +271,7 @@ pub struct Exile {
     pub target: Ref,
     /// When it comes back; absent exiles it for good.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub until: Option<Until>,
-}
-
-/// When an exiled object comes back.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Until {
-    /// Until the source leaves the battlefield — the "oblivion ring" wording.
-    SourceLeaves,
-    /// At the beginning of the next end step.
-    NextEndStep,
-    /// At the beginning of the controller's next upkeep.
-    YourNextUpkeep,
+    pub until: Option<Delay>,
 }
 
 /// Put an object into its owner's hand.
@@ -363,13 +351,19 @@ pub struct CreateToken {
     pub tapped: bool,
 }
 
-/// A player draws cards.
+/// A player, and how many.
+///
+/// One payload for `draw`, `mill`, `gainLife`, `loseLife`, `scry` and
+/// `surveil`: they differ in what the engine does with the number, never in the
+/// shape of the effect, and six identical structs would be six entries in the
+/// schema for one idea. `discard` keeps its own, because it also has to say
+/// whether the cards are chosen at random.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Draw {
-    /// Who draws.
+pub struct PlayerAmount {
+    /// Who it happens to.
     pub player: Ref,
-    /// How many cards.
+    /// How much, or how many.
     pub amount: Amount,
 }
 
@@ -384,56 +378,6 @@ pub struct Discard {
     /// Whether the cards are chosen at random rather than by the player.
     #[serde(default, skip_serializing_if = "crate::is_false")]
     pub at_random: bool,
-}
-
-/// A player mills cards (CR 701.15).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Mill {
-    /// Who mills.
-    pub player: Ref,
-    /// How many cards.
-    pub amount: Amount,
-}
-
-/// A player gains life.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct GainLife {
-    /// Who gains it.
-    pub player: Ref,
-    /// How much.
-    pub amount: Amount,
-}
-
-/// A player loses life.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct LoseLife {
-    /// Who loses it.
-    pub player: Ref,
-    /// How much.
-    pub amount: Amount,
-}
-
-/// Scry (CR 701.18).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Scry {
-    /// Who scries.
-    pub player: Ref,
-    /// How many cards they look at.
-    pub amount: Amount,
-}
-
-/// Surveil (CR 701.44).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Surveil {
-    /// Who surveils.
-    pub player: Ref,
-    /// How many cards they look at.
-    pub amount: Amount,
 }
 
 /// Add mana to a player's pool.
@@ -683,7 +627,13 @@ pub struct DelayedTrigger {
     pub effects: Vec<Effect>,
 }
 
-/// When a delayed trigger goes off.
+/// A moment later in the game.
+///
+/// Shared by [`DelayedTrigger`] and by [`Exile`]: "at the beginning of the next
+/// end step" is the same moment whether something *happens* then or something
+/// *comes back* then. Two enums three values apart would have been two entries
+/// in the vocabulary a compiler has to tell apart, and one of them would
+/// eventually gain a moment the other did not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Delay {
@@ -693,7 +643,8 @@ pub enum Delay {
     YourNextUpkeep,
     /// At the beginning of the next end-of-combat step.
     EndOfCombat,
-    /// When the source next leaves the battlefield.
+    /// When the source leaves the battlefield — the "oblivion ring" wording,
+    /// when it is what brings an exiled card back.
     SourceLeaves,
 }
 

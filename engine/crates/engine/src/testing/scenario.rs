@@ -235,17 +235,12 @@ impl<'a> Runner<'a> {
         }
         if let Some(host) = &placement.attached_to {
             let host = self.object_named(host)?;
-            self.attach(id, host);
+            // Through the engine's own `attach`, and not by writing the two
+            // references here: a board built by a second code path would be one
+            // where nothing that hangs off attachment ever applied.
+            crate::cast::attach(&mut self.state, &mut Vec::new(), id, host);
         }
         Ok(id)
-    }
-
-    /// Attach one permanent to another, the way the battlefield would have.
-    fn attach(&mut self, attachment: ObjectId, host: ObjectId) {
-        let host_ref = self.state.object(host).reference();
-        let attachment_ref = self.state.object(attachment).reference();
-        self.state.object_mut(attachment).attached_to = Some(host_ref);
-        self.state.object_mut(host).attachments.push(attachment_ref);
     }
 
     /// Get the game to the turn and step the scenario starts in.
@@ -315,8 +310,7 @@ impl<'a> Runner<'a> {
                             targets.len()
                         )
                     })?;
-                    let legal = request.legal.clone();
-                    Decision::choose_targets(&[self.choice_named(wanted, &legal)?])
+                    Decision::choose_targets(&[self.choice_named(wanted, &request.legal)?])
                 }
                 Some(DecisionRequest::ChooseX(_)) => {
                     let value = x.ok_or("the spell asks for {X} and the step does not say")?;
@@ -425,14 +419,14 @@ impl<'a> Runner<'a> {
                 yes: step.yes.ok_or("a yesNo step needs a `yes`")?,
             })),
             DecisionRequest::AssignCombatDamage(it) => {
+                let choices: Vec<Choice> = it
+                    .blockers
+                    .iter()
+                    .map(|option| option.object.clone())
+                    .chain(it.trample_to.clone())
+                    .collect();
                 let mut assignments = Vec::new();
                 for share in &step.assign {
-                    let choices: Vec<Choice> = it
-                        .blockers
-                        .iter()
-                        .map(|option| option.object.clone())
-                        .chain(it.trample_to.clone())
-                        .collect();
                     assignments.push((self.choice_named(&share.object, &choices)?, share.amount));
                 }
                 Ok(Decision::assign_combat_damage(&assignments))
@@ -602,10 +596,7 @@ impl<'a> Runner<'a> {
     /// when the bear was not a legal target, rather than into a refusal from the
     /// engine three lines later.
     fn choice_named(&self, name: &str, choices: &[Choice]) -> Result<String, String> {
-        let wanted = match player_in_id(name) {
-            Some(player) => player_choice_id(player),
-            None => card_id(self.object_named(name)?),
-        };
+        let wanted = self.id_named(name)?;
         if choices.iter().any(|choice| choice.id == wanted) {
             return Ok(wanted);
         }
@@ -626,7 +617,7 @@ impl<'a> Runner<'a> {
     fn check(&self, expectation: &Expectation) -> Result<(), String> {
         match expectation {
             Expectation::Zone(it) => {
-                let id = self.object_named_anywhere(&it.card)?;
+                let id = self.object_named(&it.card)?;
                 let object = self.state.object(id);
                 let actual = self.state.is_somewhere(id).then_some(object.zone);
                 expect(&it.zone, &actual, "zone")
@@ -720,18 +711,6 @@ impl<'a> Runner<'a> {
             Some(player) => player_choice_id(player),
             None => card_id(self.object_named(name)?),
         })
-    }
-
-    /// The same as [`Runner::object_named`], but a card that has stopped
-    /// existing still counts.
-    ///
-    /// Only the `zone` expectation wants this: "the token is nowhere" is a
-    /// claim about an object that `is_somewhere` says nothing is.
-    fn object_named_anywhere(&self, name: &str) -> Result<ObjectId, String> {
-        if let Some(id) = self.labels.get(name) {
-            return Ok(*id);
-        }
-        self.object_named(name)
     }
 
     /// A creature's power and toughness after layers.

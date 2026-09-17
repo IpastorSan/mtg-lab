@@ -94,35 +94,6 @@ pub enum TriggerEvent {
 }
 
 impl TriggerEvent {
-    /// The wire name of this event, as `kind` spells it.
-    #[must_use]
-    pub const fn kind(&self) -> &'static str {
-        match self {
-            Self::EntersBattlefield(_) => "entersBattlefield",
-            Self::LeavesBattlefield(_) => "leavesBattlefield",
-            Self::Dies(_) => "dies",
-            Self::Attacks(_) => "attacks",
-            Self::Blocks(_) => "blocks",
-            Self::BecomesBlocked(_) => "becomesBlocked",
-            Self::DealsDamage(_) => "dealsDamage",
-            Self::DealtDamage(_) => "dealtDamage",
-            Self::LifeGained(_) => "lifeGained",
-            Self::LifeLost(_) => "lifeLost",
-            Self::SpellCast(_) => "spellCast",
-            Self::CounterPlaced(_) => "counterPlaced",
-            Self::Draws(_) => "draws",
-            Self::Discards(_) => "discards",
-            Self::Sacrificed(_) => "sacrificed",
-            Self::Tapped(_) => "tapped",
-            Self::Untapped(_) => "untapped",
-            Self::TokenCreated(_) => "tokenCreated",
-            Self::LandPlayed(_) => "landPlayed",
-            Self::BecomesTarget(_) => "becomesTarget",
-            Self::PhaseStep(_) => "phaseStep",
-            Self::OneOrMore(_) => "oneOrMore",
-        }
-    }
-
     /// The names this event captures, which an ability may read back.
     ///
     /// [`crate::validate`] checks every `triggered` reference against this, so a
@@ -305,19 +276,6 @@ pub enum ReplacementEvent {
 }
 
 impl ReplacementEvent {
-    /// The wire name of this event, as `kind` spells it.
-    #[must_use]
-    pub const fn kind(&self) -> &'static str {
-        match self {
-            Self::WouldBeDealtDamage(_) => "wouldBeDealtDamage",
-            Self::WouldDie(_) => "wouldDie",
-            Self::WouldEnterBattlefield(_) => "wouldEnterBattlefield",
-            Self::WouldDraw(_) => "wouldDraw",
-            Self::WouldGainLife(_) => "wouldGainLife",
-            Self::WouldBePutIntoGraveyard(_) => "wouldBePutIntoGraveyard",
-        }
-    }
-
     /// The names this event captures, as [`TriggerEvent::captures`] does.
     #[must_use]
     pub const fn captures(&self) -> &'static [&'static str] {
