@@ -34,7 +34,7 @@
  * accounting — against a canned answer, with no key and no network.
  */
 
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import {
   cardDefViolations,
   schemaBundle,
@@ -133,6 +133,27 @@ export interface CompileOptions {
   readonly maxAttempts?: number;
   /** Where a per-attempt line goes; silent by default. */
   readonly log?: (message: string) => void;
+}
+
+/**
+ * Whether a failure was "this machine has no credentials" rather than "this card
+ * is hard".
+ *
+ * Worth telling apart because the answer is the same for every card in the run:
+ * a run with no key should compile everything the fast path can take, say once
+ * that the rest need a key, and not print the same 401 twenty-five times. The
+ * SDK resolves credentials lazily, so this arrives at the first request rather
+ * than at construction — as a plain `Error` when nothing was configured at all,
+ * and as an `AuthenticationError` when what was configured was refused.
+ */
+export function isCredentialError(error: unknown): boolean {
+  if (error instanceof Anthropic.AuthenticationError) return true;
+  return (
+    error instanceof Error &&
+    /could not resolve authentication|apiKey|ANTHROPIC_API_KEY|authentication_error/i.test(
+      error.message,
+    )
+  );
 }
 
 /** A model answer that was not a card: kept separate from an API failure. */
