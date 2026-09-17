@@ -80,4 +80,21 @@ mod tests {
         assert!(match_is_runnable(&good, &good));
         assert!(!match_is_runnable(&good, &bad));
     }
+
+    #[test]
+    fn a_match_seed_and_an_index_always_name_the_same_game() {
+        // What this pins is stability, not arithmetic: `hash_seed` multiplies by
+        // `0x1000_0000_01b3`, which is FNV-1a's prime with one zero more, so
+        // these are the engine's numbers rather than the textbook ones — and
+        // changing them would change every game every stored seed produces,
+        // which is the property a replay depends on. `packages/arena/src/seed.ts`
+        // derives its own seeds the same way with the standard prime and says
+        // why the two sides differ.
+        assert_eq!(engine::rng::hash_seed("bench"), 0x770e_995e_896d_1d39);
+        assert_eq!(game_seed(engine::rng::hash_seed("bench"), 0), 0xa72b_7520_50af_e382);
+        assert_ne!(
+            game_seed(engine::rng::hash_seed("bench"), 0),
+            game_seed(engine::rng::hash_seed("bench"), 1)
+        );
+    }
 }

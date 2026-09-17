@@ -79,6 +79,7 @@ impl Session {
         match method {
             "schema" => Ok(schema::bundle()),
             "load_cards" => self.load_cards(&parse(method, params)?),
+            "cards_hash" => Ok(self.cards_hash()),
             "validate_card" => Ok(validate_card(parse::<ValidateCardParams>(method, params)?)),
             "new_game" => self.new_game(parse(method, params)?),
             "advance" => self.advance(parse(method, params)?),
@@ -120,6 +121,23 @@ impl Session {
             self.cards.insert(card.key.clone(), card);
         }
         Ok(json!({ "loaded": keys.len(), "keys": keys }))
+    }
+
+    /// The fingerprint of the card set this session has loaded.
+    ///
+    /// A replay request carries the hash of the cards its decisions were
+    /// recorded against ([`arena::ReplayRequest::cards_hash`]), and the bridge
+    /// is the only side that can say what it is: `arena::cards::cards_hash`
+    /// hashes the *canonical* form of every definition, which is `carddsl`'s to
+    /// write and nothing a client could reproduce from the files. So the
+    /// orchestrator asks for it, writes it into every `game-<i>.json` it
+    /// produces, and can then replay what it just played — against the same
+    /// cards, or not at all.
+    fn cards_hash(&self) -> Value {
+        json!({
+            "cardsHash": arena::cards::cards_hash(&self.cards),
+            "loaded": self.cards.len(),
+        })
     }
 
     /// Shuffle up a new game and hand back the id it is played by.
@@ -608,6 +626,30 @@ mod tests {
             .expect("the same card loads by path too");
         assert_eq!(again["loaded"], 1);
         assert_eq!(again["keys"][0], "fixture:forest");
+    }
+
+    #[test]
+    fn the_cards_hash_is_what_a_replay_would_have_to_match() {
+        // The bridge is the only side that can answer this: the hash is over
+        // the canonical form of every definition, which only `carddsl` writes.
+        // A session with nothing loaded has a hash all the same — an empty set
+        // is a set — so the check is that it moves when the cards do.
+        let mut empty = Session::new();
+        let none = empty.handle("cards_hash", json!({})).expect("an empty index has a hash");
+        assert_eq!(none["loaded"], 0);
+
+        let mut session = loaded();
+        let one = session.handle("cards_hash", json!({})).expect("the fixture cards hash");
+        assert_eq!(one["loaded"], 1);
+        assert_ne!(one["cardsHash"], none["cardsHash"], "a card is a different set");
+
+        let hash = one["cardsHash"].as_str().expect("a fingerprint").to_owned();
+        assert_eq!(hash.len(), 16, "the same sixteen hex digits a state hash is");
+        assert_eq!(
+            session.handle("cards_hash", json!({})).expect("and again")["cardsHash"],
+            one["cardsHash"],
+            "the same cards have to hash the same way twice"
+        );
     }
 
     #[test]
