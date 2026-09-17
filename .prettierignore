@@ -10,6 +10,10 @@ docs/
 # directories hold cards, so both are spelled the way Rust writes them.
 engine/crates/carddsl/examples/
 engine/crates/engine/tests/fixtures/
+# The golden replay is written by `cargo test -p arena -- --ignored regenerate`
+# and is compared against what the arena replays; reformatting it would make
+# every regeneration a fake diff.
+engine/crates/arena/tests/golden/
 # Written by `pnpm engine-client gen-types` from what `mtg-engine schema` prints.
 # Reformatting a generated file only makes its next regeneration a fake diff.
 packages/engine-client/src/generated/

@@ -121,6 +121,38 @@ whenever a DSL type, a decision or a view changes on the Rust side, and read the
 Framing is LF-only in both directions: split records on `\n` and nothing else. Never Node's
 `readline`, which also splits on U+2028 and U+2029 — both legal, unescaped, inside a JSON string.
 
+## The native arena
+
+`engine/crates/arena` plays games without an LLM: a random pilot, one game loop, the fuzzer and
+replay verification. Two subcommands are the way in, and both want a release build — the round-trip
+invariant serialises the whole game state twice per decision, and a debug build is ten times slower:
+
+```bash
+mise exec -- cargo build --release --bin mtg-engine
+./target/release/mtg-engine fuzz --seeds 1000               # ~8 s on 16 cores
+./target/release/mtg-engine fuzz --seeds 1000 --threads 1   # ~72 s, the same report
+./target/release/mtg-engine fuzz --seeds 100 --decks starters
+./target/release/mtg-engine replay engine/crates/arena/tests/golden/replay.json
+```
+
+`fuzz` plays seeded random-pilot games and checks nine invariants after **every** `advance` — the
+table at the top of `arena/src/fuzz.rs` names each one and the bug it catches. A panic is a failure
+with its seed attached, not a crash. Seeds share nothing, so the range is divided across threads;
+the merged report does not depend on the thread count, which is why `--threads 1` reproduces any
+failure the default run found.
+
+`--decks fixtures` (the default) builds three sixty-card decks out of the engine's fixture cards.
+`--decks starters` reads `data/decks/starters/`, strips every card the loaded index has never heard
+of and says how many went — today that leaves the basic lands, because `data/cards/compiled/` is
+empty until the compiler lands. `--cards <dir>` reads a real card directory instead of the fixtures.
+
+`engine/crates/arena/tests/golden/replay.json` is one whole game — seed, decks and every decision —
+committed next to an `insta` snapshot of the hash it replays to; the bridge's `replay` method
+answers from the same code, so a recording cannot mean two things. When the engine legitimately
+changes what a game does, regenerate it with
+`cargo test -p arena --test golden_replay -- --ignored regenerate` and read the diff: a hash that
+moves on its own is a rules change, a decision list that changes shape is a protocol change.
+
 ## The web app
 
 `apps/web` is a Next.js 16 App Router app (React 19, Tailwind 4, shadcn `radix-nova`). The root
