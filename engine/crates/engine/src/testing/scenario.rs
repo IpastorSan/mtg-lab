@@ -673,36 +673,58 @@ impl<'a> Runner<'a> {
                 };
                 expect(&it.player, &winner, "winner")
             }
-            Expectation::CanAttack(it) => {
-                let id = self.object_named(&it.card)?;
-                let Some(DecisionRequest::DeclareAttackers(request)) = self.request() else {
-                    return Err(
-                        "canAttack reads the declare-attackers question, and the game is not \
-                         asking it; get there with a `passUntil` step"
-                            .to_owned(),
-                    );
-                };
-                let wanted = card_id(id);
-                let offered = request.candidates.iter().any(|option| option.attacker.id == wanted);
-                expect(&it.can, &offered, "whether it may attack")
-            }
-            Expectation::LegalTargets(it) => {
-                let Some(DecisionRequest::ChooseTargets(request)) = self.request() else {
-                    return Err(
-                        "legalTargets reads the targeting question, and the game is not asking \
-                         one; cast the spell without naming its targets first"
-                            .to_owned(),
-                    );
-                };
-                let mut wanted: Vec<String> =
-                    it.targets.iter().map(|name| self.id_named(name)).collect::<Result<_, _>>()?;
-                let mut offered: Vec<String> =
-                    request.legal.iter().map(|choice| choice.id.clone()).collect();
-                wanted.sort();
-                offered.sort();
-                expect(&wanted, &offered, "the legal targets")
-            }
+            Expectation::CanAttack(it) => self.can_attack(it),
+            Expectation::CanBlock(it) => self.can_block(it),
+            Expectation::LegalTargets(it) => self.legal_targets(it),
         }
+    }
+
+    /// Whether a creature is on offer as an attacker, per the pending question.
+    fn can_attack(&self, it: &carddsl::scenario::CanAttackExpectation) -> Result<(), String> {
+        let id = self.object_named(&it.card)?;
+        let Some(DecisionRequest::DeclareAttackers(request)) = self.request() else {
+            return Err("canAttack reads the declare-attackers question, and the game is not \
+                        asking it; get there with a `passUntil` step"
+                .to_owned());
+        };
+        let wanted = card_id(id);
+        let offered = request.candidates.iter().any(|option| option.attacker.id == wanted);
+        expect(&it.can, &offered, "whether it may attack")
+    }
+
+    /// The same for blocking, which is a question about a pair.
+    fn can_block(&self, it: &carddsl::scenario::CanBlockExpectation) -> Result<(), String> {
+        let id = self.object_named(&it.card)?;
+        let attacker = self.object_named(&it.attacker)?;
+        let Some(DecisionRequest::DeclareBlockers(request)) = self.request() else {
+            return Err("canBlock reads the declare-blockers question, and the game is not \
+                        asking it; get there with an `attack` step"
+                .to_owned());
+        };
+        let wanted = card_id(id);
+        let attacking = card_id(attacker);
+        let offered = request
+            .attackers
+            .iter()
+            .filter(|option| option.attacker.id == attacking)
+            .any(|option| option.blockers.iter().any(|it| it.id == wanted));
+        expect(&it.can, &offered, "whether it may block")
+    }
+
+    /// Everything the pending targeting question is offering, exhaustively.
+    fn legal_targets(&self, it: &carddsl::scenario::LegalTargetsExpectation) -> Result<(), String> {
+        let Some(DecisionRequest::ChooseTargets(request)) = self.request() else {
+            return Err("legalTargets reads the targeting question, and the game is not asking \
+                        one; cast the spell without naming its targets first"
+                .to_owned());
+        };
+        let mut wanted: Vec<String> =
+            it.targets.iter().map(|name| self.id_named(name)).collect::<Result<_, _>>()?;
+        let mut offered: Vec<String> =
+            request.legal.iter().map(|choice| choice.id.clone()).collect();
+        wanted.sort();
+        offered.sort();
+        expect(&wanted, &offered, "the legal targets")
     }
 
     /// The option id of something a scenario names, without checking a list.

@@ -86,3 +86,151 @@ fn counters_are_layer_seven_d_on_top_of_everything_else() {
 
     assert_eq!(table.pt(bears), (5, 5), "2/2, +1/+1 from the anthem, +2/+2 in counters");
 }
+
+// --- the layers MTG-21 added -------------------------------------------------
+
+#[test]
+fn layer_four_adds_a_type_and_the_rules_read_it() {
+    use carddsl::card::CardType;
+    use carddsl::duration::Duration;
+    use carddsl::effect::{AddType, Effect};
+
+    let mut table = Table::new();
+    let key = table.define(crate::support::test_instant(
+        "test:living-stone",
+        vec![crate::support::target_object(CardType::Artifact)],
+        vec![Effect::AddType(AddType {
+            target: crate::support::target(0),
+            types: vec![CardType::Creature],
+            subtypes: Vec::new(),
+            duration: Duration::EndOfTurn,
+        })],
+    ));
+    let spell = table.hand(YOU, &key);
+    let blade = table.board(YOU, "fixture:bronze-blade");
+
+    table.cast(spell).target(blade).resolve();
+
+    let it = engine::characteristics(&table.cards, &table.state, blade).expect("a fixture");
+    assert!(it.types.contains(&CardType::Creature), "613.1d: it is one now");
+    assert!(it.types.contains(&CardType::Artifact), "and still what it was");
+}
+
+#[test]
+fn layer_seven_a_is_read_before_anything_adds_to_it() {
+    use carddsl::amount::{Amount, CountAmount};
+    use carddsl::card::CardType;
+    use carddsl::selector::PlayerSelector;
+    use carddsl::static_effect::{Cda, StaticEffect};
+
+    let mut table = Table::new();
+    let key = table.define(crate::support::test_creature(
+        "test:tribal-totem",
+        0,
+        0,
+        vec![crate::support::statically(StaticEffect::Cda(Cda {
+            affects: crate::support::affects_self(),
+            power: Some(Amount::Count(CountAmount {
+                of: carddsl::selector::ObjectSelector {
+                    controller: Some(PlayerSelector::You),
+                    types: vec![CardType::Creature],
+                    ..crate::support::selector()
+                },
+            })),
+            toughness: None,
+        }))],
+    ));
+    let totem = table.board(YOU, &key);
+
+    assert_eq!(table.pt(totem), (1, 0), "604.3: it counts itself");
+    table.board(YOU, BEARS);
+    assert_eq!(table.pt(totem), (2, 0), "and the bear");
+    table.board(YOU, ANTHEM);
+    assert_eq!(table.pt(totem), (3, 1), "then the anthem adds to whatever 7a said");
+}
+
+#[test]
+fn setting_power_happens_before_adding_to_it() {
+    use carddsl::card::CardType;
+    use carddsl::duration::Duration;
+    use carddsl::effect::{Effect, SetPt};
+
+    let mut table = Table::new();
+    let key = table.define(crate::support::test_instant(
+        "test:humbling-word",
+        vec![crate::support::target_object(CardType::Creature)],
+        vec![Effect::SetPt(SetPt {
+            target: crate::support::target(0),
+            power: crate::support::amount(1),
+            toughness: crate::support::amount(1),
+            duration: Duration::EndOfTurn,
+        })],
+    ));
+    let spell = table.hand(YOU, &key);
+    let bears = table.board(YOU, BEARS);
+    table.board(YOU, ANTHEM);
+
+    assert_eq!(table.pt(bears), (3, 3), "the anthem alone");
+    table.cast(spell).target(bears).resolve();
+
+    assert_eq!(table.pt(bears), (2, 2), "613.4: 7b sets it to 1/1, then 7c adds the anthem");
+}
+
+#[test]
+fn losing_every_ability_takes_the_keywords_with_it() {
+    use carddsl::card::CardType;
+    use carddsl::duration::Duration;
+    use carddsl::effect::{Effect, LoseAllAbilities};
+    use carddsl::keyword::Keyword;
+
+    let mut table = Table::new();
+    let key = table.define(crate::support::test_instant(
+        "test:silence-the-sky",
+        vec![crate::support::target_object(CardType::Creature)],
+        vec![Effect::LoseAllAbilities(LoseAllAbilities {
+            target: crate::support::target(0),
+            duration: Duration::EndOfTurn,
+        })],
+    ));
+    let spell = table.hand(YOU, &key);
+    let crow = table.board(THEM, CROW);
+    table.lands(YOU, MOUNTAIN, 1);
+
+    let before = engine::characteristics(&table.cards, &table.state, crow).expect("a fixture");
+    assert!(before.has(&Keyword::Flying));
+    table.cast(spell).target(crow).resolve();
+
+    let after = engine::characteristics(&table.cards, &table.state, crow).expect("a fixture");
+    assert!(!after.has(&Keyword::Flying), "613.1f: layer 6 can take them all away");
+}
+
+#[test]
+fn gaining_control_moves_a_creature_to_the_other_side() {
+    use carddsl::card::CardType;
+    use carddsl::duration::Duration;
+    use carddsl::effect::{Effect, GainControl};
+    use carddsl::selector::Ref;
+
+    let mut table = Table::new();
+    let key = table.define(crate::support::test_instant(
+        "test:borrowed-blade",
+        vec![crate::support::target_object(CardType::Creature)],
+        vec![Effect::GainControl(GainControl {
+            target: crate::support::target(0),
+            controller: Ref::Controller,
+            duration: Duration::Permanent,
+        })],
+    ));
+    let spell = table.hand(YOU, &key);
+    let bears = table.board(THEM, BEARS);
+
+    assert_eq!(engine::layers::controller_of(&table.state, bears), THEM);
+    table.cast(spell).target(bears).resolve();
+
+    assert_eq!(
+        engine::layers::controller_of(&table.state, bears),
+        YOU,
+        "613.1c: layer 2, and the object's own field never moved"
+    );
+    assert_eq!(table.state.object(bears).controller, THEM, "which is exactly the point");
+}

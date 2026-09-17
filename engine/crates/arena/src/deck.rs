@@ -257,7 +257,6 @@ const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
     ),
 ];
 
-
 /// Keep the lines the index can play, and say what the rest were.
 fn restrict(list: &StarterDeck, by_name: &NameIndex<'_>) -> LoadedDeck {
     let mut cards = Vec::new();

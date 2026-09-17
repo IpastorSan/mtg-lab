@@ -1,0 +1,48 @@
+{
+  "name": "A Food token pays for three life and is gone",
+  "card": "token:food",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "token:food",
+            "label": "food",
+            "token": true
+          },
+          {
+            "card": "fixture:forest"
+          },
+          {
+            "card": "fixture:forest"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "activate",
+      "card": "food",
+      "ability": 0
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "life",
+      "player": 0,
+      "value": 23
+    },
+    {
+      "kind": "zone",
+      "card": "food"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

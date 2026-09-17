@@ -400,6 +400,8 @@ pub enum Expectation {
     Winner(WinnerExpectation),
     /// Whether a creature is being offered as an attacker.
     CanAttack(CanAttackExpectation),
+    /// Whether a creature is being offered as a blocker.
+    CanBlock(CanBlockExpectation),
     /// What the pending targeting question is offering.
     LegalTargets(LegalTargetsExpectation),
 }
@@ -420,6 +422,7 @@ impl Expectation {
             Self::StackEmpty => "stackEmpty",
             Self::Winner(_) => "winner",
             Self::CanAttack(_) => "canAttack",
+            Self::CanBlock(_) => "canBlock",
             Self::LegalTargets(_) => "legalTargets",
         }
     }
@@ -538,6 +541,24 @@ pub struct WinnerExpectation {
 pub struct CanAttackExpectation {
     /// The creature, by label or key.
     pub card: String,
+    /// Whether it should be on offer.
+    pub can: bool,
+}
+
+/// Whether a creature is being offered as a blocker of one attacker.
+///
+/// The mirror of [`CanAttackExpectation`], and read the same way: against the
+/// pending declare-blockers question, because "can this block?" is only a real
+/// question at the moment the engine offers the answer. A scenario that asks it
+/// has to have got that far and has to leave the defender *something* that can
+/// block — the engine does not ask a question whose only answer is "nothing".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CanBlockExpectation {
+    /// The would-be blocker, by label or key.
+    pub card: String,
+    /// The attacker it would block, by label or key.
+    pub attacker: String,
     /// Whether it should be on offer.
     pub can: bool,
 }

@@ -554,10 +554,13 @@ pub(crate) fn put_on_stack(
         .trigger_queue
         .iter()
         .enumerate()
-        .filter(|(_, it)| it.controller == player && !it.ordered)
+        .filter(|(_, it)| it.controller == player)
         .map(|(index, _)| index)
         .collect();
-    if waiting.len() > 1 && distinct(state, &waiting) > 1 {
+    // `ordered` is what stops the question being asked again for the ones still
+    // waiting: the answer covers the whole batch, not one trigger.
+    let unasked = waiting.iter().filter(|it| !state.trigger_queue[**it].ordered).count();
+    if unasked > 1 && distinct(state, &waiting) > 1 {
         ask_for_order(cards, state, player, &waiting);
         return Ok(true);
     }

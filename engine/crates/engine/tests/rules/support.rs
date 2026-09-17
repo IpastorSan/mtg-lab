@@ -18,6 +18,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use carddsl::CardDef;
+use carddsl::ability::Ability;
+use carddsl::card::{CardType, Meta, Printed, Support, SupportStatus};
 use engine::advance::{DeckConfig, GameConfig, advance};
 use engine::decision::{ActionOption, Decision, DecisionRequest};
 use engine::state::{CardIndex, GameRules, GameState, ObjectId, PlayerId, Step, Zone};
@@ -107,6 +109,50 @@ impl Table {
         let mut table = Self { cards, state, events: Vec::new() };
         table.drive_to_main();
         table
+    }
+
+    /// Add a card to this table's index, written for this test alone.
+    ///
+    /// The fixture directory is the fuzzer's card pool as well as the rules
+    /// corpus's, so a card that exists to check one rule does not belong in it:
+    /// it would be shuffled into three decks and played ten thousand times for
+    /// no reason at all. One table's index is where it belongs instead.
+    pub fn define(&mut self, card: CardDef) -> String {
+        let key = card.key.clone();
+        let violations = carddsl::validate(&card);
+        assert!(violations.is_empty(), "{key}: {violations:?}");
+        self.cards.insert(key.clone(), card);
+        key
+    }
+
+    /// Rearrange the board directly, for a fact no move can set up.
+    ///
+    /// A card already in a graveyard when the test starts is the case this is
+    /// for: there is no legal sequence of moves that puts one there without
+    /// also doing four other things the test is not about.
+    pub fn with_state(&mut self, change: impl FnOnce(&mut GameState)) -> &mut Self {
+        self.changed();
+        change(&mut self.state);
+        self
+    }
+
+    /// Pass priority until the game is in this step and asking something.
+    ///
+    /// # Panics
+    ///
+    /// If it never gets there, or is asked something no test answer covers.
+    pub fn pass_until_step(&mut self, step: Step) -> &mut Self {
+        for _ in 0..PATIENCE {
+            if self.state.is_over() {
+                return self;
+            }
+            if self.state.turn.step == step && self.state.pending.is_some() {
+                return self;
+            }
+            let answer = self.boring_answer();
+            self.answer(&answer);
+        }
+        panic!("the game never reached {step:?}");
     }
 
     /// Put a card into a player's hand.
@@ -482,4 +528,130 @@ fn empty_state() -> GameState {
             rules: GameRules::default(),
         },
     )
+}
+
+/// A card written for one test: the printed half, filled in the boring way.
+///
+/// Every rules test that needs a card the fixtures do not have builds one of
+/// these and hands it to [`Table::define`]. The abilities are the interesting
+/// part, so everything else has a default: no mana cost, no colour, and a name
+/// made out of the key.
+pub fn test_card(
+    key: &str,
+    type_line: &str,
+    types: Vec<CardType>,
+    abilities: Vec<Ability>,
+) -> CardDef {
+    CardDef {
+        key: key.to_owned(),
+        name: key.rsplit(':').next().unwrap_or(key).to_owned(),
+        printed: Printed {
+            mana_cost: None,
+            mana_value: 0,
+            type_line: type_line.to_owned(),
+            supertypes: Vec::new(),
+            types,
+            subtypes: Vec::new(),
+            colors: Vec::new(),
+            power: None,
+            toughness: None,
+            loyalty: None,
+            oracle_text: String::new(),
+        },
+        abilities,
+        support: Support { status: SupportStatus::Supported, reasons: Vec::new() },
+        meta: Meta {
+            compiler_version: "test".to_owned(),
+            schema_version: carddsl::SCHEMA_VERSION,
+            source_hash: String::new(),
+            model: None,
+        },
+    }
+}
+
+/// A creature written for one test.
+pub fn test_creature(key: &str, power: i32, toughness: i32, abilities: Vec<Ability>) -> CardDef {
+    let mut card = test_card(key, "Creature", vec![CardType::Creature], abilities);
+    card.printed.power = Some(power.to_string());
+    card.printed.toughness = Some(toughness.to_string());
+    card
+}
+
+/// An instant written for one test: what it asks for, and what it does.
+pub fn test_instant(
+    key: &str,
+    targets: Vec<carddsl::selector::TargetSpec>,
+    effects: Vec<carddsl::effect::Effect>,
+) -> CardDef {
+    test_card(
+        key,
+        "Instant",
+        vec![CardType::Instant],
+        vec![Ability::Spell(carddsl::ability::SpellAbility {
+            text: String::new(),
+            targets,
+            additional_costs: Vec::new(),
+            effects,
+        })],
+    )
+}
+
+/// "Target creature", the target spec half the rules corpus wants.
+pub fn target_creature() -> carddsl::selector::TargetSpec {
+    target_object(CardType::Creature)
+}
+
+/// "Target <type>", for the other half.
+pub fn target_object(card_type: CardType) -> carddsl::selector::TargetSpec {
+    carddsl::selector::TargetSpec::Object(carddsl::selector::ObjectTarget {
+        selector: carddsl::selector::ObjectSelector { types: vec![card_type], ..selector() },
+    })
+}
+
+/// The nth target of the ability being written.
+pub fn target(index: u32) -> carddsl::selector::Ref {
+    carddsl::selector::Ref::Target(carddsl::selector::TargetRef { index })
+}
+
+/// A literal amount, which is nearly every number a test writes.
+pub fn amount(value: i32) -> carddsl::amount::Amount {
+    carddsl::amount::Amount::Const(carddsl::amount::ConstAmount { value })
+}
+
+/// A triggered ability, with the two conditions left empty.
+pub fn triggered(
+    on: carddsl::trigger::TriggerEvent,
+    effects: Vec<carddsl::effect::Effect>,
+) -> Ability {
+    Ability::Triggered(carddsl::ability::TriggeredAbility {
+        text: String::new(),
+        on,
+        condition: None,
+        intervening_if: None,
+        optional: false,
+        targets: Vec::new(),
+        effects,
+        zones: Vec::new(),
+    })
+}
+
+/// A static ability with no condition on it.
+pub fn statically(effect: carddsl::static_effect::StaticEffect) -> Ability {
+    Ability::Static(carddsl::ability::StaticAbility {
+        text: String::new(),
+        effect,
+        condition: None,
+    })
+}
+
+/// Everything a selector could match, narrowed by the caller.
+pub fn selector() -> carddsl::selector::ObjectSelector {
+    carddsl::selector::ObjectSelector::default()
+}
+
+/// The `affects` of a static ability that applies to the card it is printed on.
+pub fn affects_self() -> carddsl::selector::Affected {
+    carddsl::selector::Affected::Object(carddsl::selector::AffectedObject {
+        object: carddsl::selector::Ref::This,
+    })
 }

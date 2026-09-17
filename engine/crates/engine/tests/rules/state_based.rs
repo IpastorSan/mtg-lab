@@ -7,6 +7,8 @@ use crate::support::{THEM, Table, YOU};
 const BEARS: &str = "fixture:grizzly-bears";
 const CHAMPION: &str = "fixture:lone-champion";
 const DISFIGURE: &str = "fixture:disfigure";
+const DRUID: &str = "fixture:nurturing-druid";
+const FOREST: &str = "fixture:forest";
 const GUARDIAN: &str = "fixture:stone-guardian";
 const MOUNTAIN: &str = "fixture:mountain";
 const PACIFISM: &str = "fixture:pacifism";
@@ -14,6 +16,7 @@ const PLAINS: &str = "fixture:plains";
 const SOLDIER: &str = "token:soldier";
 const STRIKE: &str = "fixture:lightning-strike";
 const SWAMP: &str = "fixture:swamp";
+const TOUCH: &str = "fixture:withering-touch";
 
 #[test]
 fn lethal_damage_destroys_a_creature() {
@@ -142,4 +145,25 @@ fn drawing_from_an_empty_library_is_a_loss_the_next_time_anybody_looks() {
         table.state.result,
         Some(GameResult::Winner { player: YOU, reason: GameEndReason::OpponentLost })
     );
+}
+
+#[test]
+fn a_plus_one_counter_and_a_minus_one_counter_cancel_out() {
+    use carddsl::amount::CounterKind;
+
+    let mut table = Table::new();
+    let druid = table.board(YOU, DRUID);
+    let bears = table.board(YOU, BEARS);
+    let touch = table.hand(YOU, TOUCH);
+    table.lands(YOU, FOREST, 2);
+    table.lands(YOU, SWAMP, 1);
+
+    table.act(&engine::decision::activate_id(druid, 0)).target(bears).resolve();
+    assert_eq!(table.pt(bears), (3, 3), "one +1/+1 counter");
+
+    table.cast(touch).target(bears).resolve();
+
+    assert_eq!(table.state.object(bears).counters(CounterKind::PlusOnePlusOne), 0);
+    assert_eq!(table.state.object(bears).counters(CounterKind::MinusOneMinusOne), 0);
+    assert_eq!(table.pt(bears), (2, 2), "704.5q: as many of each as it can, which is one");
 }

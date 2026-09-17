@@ -1,0 +1,166 @@
+//! CR 702: the keywords the engine owns, and the two it writes out as abilities.
+
+use engine::decision::{Decision, DecisionRequest, YesNoDecision};
+use engine::state::Zone;
+
+use crate::support::{THEM, Table, YOU};
+
+const ADEPT: &str = "fixture:kindled-adept";
+const BEARS: &str = "fixture:grizzly-bears";
+const BLADE: &str = "fixture:bronze-blade";
+const BLAST: &str = "fixture:searing-blast";
+const FOREST: &str = "fixture:forest";
+const MOUNTAIN: &str = "fixture:mountain";
+const ORACLE: &str = "fixture:warded-oracle";
+const STRIKE: &str = "fixture:lightning-strike";
+
+/// The id of the equip ability: one past the card's two printed abilities.
+const EQUIP: usize = 2;
+
+#[test]
+fn equip_attaches_the_equipment_and_the_bonus_follows_it() {
+    let mut table = Table::new();
+    let blade = table.board(YOU, BLADE);
+    let bears = table.board(YOU, BEARS);
+    table.lands(YOU, FOREST, 2);
+
+    assert_eq!(table.pt(bears), (2, 2), "nothing is attached yet");
+    table.act(&engine::decision::activate_id(blade, EQUIP)).target(bears).resolve();
+
+    assert_eq!(table.pt(bears), (4, 2), "702.6: the equipped creature gets +2/+0");
+    assert_eq!(
+        table.state.object(blade).attached_to.map(|it| it.id),
+        Some(bears),
+        "and the two references agree"
+    );
+}
+
+#[test]
+fn equip_is_a_sorcery_speed_action() {
+    let mut table = Table::new();
+    let blade = table.board(YOU, BLADE);
+    table.board(YOU, BEARS);
+    table.lands(YOU, FOREST, 2);
+    let equip = engine::decision::activate_id(blade, EQUIP);
+
+    assert!(table.can(&equip), "702.6b: a main phase with an empty stack is when");
+    table.pass_until("declareAttackers");
+    table.answer(&Decision::declare_attackers(&[]));
+    table.pass_until("priority");
+
+    assert!(!table.can(&equip), "and combat is not");
+}
+
+#[test]
+fn an_equipment_whose_creature_dies_stays_on_the_battlefield() {
+    let mut table = Table::new();
+    let blade = table.board(YOU, BLADE);
+    let bears = table.board(YOU, BEARS);
+    table.lands(YOU, FOREST, 2);
+    table.lands(YOU, MOUNTAIN, 2);
+    let strike = table.hand(YOU, STRIKE);
+
+    table.act(&engine::decision::activate_id(blade, EQUIP)).target(bears).resolve();
+    table.cast(strike).target(bears).resolve();
+
+    assert_eq!(table.zone(bears), Some(Zone::Graveyard));
+    assert_eq!(table.zone(blade), Some(Zone::Battlefield), "301.5: an Equipment is not an Aura");
+    assert_eq!(table.state.object(blade).attached_to, None, "it just came off");
+}
+
+#[test]
+fn ward_counters_a_spell_whose_controller_will_not_pay() {
+    let mut table = Table::new();
+    let oracle = table.board(THEM, ORACLE);
+    let strike = table.hand(YOU, STRIKE);
+    // Four: two for the spell, and two more so that declining the tax is a
+    // decision rather than an inability.
+    table.lands(YOU, MOUNTAIN, 4);
+
+    table.cast(strike).target(oracle).pass_until("yesNo");
+    table.answer(&Decision::YesNo(YesNoDecision { yes: false })).resolve();
+
+    assert_eq!(table.zone(oracle), Some(Zone::Battlefield), "702.21: it was never dealt damage");
+    assert!(table.saw(|it| matches!(it, engine::GameEvent::Countered { .. })));
+}
+
+#[test]
+fn ward_lets_a_spell_through_when_the_tax_is_paid() {
+    let mut table = Table::new();
+    let oracle = table.board(THEM, ORACLE);
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 4);
+
+    table.cast(strike).target(oracle).pass_until("yesNo");
+    table.answer(&Decision::YesNo(YesNoDecision { yes: true })).resolve();
+
+    assert_eq!(table.zone(oracle), Some(Zone::Graveyard), "a 2/3 does not survive three damage");
+}
+
+#[test]
+fn ward_does_not_trigger_on_its_own_controller() {
+    let mut table = Table::new();
+    let oracle = table.board(YOU, ORACLE);
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+
+    table.cast(strike).target(oracle).resolve();
+
+    assert_eq!(table.zone(oracle), Some(Zone::Graveyard), "702.21a: ward taxes opponents only");
+}
+
+#[test]
+fn a_prowess_shaped_trigger_pumps_on_a_noncreature_spell() {
+    let mut table = Table::new();
+    let adept = table.board(YOU, ADEPT);
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    let bears = table.board(THEM, BEARS);
+
+    assert_eq!(table.pt(adept), (1, 2));
+    table.cast(strike).target(bears).resolve();
+
+    assert_eq!(table.pt(adept), (2, 3), "702.108: an instant is a noncreature spell");
+}
+
+#[test]
+fn a_prowess_shaped_trigger_ignores_a_creature_spell() {
+    let mut table = Table::new();
+    let adept = table.board(YOU, ADEPT);
+    let bears = table.hand(YOU, BEARS);
+    table.lands(YOU, FOREST, 2);
+
+    table.cast(bears).resolve();
+
+    assert_eq!(table.pt(adept), (1, 2), "the type filter is what makes it prowess");
+}
+
+#[test]
+fn a_kicker_is_offered_when_it_can_be_paid_and_changes_what_the_spell_does() {
+    let mut table = Table::new();
+    let blast = table.hand(YOU, BLAST);
+    table.lands(YOU, MOUNTAIN, 3);
+
+    table.cast(blast);
+    let DecisionRequest::PayAdditional(request) = table.request() else {
+        panic!("702.33: three lands can pay {{R}} and the kicker's {{2}}");
+    };
+    let kicker = request.options[0].id.clone();
+    table
+        .answer(&Decision::PayAdditional(engine::decision::IdsDecision { ids: vec![kicker] }))
+        .target_player(THEM)
+        .resolve();
+
+    assert_eq!(table.state.player(THEM).life, 16, "kicked, it deals four");
+}
+
+#[test]
+fn a_kicker_nobody_can_afford_is_not_offered() {
+    let mut table = Table::new();
+    let blast = table.hand(YOU, BLAST);
+    table.lands(YOU, MOUNTAIN, 1);
+
+    table.cast(blast).target_player(THEM).resolve();
+
+    assert_eq!(table.state.player(THEM).life, 18, "unkicked, it deals two");
+}

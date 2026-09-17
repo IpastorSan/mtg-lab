@@ -1,0 +1,63 @@
+{
+  "name": "Pacifism keeps the creature it enchants out of a block",
+  "card": "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "14c8f55d-d177-4c25-a931-ebeb9e6062a0",
+            "label": "bear"
+          },
+          {
+            "card": "4b7ac066-e5c7-43e6-9e7e-2739b24a905d",
+            "label": "angel"
+          },
+          {
+            "card": "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330",
+            "label": "pacifism",
+            "attachedTo": "bear"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "14c8f55d-d177-4c25-a931-ebeb9e6062a0",
+            "label": "attacker"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "attack",
+      "attackers": [
+        {
+          "attacker": "attacker",
+          "defender": 0
+        }
+      ]
+    },
+    {
+      "kind": "passUntil",
+      "phase": "declareBlockers"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "canBlock",
+      "card": "bear",
+      "attacker": "attacker",
+      "can": false
+    },
+    {
+      "kind": "canBlock",
+      "card": "angel",
+      "attacker": "attacker",
+      "can": true
+    }
+  ]
+}

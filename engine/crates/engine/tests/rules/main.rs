@@ -15,10 +15,13 @@ mod casting;
 mod combat_damage;
 mod combat_declaration;
 mod fizzling;
+mod keywords;
 mod layering;
 mod mana;
+mod replacements;
 mod state_based;
 mod support;
+mod triggers;
 
 /// The fixtures are cards, so they have to be cards the engine would load.
 ///

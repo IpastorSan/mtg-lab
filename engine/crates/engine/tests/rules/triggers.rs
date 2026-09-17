@@ -1,0 +1,230 @@
+//! CR 603: abilities that go off by themselves.
+
+use carddsl::ability::Ability;
+use carddsl::condition::Condition;
+use carddsl::effect::{DelayedTrigger, Effect, PlayerAmount};
+use carddsl::selector::{PlayerSelector, Ref, Zone};
+use carddsl::trigger::{ObjectEvent, TriggerEvent};
+use engine::decision::{Decision, DecisionRequest, IdsDecision};
+use engine::state::Zone as EngineZone;
+
+use crate::support::{THEM, Table, YOU, amount, selector, test_creature, test_instant, triggered};
+
+const BEARS: &str = "fixture:grizzly-bears";
+const MOUNTAIN: &str = "fixture:mountain";
+const SERGEANT: &str = "fixture:muster-sergeant";
+const SOLDIER: &str = "token:soldier";
+const STRIKE: &str = "fixture:lightning-strike";
+const SWAMP: &str = "fixture:swamp";
+const VAMPIRE: &str = "fixture:bloodthorn-vampire";
+
+/// "Whenever a creature you control dies, each opponent loses 1 life."
+fn dies_drain() -> TriggerEvent {
+    TriggerEvent::Dies(ObjectEvent {
+        object: carddsl::selector::ObjectSelector {
+            controller: Some(PlayerSelector::You),
+            types: vec![carddsl::card::CardType::Creature],
+            ..selector()
+        },
+    })
+}
+
+/// The effect the drain triggers all share.
+fn drain() -> Vec<Effect> {
+    vec![Effect::LoseLife(PlayerAmount { player: Ref::EachOpponent, amount: amount(1) })]
+}
+
+#[test]
+fn a_dies_trigger_sees_the_board_the_creature_left() {
+    let mut table = Table::new();
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    let vampire = table.board(YOU, VAMPIRE);
+
+    table.cast(strike).target(vampire).resolve();
+
+    assert_eq!(table.zone(vampire), Some(EngineZone::Graveyard));
+    assert_eq!(
+        table.state.player(THEM).life,
+        19,
+        "603.10: its own death is matched against the board it was still on"
+    );
+}
+
+#[test]
+fn a_dies_trigger_does_not_keep_firing_from_the_graveyard() {
+    let mut table = Table::new();
+    // The vampire is already dead; its trigger came with it and must not watch
+    // from there, or the drain would go off for every creature for the rest of
+    // the game.
+    table.with_state(|state| {
+        state.add_object(VAMPIRE.to_owned(), YOU, EngineZone::Graveyard, false);
+    });
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    let bears = table.board(YOU, BEARS);
+
+    table.cast(strike).target(bears).resolve();
+
+    assert_eq!(table.state.player(THEM).life, 20, "the trigger is not watching any more");
+}
+
+#[test]
+fn an_intervening_if_that_has_stopped_holding_does_nothing() {
+    let mut table = Table::new();
+    let key = table.define(test_creature(
+        "test:sole-witness",
+        1,
+        1,
+        vec![Ability::Triggered(carddsl::ability::TriggeredAbility {
+            text: String::new(),
+            on: dies_drain(),
+            condition: None,
+            // 603.4: true when it triggers — the creature that died was still
+            // there — and false again by the time it would resolve.
+            intervening_if: Some(Condition::Exists(carddsl::condition::ExistsCondition {
+                selector: carddsl::selector::ObjectSelector {
+                    controller: Some(PlayerSelector::You),
+                    types: vec![carddsl::card::CardType::Creature],
+                    ..selector()
+                },
+            })),
+            optional: false,
+            targets: Vec::new(),
+            effects: drain(),
+            zones: vec![Zone::Battlefield, Zone::Graveyard],
+        })],
+    ));
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    let witness = table.board(YOU, &key);
+
+    table.cast(strike).target(witness).resolve();
+
+    assert_eq!(table.zone(witness), Some(EngineZone::Graveyard));
+    assert_eq!(table.state.player(THEM).life, 20, "603.4: it triggered and then did nothing");
+}
+
+#[test]
+fn an_intervening_if_that_still_holds_resolves() {
+    let mut table = Table::new();
+    let key = table.define(test_creature(
+        "test:sole-witness",
+        1,
+        1,
+        vec![Ability::Triggered(carddsl::ability::TriggeredAbility {
+            text: String::new(),
+            on: dies_drain(),
+            condition: None,
+            intervening_if: Some(Condition::Exists(carddsl::condition::ExistsCondition {
+                selector: carddsl::selector::ObjectSelector {
+                    controller: Some(PlayerSelector::You),
+                    types: vec![carddsl::card::CardType::Creature],
+                    ..selector()
+                },
+            })),
+            optional: false,
+            targets: Vec::new(),
+            effects: drain(),
+            zones: vec![Zone::Battlefield, Zone::Graveyard],
+        })],
+    ));
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    let witness = table.board(YOU, &key);
+    table.board(YOU, BEARS);
+
+    table.cast(strike).target(witness).resolve();
+
+    assert_eq!(table.state.player(THEM).life, 19, "the bear is still there on resolution");
+}
+
+#[test]
+fn two_copies_of_one_trigger_are_not_an_order_anybody_is_asked_for() {
+    let mut table = Table::new();
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    table.board(YOU, VAMPIRE);
+    table.board(YOU, VAMPIRE);
+    let bears = table.board(YOU, BEARS);
+
+    table.cast(strike).target(bears).resolve();
+
+    assert_eq!(
+        table.state.player(THEM).life,
+        18,
+        "603.3b: both drained, and in either order it is the same two points"
+    );
+}
+
+#[test]
+fn several_distinct_triggers_go_on_the_stack_in_the_order_their_controller_chose() {
+    let mut table = Table::new();
+    let other = table.define(test_creature(
+        "test:second-mourner",
+        1,
+        1,
+        vec![triggered(dies_drain(), drain())],
+    ));
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    table.board(YOU, VAMPIRE);
+    table.board(YOU, &other);
+    let bears = table.board(YOU, BEARS);
+
+    table.cast(strike).target(bears).pass_until("orderTriggers");
+    let ids: Vec<String> = match table.request() {
+        DecisionRequest::OrderTriggers(request) => {
+            request.triggers.iter().rev().map(|it| it.id.clone()).collect()
+        }
+        other => panic!("expected orderTriggers, got {}", other.kind()),
+    };
+    table.answer(&Decision::OrderTriggers(IdsDecision { ids })).resolve();
+
+    assert_eq!(table.state.player(THEM).life, 18, "both of them resolved");
+}
+
+#[test]
+fn one_or_more_batches_a_whole_attack_into_one_trigger() {
+    let mut table = Table::new();
+    let sergeant = table.board(YOU, SERGEANT);
+    let first = table.board(YOU, BEARS);
+    let second = table.board(YOU, BEARS);
+
+    table.attack(&[(sergeant, THEM), (first, THEM), (second, THEM)]);
+    table.resolve();
+
+    let soldiers = table
+        .state
+        .zones
+        .battlefield
+        .iter()
+        .filter(|id| table.state.object(**id).card == SOLDIER)
+        .count();
+    assert_eq!(soldiers, 1, "603.2f: three attackers, one trigger");
+}
+
+#[test]
+fn a_delayed_trigger_goes_off_at_the_moment_it_named() {
+    let mut table = Table::new();
+    let key = table.define(test_instant(
+        "test:promised-reward",
+        Vec::new(),
+        vec![Effect::DelayedTrigger(DelayedTrigger {
+            when: carddsl::effect::Delay::NextEndStep,
+            effects: vec![Effect::GainLife(PlayerAmount {
+                player: Ref::Controller,
+                amount: amount(3),
+            })],
+        })],
+    ));
+    let spell = table.hand(YOU, &key);
+    table.lands(YOU, SWAMP, 1);
+
+    table.cast(spell).resolve();
+    assert_eq!(table.state.player(YOU).life, 20, "nothing has happened yet");
+
+    table.pass_until_step(engine::state::Step::EndStep);
+    table.resolve();
+    assert_eq!(table.state.player(YOU).life, 23, "603.7: it went off at the end step");
+}
