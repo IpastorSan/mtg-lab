@@ -227,7 +227,7 @@ describe('oracleFromCards', () => {
     },
     abilities: [],
     support: { status: 'supported' },
-    meta: { compilerVersion: 'test', schemaVersion: 1, sourceHash: 'x' },
+    meta: { compilerVersion: 'test', schemaVersion: 2, sourceHash: 'x' },
   };
 
   it('finds a card by the name a view shows and by its key', () => {

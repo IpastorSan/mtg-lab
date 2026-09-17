@@ -197,7 +197,7 @@ describe('validate_card over the wire', () => {
       printed: { manaValue: 2, typeLine: 'Creature — Bear', types: ['creature'], oracleText: '' },
       abilities: [],
       support: { status: 'supported' },
-      meta: { compilerVersion: 'test', schemaVersion: 1, sourceHash: 'x' },
+      meta: { compilerVersion: 'test', schemaVersion: 2, sourceHash: 'x' },
     });
     expect(good).toEqual({ valid: true, violations: [] });
 

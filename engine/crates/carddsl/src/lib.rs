@@ -88,7 +88,7 @@ pub use crate::validate::{Violation, validate};
 /// It is part of the compiler cache key, so bumping it invalidates every
 /// compiled card and forces a recompile against the new shape. Every card file
 /// repeats it in `meta.schemaVersion`, and [`validate`] rejects a mismatch.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// The `$id` of the exported schema, versioned so a consumer can tell which DSL
 /// it was handed. A URN rather than a URL: it identifies, it is not meant to be

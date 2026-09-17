@@ -47,7 +47,7 @@
   },
   "meta": {
     "compilerVersion": "handwritten",
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "sourceHash": "ce0bb963a8a090d56153734aa724b38c056130c01caae4d3824e308561fc2ca4"
   }
 }
