@@ -1,0 +1,310 @@
+#!/usr/bin/env node
+/**
+ * The `arena` CLI: a dispatcher and two commands.
+ *
+ * ```
+ * arena run --deck <built.json> --vs starters --games 20 --pilot haiku
+ * arena verify data/benchmarks/2026-09-17-green-stompy
+ * ```
+ *
+ * `run` is the benchmark and `verify` is the proof that it happened: the second
+ * plays back everything the first wrote, over one bridge, and says so file by
+ * file. They are separate commands because they are run at different times and
+ * for different reasons — `run` costs money and takes an hour, `verify` costs a
+ * second per game — and because one command that did both would make "the run
+ * finished" and "the run is trustworthy" the same sentence.
+ *
+ * # What a run needs before it will start
+ *
+ * A deck, an opponent, and two decks the engine can play. The **key** is only
+ * needed if an LLM is flying: `--pilot greedy` and `--pilot random` play whole
+ * games without one, which is what makes this orchestration testable on a
+ * machine that has never paid Anthropic anything. The **cards** are the ones the
+ * compiler has committed; a deck that names a card it has not compiled is
+ * refused unless `--allow-partial` says to drop it — and to have the report say
+ * so, because a win rate over a deck that lost half its cards is not a result.
+ */
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+
+import { listStandardStarters } from '@mtg-lab/cards/starters';
+import { repoRoot } from '@mtg-lab/engine-client';
+import { oracleFromCards } from '@mtg-lab/pilots';
+
+import { PILOT_NAMES, type PilotName, isPilotName, seat } from './agents.js';
+import { type DeckSource, type LoadedDeck, deckSource, loadDeck, readCompiled } from './deck.js';
+import { benchmarkDir, gameFilesIn, slug, writeJson } from './paths.js';
+import { openCards, verifyReplays } from './replay.js';
+import { DEFAULT_TURN_LIMIT, runMatch } from './run-match.js';
+import { Semaphore } from './semaphore.js';
+import { type MatchSummary, type RunReport, dollars, renderRun, summariseRun } from './summary.js';
+
+/** The contract every `arena` subcommand satisfies. */
+interface CliCommand {
+  /** The word after `arena`. */
+  readonly name: string;
+  /** One line, printed by `arena help`. */
+  readonly describe: string;
+  /** Everything after the subcommand name. Throw to fail the command. */
+  run(argv: readonly string[]): void | Promise<void>;
+}
+
+/** What `arena run` takes. */
+const RUN_OPTIONS = {
+  deck: { type: 'string' },
+  vs: { type: 'string', multiple: true },
+  games: { type: 'string', default: '20' },
+  seed: { type: 'string', default: 'benchmark' },
+  pilot: { type: 'string', default: 'greedy' },
+  'opponent-pilot': { type: 'string' },
+  parallelism: { type: 'string', default: '4' },
+  concurrency: { type: 'string' },
+  'turn-limit': { type: 'string', default: String(DEFAULT_TURN_LIMIT) },
+  out: { type: 'string' },
+  cards: { type: 'string' },
+  support: { type: 'string' },
+  'allow-partial': { type: 'boolean', default: false },
+} as const;
+
+/** What `arena verify` takes. */
+const VERIFY_OPTIONS = {
+  cards: { type: 'string' },
+  quiet: { type: 'boolean', default: false },
+} as const;
+
+/** `arena run`: the benchmark. */
+async function runCommand(argv: readonly string[]): Promise<void> {
+  const { values } = parseArgs({ args: [...argv], options: RUN_OPTIONS });
+
+  const deckPath = values.deck;
+  if (deckPath === undefined) {
+    throw new Error(
+      'give --deck <file>: which deck the benchmark is about is the one thing it cannot guess',
+    );
+  }
+
+  const defaults = deckSource();
+  const source: DeckSource = {
+    cardsDir: values.cards ?? defaults.cardsDir,
+    supportPath: values.support ?? defaults.supportPath,
+  };
+  const compiled = readCompiled(source);
+  const oracle = oracleFromCards(compiled.cards);
+
+  const pilot = pilotName(values.pilot, '--pilot');
+  const opponentPilot = pilotName(values['opponent-pilot'] ?? pilot, '--opponent-pilot');
+  const games = count(values.games, '--games');
+  const parallelism = count(values.parallelism, '--parallelism');
+  const concurrency =
+    values.concurrency === undefined ? parallelism : count(values.concurrency, '--concurrency');
+  const turnLimit = count(values['turn-limit'], '--turn-limit');
+  const allowPartial = values['allow-partial'];
+
+  const deck = loadDeck(deckPath, source, compiled);
+  const opponents = opponentsOf(values.vs ?? []);
+  const outDir = values.out ?? benchmarkDir(repoRoot(), deck.deck.name);
+
+  // One semaphore for the whole run, shared by both seats: the dial it bounds is
+  // how many model calls are in the air *altogether*, which is what the provider
+  // rate-limits on and what arrives on the bill.
+  const limiter = new Semaphore(concurrency);
+  const seatOptions = { limiter, oracle };
+  const subject = seat(pilot, seatOptions);
+  const opposite = seat(opponentPilot, seatOptions);
+
+  console.log(
+    `${deck.deck.name} (${describe(deck)}) as ${pilot} vs ${String(opponents.length)} opponent(s) ` +
+      `as ${opponentPilot}\n${String(games)} games each, seed ${values.seed}, turn limit ` +
+      `${String(turnLimit)}, ${String(parallelism)} at once, ${String(concurrency)} call(s) at once\n`,
+  );
+
+  const startedAt = new Date();
+  const started = performance.now();
+  const matches: MatchSummary[] = [];
+  for (const [index, opponentPath] of opponents.entries()) {
+    const opponent = loadDeck(opponentPath, source, compiled);
+    console.log(
+      `${String(index + 1)}/${String(opponents.length)} ${opponent.deck.name} — ${describe(opponent)}`,
+    );
+
+    const { summary } = await runMatch({
+      deckA: deck,
+      deckB: opponent,
+      agentA: subject,
+      agentB: opposite,
+      games,
+      // Each match gets its own seed, derived from the run's and the opponent's
+      // name, so that the games against one opponent are reproducible on their
+      // own and two opponents never play the same shuffles.
+      seed: `${values.seed}-${slug(opponent.deck.name)}`,
+      parallelism,
+      outDir: join(outDir, slug(opponent.deck.name)),
+      cardsDir: source.cardsDir,
+      turnLimit,
+      allowPartial,
+      onGame: (progress) =>
+        console.log(
+          `    game ${String(progress.game + 1)}/${String(games)}: ${progress.subject} in ` +
+            `${String(progress.result.turns)} turns ` +
+            `(${progress.seconds.toFixed(1)}s, ${dollars(progress.costUsd)})`,
+        ),
+    });
+    matches.push(summary);
+    console.log('');
+  }
+
+  const report: RunReport = summariseRun({
+    deck: deck.deck.name,
+    deckFile: deckPath,
+    pilot,
+    opponentPilot,
+    games,
+    seed: values.seed,
+    turnLimit,
+    parallelism,
+    allowPartial,
+    startedAt: startedAt.toISOString(),
+    seconds: (performance.now() - started) / 1000,
+    matches,
+  });
+  writeJson(join(outDir, 'run.json'), report);
+
+  console.log(renderRun(report));
+  console.log(`\nwritten to ${outDir}`);
+}
+
+/** `arena verify`: play the files back and check they come out the same. */
+async function verifyCommand(argv: readonly string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args: [...argv],
+    options: VERIFY_OPTIONS,
+    allowPositionals: true,
+  });
+
+  const target = positionals[0];
+  if (target === undefined) throw new Error('give a directory of game files, or one game file');
+  if (positionals.length > 1) throw new Error('verify takes one directory or one file at a time');
+
+  const files = target.endsWith('.json') ? [target] : gameFilesIn(target);
+  if (files.length === 0) throw new Error(`no game-*.json files under ${target}`);
+
+  const engine = await openCards(values.cards ?? join(repoRoot(), 'data/cards/compiled'));
+  let verdicts;
+  try {
+    verdicts = await verifyReplays(files, engine);
+  } finally {
+    await engine.stop();
+  }
+
+  if (!values.quiet) {
+    for (const verdict of verdicts) {
+      const note = verdict.problem === undefined ? '' : ` — ${verdict.problem}`;
+      console.log(`${verdict.ok ? 'ok  ' : 'FAIL'} ${verdict.file}${note}`);
+    }
+  }
+
+  const failed = verdicts.filter((verdict) => !verdict.ok);
+  console.log(
+    `\n${String(verdicts.length - failed.length)}/${String(verdicts.length)} game files replayed to the same game`,
+  );
+  if (failed.length > 0) {
+    throw new Error(
+      `${String(failed.length)} of ${String(verdicts.length)} game files do not replay`,
+    );
+  }
+}
+
+/** The words after `arena`, and what each one does. */
+const COMMANDS: readonly CliCommand[] = [
+  {
+    name: 'run',
+    describe: 'play a deck against an opponent [--deck <file> --vs starters|<deck file> …]',
+    run: (argv) => runCommand(argv),
+  },
+  {
+    name: 'verify',
+    describe: 'replay a run’s game files and check they come out the same [<dir|file>]',
+    run: (argv) => verifyCommand(argv),
+  },
+];
+
+/** `--vs starters`, or one or more deck files. */
+function opponentsOf(vs: readonly string[]): string[] {
+  if (vs.length === 0) {
+    throw new Error('give --vs starters or --vs <deck file>: a benchmark needs an opponent');
+  }
+  const paths = vs.flatMap((value) => (value === 'starters' ? listStandardStarters() : [value]));
+  if (paths.length === 0) {
+    throw new Error(
+      '`--vs starters` found no Standard-legal starters — see data/decks/starters/README.md',
+    );
+  }
+  return paths;
+}
+
+/** A number the user typed, or a sentence saying which flag was wrong. */
+function count(value: string, flag: string): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`${flag} wants a whole number of at least 1, not ${JSON.stringify(value)}`);
+  }
+  return parsed;
+}
+
+/** A pilot name the user typed. */
+function pilotName(value: string, flag: string): PilotName {
+  if (!isPilotName(value)) {
+    throw new Error(`${flag} wants one of ${PILOT_NAMES.join(', ')}, not ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
+/** How much of one deck the engine can play, for the line above its games. */
+function describe(loaded: LoadedDeck): string {
+  const kept = loaded.deck.cards.length;
+  if (loaded.stripped.length === 0) return `${String(kept)} cards`;
+  const dropped = loaded.stripped.reduce((total, entry) => total + entry.count, 0);
+  return `${String(kept)} cards, ${String(dropped)} dropped as unplayable`;
+}
+
+/** What `arena` does, and every dial a run takes. */
+function usage(): string {
+  const width = Math.max(...COMMANDS.map((command) => command.name.length));
+  const lines = COMMANDS.map((command) => `  ${command.name.padEnd(width)}  ${command.describe}`);
+  return [
+    'Usage: arena <command> [options]',
+    '',
+    ...lines,
+    '',
+    'run:    --deck <file> --vs <starters|deck.json> [--games N] [--seed S]',
+    '        [--pilot random|greedy|haiku|sonnet] [--opponent-pilot <pilot>]',
+    '        [--parallelism N] [--concurrency N] [--turn-limit N] [--out <dir>]',
+    '        [--cards <dir>] [--support <file>] [--allow-partial]',
+    '',
+    'verify: <dir|file> [--cards <dir>] [--quiet]',
+  ].join('\n');
+}
+
+async function main(argv: readonly string[]): Promise<number> {
+  const [name, ...rest] = argv;
+  if (name === undefined || name === 'help' || name === '--help' || name === '-h') {
+    console.log(usage());
+    return 0;
+  }
+
+  const command = COMMANDS.find((candidate) => candidate.name === name);
+  if (command === undefined) {
+    console.error(`arena: unknown command '${name}'\n\n${usage()}`);
+    return 1;
+  }
+
+  try {
+    await command.run(rest);
+    return 0;
+  } catch (error) {
+    console.error(`arena ${name}: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+}
+
+process.exitCode = await main(process.argv.slice(2));

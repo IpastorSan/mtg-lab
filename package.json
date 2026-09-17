@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "cards": "pnpm --filter @mtg-lab/cards... run build && node packages/cards/dist/cli/index.js",
+    "arena": "pnpm --filter @mtg-lab/arena... run build && node packages/arena/dist/cli.js",
     "web": "pnpm --filter @mtg-lab/cards... run build && pnpm --filter @mtg-lab/web run"
   },
   "devDependencies": {

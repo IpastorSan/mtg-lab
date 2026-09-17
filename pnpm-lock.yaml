@@ -220,6 +220,16 @@ importers:
         version: 6.0.3
 
   packages/arena:
+    dependencies:
+      '@mtg-lab/cards':
+        specifier: workspace:*
+        version: link:../cards
+      '@mtg-lab/engine-client':
+        specifier: workspace:*
+        version: link:../engine-client
+      '@mtg-lab/pilots':
+        specifier: workspace:*
+        version: link:../pilots
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

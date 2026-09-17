@@ -16,6 +16,18 @@
     "./options": {
       "types": "./src/pool/options.ts",
       "default": "./dist/pool/options.js"
+    },
+    "./support": {
+      "types": "./src/compile/cache.ts",
+      "default": "./dist/compile/cache.js"
+    },
+    "./decks": {
+      "types": "./src/compile/decks.ts",
+      "default": "./dist/compile/decks.js"
+    },
+    "./starters": {
+      "types": "./src/cli/starters.ts",
+      "default": "./dist/cli/starters.js"
     }
   },
   "scripts": {
