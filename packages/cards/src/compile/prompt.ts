@@ -18,12 +18,15 @@
  *   change — they grow as the corpus does, and a growing system block caches
  *   nothing.
  *
- * `PROMPT_VERSION` is part of the cache key on disk. Bump it whenever
- * `compiler.md`, the examples, or the shape of the card turn below changes in a
- * way that could change the answer; a card compiled under an older prompt is
- * then recompiled rather than trusted.
+ * The version is part of the cache key on disk, and is a revision number plus a
+ * hash of the rendered text, because either alone is a trap — `packages/pilots`
+ * versions its own prompt the same way and for the same reason. A hand-set
+ * number goes stale the moment somebody edits `compiler.md` and forgets, and
+ * every card on disk then reads as current under a contract that no longer
+ * exists; a bare hash says two runs differ but not which came first.
  */
 
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -33,13 +36,23 @@ import type { CompileBundle } from './bundle.js';
 import type { CompileInput } from './source.js';
 
 /**
- * The version of the contract below. Bump on any edit to `compiler.md`, to
- * {@link EXAMPLE_CARDS}, or to how a card is described in {@link cardTurn}.
+ * Bump this when the contract changes in a way a reader should be told about.
+ * An edit you forget to bump for is still caught — the hash below moves — so
+ * this is for the humans reading a diff of `data/cards/compiled/`.
  */
-export const PROMPT_VERSION = 1;
+export const PROMPT_REVISION = 1;
 
-/** Where the prompt sources live, relative to the repository root. */
-export const PROMPT_DIR = 'packages/cards/src/compile/prompts';
+/** How much of the hash the version carries; enough to tell revisions apart. */
+const HASH_LENGTH = 8;
+
+/**
+ * Where the prompt sources live, relative to this module.
+ *
+ * Resolved from `import.meta.dirname` rather than from the repository root, so
+ * the same path works from `src/` and from `dist/` — `tsc` does not copy
+ * Markdown, and the CLI runs from the build.
+ */
+export const PROMPT_DIR = join(import.meta.dirname, '..', '..', 'prompts');
 
 /**
  * The hand-written cards the contract shows as worked examples.
@@ -57,8 +70,12 @@ const EXAMPLE_CARDS = [
   'vengeful-bloodwitch',
 ] as const;
 
-/** Where those examples live, relative to the repository root. */
-const EXAMPLE_DIR = 'engine/crates/carddsl/examples';
+/**
+ * Where those examples live, relative to the repository root. Exported because
+ * the CLI seeds the compiler's corpus from the same directory, and two literals
+ * that must move together are one literal too many.
+ */
+export const EXAMPLE_DIR = 'engine/crates/carddsl/examples';
 
 /** The rendered contract, read and assembled once per process. */
 let cachedSystem: string | undefined;
@@ -67,16 +84,26 @@ let cachedSystem: string | undefined;
  * The system prompt: the contract, the worked examples and the whole DSL
  * vocabulary, as one string.
  *
+ * `root` is resolved inside rather than as a default argument: `repoRoot()`
+ * walks the filesystem, this is called once per attempt per card, and a default
+ * argument is evaluated even when the memo below is about to be returned.
+ *
  * @throws if the committed vocabulary or the contract is missing
  */
-export function systemPrompt(root: string = repoRoot()): string {
-  cachedSystem ??= renderSystemPrompt(root);
+export function systemPrompt(root?: string): string {
+  cachedSystem ??= renderSystemPrompt(root ?? repoRoot());
   return cachedSystem;
 }
 
+/** `<revision>-<hash of the rendered prompt>`, e.g. `1-3f2a9c04`. */
+export function promptVersion(root?: string): string {
+  const hash = createHash('sha256').update(systemPrompt(root)).digest('hex').slice(0, HASH_LENGTH);
+  return `${String(PROMPT_REVISION)}-${hash}`;
+}
+
 function renderSystemPrompt(root: string): string {
-  const contract = readFileSync(join(root, PROMPT_DIR, 'compiler.md'), 'utf8');
-  const vocabulary = readFileSync(join(root, PROMPT_DIR, 'vocabulary.md'), 'utf8');
+  const contract = readFileSync(join(PROMPT_DIR, 'compiler.md'), 'utf8');
+  const vocabulary = readFileSync(join(PROMPT_DIR, 'vocabulary.md'), 'utf8');
   const examples = EXAMPLE_CARDS.map((slug) => renderExample(root, slug)).join('\n\n');
   return contract.replace('{{EXAMPLES}}', examples).replace('{{VOCABULARY}}', vocabulary.trim());
 }

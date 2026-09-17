@@ -6,7 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { migrate, openPoolDb } from '../db/schema.js';
-import { seedPool } from './fixtures.js';
+import { seedPool } from './compile.fixtures.js';
 import { PoolCardSource, ScryfallCacheCardSource, splitTypeLine } from './source.js';
 
 describe('splitTypeLine', () => {

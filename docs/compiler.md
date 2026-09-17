@@ -97,8 +97,9 @@ in one message:
 
 Two attempts, and no more: the test-driven review loop that escalates to Opus is MTG-23's.
 
-**The prompt is split so it caches.** `prompts/compiler.md` plus `prompts/vocabulary.md` plus five
-worked examples read from `engine/crates/carddsl/examples/` make one system block — about 12,000
+**The prompt is split so it caches.** `packages/cards/prompts/compiler.md` plus
+`packages/cards/prompts/vocabulary.md` plus five worked examples read from
+`engine/crates/carddsl/examples/` make one system block — about 12,000
 tokens, byte-identical for every card in a run, marked `cache_control` — and the per-card facts and
 its few-shot neighbours ride in the user turn. The neighbours are there rather than in the system
 block precisely because they grow: a growing system block caches nothing.
@@ -108,13 +109,16 @@ block precisely because they grow: a growing system block caches nothing.
 stop being true. Regenerate it with:
 
 ```bash
-mise exec -- ./target/debug/mtg-engine schema --vocabulary > packages/cards/src/compile/prompts/vocabulary.md
+mise exec -- ./target/debug/mtg-engine schema --vocabulary > packages/cards/prompts/vocabulary.md
 ```
 
 **The cache key** is `sha256(sourceHash, schemaVersion, promptVersion, model)`, and every one of
 those lives in the compiled card's own `meta` — the prompt version inside `compilerVersion`, which
-reads `fastpath` or `llm-p1`. There is no manifest, because a manifest could only get out of step
-with the files it describes. `sourceHash` covers exactly the card facts the model is shown and
+reads `fastpath` or `llm-p1-caa45e7e`. That last part is a revision number plus a hash of the
+rendered system prompt, so an edit to `compiler.md` that nobody remembered to bump for still
+recompiles every card rather than leaving them reading as current under a contract that no longer
+exists. There is no manifest, because a manifest could only get out of step with the files it
+describes. `sourceHash` covers exactly the card facts the model is shown and
 **not** the few-shot neighbours: those grow as the run goes, and hashing them would invalidate every
 card in a deck on every card in a deck.
 

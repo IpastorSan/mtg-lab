@@ -8,10 +8,10 @@
  *
  * It must stay a subset of the DSL's `Keyword` enum — `mtg-engine schema
  * --vocabulary` § Keyword is the original — and {@link SimpleKeywordKind} is
- * checked against the generated type below, so a keyword renamed in Rust fails
- * `tsc` here rather than producing cards the bridge rejects one at a time. A
- * keyword the engine grows later is one line here, and every vanilla creature
- * carrying it stops needing an API call the moment it is added.
+ * `Extract`ed from the generated type, so a keyword renamed in Rust fails `tsc`
+ * here rather than producing cards the bridge rejects one at a time. A keyword
+ * the engine grows later is one line here, and every vanilla creature carrying
+ * it stops needing an API call the moment it is added.
  */
 
 import type { CardDef } from '@mtg-lab/engine-client';
@@ -20,8 +20,16 @@ type Ability = CardDef['abilities'][number];
 type KeywordAbility = Extract<Ability, { kind: 'keyword' }>;
 type Keyword = KeywordAbility['keyword'];
 
-/** The keyword variants that are a flag and nothing else. */
-export type SimpleKeywordKind =
+/**
+ * The keyword variants that are a flag and nothing else.
+ *
+ * `Extract` rather than a bare union, so this is a real check and not a comment:
+ * a keyword renamed in Rust drops out of `Keyword['kind']`, drops out of this
+ * type with it, and the table below then fails to typecheck naming the keyword
+ * that moved.
+ */
+export type SimpleKeywordKind = Extract<
+  Keyword['kind'],
   | 'flying'
   | 'reach'
   | 'menace'
@@ -35,15 +43,8 @@ export type SimpleKeywordKind =
   | 'lifelink'
   | 'indestructible'
   | 'hexproof'
-  | 'flash';
-
-/**
- * Proof that every name above is one the DSL still knows. Unused at runtime;
- * `tsc` fails here if Rust renames a keyword out from under the table.
- */
-export type SimpleKeywordsAreRealKeywords = SimpleKeywordKind extends Keyword['kind']
-  ? true
-  : never;
+  | 'flash'
+>;
 
 /** Scryfall's spelling of a keyword → the DSL's `Keyword.kind` for it. */
 export const ENGINE_KEYWORDS: ReadonlyMap<string, SimpleKeywordKind> = new Map([

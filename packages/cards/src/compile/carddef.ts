@@ -36,8 +36,8 @@ export const FAST_PATH_VERSION = 'fastpath';
  * How the LLM path names itself: the prompt version is part of the name, so
  * `meta` alone is enough to recompute the cache key of a card on disk.
  */
-export function llmCompilerVersion(promptVersion: number): string {
-  return `llm-p${String(promptVersion)}`;
+export function llmCompilerVersion(promptVersion: string): string {
+  return `llm-p${promptVersion}`;
 }
 
 /** The printed characteristics, copied across and never invented. */

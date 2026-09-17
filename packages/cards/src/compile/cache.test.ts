@@ -10,7 +10,6 @@ import {
   cacheKey,
   cacheKeyOf,
   compiledFileName,
-  compiledKeys,
   isFresh,
   readCompiled,
   readSupport,
@@ -98,12 +97,6 @@ describe('writeCompiled', () => {
   it('reports a card that is not there, and one that is corrupt, as absent', () => {
     const dir = mkdtempSync(join(tmpdir(), 'mtg-lab-compiled-'));
     expect(readCompiled(join(dir, 'nothing.json'))).toBeNull();
-  });
-
-  it('lists the oracle ids already on disk', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'mtg-lab-compiled-'));
-    writeCompiled(join(dir, compiledFileName('Plains', card().key)), card());
-    expect(compiledKeys(dir)).toEqual(new Set([card().key]));
   });
 });
 

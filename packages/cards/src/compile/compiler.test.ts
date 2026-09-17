@@ -25,7 +25,8 @@ import {
   type CompilerClient,
   type CompileOutput,
 } from './compiler.js';
-import { seedPool } from './fixtures.js';
+import { seedPool } from './compile.fixtures.js';
+import { promptVersion } from './prompt.js';
 import { PoolCardSource } from './source.js';
 
 /** The draw trigger the fast path cannot take, as a correct answer. */
@@ -159,7 +160,10 @@ describe('compileWithModel', () => {
     expect(result.card.name).toBe('Cloudkin Seer');
     expect(result.card.support.status).toBe('supported');
     expect(result.card.meta).toMatchObject({
-      compilerVersion: 'llm-p1',
+      // `llm-p<revision>-<hash of the rendered prompt>`: an edit to the contract
+      // moves the hash, so a card compiled under an older one is recompiled even
+      // if nobody remembered to bump the revision.
+      compilerVersion: `llm-p${promptVersion()}`,
       model: 'claude-sonnet-5',
       sourceHash: bundle.sourceHash,
     });

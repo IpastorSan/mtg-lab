@@ -16,6 +16,7 @@
 
 import type { DatabaseSync } from 'node:sqlite';
 
+import { num, nullableStr, str, strings, type Row } from '../db/rows.js';
 import {
   CARD_COLORS,
   CARD_RARITIES,
@@ -25,7 +26,7 @@ import {
   effectiveSort,
 } from './options.js';
 import type { CardColor, CardSortKey, CardRarity, CardType, SortDirection } from './options.js';
-import { FACE_SEPARATOR, FACE_TEXT_SEPARATOR } from './build.js';
+import { splitJoinedFaces } from './build.js';
 
 export * from './options.js';
 
@@ -146,36 +147,11 @@ export interface FacetCounts {
   readonly types: readonly FacetCount<CardType>[];
 }
 
-type Row = Record<string, unknown>;
 type Param = string | number;
-
-function str(row: Row, key: string): string {
-  const value = row[key];
-  return typeof value === 'string' ? value : '';
-}
-
-function nullableStr(row: Row, key: string): string | null {
-  const value = row[key];
-  return typeof value === 'string' && value !== '' ? value : null;
-}
-
-function num(row: Row, key: string): number {
-  const value = row[key];
-  return typeof value === 'number' ? value : Number(value ?? 0);
-}
 
 /** One `COUNT(*) AS n` query, which is most of what a facet is. */
 function count(db: DatabaseSync, sql: string, ...params: readonly Param[]): number {
   return num(db.prepare(sql).get(...params) ?? {}, 'n');
-}
-
-function strings(row: Row, key: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(str(row, key) || '[]');
-    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string') : [];
-  } catch {
-    return [];
-  }
 }
 
 /**
@@ -381,31 +357,13 @@ export function listCards(db: DatabaseSync, options: ListCardsOptions = {}): Car
  * join drops, and Scryfall serves it by card id.
  */
 export function cardFaces(card: CardSummary): CardFace[] {
-  const names = card.name.split(FACE_SEPARATOR);
-  if (names.length < 2) {
-    return [
-      {
-        name: card.name,
-        manaCost: card.manaCost,
-        typeLine: card.typeLine,
-        oracleText: card.oracleText,
-        image: card.imageNormal,
-      },
-    ];
-  }
-
-  const manaCosts = card.manaCost.split(FACE_SEPARATOR);
-  const typeLines = card.typeLine.split(FACE_SEPARATOR);
-  const texts = card.oracleText.split(FACE_TEXT_SEPARATOR);
   const twoImages = TWO_IMAGE_LAYOUTS.has(card.layout);
-
-  return names.map((name, index) => ({
-    name: name.trim(),
-    manaCost: (manaCosts[index] ?? '').trim(),
-    typeLine: (typeLines[index] ?? '').trim(),
-    oracleText: (texts[index] ?? '').trim(),
-    image: index === 0 || !twoImages ? card.imageNormal : faceImage(card.scryfallId, 'back'),
-  }));
+  return splitJoinedFaces(card.name, card.manaCost, card.typeLine, card.oracleText).map(
+    (face, index) => ({
+      ...face,
+      image: index === 0 || !twoImages ? card.imageNormal : faceImage(card.scryfallId, 'back'),
+    }),
+  );
 }
 
 /**

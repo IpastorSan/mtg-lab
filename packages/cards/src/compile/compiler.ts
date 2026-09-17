@@ -45,8 +45,15 @@ import {
 } from '@mtg-lab/engine-client';
 
 import type { CompileBundle } from './bundle.js';
-import { assembleCard, llmCompilerVersion, metaFrom, type Ability, type Meta } from './carddef.js';
-import { PROMPT_VERSION, cardTurn, systemPrompt } from './prompt.js';
+import {
+  assembleCard,
+  llmCompilerVersion,
+  metaFrom,
+  type Ability,
+  type Meta,
+  type MetaOptions,
+} from './carddef.js';
+import { cardTurn, promptVersion, systemPrompt } from './prompt.js';
 import { stripReminderText } from './text.js';
 
 /** The default compile model. Opus is MTG-23's, on a retry after a failed test. */
@@ -73,6 +80,12 @@ export const MODEL_PRICES: Readonly<Record<string, { input: number; output: numb
   'claude-opus-5': { input: 5, output: 25 },
   'claude-haiku-4-5': { input: 1, output: 5 },
 };
+
+/** A cache read costs a tenth of an input token. */
+export const CACHE_READ_MULTIPLIER = 0.1;
+
+/** A cache write at the five-minute TTL costs a quarter more than one. */
+export const CACHE_WRITE_MULTIPLIER = 1.25;
 
 /** What the model is asked to return, and what `ajv` checks it did. */
 export interface CompileOutput {
@@ -130,30 +143,38 @@ export interface CompileOptions {
   readonly model?: string;
   /** Defaults to the committed bundle `ajv` also validates against. */
   readonly schemas?: SchemaBundle;
-  readonly maxAttempts?: number;
   /** Where a per-attempt line goes; silent by default. */
   readonly log?: (message: string) => void;
 }
 
 /**
- * Whether a failure was "this machine has no credentials" rather than "this card
- * is hard".
+ * Whether a failure means the model is out for the rest of the run, rather than
+ * that this one card was hard.
  *
- * Worth telling apart because the answer is the same for every card in the run:
- * a run with no key should compile everything the fast path can take, say once
- * that the rest need a key, and not print the same 401 twenty-five times. The
- * SDK resolves credentials lazily, so this arrives at the first request rather
- * than at construction — as a plain `Error` when nothing was configured at all,
- * and as an `AuthenticationError` when what was configured was refused.
+ * The distinction earns its place because the answer is the same for every card
+ * after it: a run against a machine with no key should compile what the fast
+ * path can take, say once why the rest did not happen, and not print the same
+ * 401 twenty-five times. Written as one question with a reason rather than a
+ * pile of `isX` predicates, because the next member of the set — spent credit, a
+ * rate limit that outlasts the SDK's own retries — wants exactly the same
+ * handling and should not need a second latch to get it.
+ *
+ * Returns the line to report, or `null` when the failure was about the card.
+ *
+ * Credentials arrive here rather than at construction because the SDK resolves
+ * them lazily: a plain `Error` when nothing was configured at all, and an
+ * `AuthenticationError` when what was configured was refused.
  */
-export function isCredentialError(error: unknown): boolean {
-  if (error instanceof Anthropic.AuthenticationError) return true;
-  return (
-    error instanceof Error &&
-    /could not resolve authentication|apiKey|ANTHROPIC_API_KEY|authentication_error/i.test(
-      error.message,
-    )
-  );
+export function unavailableReason(error: unknown): string | null {
+  if (error instanceof Anthropic.AuthenticationError) return 'the API refused these credentials';
+  if (error instanceof Anthropic.PermissionDeniedError) return 'these credentials may not do this';
+  if (!(error instanceof Error)) return null;
+  if (/could not resolve authentication|apiKey|ANTHROPIC_API_KEY/i.test(error.message)) {
+    return 'no Anthropic credentials on this machine';
+  }
+  if (/credit balance|insufficient.quota/i.test(error.message))
+    return 'the account is out of credit';
+  return null;
 }
 
 /** A model answer that was not a card: kept separate from an API failure. */
@@ -205,6 +226,27 @@ export function compileOutputSchema(
 }
 
 /**
+ * The `meta` the model path stamps on what it writes — and therefore its cache
+ * key, since `cache.ts` reads the key back out of `meta`.
+ *
+ * Exported so the run loop can ask "would this card be current?" *before*
+ * spending a request on it, without a second opinion about what the version
+ * string is. One definition per route, in the module that writes the file.
+ */
+export function llmMetaOptions(
+  sourceHash: string,
+  schemaVersion: number,
+  model: string,
+): MetaOptions {
+  return {
+    compilerVersion: llmCompilerVersion(promptVersion()),
+    schemaVersion,
+    sourceHash,
+    model,
+  };
+}
+
+/**
  * Compile one card with the model, validating and re-asking once.
  *
  * @throws {CompileError} if the last attempt still does not validate
@@ -215,21 +257,15 @@ export async function compileWithModel(
 ): Promise<CompileResult> {
   const model = options.model ?? DEFAULT_MODEL;
   const schemas = options.schemas ?? schemaBundle();
-  const maxAttempts = options.maxAttempts ?? MAX_ATTEMPTS;
   const log = options.log ?? ((): void => undefined);
 
-  const meta = metaFrom({
-    compilerVersion: llmCompilerVersion(PROMPT_VERSION),
-    schemaVersion: schemas.schemaVersion,
-    sourceHash: bundle.sourceHash,
-    model,
-  });
+  const meta = metaFrom(llmMetaOptions(bundle.sourceHash, schemas.schemaVersion, model));
 
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: cardTurn(bundle) }];
   const rejected: Violation[][] = [];
   const totals = new UsageTotals(model);
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     const message = await ask(options.client, model, schemas, messages);
     totals.add(message.usage);
 
@@ -251,9 +287,9 @@ export async function compileWithModel(
       `  ${bundle.input.name}: attempt ${String(attempt)} rejected — ` +
         `${String(violations.length)} violation(s)`,
     );
-    if (attempt === maxAttempts) {
+    if (attempt === MAX_ATTEMPTS) {
       throw new CompileError(
-        `${bundle.input.name} did not validate after ${String(maxAttempts)} attempts`,
+        `${bundle.input.name} did not validate after ${String(MAX_ATTEMPTS)} attempts`,
         violations,
       );
     }
@@ -445,18 +481,15 @@ class UsageTotals {
     this.#cacheRead += usage.cache_read_input_tokens ?? 0;
   }
 
-  /**
-   * Cache writes bill at about 1.25× an input token and cache reads at about
-   * 0.1×, which is why they are counted apart rather than folded into `input`.
-   */
+  /** The three input kinds bill differently, which is why they are counted apart. */
   result(): CompileUsage {
     const price = MODEL_PRICES[this.#model];
     const costUsd =
       price === undefined
         ? null
         : (this.#input * price.input +
-            this.#cacheCreation * price.input * 1.25 +
-            this.#cacheRead * price.input * 0.1 +
+            this.#cacheCreation * price.input * CACHE_WRITE_MULTIPLIER +
+            this.#cacheRead * price.input * CACHE_READ_MULTIPLIER +
             this.#output * price.output) /
           1_000_000;
     return {

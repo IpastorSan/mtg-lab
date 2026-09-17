@@ -23,7 +23,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 /** Bumped whenever the statements below change shape. Stored in `meta`. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** Where the pool database lives, relative to the repo root. */
 export const DEFAULT_DB_PATH = 'data/cards.sqlite';
@@ -54,6 +54,8 @@ CREATE TABLE IF NOT EXISTS cards (
   scryfall_id    TEXT    NOT NULL,
   released_at    TEXT
 ) STRICT;
+
+CREATE INDEX IF NOT EXISTS cards_name ON cards(name COLLATE NOCASE);
 
 CREATE TABLE IF NOT EXISTS printings (
   grp_id           INTEGER PRIMARY KEY,

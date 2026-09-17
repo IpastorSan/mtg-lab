@@ -5,11 +5,7 @@ import { parseArgs } from 'node:util';
 import { openPoolDb } from '../db/schema.js';
 import { readPoolStats, type PoolStats } from '../pool/stats.js';
 import { DB_OPTION, type CliCommand } from './command.js';
-import { preview, table } from './render.js';
-
-function percent(part: number, whole: number): string {
-  return whole === 0 ? '—' : `${((100 * part) / whole).toFixed(1)}%`;
-}
+import { percent, preview, table } from './render.js';
 
 function render(dbPath: string, stats: PoolStats): string {
   const lines = [

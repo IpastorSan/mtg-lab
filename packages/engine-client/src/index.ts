@@ -58,6 +58,7 @@ export {
   type SchemaBundle,
   type Step,
   type StepResult,
+  type Supertype,
   type ValidateCardResult,
   type Violation,
 } from './types.js';

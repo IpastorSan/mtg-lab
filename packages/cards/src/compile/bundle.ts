@@ -52,14 +52,25 @@ export interface CompileBundle {
 export function buildBundle(
   input: CompileInput,
   corpus: CompiledCorpus | null = null,
-  limit: number = FEW_SHOT_LIMIT,
 ): CompileBundle {
   return {
     input,
     lines: oracleLines(input.oracleText),
     sourceHash: sourceHash(input),
-    fewShots: corpus?.neighbours(input, limit) ?? [],
+    fewShots: corpus?.neighbours(input) ?? [],
   };
+}
+
+/**
+ * The same bundle with its few-shot neighbours filled in.
+ *
+ * Picking neighbours walks the corpus, and only the model path ever reads them —
+ * a cached card, a fast-path card and a dry run all throw them away. So a run
+ * bundles without a corpus and calls this on the one branch that asks a model.
+ * Safe because `sourceHash` deliberately does not cover the neighbours.
+ */
+export function withFewShots(bundle: CompileBundle, corpus: CompiledCorpus): CompileBundle {
+  return { ...bundle, fewShots: corpus.neighbours(bundle.input) };
 }
 
 /** sha256 over the canonical JSON of everything the model is told about a card. */

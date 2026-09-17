@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 // Imported from source with its `.ts` extension: Node 26 strips the types, so
 // there is no build step and nothing to keep in sync with `dist/`.
+import { slugify } from '../packages/cards/src/compile/text.ts';
 import { ScryfallClient } from '../packages/cards/src/scryfall/client.ts';
 import { isUniversesBeyond } from '../packages/cards/src/scryfall/types.ts';
 import type { ScryfallCard, ScryfallList } from '../packages/cards/src/scryfall/types.ts';
@@ -123,15 +124,6 @@ interface DeckReport {
   readonly standardLegal: number;
   readonly universesBeyond: number;
   readonly unresolved: readonly string[];
-}
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 function decodeEntities(value: string): string {

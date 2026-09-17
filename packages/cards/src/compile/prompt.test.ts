@@ -22,7 +22,7 @@ import { describe, expect, it } from 'vitest';
 import { buildEngineBinary, repoRoot, resolveEngineBinary } from '@mtg-lab/engine-client';
 
 import { buildBundle } from './bundle.js';
-import { PROMPT_DIR, PROMPT_VERSION, cardTurn, systemPrompt } from './prompt.js';
+import { PROMPT_DIR, PROMPT_REVISION, cardTurn, promptVersion, systemPrompt } from './prompt.js';
 import { toCompileInput } from './source.js';
 
 /** A cold `cargo build` is minutes; a warm one is a moment. */
@@ -38,7 +38,7 @@ describe('the committed vocabulary', () => {
       const printed = execFileSync(resolveEngineBinary(root), ['schema', '--vocabulary'], {
         encoding: 'utf8',
       });
-      const committed = readFileSync(join(root, PROMPT_DIR, 'vocabulary.md'), 'utf8');
+      const committed = readFileSync(join(PROMPT_DIR, 'vocabulary.md'), 'utf8');
       expect(committed).toBe(printed);
     },
     BUILD_TIMEOUT_MS,
@@ -67,8 +67,8 @@ describe('systemPrompt', () => {
     expect(systemPrompt(root)).toBe(prompt);
   });
 
-  it('is versioned, so a card compiled under an older contract is recompiled', () => {
-    expect(PROMPT_VERSION).toBeGreaterThan(0);
+  it('is versioned by revision and by content, so a forgotten bump still counts', () => {
+    expect(promptVersion(root)).toMatch(new RegExp(`^${String(PROMPT_REVISION)}-[0-9a-f]{8}$`));
   });
 });
 

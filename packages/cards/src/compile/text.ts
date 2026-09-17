@@ -9,12 +9,12 @@
  * - **normalising** a line so two cards that say the same thing about themselves
  *   compare equal — which is what makes a few-shot neighbour a neighbour and an
  *   "already-compiled ability text" a fast-path hit;
- * - **slugifying** a name for a file, in the same way `scripts/scrape-starters.ts`
- *   already does, so a compiled card lands next to its cached Scryfall JSON.
+ * - **slugifying** a name for a file. `scripts/scrape-starters.ts` imports the
+ *   very same function, and must: it is what named the Scryfall cache files that
+ *   `ScryfallCacheCardSource` reads back, so two implementations drifting apart
+ *   would make the fallback source miss every card with an apostrophe in its
+ *   name — as a `null`, not as an error.
  */
-
-/** Scryfall separates a card's lines with a bare newline, faces with `\n//\n`. */
-export const FACE_TEXT_SEPARATOR = '\n//\n';
 
 /**
  * The phrase a card's own name folds to.
@@ -90,10 +90,7 @@ function nameAliases(cardName: string): string[] {
   return [...aliases].sort((left, right) => right.length - left.length);
 }
 
-/**
- * A file-name slug, the same transformation `scripts/scrape-starters.ts` used to
- * name the Scryfall cache files this package reads back.
- */
+/** A file-name slug: lowercase, unaccented, non-alphanumerics folded to `-`. */
 export function slugify(value: string): string {
   return value
     .toLowerCase()

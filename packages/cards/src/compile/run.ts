@@ -18,29 +18,32 @@
 
 import { cardDefViolations, type CardDef } from '@mtg-lab/engine-client';
 
-import { approximateTokens, buildBundle, type CompileBundle } from './bundle.js';
+import { approximateTokens, buildBundle, withFewShots } from './bundle.js';
 import {
   cacheKey,
+  cacheKeyOf,
   compiledPath,
   isFresh,
   readCompiled,
   writeCompiled,
-  type CacheKeyParts,
 } from './cache.js';
-import { FAST_PATH_VERSION, llmCompilerVersion } from './carddef.js';
 import {
   CompileError,
   DEFAULT_MODEL,
   compileWithModel,
-  isCredentialError,
+  llmMetaOptions,
+  unavailableReason,
   type CardValidator,
   type CompileOptions,
   type CompileUsage,
 } from './compiler.js';
-import { CompiledCorpus } from './corpus.js';
+import type { CompiledCorpus } from './corpus.js';
 import { compileFastPath } from './fastpath.js';
-import { PROMPT_VERSION, cardTurn, systemPrompt } from './prompt.js';
+import { cardTurn, systemPrompt } from './prompt.js';
 import type { CardSource } from './source.js';
+
+/** Below this, the model is asking for a human to look; the run says so. */
+const LOW_CONFIDENCE = 0.7;
 
 /** How a card was dealt with. */
 export type Route = 'cached' | 'fastpath' | 'llm' | 'would-fastpath' | 'would-ask' | 'unknown';
@@ -65,7 +68,11 @@ export interface CardOutcome {
 
 export interface RunOptions {
   readonly source: CardSource;
-  /** Seeded with the hand-written examples, and grown as the run succeeds. */
+  /**
+   * Seeded with the hand-written examples, and **mutated** as the run succeeds:
+   * every card compiled joins it, so a later card in the same deck can take the
+   * fast path on a line an earlier one taught it.
+   */
   readonly corpus: CompiledCorpus;
   readonly compiledDir: string;
   readonly schemaVersion: number;
@@ -108,14 +115,13 @@ export async function runCompile(
   const model = options.model ?? DEFAULT_MODEL;
   const log = options.log ?? ((): void => undefined);
   const outcomes: CardOutcome[] = [];
-  const compiled: CardDef[] = [];
   /**
-   * Set once the API says this machine has no credentials. Every card after
-   * that is reported as still needing the model rather than asked for again:
-   * the answer will not have changed, and twenty-five copies of one 401 is not
-   * a report anybody reads.
+   * Set once the API says the model is out for this run — no credentials, no
+   * credit, no permission. Every card after that is reported as still needing
+   * the model rather than asked for again: the answer will not have changed, and
+   * twenty-five copies of one 401 is not a report anybody reads.
    */
-  let noCredentials: string | null = null;
+  let unavailable: string | null = null;
 
   for (const target of targets) {
     const input = options.source.get(target.name);
@@ -124,16 +130,24 @@ export async function runCompile(
       continue;
     }
 
-    const corpus = grown(options.corpus, compiled, options.source);
-    const bundle = buildBundle(input, corpus);
+    const { corpus } = options;
+    // Bundled without the corpus: picking few-shot neighbours walks it, and only
+    // the model path ever reads them. `withFewShots` fills them in on that one
+    // branch, which is safe because `sourceHash` does not cover them.
+    const bundle = buildBundle(input);
     const path = compiledPath(options.compiledDir, input.name, input.oracleId);
 
     const fast = compileFastPath(bundle, corpus, options.schemaVersion);
-    const key = cacheKey(keyParts(bundle, options.schemaVersion, fast.card !== null, model));
+    // The key a card *would* be written under, asked of whichever route is about
+    // to write it — each route owns its own `meta`, and this reads it back.
+    const key =
+      fast.card !== null
+        ? cacheKeyOf(fast.card)
+        : cacheKey(llmMetaOptions(bundle.sourceHash, options.schemaVersion, model));
 
-    if (options.force !== true && isFresh(readCompiled(path), key)) {
-      const existing = readCompiled(path);
-      if (existing !== null) compiled.push(existing);
+    const existing = options.force === true ? null : readCompiled(path);
+    if (existing !== null && isFresh(existing, key)) {
+      corpus.add(existing, input);
       outcomes.push({ ...blank(target, 'cached', null), card: existing });
       continue;
     }
@@ -158,7 +172,7 @@ export async function runCompile(
         continue;
       }
       if (options.dryRun !== true) writeCompiled(path, fast.card);
-      compiled.push(fast.card);
+      corpus.add(fast.card, input);
       outcomes.push({
         ...blank(target, options.dryRun === true ? 'would-fastpath' : 'fastpath', null),
         card: fast.card,
@@ -166,7 +180,11 @@ export async function runCompile(
       continue;
     }
 
-    const promptTokens = approximateTokens(cardTurn(bundle));
+    // With the neighbours, because that is what the request would carry: a dry
+    // run that quoted the turn without them would understate the bill by half.
+    // Only cards that would actually be asked about pay for picking them.
+    const asked = withFewShots(bundle, corpus);
+    const promptTokens = approximateTokens(cardTurn(asked));
     if (options.dryRun === true) {
       outcomes.push({
         ...blank(target, 'would-ask', null),
@@ -176,17 +194,23 @@ export async function runCompile(
       continue;
     }
 
-    // No client, or no credentials behind it: a fast-path-only run, which is
-    // what a machine without a key gets. Not an error — the card is still to do.
-    if (options.compile == null || noCredentials !== null) {
+    // No client, or the model has gone away: a fast-path-only run, which is what
+    // a machine without a key gets. Not an error — the card is still to do.
+    if (options.compile == null || unavailable !== null) {
       outcomes.push({ ...blank(target, 'would-ask', null), blockers: fast.blockers, promptTokens });
       continue;
     }
 
     try {
-      const result = await compileWithModel(bundle, { ...options.compile, model, log });
+      const result = await compileWithModel(asked, { ...options.compile, model, log });
       writeCompiled(path, result.card);
-      compiled.push(result.card);
+      corpus.add(result.card, input);
+      if (result.output.confidence < LOW_CONFIDENCE) {
+        log(
+          `  ${input.name}: confidence ${result.output.confidence.toFixed(2)} — ` +
+            (result.output.notes === '' ? 'no notes' : result.output.notes),
+        );
+      }
       outcomes.push({
         ...blank(target, 'llm', null),
         card: result.card,
@@ -201,9 +225,10 @@ export async function runCompile(
           : error instanceof Error
             ? error.message
             : String(error);
-      if (isCredentialError(error)) {
-        noCredentials = reason;
-        log(`  no Anthropic credentials (${reason}); compiling the fast path only`);
+      const stopped = unavailableReason(error);
+      if (stopped !== null) {
+        unavailable = stopped;
+        log(`  ${stopped}; compiling the fast path only for the rest of this run`);
         outcomes.push({
           ...blank(target, 'would-ask', null),
           blockers: fast.blockers,
@@ -220,38 +245,6 @@ export async function runCompile(
   }
 
   return outcomes;
-}
-
-/** The cards written so far, folded into the corpus the next card sees. */
-function grown(
-  base: CompiledCorpus,
-  compiled: readonly CardDef[],
-  source: CardSource,
-): CompiledCorpus {
-  return compiled.length === 0 ? base : new CompiledCorpus([...base.cards, ...compiled], source);
-}
-
-/**
- * The key a card would be written under.
- *
- * The fast path and the model produce different `compilerVersion`s and the fast
- * path names no model, so a card the fast path can now take is recompiled — for
- * free — rather than left as whatever the model said about it last month.
- */
-function keyParts(
-  bundle: CompileBundle,
-  schemaVersion: number,
-  viaFastPath: boolean,
-  model: string,
-): CacheKeyParts {
-  return viaFastPath
-    ? { sourceHash: bundle.sourceHash, schemaVersion, compilerVersion: FAST_PATH_VERSION }
-    : {
-        sourceHash: bundle.sourceHash,
-        schemaVersion,
-        compilerVersion: llmCompilerVersion(PROMPT_VERSION),
-        model,
-      };
 }
 
 function blank(target: Target, route: Route, error: string | null): CardOutcome {

@@ -21,7 +21,7 @@ import { migrate, openPoolDb } from '../db/schema.js';
 import { compiledPath, readCompiled } from './cache.js';
 import { CompiledCorpus } from './corpus.js';
 import { distinctCards, readDeck } from './decks.js';
-import { PLAINS, seedPool } from './fixtures.js';
+import { PLAINS, seedPool } from './compile.fixtures.js';
 import { runCompile, totalsOf, type Target } from './run.js';
 import { PoolCardSource } from './source.js';
 

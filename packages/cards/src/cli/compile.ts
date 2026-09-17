@@ -24,14 +24,13 @@ import { parseArgs } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
 import { EngineClient, repoRoot, schemaBundle, type CardDef } from '@mtg-lab/engine-client';
 
+import { COMPILED_DIR, SUPPORT_PATH, readSupport, writeSupport } from '../compile/cache.js';
 import {
-  COMPILED_DIR,
-  SUPPORT_PATH,
-  compiledKeys,
-  readSupport,
-  writeSupport,
-} from '../compile/cache.js';
-import { DEFAULT_MODEL, MODEL_PRICES } from '../compile/compiler.js';
+  CACHE_READ_MULTIPLIER,
+  CACHE_WRITE_MULTIPLIER,
+  DEFAULT_MODEL,
+  MODEL_PRICES,
+} from '../compile/compiler.js';
 import { loadCorpus } from '../compile/corpus.js';
 import { distinctCards, readDeck } from '../compile/decks.js';
 import {
@@ -41,13 +40,11 @@ import {
   type CardOutcome,
   type Target,
 } from '../compile/run.js';
+import { EXAMPLE_DIR } from '../compile/prompt.js';
 import { PoolCardSource, ScryfallCacheCardSource, type CardSource } from '../compile/source.js';
 import { openPoolDb } from '../db/schema.js';
 import { DB_OPTION, type CliCommand } from './command.js';
-import { preview, table } from './render.js';
-
-/** The hand-written cards the corpus is seeded from. */
-const EXAMPLE_DIR = 'engine/crates/carddsl/examples';
+import { percent, preview, table } from './render.js';
 
 const OPTIONS = {
   ...DB_OPTION,
@@ -96,7 +93,7 @@ function limitOf(values: Values): number | undefined {
 }
 
 /** The cards to compile, from whichever of the three selectors was given. */
-function targetsOf(values: Values, root: string, source: CardSource): Target[] {
+function targetsOf(values: Values, source: CardSource, compiled: ReadonlySet<string>): Target[] {
   const chosen = [values.deck, values.card, values['all-missing'] ? '' : undefined].filter(
     (value) => value !== undefined,
   );
@@ -113,52 +110,47 @@ function targetsOf(values: Values, root: string, source: CardSource): Target[] {
   if (values.card !== undefined) {
     return values.card.map((name) => ({ name, copies: 1 }));
   }
-  return allMissing(root, source, values.db, limitOf(values));
+  return allMissing(source, compiled, limitOf(values));
 }
 
 /**
- * Every card in the pool that has no compiled file yet.
+ * Every Standard-legal card with no compiled file yet.
  *
- * Only the pool can answer this — the Scryfall cache is a bag of files with no
- * notion of a pool — so `--all-missing --source scryfall-cache` is refused
- * rather than silently compiling the 270 cards that happen to be on disk.
+ * Only a source that can enumerate a pool can answer this, which is a capability
+ * on the interface rather than a class to test for: a directory of cached JSON
+ * is a bag of files with no notion of a pool, and `--all-missing` over it would
+ * silently mean "the 270 that happen to be on disk".
  */
 function allMissing(
-  root: string,
   source: CardSource,
-  dbPath: string,
+  compiled: ReadonlySet<string>,
   limit: number | undefined,
 ): Target[] {
-  if (!(source instanceof PoolCardSource)) {
-    throw new Error('--all-missing needs the pool database; drop --source scryfall-cache');
+  if (source.standardCards === undefined) {
+    throw new Error(`--all-missing needs a source that knows the pool; ${source.kind} does not`);
   }
-  const done = compiledKeys(join(root, COMPILED_DIR));
-
-  const db = openPoolDb(dbPath, { readOnly: true });
-  try {
-    const missing = db
-      .prepare('SELECT oracle_id, name FROM cards WHERE legal_standard = 1 ORDER BY name')
-      .all()
-      .filter((row) => !done.has(String(row['oracle_id'])))
-      .map((row) => ({ name: String(row['name']), copies: 1 }));
-    return limit === undefined ? missing : missing.slice(0, limit);
-  } finally {
-    db.close();
-  }
+  const missing = source
+    .standardCards()
+    .filter((card) => !compiled.has(card.oracleId))
+    .map((card) => ({ name: card.name, copies: 1 }));
+  return limit === undefined ? missing : missing.slice(0, limit);
 }
 
-function render(outcomes: readonly CardOutcome[], dryRun: boolean, model: string): string {
+function render(
+  outcomes: readonly CardOutcome[],
+  dryRun: boolean,
+  model: string,
+  source: CardSource,
+): string {
   const totals = totalsOf(outcomes);
-  const pct = (part: number, whole: number): string =>
-    whole === 0 ? '—' : `${((100 * part) / whole).toFixed(1)}%`;
-
   const rows: [string, string][] = [
+    ['source', source.kind],
     ['cards', String(totals.cards)],
     ['copies in deck', String(totals.copies)],
     [
       'fast path',
-      `${String(totals.fastPath)} (${pct(totals.fastPath, totals.cards)} of cards, ` +
-        `${pct(totals.fastPathCopies, totals.copies)} of copies)`,
+      `${String(totals.fastPath)} (${percent(totals.fastPath, totals.cards)} of cards, ` +
+        `${percent(totals.fastPathCopies, totals.copies)} of copies)`,
     ],
     ['already cached', String(totals.cached)],
   ];
@@ -173,6 +165,15 @@ function render(outcomes: readonly CardOutcome[], dryRun: boolean, model: string
   }
   if (!dryRun && totals.llm > 0) {
     lines.push('', `  cost: $${totals.costUsd.toFixed(4)} on ${model}`);
+  }
+
+  if (dryRun) {
+    // The point of a dry run is knowing *why* a card costs money, so it names
+    // the line that kept each one off the fast path.
+    const blocked = outcomes
+      .filter((outcome) => outcome.blockers.length > 0)
+      .map((outcome) => `${outcome.name}: ${outcome.blockers[0] ?? ''}`);
+    if (blocked.length > 0) lines.push('', preview('Needs the model, because of', blocked));
   }
 
   const unsupported = outcomes
@@ -213,8 +214,9 @@ function estimate(cards: number, promptTokens: number, model: string): string {
 
   // The system block is written to the cache once and read once per card after
   // that; a cache write bills at ~1.25x an input token and a read at ~0.1x.
-  const cacheWrite = (system * price.input * 1.25) / 1_000_000;
-  const cacheReads = (system * Math.max(0, cards - 1) * price.input * 0.1) / 1_000_000;
+  const cacheWrite = (system * price.input * CACHE_WRITE_MULTIPLIER) / 1_000_000;
+  const cacheReads =
+    (system * Math.max(0, cards - 1) * price.input * CACHE_READ_MULTIPLIER) / 1_000_000;
   const turns = (promptTokens * price.input) / 1_000_000;
   const output = (promptTokens * 0.25 * price.output) / 1_000_000;
   lines.push(
@@ -253,8 +255,11 @@ export const compileCommand: CliCommand = {
     }
 
     try {
-      const targets = targetsOf(values, root, source);
+      // The corpus first, so `--all-missing` can ask it what is already on disk
+      // rather than reading and parsing the same directory a second time.
       const corpus = loadCorpus([join(root, COMPILED_DIR), join(root, EXAMPLE_DIR)], source);
+      const compiled = new Set(corpus.cards.map((card) => card.key));
+      const targets = targetsOf(values, source, compiled);
       const outcomes = await runCompile(targets, {
         source,
         corpus,
@@ -275,7 +280,7 @@ export const compileCommand: CliCommand = {
           .filter((card): card is CardDef => card !== null);
         writeSupport(join(root, SUPPORT_PATH), written);
       }
-      console.log(render(outcomes, dryRun, values.model));
+      console.log(render(outcomes, dryRun, values.model, source));
     } finally {
       close();
       await engine?.stop();
@@ -307,40 +312,29 @@ export const coverageCommand: CliCommand = {
     const byName = new Map(Object.values(support).map((entry) => [entry.name, entry] as const));
 
     const cards = distinctCards(readDeck(values.deck));
-    const rows: [string, string][] = [];
-    let playableCards = 0;
-    let playableCopies = 0;
-    let copies = 0;
-    const missing: string[] = [];
+    const copies = cards.reduce((sum, card) => sum + card.copies, 0);
+    // `partial` still loads and still plays; it is the abilities inside it that
+    // are missing, which is what `cards gaps` will report.
+    const missing = cards.filter((card) => !byName.has(card.name)).map((card) => card.name);
+    const playableCopies = cards
+      .filter((card) => byName.has(card.name))
+      .reduce((sum, card) => sum + card.copies, 0);
+    const playableCards = cards.length - missing.length;
 
-    for (const card of cards) {
-      copies += card.copies;
-      const entry = byName.get(card.name);
-      // `partial` still loads and still plays; it is the abilities inside it
-      // that are missing, which is what `cards gaps` will report.
-      if (entry === undefined) missing.push(card.name);
-      else {
-        playableCards += 1;
-        playableCopies += card.copies;
-      }
-    }
-
-    const pct = (part: number, whole: number): string =>
-      whole === 0 ? '—' : `${((100 * part) / whole).toFixed(1)}%`;
-    rows.push(
+    const rows: [string, string][] = [
       [
         'cards compiled',
-        `${String(playableCards)}/${String(cards.length)} (${pct(playableCards, cards.length)})`,
+        `${String(playableCards)}/${String(cards.length)} (${percent(playableCards, cards.length)})`,
       ],
       [
         'copies playable',
-        `${String(playableCopies)}/${String(copies)} (${pct(playableCopies, copies)})`,
+        `${String(playableCopies)}/${String(copies)} (${percent(playableCopies, copies)})`,
       ],
       [
         'of those, partial',
         String(cards.filter((card) => byName.get(card.name)?.status === 'partial').length),
       ],
-    );
+    ];
 
     const lines = [table(rows)];
     if (missing.length > 0) lines.push('', preview('Not compiled yet', missing));

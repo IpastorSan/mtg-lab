@@ -19,6 +19,7 @@ import { join } from 'node:path';
 
 import type { CardDef } from '@mtg-lab/engine-client';
 
+import { FEW_SHOT_LIMIT } from './bundle.js';
 import { engineKeyword } from './keywords.js';
 import type { CardSource, CompileInput } from './source.js';
 import { normaliseAbilityText } from './text.js';
@@ -37,40 +38,58 @@ const SCORES = { abilityId: 4, abilityText: 4, keyword: 2, type: 1 } as const;
 /**
  * Compiled cards, with the indexes the compiler consults.
  *
- * Construction reads files and, when a source is given, one query per card to
- * recover the MTGA ability ids its lines were printed with. That is what makes
- * "cards sharing an MTGA ability id" answerable at all: a `CardDef` carries the
- * oracle text of each ability but not MTGA's id for it.
+ * Construction reads the cards it is given and, when a source is given, makes
+ * one lookup per card to recover the MTGA ability ids its lines were printed
+ * with. That is what makes "cards sharing an MTGA ability id" answerable at all:
+ * a `CardDef` carries the oracle text of each ability but not MTGA's id for it.
+ *
+ * It is **mutable**, and that is the point. A run adds every card it compiles so
+ * the next card can take the fast path on a line this one taught it, and
+ * {@link add} indexes exactly that one card. Rebuilding the corpus per card
+ * instead would re-derive both maps and re-query the pool for every card already
+ * in it — over the 3,479-card pool that is six million lookups and twenty
+ * minutes, to learn nothing that was not already known.
  */
 export class CompiledCorpus {
-  readonly #cards: readonly CardDef[];
+  readonly #cards: CardDef[];
   /** Normalised ability text → the compiled ability; first writer wins. */
   readonly #byAbilityText = new Map<string, KnownAbility>();
   /** MTGA ability id → the cards that print that line. */
   readonly #byMtgaAbility = new Map<number, CardDef[]>();
 
   constructor(cards: readonly CardDef[], source: CardSource | null = null) {
-    this.#cards = cards;
-    for (const card of cards) {
-      for (const ability of card.abilities) {
-        // `unsupported` is a record of a gap, not a translation worth reusing.
-        if (ability.kind === 'unsupported') continue;
-        const key = normaliseAbilityText(ability.text, card.name);
-        if (key !== '' && !this.#byAbilityText.has(key)) {
-          this.#byAbilityText.set(key, { ability, card });
-        }
-      }
-      for (const line of source?.get(card.key)?.mtga ?? []) {
-        const known = this.#byMtgaAbility.get(line.abilityId) ?? [];
-        known.push(card);
-        this.#byMtgaAbility.set(line.abilityId, known);
-      }
-    }
+    this.#cards = [];
+    for (const card of cards) this.add(card, source?.get(card.key) ?? null);
   }
 
-  /** Every compiled card, in the order they were read. */
+  /** Every compiled card, in the order they were added. */
   get cards(): readonly CardDef[] {
     return this.#cards;
+  }
+
+  /**
+   * Index one more card.
+   *
+   * `input` is what the card was compiled from, and is only read for its MTGA
+   * ability ids — the caller of a run already has it in hand, which is why this
+   * needs no lookup of its own. `null` means "index the text, we do not know the
+   * ids", which is what a corpus built with no card source gets.
+   */
+  add(card: CardDef, input: CompileInput | null): void {
+    this.#cards.push(card);
+    for (const ability of card.abilities) {
+      // `unsupported` is a record of a gap, not a translation worth reusing.
+      if (ability.kind === 'unsupported') continue;
+      const key = normaliseAbilityText(ability.text, card.name);
+      if (key !== '' && !this.#byAbilityText.has(key)) {
+        this.#byAbilityText.set(key, { ability, card });
+      }
+    }
+    for (const line of input?.mtga ?? []) {
+      const known = this.#byMtgaAbility.get(line.abilityId) ?? [];
+      known.push(card);
+      this.#byMtgaAbility.set(line.abilityId, known);
+    }
   }
 
   /**
@@ -91,7 +110,7 @@ export class CompiledCorpus {
    * neighbours are deliberately *not* part of the cache key, so this ordering
    * changing as the corpus grows must not be able to invalidate anything.
    */
-  neighbours(input: CompileInput, limit = 5): CardDef[] {
+  neighbours(input: CompileInput, limit: number = FEW_SHOT_LIMIT): CardDef[] {
     const scores = new Map<CardDef, number>();
     const add = (card: CardDef, score: number): void => {
       if (card.key === input.oracleId) return;

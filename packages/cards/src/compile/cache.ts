@@ -14,7 +14,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { CardDef } from '@mtg-lab/engine-client';
@@ -161,20 +161,4 @@ export function writeSupport(path: string, cards: readonly CardDef[]): SupportIn
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, `${JSON.stringify(sorted, null, 2)}\n`);
   return sorted;
-}
-
-/** Every compiled card on disk, for the corpus and for `--all-missing`. */
-export function compiledKeys(dir: string): Set<string> {
-  const keys = new Set<string>();
-  let names: string[];
-  try {
-    names = readdirSync(dir).filter((name) => name.endsWith('.json'));
-  } catch {
-    return keys;
-  }
-  for (const name of names) {
-    const card = readCompiled(join(dir, name));
-    if (card !== null) keys.add(card.key);
-  }
-  return keys;
 }

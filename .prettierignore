@@ -33,4 +33,4 @@ apps/web/src/app/tokens.css
 # Committed copy of what `mtg-engine schema --vocabulary` prints, inlined into the
 # compiler prompt. Reformatting it would make its next regeneration a fake diff, and
 # `prompt.test.ts` compares it against the binary byte for byte.
-packages/cards/src/compile/prompts/vocabulary.md
+packages/cards/prompts/vocabulary.md

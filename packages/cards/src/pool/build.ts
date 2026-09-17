@@ -37,6 +37,45 @@ export const FACE_SEPARATOR = ' // ';
 /** Oracle text gets its own separator — a card's text can contain ` // `. */
 export const FACE_TEXT_SEPARATOR = '\n//\n';
 
+/** One face of a card, as the joined columns split back apart. */
+export interface JoinedFace {
+  readonly name: string;
+  readonly manaCost: string;
+  readonly typeLine: string;
+  readonly oracleText: string;
+}
+
+/**
+ * Split the joined columns back into faces — the inverse of the join above.
+ *
+ * It lives here, next to the separators and next to the code that joins, because
+ * a writer and a reader that agree only by comment are a writer and a reader
+ * that will one day disagree: the catalogue drawer and the DSL compiler both
+ * split a card's faces, and neither should own the rule.
+ *
+ * A single-faced card is one face, which is what makes the result safe to read
+ * unconditionally.
+ */
+export function splitJoinedFaces(
+  name: string,
+  manaCost: string,
+  typeLine: string,
+  oracleText: string,
+): JoinedFace[] {
+  const names = name.split(FACE_SEPARATOR);
+  if (names.length < 2) return [{ name, manaCost, typeLine, oracleText }];
+
+  const manaCosts = manaCost.split(FACE_SEPARATOR);
+  const typeLines = typeLine.split(FACE_SEPARATOR);
+  const texts = oracleText.split(FACE_TEXT_SEPARATOR);
+  return names.map((faceName, index) => ({
+    name: faceName.trim(),
+    manaCost: (manaCosts[index] ?? '').trim(),
+    typeLine: (typeLines[index] ?? '').trim(),
+    oracleText: (texts[index] ?? '').trim(),
+  }));
+}
+
 /** One Arena printing of a pool card, with MTGA's reading of its rules text. */
 export interface PoolPrinting {
   readonly grpId: number;

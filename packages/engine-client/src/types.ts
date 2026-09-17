@@ -7,7 +7,7 @@
  * params and results of each method, and the error a failure arrives as. If you
  * find yourself hand-writing a payload type, the schema is missing it.
  */
-import type { CardDef } from './generated/card-def.js';
+import type { CardDef, Supertype } from './generated/card-def.js';
 import type { Decision } from './generated/decision.js';
 import type {
   AttackerOption,
@@ -225,4 +225,5 @@ export type {
   PlayerSummary,
   PlayerView,
   Step,
+  Supertype,
 };

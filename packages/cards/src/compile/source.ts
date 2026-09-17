@@ -27,11 +27,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, StatementSync } from 'node:sqlite';
 
+import type { CardType, Supertype } from '@mtg-lab/engine-client';
+
+import { num, nullableStr, str, strings } from '../db/rows.js';
 import { ABILITY_CATEGORY_NAMES } from '../mtga/db.js';
+import { FACE_TEXT_SEPARATOR, splitJoinedFaces } from '../pool/build.js';
 import type { ScryfallCard } from '../scryfall/types.js';
-import { FACE_TEXT_SEPARATOR, slugify } from './text.js';
+import { slugify } from './text.js';
 
 /** One rules-text line as MTGA classified it. */
 export interface MtgaLine {
@@ -87,32 +91,64 @@ export interface CompileInput {
   readonly mtga: readonly MtgaLine[];
 }
 
+/** One card of the pool, as `--all-missing` enumerates it. */
+export interface PoolEntry {
+  readonly oracleId: string;
+  readonly name: string;
+}
+
 /** Where a {@link CompileInput} can be asked for. */
 export interface CardSource {
   /** Named in the CLI's report, so a run says which source answered. */
   readonly kind: string;
   /** By oracle id or by exact card name; `null` when this source has neither. */
   get(oracleIdOrName: string): CompileInput | null;
+  /**
+   * Every Standard-legal card this source can enumerate, for `--all-missing`.
+   *
+   * Optional because it is a real capability and not every source has it: a
+   * directory of cached JSON is a bag of files with no notion of a pool, and
+   * asking it for "everything" would silently mean "the 270 that happen to be on
+   * disk". Absent is the honest answer, and the CLI says so — which is better
+   * than the caller testing for a concrete class.
+   */
+  standardCards?(): readonly PoolEntry[];
 }
 
-/** The DSL's nine card types, lowercase, for parsing a type line. */
-const CARD_TYPES = new Set([
-  'artifact',
-  'battle',
-  'creature',
-  'enchantment',
-  'instant',
-  'kindred',
-  'land',
-  'planeswalker',
-  'sorcery',
-]);
+/**
+ * The DSL's card types and supertypes, for parsing a type line.
+ *
+ * Written as exhaustive records over the generated unions rather than as bare
+ * sets, so `tsc` fails here when Rust adds or renames one. That matters more
+ * than it looks: {@link splitTypeLine} *drops* a word it does not recognise, so
+ * a card type this table had never heard of would produce cards silently
+ * missing a type rather than an error anybody could act on.
+ */
+const CARD_TYPES: Readonly<Record<CardType, true>> = {
+  artifact: true,
+  battle: true,
+  creature: true,
+  enchantment: true,
+  instant: true,
+  kindred: true,
+  land: true,
+  planeswalker: true,
+  sorcery: true,
+};
 
-/** The DSL's four supertypes, lowercase. */
-const SUPERTYPES = new Set(['basic', 'legendary', 'snow', 'world']);
+const SUPERTYPES: Readonly<Record<Supertype, true>> = {
+  basic: true,
+  legendary: true,
+  snow: true,
+  world: true,
+};
 
 /** Scryfall prints an em dash between the types and the subtypes. */
 const TYPE_LINE_DASH = '—';
+
+/** Everything the compiler reads off a `cards` row. */
+const CARD_COLUMNS = `oracle_id, name, mana_cost, mana_value, type_line, types, subtypes,
+  supertypes, colors, power, toughness, loyalty, oracle_text, keywords, layout`;
 
 interface SplitTypeLine {
   readonly types: string[];
@@ -135,38 +171,12 @@ export function splitTypeLine(typeLine: string): SplitTypeLine {
 
   for (const word of head.trim().split(/\s+/)) {
     const lower = word.toLowerCase();
-    if (SUPERTYPES.has(lower)) supertypes.push(lower);
-    else if (CARD_TYPES.has(lower)) types.push(lower);
+    if (Object.hasOwn(SUPERTYPES, lower)) supertypes.push(lower);
+    else if (Object.hasOwn(CARD_TYPES, lower)) types.push(lower);
   }
 
   const subtypes = tail.trim() === '' ? [] : tail.trim().split(/\s+/);
   return { types, subtypes, supertypes };
-}
-
-/** JSON columns are stored as text; a corrupt one is an empty list, not a crash. */
-function jsonStrings(value: unknown): string[] {
-  if (typeof value !== 'string') return [];
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function text(row: Record<string, unknown>, key: string): string {
-  const value = row[key];
-  return typeof value === 'string' ? value : '';
-}
-
-function nullable(row: Record<string, unknown>, key: string): string | null {
-  const value = row[key];
-  return typeof value === 'string' && value !== '' ? value : null;
-}
-
-function number(row: Record<string, unknown>, key: string): number {
-  const value = row[key];
-  return typeof value === 'number' ? value : Number(value ?? 0);
 }
 
 /**
@@ -180,6 +190,28 @@ export class PoolCardSource implements CardSource {
   readonly #db: DatabaseSync;
   /** When the pool has never heard of the card, ask this. */
   readonly #fallback: CardSource | null;
+  /**
+   * What has already been looked up.
+   *
+   * The compiler asks for the same card more than once — the corpus indexes it,
+   * the run bundles it — and a `CompileInput` is a pure function of the two
+   * queries below, so the second ask is free. The Scryfall source memoises for
+   * the same reason.
+   */
+  readonly #memo = new Map<string, CompileInput | null>();
+
+  /**
+   * Prepared once, not per call.
+   *
+   * Two statements rather than one `oracle_id = ? OR name = ?`: the `OR` plus
+   * the `COLLATE NOCASE` defeats the primary key and SQLite full-scans the
+   * table, which is 60x slower than the indexed lookup — and every lookup the
+   * corpus makes is by oracle id, so it never needed the name branch at all.
+   */
+  #byId: StatementSync | undefined;
+  #byName: StatementSync | undefined;
+  #abilities: StatementSync | undefined;
+  #standard: StatementSync | undefined;
 
   constructor(db: DatabaseSync, fallback: CardSource | null = null) {
     this.#db = db;
@@ -187,37 +219,53 @@ export class PoolCardSource implements CardSource {
   }
 
   get(oracleIdOrName: string): CompileInput | null {
-    const row = this.#db
-      .prepare(
-        `SELECT oracle_id, name, mana_cost, mana_value, type_line, types, subtypes, supertypes,
-                colors, power, toughness, loyalty, oracle_text, keywords, layout
-         FROM cards WHERE oracle_id = ? OR name = ? COLLATE NOCASE LIMIT 1`,
-      )
-      .get(oracleIdOrName, oracleIdOrName);
+    const known = this.#memo.get(oracleIdOrName);
+    if (known !== undefined) return known;
+    const input = this.#lookUp(oracleIdOrName);
+    this.#memo.set(oracleIdOrName, input);
+    return input;
+  }
+
+  /** Every Standard-legal card in the pool, by name. */
+  standardCards(): PoolEntry[] {
+    this.#standard ??= this.#db.prepare(
+      'SELECT oracle_id, name FROM cards WHERE legal_standard = 1 ORDER BY name',
+    );
+    return this.#standard
+      .all()
+      .map((row) => ({ oracleId: str(row, 'oracle_id'), name: str(row, 'name') }));
+  }
+
+  #lookUp(oracleIdOrName: string): CompileInput | null {
+    this.#byId ??= this.#db.prepare(`SELECT ${CARD_COLUMNS} FROM cards WHERE oracle_id = ?`);
+    this.#byName ??= this.#db.prepare(
+      `SELECT ${CARD_COLUMNS} FROM cards WHERE name = ? COLLATE NOCASE LIMIT 1`,
+    );
+    const row = this.#byId.get(oracleIdOrName) ?? this.#byName.get(oracleIdOrName);
     if (row === undefined) return this.#fallback?.get(oracleIdOrName) ?? null;
 
-    const oracleId = text(row, 'oracle_id');
-    const name = text(row, 'name');
-    const manaCost = text(row, 'mana_cost');
-    const typeLine = text(row, 'type_line');
-    const oracleText = text(row, 'oracle_text');
+    const oracleId = str(row, 'oracle_id');
+    const name = str(row, 'name');
+    const manaCost = str(row, 'mana_cost');
+    const typeLine = str(row, 'type_line');
+    const oracleText = str(row, 'oracle_text');
     return {
       oracleId,
       name,
       manaCost,
-      manaValue: number(row, 'mana_value'),
+      manaValue: num(row, 'mana_value'),
       typeLine,
-      types: jsonStrings(row['types']).map((type) => type.toLowerCase()),
-      subtypes: jsonStrings(row['subtypes']),
-      supertypes: jsonStrings(row['supertypes']).map((type) => type.toLowerCase()),
-      colors: jsonStrings(row['colors']),
-      power: nullable(row, 'power'),
-      toughness: nullable(row, 'toughness'),
-      loyalty: nullable(row, 'loyalty'),
+      types: strings(row, 'types').map((type) => type.toLowerCase()),
+      subtypes: strings(row, 'subtypes'),
+      supertypes: strings(row, 'supertypes').map((type) => type.toLowerCase()),
+      colors: strings(row, 'colors'),
+      power: nullableStr(row, 'power'),
+      toughness: nullableStr(row, 'toughness'),
+      loyalty: nullableStr(row, 'loyalty'),
       oracleText,
-      keywords: jsonStrings(row['keywords']),
-      layout: text(row, 'layout'),
-      faces: splitFaces(name, manaCost, typeLine, oracleText),
+      keywords: strings(row, 'keywords'),
+      layout: str(row, 'layout'),
+      faces: splitJoinedFaces(name, manaCost, typeLine, oracleText),
       mtga: this.#mtgaLines(oracleId),
     };
   }
@@ -231,29 +279,27 @@ export class PoolCardSource implements CardSource {
    * everything six times.
    */
   #mtgaLines(oracleId: string): MtgaLine[] {
-    const rows = this.#db
-      .prepare(
-        `SELECT DISTINCT a.ordinal, a.mtga_ability_id, a.text, a.category, a.sub_category
-         FROM abilities a JOIN printings p ON p.grp_id = a.grp_id
-         WHERE p.oracle_id = ?
-         ORDER BY a.ordinal, a.mtga_ability_id`,
-      )
-      .all(oracleId);
+    this.#abilities ??= this.#db.prepare(
+      `SELECT DISTINCT a.ordinal, a.mtga_ability_id, a.text, a.category, a.sub_category
+       FROM abilities a JOIN printings p ON p.grp_id = a.grp_id
+       WHERE p.oracle_id = ?
+       ORDER BY a.ordinal, a.mtga_ability_id`,
+    );
 
     const seen = new Set<string>();
     const lines: MtgaLine[] = [];
-    for (const row of rows) {
-      const ordinal = number(row, 'ordinal');
-      const abilityId = number(row, 'mtga_ability_id');
+    for (const row of this.#abilities.all(oracleId)) {
+      const ordinal = num(row, 'ordinal');
+      const abilityId = num(row, 'mtga_ability_id');
       const key = `${String(ordinal)}:${String(abilityId)}`;
       if (seen.has(key)) continue;
       seen.add(key);
       lines.push({
         ordinal,
         abilityId,
-        text: text(row, 'text'),
-        category: ABILITY_CATEGORY_NAMES[number(row, 'category')] ?? 'unknown',
-        subCategory: number(row, 'sub_category'),
+        text: str(row, 'text'),
+        category: ABILITY_CATEGORY_NAMES[num(row, 'category')] ?? 'unknown',
+        subCategory: num(row, 'sub_category'),
       });
     }
     return lines;
@@ -337,35 +383,7 @@ export function toCompileInput(card: ScryfallCard | null): CompileInput | null {
             typeLine: face.type_line ?? '',
             oracleText: face.oracle_text ?? '',
           }))
-        : splitFaces(card.name, manaCost, typeLine, oracleText),
+        : splitJoinedFaces(card.name, manaCost, typeLine, oracleText),
     mtga: [],
   };
-}
-
-/**
- * Split the pool's joined columns back into faces.
- *
- * `pool/build.ts` joins a card's faces with ` // ` and their texts with `\n//\n`
- * to keep one row per oracle card; `queries.ts` splits them for the catalogue
- * drawer and this splits them for the prompt. A single-faced card is one face,
- * which is what makes the field safe to read unconditionally.
- */
-function splitFaces(
-  name: string,
-  manaCost: string,
-  typeLine: string,
-  oracleText: string,
-): CompileFace[] {
-  const names = name.split(' // ');
-  if (names.length < 2) return [{ name, manaCost, typeLine, oracleText }];
-
-  const manaCosts = manaCost.split(' // ');
-  const typeLines = typeLine.split(' // ');
-  const texts = oracleText.split(FACE_TEXT_SEPARATOR);
-  return names.map((faceName, index) => ({
-    name: faceName.trim(),
-    manaCost: (manaCosts[index] ?? '').trim(),
-    typeLine: (typeLines[index] ?? '').trim(),
-    oracleText: (texts[index] ?? '').trim(),
-  }));
 }

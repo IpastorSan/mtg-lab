@@ -63,7 +63,7 @@ function printings(grpId: number, abilities: readonly MtgaAbility[]): PoolCard['
 }
 
 /** Two keyword lines, one of them with reminder text. The fast path takes it. */
-export const SERRA_ANGEL = card({
+const SERRA_ANGEL = card({
   oracleId: '4b7ac066-e5c7-43e6-9e7e-2739b24a905d',
   name: 'Serra Angel',
   manaCost: '{3}{W}{W}',
@@ -93,7 +93,7 @@ export const PLAINS = card({
 });
 
 /** A vanilla creature: no lines, and no keywords either. */
-export const GRIZZLY_BEARS = card({
+const GRIZZLY_BEARS = card({
   oracleId: '0b17e3c5-6e1f-4d1f-8f3f-4f2f6a0f0001',
   name: 'Grizzly Bears',
   manaCost: '{1}{G}',
@@ -109,7 +109,7 @@ export const GRIZZLY_BEARS = card({
 });
 
 /** One line, and it is exactly a mana ability. */
-export const LLANOWAR_ELVES = card({
+const LLANOWAR_ELVES = card({
   oracleId: '68954295-54e3-4303-a6bc-fc4547a4e3a3',
   name: 'Llanowar Elves',
   manaCost: '{G}',
@@ -126,7 +126,7 @@ export const LLANOWAR_ELVES = card({
 });
 
 /** A trigger. Nothing in the fast path's three rules can take this. */
-export const CLOUDKIN_SEER = card({
+const CLOUDKIN_SEER = card({
   oracleId: 'c4e1f3aa-2b4e-4c7e-9d31-1f2a3b4c5d6e',
   name: 'Cloudkin Seer',
   manaCost: '{2}{U}',
@@ -146,15 +146,9 @@ export const CLOUDKIN_SEER = card({
   ]),
 });
 
-export const FIXTURE_CARDS = [
-  SERRA_ANGEL,
-  PLAINS,
-  GRIZZLY_BEARS,
-  LLANOWAR_ELVES,
-  CLOUDKIN_SEER,
-] as const;
+const FIXTURE_CARDS = [SERRA_ANGEL, PLAINS, GRIZZLY_BEARS, LLANOWAR_ELVES, CLOUDKIN_SEER];
 
 /** Write them all into an open (usually in-memory) pool database. */
-export function seedPool(db: DatabaseSync, cards: readonly PoolCard[] = FIXTURE_CARDS): void {
-  writePool(db, cards);
+export function seedPool(db: DatabaseSync): void {
+  writePool(db, FIXTURE_CARDS);
 }

@@ -17,7 +17,7 @@ import { migrate, openPoolDb } from '../db/schema.js';
 import { buildBundle } from './bundle.js';
 import { CompiledCorpus } from './corpus.js';
 import { compileFastPath } from './fastpath.js';
-import { seedPool } from './fixtures.js';
+import { seedPool } from './compile.fixtures.js';
 import { PoolCardSource } from './source.js';
 
 const SCHEMA_VERSION = schemaBundle().schemaVersion;

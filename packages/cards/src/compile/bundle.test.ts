@@ -7,7 +7,7 @@ import type { CardDef } from '@mtg-lab/engine-client';
 import { migrate, openPoolDb } from '../db/schema.js';
 import { buildBundle, sourceHash } from './bundle.js';
 import { CompiledCorpus } from './corpus.js';
-import { seedPool } from './fixtures.js';
+import { seedPool } from './compile.fixtures.js';
 import { PoolCardSource, type CompileInput } from './source.js';
 import { canonicalJson } from './text.js';
 
