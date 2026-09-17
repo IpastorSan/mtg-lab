@@ -25,6 +25,8 @@ Three more, after only, for the surfaces a grid shot cannot show:
 | The drawer, Forest — a two-colour card, both pigments as chips, the Scryfall image untouched | `screenshots/after-drawer-forest.png` |
 | An empty filter, Island — the chest plate dissolved into the paper | `screenshots/after-empty-island.png` |
 | 414px, Plains — the land switcher wrapped, one column, no sideways scroll | `screenshots/after-mobile-plains.png` |
+| The art view, Plains — five columns of uncropped card, identity as a stripe beside each (MTG-43) | `screenshots/after-art-plains.png` |
+| The art view, Swamp — the same wall by the darkest light, images at full fidelity, undimmed | `screenshots/after-art-swamp.png` |
 
 The five preview screenshots from MTG-38 (`screenshots/{plains,island,…}.png`) are the
 design's own, not the app's, and are left alone.
@@ -108,6 +110,32 @@ page is forty-eight requests to somebody else's CDN for something nobody asked t
 The real card is one hover away (`HoverCard`, one image, on demand) and the whole card is in
 the drawer. Both uncropped, unmodified, untinted, with the artist credited.
 
+### … and then the art view was added beside it (MTG-43)
+
+The text tile answered "how do we say colour identity without covering a card image". It did
+not answer "let me look at the cards", which is what the pool is also for, so the catalogue
+now has two grids and a toggle in the toolbar beside the sort, styled like the land switcher.
+**Text stays the default**: nothing above changed its mind, and the reasons it gives are still
+the reasons.
+
+The art view keeps every rule § 0 sets. The image is Scryfall's `normal` at its own aspect
+ratio, uncropped, with no overlay, tint, `filter` or blend on it and nothing printed over it —
+so the copyright line and the artist credit it carries are intact, which is also why the view
+needs no separate credit line. The signature moves rather than being dropped: the identity
+wash becomes a thin stripe down the tile's binding edge, in a gutter *beside* the image, one
+band per colour, torn with the same paper mask. It spreads on hover inside that gutter, so the
+gesture is the tile's and the image never moves (§ 7).
+
+Two things are worth knowing about how it is built. The chosen view rides in the URL
+(`?view=text|art`, absent when text) and is also remembered in `localStorage` next to the
+theme, resolved by the same blocking script in `<head>`: the URL wins, the memory answers when
+the URL says nothing, and the switcher writes the memory back into the URL so every link on
+the page keeps the view. And both grids ship in the same HTML, with `<html data-view>` and
+unlayered CSS choosing between them — that is what makes the switch a repaint instead of a
+render and the cold load flash-free. It costs no requests: a lazy image in a `display: none`
+subtree is never in a viewport, so the hidden pane fetches nothing, and `pnpm web e2e` asserts
+exactly that, because the text tile's third argument depends on it.
+
 ### The wash is a bleed, not a fill
 
 The preview drew the wash across 46% of the tile with `--muted-foreground` type over it.
@@ -187,8 +215,10 @@ that went grey at dusk would be a different identity.
 
 ## Checks
 
-- `pnpm web e2e` — 9 passed: the four MTG-37 smoke tests, unchanged and still green, plus one
-  contrast test per land.
+- `pnpm web e2e` — 13 passed: the four MTG-37 smoke tests, unchanged and still green, one
+  contrast test per land, and MTG-43's four on the art view (it draws Scryfall images, it
+  round-trips through the URL, it is remembered before the first paint, and the text view
+  still asks that CDN for nothing).
 - No horizontal scroll at 400px in any of the five themes, on the grid and on the empty state.
 - Root gates: `typecheck`, `lint`, `test`, `build`, `format:check`; `cargo build`, `test`,
   `clippy`, `fmt`.
