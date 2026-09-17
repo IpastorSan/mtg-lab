@@ -1,44 +1,195 @@
 //! The verbs: what actually happens when a spell or ability resolves.
 //!
-//! An ability is a list of these, resolved in order. v0 carries the ten verbs
-//! the M0 cards need; `docs/engine-design.md` lists the ~55 of v1. The set is
-//! deliberately closed — a text the compiler cannot express with these verbs has
-//! to come back as [`crate::ability::Ability::Unsupported`] instead of as a
-//! plausible-looking approximation, which is how gaps get counted rather than
-//! played.
+//! An ability is a list of these, resolved in order. v1 carries the whole
+//! vocabulary `docs/engine-design.md` lists — the ten verbs v0 had plus the rest
+//! of the list — and the set is closed on purpose: a text the compiler cannot
+//! express with these verbs has to come back as
+//! [`crate::ability::Ability::Unsupported`] instead of as a plausible-looking
+//! approximation, which is how gaps get counted rather than played.
+//!
+//! **Declared here, interpreted in MTG-21.** This crate describes what a card
+//! does; `engine` is what does it, and it implements the v0 ten today. A verb
+//! the interpreter has not reached yet is not a silent no-op — it is
+//! `EngineError::NotImplemented` naming the verb, which a test sees and a game
+//! reports.
+//!
+//! # How to read the list
+//!
+//! The verbs fall into six groups, and the enum is written in that order:
+//!
+//! 1. **damage and removal** — what happens to a permanent;
+//! 2. **zones** — moving objects between them;
+//! 3. **cards, life and mana** — what happens to a player;
+//! 4. **characteristics** — what an object temporarily becomes;
+//! 5. **counters and control**;
+//! 6. **control flow** — the verbs whose arguments are other verbs.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::amount::Amount;
+use crate::amount::{Amount, CounterKind};
+use crate::card::CardType;
 use crate::condition::Condition;
+use crate::cost::Cost;
 use crate::duration::Duration;
-use crate::selector::Ref;
+use crate::keyword::Keyword;
+use crate::selector::{ObjectSelector, Ref, Zone};
 
 /// One thing that happens when an ability resolves.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Effect {
+    // --- what happens to a permanent ---
     /// Deal damage to a creature, a player, a planeswalker or a battle.
     DealDamage(DealDamage),
     /// Destroy a permanent. Indestructible and regeneration are the engine's problem.
     Destroy(Destroy),
-    /// Change power and toughness for a while.
-    PumpPt(PumpPt),
-    /// A player gains life.
-    GainLife(GainLife),
-    /// A player loses life.
-    LoseLife(LoseLife),
-    /// A player draws cards.
-    Draw(Draw),
     /// Tap a permanent.
     Tap(Tap),
     /// Untap a permanent.
     Untap(Untap),
+    /// Two creatures deal damage equal to their power to each other (CR 701.13).
+    Fight(Fight),
+    /// Prevent damage that would be dealt (CR 615).
+    PreventDamage(PreventDamage),
+    /// Counter a spell or ability on the stack (CR 701.5).
+    Counter(CounterSpell),
+
+    // --- zones ---
+    /// Exile an object, optionally until something brings it back.
+    Exile(Exile),
+    /// Put an object into its owner's hand.
+    ReturnToHand(ReturnToHand),
+    /// Put an object onto the battlefield from wherever it is.
+    PutOntoBattlefield(PutOntoBattlefield),
+    /// Its controller sacrifices it (CR 701.17).
+    Sacrifice(Sacrifice),
+    /// Attach an Aura or an Equipment to something (CR 701.3).
+    Attach(Attach),
+    /// Search a library for cards, then shuffle it (CR 701.19).
+    SearchLibrary(SearchLibrary),
     /// Create token copies of a token definition.
     CreateToken(CreateToken),
+
+    // --- cards, life and mana ---
+    /// A player draws cards.
+    Draw(Draw),
+    /// A player discards cards.
+    Discard(Discard),
+    /// A player puts cards from the top of their library into their graveyard.
+    Mill(Mill),
+    /// A player gains life.
+    GainLife(GainLife),
+    /// A player loses life.
+    LoseLife(LoseLife),
+    /// Look at the top cards and put any of them on the bottom (CR 701.18).
+    Scry(Scry),
+    /// Look at the top cards and put any of them in the graveyard (CR 701.44).
+    Surveil(Surveil),
+    /// Add mana to a player's pool.
+    AddMana(AddMana),
+
+    // --- characteristics ---
+    /// Change power and toughness for a while.
+    PumpPt(PumpPt),
+    /// Set power and toughness to fixed values for a while.
+    SetPt(SetPt),
+    /// Grant keyword abilities for a while.
+    GainKeyword(GainKeyword),
+    /// Grant a whole ability for a while.
+    GrantAbility(GrantAbility),
+    /// Remove every ability an object has (CR 613.1f, layer 6).
+    LoseAllAbilities(LoseAllAbilities),
+    /// Add card types, e.g. "becomes a creature in addition to its other types".
+    AddType(AddType),
+    /// The affected creature can't attack for a while.
+    CantAttack(RestrictionEffect),
+    /// The affected creature can't block for a while.
+    CantBlock(RestrictionEffect),
+    /// The affected creature can't be blocked for a while.
+    CantBeBlocked(RestrictionEffect),
+
+    // --- counters and control ---
+    /// Put counters on an object.
+    AddCounters(AddCounters),
+    /// Take counters off an object.
+    RemoveCounters(RemoveCounters),
+    /// A player gains control of a permanent (CR 613.1c, layer 2).
+    GainControl(GainControl),
+
+    // --- control flow ---
     /// Branch on a condition.
     If(IfEffect),
+    /// Run the same effects once per matching object, bound to a variable.
+    ForEach(ForEach),
+    /// Bind a value to a name the rest of the ability can read.
+    Let(LetEffect),
+    /// Ask a player to choose objects, and bind what they chose.
+    Choose(Choose),
+    /// Ask a player whether to do this at all ("you may …").
+    May(May),
+    /// Run the same effects a number of times.
+    Repeat(Repeat),
+    /// Set up something that happens later ("at the beginning of the next end step, …").
+    DelayedTrigger(DelayedTrigger),
+    /// Do this unless a player pays a cost.
+    UnlessPays(UnlessPays),
+}
+
+impl Effect {
+    /// The wire name of this verb, as `kind` spells it.
+    ///
+    /// The interpreter names the verb it has not reached yet in its
+    /// `NotImplemented` error, and a renderer names it in a log. One `match`
+    /// here beats a `serde_json` round trip at each of those call sites, and it
+    /// stops compiling when a verb is added without one.
+    #[must_use]
+    pub const fn kind(&self) -> &'static str {
+        match self {
+            Self::DealDamage(_) => "dealDamage",
+            Self::Destroy(_) => "destroy",
+            Self::Tap(_) => "tap",
+            Self::Untap(_) => "untap",
+            Self::Fight(_) => "fight",
+            Self::PreventDamage(_) => "preventDamage",
+            Self::Counter(_) => "counter",
+            Self::Exile(_) => "exile",
+            Self::ReturnToHand(_) => "returnToHand",
+            Self::PutOntoBattlefield(_) => "putOntoBattlefield",
+            Self::Sacrifice(_) => "sacrifice",
+            Self::Attach(_) => "attach",
+            Self::SearchLibrary(_) => "searchLibrary",
+            Self::CreateToken(_) => "createToken",
+            Self::Draw(_) => "draw",
+            Self::Discard(_) => "discard",
+            Self::Mill(_) => "mill",
+            Self::GainLife(_) => "gainLife",
+            Self::LoseLife(_) => "loseLife",
+            Self::Scry(_) => "scry",
+            Self::Surveil(_) => "surveil",
+            Self::AddMana(_) => "addMana",
+            Self::PumpPt(_) => "pumpPt",
+            Self::SetPt(_) => "setPt",
+            Self::GainKeyword(_) => "gainKeyword",
+            Self::GrantAbility(_) => "grantAbility",
+            Self::LoseAllAbilities(_) => "loseAllAbilities",
+            Self::AddType(_) => "addType",
+            Self::CantAttack(_) => "cantAttack",
+            Self::CantBlock(_) => "cantBlock",
+            Self::CantBeBlocked(_) => "cantBeBlocked",
+            Self::AddCounters(_) => "addCounters",
+            Self::RemoveCounters(_) => "removeCounters",
+            Self::GainControl(_) => "gainControl",
+            Self::If(_) => "if",
+            Self::ForEach(_) => "forEach",
+            Self::Let(_) => "let",
+            Self::Choose(_) => "choose",
+            Self::May(_) => "may",
+            Self::Repeat(_) => "repeat",
+            Self::DelayedTrigger(_) => "delayedTrigger",
+            Self::UnlessPays(_) => "unlessPays",
+        }
+    }
 }
 
 /// Deal damage to something.
@@ -59,21 +210,190 @@ pub struct Destroy {
     pub target: Ref,
 }
 
-/// Change power and toughness for a while.
-///
-/// The wire name is `pumpPt`: every `kind` in this DSL is the camelCase of its
-/// Rust variant, with no exceptions to remember.
+/// Tap a permanent.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct PumpPt {
-    /// What is pumped.
+pub struct Tap {
+    /// What is tapped.
     pub target: Ref,
-    /// Power change; negative shrinks.
-    pub power: Amount,
-    /// Toughness change; negative shrinks.
-    pub toughness: Amount,
-    /// How long it lasts.
+}
+
+/// Untap a permanent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Untap {
+    /// What is untapped.
+    pub target: Ref,
+}
+
+/// Two creatures deal damage equal to their power to each other (CR 701.13).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Fight {
+    /// The creature on this side, usually the source.
+    pub first: Ref,
+    /// The creature on the other side.
+    pub second: Ref,
+}
+
+/// Prevent damage that would be dealt (CR 615).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct PreventDamage {
+    /// Who or what is being protected.
+    pub target: Ref,
+    /// How much damage is prevented; absent prevents all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<Amount>,
+    /// How long the shield lasts.
     pub duration: Duration,
+}
+
+/// Counter a spell or ability on the stack (CR 701.5).
+///
+/// Named `CounterSpell` in Rust because a "counter" is a `+1/+1` counter
+/// everywhere else in this DSL; on the wire it is `"counter"`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CounterSpell {
+    /// The spell or ability being countered.
+    pub target: Ref,
+    /// A cost its controller may pay to keep it ("unless its controller pays {3}").
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unless_pays: Vec<Cost>,
+}
+
+/// Exile an object.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Exile {
+    /// What is exiled.
+    pub target: Ref,
+    /// When it comes back; absent exiles it for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<Until>,
+}
+
+/// When an exiled object comes back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Until {
+    /// Until the source leaves the battlefield — the "oblivion ring" wording.
+    SourceLeaves,
+    /// At the beginning of the next end step.
+    NextEndStep,
+    /// At the beginning of the controller's next upkeep.
+    YourNextUpkeep,
+}
+
+/// Put an object into its owner's hand.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ReturnToHand {
+    /// What is returned.
+    pub target: Ref,
+}
+
+/// Put an object onto the battlefield.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct PutOntoBattlefield {
+    /// What arrives.
+    pub target: Ref,
+    /// Who controls it; its owner when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub controller: Option<Ref>,
+    /// Whether it arrives tapped.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    pub tapped: bool,
+}
+
+/// Its controller sacrifices it (CR 701.17).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Sacrifice {
+    /// What is sacrificed.
+    pub target: Ref,
+}
+
+/// Attach an Aura or an Equipment to something (CR 701.3).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Attach {
+    /// The Aura or Equipment being moved; the source when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachment: Option<Ref>,
+    /// What it becomes attached to.
+    pub to: Ref,
+}
+
+/// Search a library for cards, then shuffle it (CR 701.19).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SearchLibrary {
+    /// Whose library is searched.
+    pub player: Ref,
+    /// What may be found.
+    pub selector: ObjectSelector,
+    /// How many cards may be found.
+    pub count: Amount,
+    /// Where what was found goes.
+    pub to: Zone,
+    /// Whether what was found arrives tapped, when it goes to the battlefield.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    pub tapped: bool,
+}
+
+/// Create tokens.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CreateToken {
+    /// Who gets them.
+    pub controller: Ref,
+    /// The key of the token definition, e.g. `"token:food"`.
+    ///
+    /// Tokens are hand-written [`crate::card::CardDef`]s in `data/tokens/`, not
+    /// something the compiler invents, so that "a Food token" means exactly one
+    /// thing across every card that makes one.
+    pub token: String,
+    /// How many.
+    pub count: Amount,
+    /// Whether they arrive tapped.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    pub tapped: bool,
+}
+
+/// A player draws cards.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Draw {
+    /// Who draws.
+    pub player: Ref,
+    /// How many cards.
+    pub amount: Amount,
+}
+
+/// A player discards cards.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Discard {
+    /// Who discards.
+    pub player: Ref,
+    /// How many cards.
+    pub amount: Amount,
+    /// Whether the cards are chosen at random rather than by the player.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    pub at_random: bool,
+}
+
+/// A player mills cards (CR 701.15).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Mill {
+    /// Who mills.
+    pub player: Ref,
+    /// How many cards.
+    pub amount: Amount,
 }
 
 /// A player gains life.
@@ -96,46 +416,173 @@ pub struct LoseLife {
     pub amount: Amount,
 }
 
-/// A player draws cards.
+/// Scry (CR 701.18).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Draw {
-    /// Who draws.
+pub struct Scry {
+    /// Who scries.
     pub player: Ref,
-    /// How many cards.
+    /// How many cards they look at.
     pub amount: Amount,
 }
 
-/// Tap a permanent.
+/// Surveil (CR 701.44).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Tap {
-    /// What is tapped.
-    pub target: Ref,
+pub struct Surveil {
+    /// Who surveils.
+    pub player: Ref,
+    /// How many cards they look at.
+    pub amount: Amount,
 }
 
-/// Untap a permanent.
+/// Add mana to a player's pool.
+///
+/// The symbols are kept as a string for the same reason [`crate::cost::ManaCost`]
+/// keeps them: the engine owns the one parser, so a hybrid symbol surprises us
+/// in one place rather than two.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Untap {
-    /// What is untapped.
-    pub target: Ref,
+pub struct AddMana {
+    /// Whose pool it goes in.
+    pub player: Ref,
+    /// What is added, in Scryfall symbol notation, e.g. `"{G}{G}"` or `"{C}"`.
+    pub mana: String,
 }
 
-/// Create tokens.
+/// Change power and toughness for a while.
+///
+/// The wire name is `pumpPt`: every `kind` in this DSL is the camelCase of its
+/// Rust variant, with no exceptions to remember.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct CreateToken {
-    /// Who gets them.
-    pub controller: Ref,
-    /// The key of the token definition, e.g. `"token:food"`.
-    ///
-    /// Tokens are hand-written [`crate::card::CardDef`]s in `data/tokens/`, not
-    /// something the compiler invents, so that "a Food token" means exactly one
-    /// thing across every card that makes one.
-    pub token: String,
+pub struct PumpPt {
+    /// What is pumped.
+    pub target: Ref,
+    /// Power change; negative shrinks.
+    pub power: Amount,
+    /// Toughness change; negative shrinks.
+    pub toughness: Amount,
+    /// How long it lasts.
+    pub duration: Duration,
+}
+
+/// Set power and toughness to fixed values for a while (layer 7b).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SetPt {
+    /// What is being set.
+    pub target: Ref,
+    /// Its new power.
+    pub power: Amount,
+    /// Its new toughness.
+    pub toughness: Amount,
+    /// How long it lasts.
+    pub duration: Duration,
+}
+
+/// Grant keyword abilities for a while.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct GainKeyword {
+    /// What gains them.
+    pub target: Ref,
+    /// The keywords it gains.
+    pub keywords: Vec<Keyword>,
+    /// How long it lasts.
+    pub duration: Duration,
+}
+
+/// Grant a whole ability for a while.
+///
+/// The granted ability is boxed because the types are mutually recursive — an
+/// [`crate::ability::Ability`] holds effects and an effect can grant an ability —
+/// and Rust wants one pointer somewhere in that loop so the size is finite.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct GrantAbility {
+    /// What gains it.
+    pub target: Ref,
+    /// The ability it gains.
+    pub ability: Box<crate::ability::Ability>,
+    /// How long it lasts.
+    pub duration: Duration,
+}
+
+/// Remove every ability an object has (CR 613.1f).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct LoseAllAbilities {
+    /// What loses them.
+    pub target: Ref,
+    /// How long it lasts.
+    pub duration: Duration,
+}
+
+/// Add card types to an object (layer 4).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct AddType {
+    /// What gains them.
+    pub target: Ref,
+    /// The card types it gains, in addition to the ones it has.
+    pub types: Vec<CardType>,
+    /// Subtypes it gains at the same time, e.g. `"Elemental"`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subtypes: Vec<String>,
+    /// How long it lasts.
+    pub duration: Duration,
+}
+
+/// Something the affected creature may not do, for a while.
+///
+/// One struct for `cantAttack`, `cantBlock` and `cantBeBlocked`, the way
+/// [`crate::static_effect::Restriction`] is one struct for the static forms:
+/// they say only who is stopped and for how long, and which action is stopped is
+/// the variant of [`Effect`] it sits in.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RestrictionEffect {
+    /// Who is stopped.
+    pub target: Ref,
+    /// How long for.
+    pub duration: Duration,
+}
+
+/// Put counters on an object.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct AddCounters {
+    /// What gets them.
+    pub target: Ref,
+    /// Which kind.
+    pub counter: CounterKind,
     /// How many.
-    pub count: Amount,
+    pub amount: Amount,
+}
+
+/// Take counters off an object.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RemoveCounters {
+    /// What loses them.
+    pub target: Ref,
+    /// Which kind.
+    pub counter: CounterKind,
+    /// How many.
+    pub amount: Amount,
+}
+
+/// A player gains control of a permanent (layer 2).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct GainControl {
+    /// What changes hands.
+    pub target: Ref,
+    /// Who gains control of it.
+    pub controller: Ref,
+    /// How long for.
+    pub duration: Duration,
 }
 
 /// Branch on a condition.
@@ -151,4 +598,107 @@ pub struct IfEffect {
     /// What happens when it does not; nothing when absent.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub otherwise: Vec<Effect>,
+}
+
+/// Run the same effects once per matching object.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ForEach {
+    /// What to iterate over.
+    pub selector: ObjectSelector,
+    /// The name each object is bound to inside `effects`, read as
+    /// [`crate::selector::Ref::Var`].
+    pub bind: String,
+    /// What happens for each of them.
+    pub effects: Vec<Effect>,
+}
+
+/// Bind a value to a name the rest of the ability can read.
+///
+/// Named `LetEffect` because `let` is a Rust keyword; on the wire it is `"let"`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct LetEffect {
+    /// The name, read as [`crate::amount::Amount::Var`].
+    pub name: String,
+    /// What it is bound to.
+    pub amount: Amount,
+    /// What happens with it bound.
+    pub effects: Vec<Effect>,
+}
+
+/// Ask a player to choose objects, and bind what they chose.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Choose {
+    /// Who chooses.
+    pub player: Ref,
+    /// What they may choose from.
+    pub selector: ObjectSelector,
+    /// How many they choose.
+    pub count: Amount,
+    /// The name their choice is bound to, read as
+    /// [`crate::selector::Ref::Var`].
+    pub bind: String,
+    /// What happens with it bound.
+    pub effects: Vec<Effect>,
+}
+
+/// Ask a player whether to do this at all.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct May {
+    /// Who is asked; the controller when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<Ref>,
+    /// The question, as a renderer would show it.
+    pub prompt: String,
+    /// What happens if they say yes.
+    pub effects: Vec<Effect>,
+}
+
+/// Run the same effects a number of times.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Repeat {
+    /// How many times.
+    pub times: Amount,
+    /// What happens each time.
+    pub effects: Vec<Effect>,
+}
+
+/// Set up something that happens later.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DelayedTrigger {
+    /// When it goes off.
+    pub when: Delay,
+    /// What happens then.
+    pub effects: Vec<Effect>,
+}
+
+/// When a delayed trigger goes off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Delay {
+    /// At the beginning of the next end step.
+    NextEndStep,
+    /// At the beginning of the controller's next upkeep.
+    YourNextUpkeep,
+    /// At the beginning of the next end-of-combat step.
+    EndOfCombat,
+    /// When the source next leaves the battlefield.
+    SourceLeaves,
+}
+
+/// Do this unless a player pays a cost.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct UnlessPays {
+    /// Who may pay.
+    pub player: Ref,
+    /// What it would cost them.
+    pub cost: Vec<Cost>,
+    /// What happens if they do not.
+    pub effects: Vec<Effect>,
 }

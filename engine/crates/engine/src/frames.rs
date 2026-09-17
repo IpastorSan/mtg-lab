@@ -317,6 +317,14 @@ fn run_effect(
                 state.frames.push(Frame::for_source(taken, scope.controller, source, env.clone()));
             }
         }
+        // The rest of the v1 vocabulary. `carddsl` declares every verb
+        // `docs/engine-design.md` lists so that the compiler can only compose
+        // (MTG-20); the interpreter for them is MTG-21. Refusing by name is the
+        // point: a card that quietly did half of what it says would pass its own
+        // test, and this is what puts it in `data/cards/support.json` instead.
+        other => {
+            return Err(EngineError::NotImplemented { what: format!("effect {}", other.kind()) });
+        }
     }
     Ok(Flow::Next)
 }
@@ -785,6 +793,10 @@ pub fn eval_condition(
             }
             Ok(false)
         }
+        // The v1 questions, declared in MTG-20 and answered in MTG-21. A
+        // condition the engine cannot evaluate is never guessed at: guessing
+        // `false` would silently take the wrong branch of an `if`.
+        other => Err(EngineError::NotImplemented { what: format!("condition {}", other.kind()) }),
     }
 }
 

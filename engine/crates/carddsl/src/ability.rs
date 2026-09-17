@@ -1,12 +1,17 @@
 //! The seven shapes an ability can have.
 //!
 //! Everything a card does is one of these, and the interpreter matches on all
-//! seven. v0 fills in `keyword`, `spell`, `activated`, `static` and
-//! `unsupported`; `triggered` and `replacement` are placeholders that carry only
-//! their oracle text until v1 defines the trigger and replacement event
-//! vocabularies. They exist now on purpose: the `kind` values, and therefore the
-//! shape of the schema the TypeScript compiler generates against, do not change
-//! when v1 fills them in.
+//! seven. v1 fills in every one of them: `triggered` and `replacement` were
+//! placeholders in v0 carrying only their oracle text, and now carry the event
+//! they watch and what they do about it. The `kind` values did not change when
+//! they were filled in, which is why they were declared empty rather than left
+//! out.
+//!
+//! **Declared here, interpreted in MTG-21.** The engine has no trigger scan and
+//! no replacement pass yet, so a triggered ability loads and never fires. That
+//! is why `docs/cards/VOCABULARY.md` and `data/cards/support.json` exist: what
+//! the DSL can *say* and what the engine can *do* are two lists, and the gap
+//! between them is tracked rather than guessed at.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -15,8 +20,9 @@ use crate::condition::Condition;
 use crate::cost::Cost;
 use crate::effect::Effect;
 use crate::keyword::Keyword;
-use crate::selector::TargetSpec;
+use crate::selector::{TargetSpec, Zone};
 use crate::static_effect::StaticEffect;
+use crate::trigger::{ReplacementEvent, TriggerEvent};
 
 /// One ability of a card.
 ///
@@ -32,11 +38,11 @@ pub enum Ability {
     Spell(SpellAbility),
     /// An ability a player can activate by paying its cost.
     Activated(ActivatedAbility),
-    /// **v1 placeholder.** An ability that triggers on an event.
+    /// An ability that triggers on an event.
     Triggered(TriggeredAbility),
     /// A rule that applies while the source is where it applies from.
     Static(StaticAbility),
-    /// **v1 placeholder.** An ability that replaces an event with another.
+    /// An ability that replaces an event with another.
     Replacement(ReplacementAbility),
     /// Text the compiler could not express in this DSL.
     Unsupported(UnsupportedAbility),
@@ -52,11 +58,22 @@ impl Ability {
         match self {
             Self::Spell(ability) => &ability.targets,
             Self::Activated(ability) => &ability.targets,
-            Self::Keyword(_)
-            | Self::Triggered(_)
-            | Self::Static(_)
-            | Self::Replacement(_)
-            | Self::Unsupported(_) => &[],
+            Self::Triggered(ability) => &ability.targets,
+            Self::Keyword(_) | Self::Static(_) | Self::Replacement(_) | Self::Unsupported(_) => &[],
+        }
+    }
+
+    /// The wire name of this shape, as `kind` spells it.
+    #[must_use]
+    pub const fn kind(&self) -> &'static str {
+        match self {
+            Self::Keyword(_) => "keyword",
+            Self::Spell(_) => "spell",
+            Self::Activated(_) => "activated",
+            Self::Triggered(_) => "triggered",
+            Self::Static(_) => "static",
+            Self::Replacement(_) => "replacement",
+            Self::Unsupported(_) => "unsupported",
         }
     }
 
@@ -120,16 +137,45 @@ pub struct ActivatedAbility {
     pub is_mana_ability: bool,
 }
 
-/// **v1 placeholder.** An ability that triggers on an event.
+/// An ability that triggers on an event.
 ///
-/// v1 adds `on`, `condition`, `intervening_if`, `optional`, `targets`, `effects`
-/// and `zones`. Until then a compiler that meets a triggered ability should emit
-/// [`Ability::Unsupported`], so the gap is counted.
+/// The two conditions are not the same thing and cards distinguish them, so the
+/// DSL does too. `condition` narrows *when it triggers*: the ability only goes
+/// on the stack if it holds. `intervening_if` is CR 603.4 — the ability
+/// triggers, waits on the stack, and does nothing on resolution unless the
+/// clause still holds. "Whenever a creature dies, **if you control a Goblin**,
+/// draw a card" is the second, and losing the Goblin in response is the whole
+/// reason the difference matters.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct TriggeredAbility {
     /// The oracle text this was compiled from.
     pub text: String,
+    /// The event it watches for.
+    pub on: TriggerEvent,
+    /// When set, the event only triggers it while this holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<Condition>,
+    /// When set, it is re-checked on resolution and the ability does nothing if
+    /// it no longer holds (CR 603.4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intervening_if: Option<Condition>,
+    /// Whether its controller may decline it ("you may draw a card").
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    pub optional: bool,
+    /// The choices made as it goes on the stack.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<TargetSpec>,
+    /// What happens on resolution, in order.
+    pub effects: Vec<Effect>,
+    /// The zones the source triggers from; the battlefield when absent.
+    ///
+    /// This is what makes a dies-trigger work: the ability has to be watching
+    /// from the battlefield *and* still be read off the card once it is in the
+    /// graveyard, so such a card lists both (CR 603.6d, and the look-back the
+    /// engine's event pipeline does for leave-the-battlefield triggers).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<Zone>,
 }
 
 /// A rule that applies while the source is where it applies from.
@@ -145,15 +191,43 @@ pub struct StaticAbility {
     pub condition: Option<Condition>,
 }
 
-/// **v1 placeholder.** An ability that replaces an event with another.
+/// An ability that replaces an event with another (CR 614).
 ///
-/// v1 adds `event`, `condition` and `replace_with`. Until then a compiler that
-/// meets a replacement effect should emit [`Ability::Unsupported`].
+/// A replacement does not use the stack and cannot be responded to: the event it
+/// watches never happens, and what `replace_with` says happens instead. Applying
+/// one is the first thing `emit` does with a proposed event, before anything can
+/// see it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ReplacementAbility {
     /// The oracle text this was compiled from.
     pub text: String,
+    /// The event it watches for.
+    pub event: ReplacementEvent,
+    /// When set, it only applies while this holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<Condition>,
+    /// What happens instead.
+    pub replace_with: ReplaceWith,
+}
+
+/// What a replacement effect puts in the event's place.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ReplaceWith {
+    /// These effects, instead of the event.
+    Effects(ReplacementEffects),
+    /// Nothing at all: the event simply does not happen. Damage prevention and
+    /// "if a creature would die, exile it instead" with nothing else to do.
+    Prevent,
+}
+
+/// The effects a replacement puts in the event's place.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ReplacementEffects {
+    /// What happens instead, in order.
+    pub effects: Vec<Effect>,
 }
 
 /// Text the compiler could not express in this DSL.

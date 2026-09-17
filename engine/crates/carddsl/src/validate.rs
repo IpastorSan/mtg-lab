@@ -19,10 +19,11 @@
 //! notion of how oracle text is split into abilities to say anything useful, and
 //! that lands with the compiler in M2.
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 use crate::SCHEMA_VERSION;
-use crate::ability::Ability;
+use crate::ability::{Ability, ReplaceWith};
 use crate::amount::{Amount, Comparison};
 use crate::card::CardDef;
 use crate::condition::Condition;
@@ -31,6 +32,7 @@ use crate::effect::Effect;
 use crate::keyword::Keyword;
 use crate::selector::{Affected, ObjectSelector, Ref, TargetSpec};
 use crate::static_effect::StaticEffect;
+use crate::trigger::{ReplacementEvent, TriggerEvent};
 
 /// The subtype an Aura must have for `enchanted` to mean anything.
 const AURA: &str = "Aura";
@@ -82,9 +84,11 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
         let mut walk = Walk::default();
         walk.ability(&format!("abilities[{index}]"), ability);
         let declared = u32::try_from(ability.targets().len()).unwrap_or(u32::MAX);
-        // Only a trigger captures the values a `triggered` reference reads, so
-        // one anywhere else has nothing to resolve against.
-        let captures_trigger_values = matches!(ability, Ability::Triggered(_));
+        // Only a trigger or a replacement captures the values a `triggered`
+        // reference reads, and each event captures its own fixed set of names,
+        // so one anywhere else has nothing to resolve against.
+        let captured = captured_names(ability);
+        let bound = walk.bound.clone();
 
         for (path, found) in walk.found {
             match found {
@@ -95,14 +99,24 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
                          numbered from 0"
                     ),
                 )),
-                Found::Var(name) => violations.push(Violation::new(
+                Found::Var(name) if !bound.contains(&name) => violations.push(Violation::new(
                     path,
-                    format!("nothing binds the variable {name:?}; no v0 effect binds one"),
+                    format!(
+                        "nothing binds the variable {name:?}; only `let`, `forEach` and \
+                         `choose` bind one"
+                    ),
                 )),
-                Found::TriggerValue(name) if !captures_trigger_values => {
+                Found::TriggerValue(name) if !captured.contains(&name.as_str()) => {
                     violations.push(Violation::new(
                         path,
-                        format!("nothing captures {name:?}; only a triggered ability does"),
+                        if captured.is_empty() {
+                            format!(
+                                "nothing captures {name:?}; only a triggered or replacement \
+                                 ability captures values"
+                            )
+                        } else {
+                            format!("this event captures {captured:?}, not {name:?}")
+                        },
                     ));
                 }
                 Found::Enchanted if !def.has_subtype(AURA) => violations.push(Violation::new(
@@ -114,6 +128,7 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
                     format!("only an {EQUIPMENT} has something it is attached to"),
                 )),
                 Found::TargetIndex(_)
+                | Found::Var(_)
                 | Found::TriggerValue(_)
                 | Found::Enchanted
                 | Found::Equipped => {}
@@ -122,6 +137,22 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
     }
 
     violations
+}
+
+/// The names this ability's event captures, which its effects may read back.
+///
+/// Empty for the five shapes that watch no event, which is what makes a
+/// `triggered` reference on a plain spell a violation rather than a lookup.
+fn captured_names(ability: &Ability) -> &'static [&'static str] {
+    match ability {
+        Ability::Triggered(it) => it.on.captures(),
+        Ability::Replacement(it) => it.event.captures(),
+        Ability::Keyword(_)
+        | Ability::Spell(_)
+        | Ability::Activated(_)
+        | Ability::Static(_)
+        | Ability::Unsupported(_) => &[],
+    }
 }
 
 /// Something a walk found that [`validate`] has an opinion about.
@@ -144,9 +175,18 @@ enum Found {
 /// The walk is one method per type of the DSL, which is tedious to read once and
 /// then never surprising: when a new variant is added, the `match` here stops
 /// compiling until someone decides what validation thinks of it.
+///
+/// Binding is collected in the same pass rather than in a second one. Scope is
+/// deliberately flat: a name bound anywhere in the ability counts as bound
+/// everywhere in it. Checking that a `let` encloses its readers would mean
+/// modelling scope, and the shape it would catch — a variable read in a branch
+/// that never binds it — is one the interpreter reports the moment it resolves.
 #[derive(Debug, Default)]
 struct Walk {
+    /// Every reference worth an opinion, with the path it was found at.
     found: Vec<(String, Found)>,
+    /// Every name a binding effect introduces.
+    bound: BTreeSet<String>,
 }
 
 impl Walk {
@@ -163,13 +203,37 @@ impl Walk {
                 self.costs(&format!("{path}.costs"), &it.costs);
                 self.effects(&format!("{path}.effects"), &it.effects);
             }
+            Ability::Triggered(it) => {
+                self.trigger(&format!("{path}.on"), &it.on);
+                self.targets(path, &it.targets);
+                for (name, condition) in
+                    [("condition", &it.condition), ("interveningIf", &it.intervening_if)]
+                {
+                    if let Some(condition) = condition {
+                        self.condition(&format!("{path}.{name}"), condition);
+                    }
+                }
+                self.effects(&format!("{path}.effects"), &it.effects);
+            }
             Ability::Static(it) => {
                 self.static_effect(&format!("{path}.effect"), &it.effect);
                 if let Some(condition) = &it.condition {
                     self.condition(&format!("{path}.condition"), condition);
                 }
             }
-            Ability::Triggered(_) | Ability::Replacement(_) | Ability::Unsupported(_) => {}
+            Ability::Replacement(it) => {
+                self.replacement(&format!("{path}.event"), &it.event);
+                if let Some(condition) = &it.condition {
+                    self.condition(&format!("{path}.condition"), condition);
+                }
+                match &it.replace_with {
+                    ReplaceWith::Effects(with) => {
+                        self.effects(&format!("{path}.replaceWith.effects"), &with.effects);
+                    }
+                    ReplaceWith::Prevent => {}
+                }
+            }
+            Ability::Unsupported(_) => {}
         }
     }
 
@@ -187,15 +251,24 @@ impl Walk {
         for (index, cost) in costs.iter().enumerate() {
             let path = format!("{path}[{index}]");
             match cost {
-                Cost::Sacrifice(it) => self.reference(&format!("{path}.what"), &it.what),
+                Cost::Sacrifice(it) => {
+                    self.reference(&format!("{path}.what"), &it.what);
+                    self.maybe_selector(&path, it.selector.as_ref());
+                }
                 Cost::PayLife(it) => self.amount(&format!("{path}.amount"), &it.amount),
                 Cost::Discard(it) => {
                     self.amount(&format!("{path}.amount"), &it.amount);
-                    if let Some(selector) = &it.selector {
-                        self.selector(&format!("{path}.selector"), selector);
-                    }
+                    self.maybe_selector(&path, it.selector.as_ref());
                 }
-                Cost::Mana(_) | Cost::Tap => {}
+                Cost::RemoveCounters(it) => {
+                    self.reference(&format!("{path}.what"), &it.what);
+                    self.amount(&format!("{path}.amount"), &it.amount);
+                }
+                Cost::ExileFrom(it) => {
+                    self.maybe_selector(&path, it.selector.as_ref());
+                    self.amount(&format!("{path}.amount"), &it.amount);
+                }
+                Cost::Mana(_) | Cost::Tap | Cost::Untap | Cost::Loyalty(_) => {}
             }
         }
     }
@@ -229,6 +302,11 @@ impl Walk {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per verb of the DSL: splitting it up would only hide which verbs are \
+                  covered, and the compiler checks that all of them are"
+    )]
     fn effect(&mut self, path: &str, effect: &Effect) {
         match effect {
             Effect::DealDamage(it) => {
@@ -236,29 +314,131 @@ impl Walk {
                 self.amount(&format!("{path}.amount"), &it.amount);
             }
             Effect::Destroy(it) => self.reference(&format!("{path}.target"), &it.target),
+            Effect::Tap(it) => self.reference(&format!("{path}.target"), &it.target),
+            Effect::Untap(it) => self.reference(&format!("{path}.target"), &it.target),
+            Effect::Fight(it) => {
+                self.reference(&format!("{path}.first"), &it.first);
+                self.reference(&format!("{path}.second"), &it.second);
+            }
+            Effect::PreventDamage(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                if let Some(amount) = &it.amount {
+                    self.amount(&format!("{path}.amount"), amount);
+                }
+            }
+            Effect::Counter(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                self.costs(&format!("{path}.unlessPays"), &it.unless_pays);
+            }
+            Effect::Exile(it) => self.reference(&format!("{path}.target"), &it.target),
+            Effect::ReturnToHand(it) => self.reference(&format!("{path}.target"), &it.target),
+            Effect::PutOntoBattlefield(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                if let Some(controller) = &it.controller {
+                    self.reference(&format!("{path}.controller"), controller);
+                }
+            }
+            Effect::Sacrifice(it) => self.reference(&format!("{path}.target"), &it.target),
+            Effect::Attach(it) => {
+                if let Some(attachment) = &it.attachment {
+                    self.reference(&format!("{path}.attachment"), attachment);
+                }
+                self.reference(&format!("{path}.to"), &it.to);
+            }
+            Effect::SearchLibrary(it) => {
+                self.reference(&format!("{path}.player"), &it.player);
+                self.selector(&format!("{path}.selector"), &it.selector);
+                self.amount(&format!("{path}.count"), &it.count);
+            }
+            Effect::CreateToken(it) => {
+                self.reference(&format!("{path}.controller"), &it.controller);
+                self.amount(&format!("{path}.count"), &it.count);
+            }
+            Effect::Draw(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::Discard(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::Mill(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::GainLife(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::LoseLife(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::Scry(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::Surveil(it) => self.player_and_amount(path, &it.player, &it.amount),
+            Effect::AddMana(it) => self.reference(&format!("{path}.player"), &it.player),
             Effect::PumpPt(it) => {
                 self.reference(&format!("{path}.target"), &it.target);
                 self.amount(&format!("{path}.power"), &it.power);
                 self.amount(&format!("{path}.toughness"), &it.toughness);
             }
-            Effect::GainLife(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::LoseLife(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::Draw(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::Tap(it) => self.reference(&format!("{path}.target"), &it.target),
-            Effect::Untap(it) => self.reference(&format!("{path}.target"), &it.target),
-            Effect::CreateToken(it) => {
+            Effect::SetPt(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                self.amount(&format!("{path}.power"), &it.power);
+                self.amount(&format!("{path}.toughness"), &it.toughness);
+            }
+            Effect::GainKeyword(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                self.keywords(&format!("{path}.keywords"), &it.keywords);
+            }
+            Effect::GrantAbility(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                self.ability(&format!("{path}.ability"), &it.ability);
+            }
+            Effect::LoseAllAbilities(it) => self.reference(&format!("{path}.target"), &it.target),
+            Effect::AddType(it) => self.reference(&format!("{path}.target"), &it.target),
+            Effect::CantAttack(it) | Effect::CantBlock(it) | Effect::CantBeBlocked(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+            }
+            Effect::AddCounters(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                self.amount(&format!("{path}.amount"), &it.amount);
+            }
+            Effect::RemoveCounters(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                self.amount(&format!("{path}.amount"), &it.amount);
+            }
+            Effect::GainControl(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
                 self.reference(&format!("{path}.controller"), &it.controller);
-                self.amount(&format!("{path}.count"), &it.count);
             }
             Effect::If(it) => {
                 self.condition(&format!("{path}.condition"), &it.condition);
                 self.effects(&format!("{path}.then"), &it.then);
                 self.effects(&format!("{path}.otherwise"), &it.otherwise);
             }
+            Effect::ForEach(it) => {
+                self.selector(&format!("{path}.selector"), &it.selector);
+                self.bound.insert(it.bind.clone());
+                self.effects(&format!("{path}.effects"), &it.effects);
+            }
+            Effect::Let(it) => {
+                self.amount(&format!("{path}.amount"), &it.amount);
+                self.bound.insert(it.name.clone());
+                self.effects(&format!("{path}.effects"), &it.effects);
+            }
+            Effect::Choose(it) => {
+                self.reference(&format!("{path}.player"), &it.player);
+                self.selector(&format!("{path}.selector"), &it.selector);
+                self.amount(&format!("{path}.count"), &it.count);
+                self.bound.insert(it.bind.clone());
+                self.effects(&format!("{path}.effects"), &it.effects);
+            }
+            Effect::May(it) => {
+                if let Some(player) = &it.player {
+                    self.reference(&format!("{path}.player"), player);
+                }
+                self.effects(&format!("{path}.effects"), &it.effects);
+            }
+            Effect::Repeat(it) => {
+                self.amount(&format!("{path}.times"), &it.times);
+                self.effects(&format!("{path}.effects"), &it.effects);
+            }
+            Effect::DelayedTrigger(it) => self.effects(&format!("{path}.effects"), &it.effects),
+            Effect::UnlessPays(it) => {
+                self.reference(&format!("{path}.player"), &it.player);
+                self.costs(&format!("{path}.cost"), &it.cost);
+                self.effects(&format!("{path}.effects"), &it.effects);
+            }
         }
     }
 
-    /// The three effects that are only ever "this player, this many".
+    /// The effects that are only ever "this player, this many".
     fn player_and_amount(&mut self, path: &str, player: &Ref, amount: &Amount) {
         self.reference(&format!("{path}.player"), player);
         self.amount(&format!("{path}.amount"), amount);
@@ -271,15 +451,104 @@ impl Walk {
                 self.amount(&format!("{path}.power"), &it.power);
                 self.amount(&format!("{path}.toughness"), &it.toughness);
             }
+            StaticEffect::SetPt(it) => {
+                self.affected(&format!("{path}.affects"), &it.affects);
+                self.amount(&format!("{path}.power"), &it.power);
+                self.amount(&format!("{path}.toughness"), &it.toughness);
+            }
             StaticEffect::GrantKeywords(it) => {
                 self.affected(&format!("{path}.affects"), &it.affects);
-                for (index, keyword) in it.keywords.iter().enumerate() {
-                    self.keyword(&format!("{path}.keywords[{index}]"), keyword);
+                self.keywords(&format!("{path}.keywords"), &it.keywords);
+            }
+            StaticEffect::GrantAbility(it) => {
+                self.affected(&format!("{path}.affects"), &it.affects);
+                self.ability(&format!("{path}.ability"), &it.ability);
+            }
+            StaticEffect::AddTypes(it) => self.affected(&format!("{path}.affects"), &it.affects),
+            StaticEffect::Cda(it) => {
+                self.affected(&format!("{path}.affects"), &it.affects);
+                for (name, amount) in [("power", &it.power), ("toughness", &it.toughness)] {
+                    if let Some(amount) = amount {
+                        self.amount(&format!("{path}.{name}"), amount);
+                    }
                 }
             }
-            StaticEffect::CantAttack(it) | StaticEffect::CantBlock(it) => {
+            StaticEffect::CantAttack(it)
+            | StaticEffect::CantBlock(it)
+            | StaticEffect::MustAttack(it)
+            | StaticEffect::EntersTapped(it)
+            | StaticEffect::HasFlash(it) => {
                 self.affected(&format!("{path}.affects"), &it.affects);
             }
+            StaticEffect::CantBeBlockedBy(it) => {
+                self.affected(&format!("{path}.affects"), &it.affects);
+                self.selector(&format!("{path}.blockers"), &it.blockers);
+            }
+            StaticEffect::CantBeTargeted(it) => {
+                self.affected(&format!("{path}.affects"), &it.affects);
+            }
+            StaticEffect::CostModification(it) => {
+                self.selector(&format!("{path}.affects"), &it.affects);
+                self.amount(&format!("{path}.generic"), &it.generic);
+            }
+            StaticEffect::EntersWithCounters(it) => {
+                self.affected(&format!("{path}.affects"), &it.affects);
+                self.amount(&format!("{path}.amount"), &it.amount);
+            }
+            StaticEffect::MaxHandSize(it) => {
+                if let Some(size) = &it.size {
+                    self.amount(&format!("{path}.size"), size);
+                }
+            }
+            StaticEffect::AdditionalLandDrop(_) | StaticEffect::CantGainLife(_) => {}
+        }
+    }
+
+    fn trigger(&mut self, path: &str, event: &TriggerEvent) {
+        match event {
+            TriggerEvent::EntersBattlefield(it)
+            | TriggerEvent::LeavesBattlefield(it)
+            | TriggerEvent::Dies(it)
+            | TriggerEvent::Attacks(it)
+            | TriggerEvent::Blocks(it)
+            | TriggerEvent::BecomesBlocked(it)
+            | TriggerEvent::Sacrificed(it)
+            | TriggerEvent::Tapped(it)
+            | TriggerEvent::Untapped(it)
+            | TriggerEvent::TokenCreated(it) => {
+                self.selector(&format!("{path}.object"), &it.object);
+            }
+            TriggerEvent::DealsDamage(it) | TriggerEvent::DealtDamage(it) => {
+                self.selector(&format!("{path}.object"), &it.object);
+            }
+            TriggerEvent::SpellCast(it) => self.selector(&format!("{path}.spell"), &it.spell),
+            TriggerEvent::CounterPlaced(it) => {
+                self.selector(&format!("{path}.object"), &it.object);
+            }
+            TriggerEvent::Discards(it) | TriggerEvent::LandPlayed(it) => {
+                self.maybe_selector(path, it.object.as_ref());
+            }
+            TriggerEvent::OneOrMore(it) => self.trigger(&format!("{path}.event"), &it.event),
+            TriggerEvent::LifeGained(_)
+            | TriggerEvent::LifeLost(_)
+            | TriggerEvent::Draws(_)
+            | TriggerEvent::BecomesTarget(_)
+            | TriggerEvent::PhaseStep(_) => {}
+        }
+    }
+
+    fn replacement(&mut self, path: &str, event: &ReplacementEvent) {
+        match event {
+            ReplacementEvent::WouldBeDealtDamage(it) => {
+                self.selector(&format!("{path}.object"), &it.object);
+            }
+            ReplacementEvent::WouldDie(it) | ReplacementEvent::WouldEnterBattlefield(it) => {
+                self.selector(&format!("{path}.object"), &it.object);
+            }
+            ReplacementEvent::WouldBePutIntoGraveyard(it) => {
+                self.selector(&format!("{path}.object"), &it.object);
+            }
+            ReplacementEvent::WouldDraw(_) | ReplacementEvent::WouldGainLife(_) => {}
         }
     }
 
@@ -297,10 +566,24 @@ impl Walk {
                 self.amount(&format!("{path}.right"), &it.right);
             }
             Condition::Exists(it) => self.selector(&format!("{path}.selector"), &it.selector),
+            Condition::Matches(it) => {
+                self.reference(&format!("{path}.object"), &it.object);
+                self.selector(&format!("{path}.selector"), &it.selector);
+            }
+            Condition::ThisTurn(it) => {
+                self.trigger(&format!("{path}.event"), &it.event);
+                if let Some(at_least) = &it.at_least {
+                    self.amount(&format!("{path}.atLeast"), at_least);
+                }
+            }
             Condition::Not(it) => self.condition(&format!("{path}.condition"), &it.condition),
             Condition::And(it) => self.conditions(&format!("{path}.conditions"), &it.conditions),
             Condition::Or(it) => self.conditions(&format!("{path}.conditions"), &it.conditions),
-            Condition::WasKicked | Condition::IsYourTurn => {}
+            Condition::WasKicked
+            | Condition::IsYourTurn
+            | Condition::Phase(_)
+            | Condition::SelfIsAttacking
+            | Condition::SelfIsBlocking => {}
         }
     }
 
@@ -334,6 +617,19 @@ impl Walk {
         }
     }
 
+    fn keywords(&mut self, path: &str, keywords: &[Keyword]) {
+        for (index, keyword) in keywords.iter().enumerate() {
+            self.keyword(&format!("{path}[{index}]"), keyword);
+        }
+    }
+
+    /// Walk a selector that may not be there, at `<path>.selector`.
+    fn maybe_selector(&mut self, path: &str, selector: Option<&ObjectSelector>) {
+        if let Some(selector) = selector {
+            self.selector(&format!("{path}.selector"), selector);
+        }
+    }
+
     fn selector(&mut self, path: &str, selector: &ObjectSelector) {
         for (name, comparison) in [
             ("power", &selector.power),
@@ -344,9 +640,7 @@ impl Walk {
                 self.amount(&format!("{path}.{name}.value"), value);
             }
         }
-        for (index, keyword) in selector.keywords.iter().enumerate() {
-            self.keyword(&format!("{path}.keywords[{index}]"), keyword);
-        }
+        self.keywords(&format!("{path}.keywords"), &selector.keywords);
         if let Some(attached_to) = &selector.attached_to {
             self.reference(&format!("{path}.attachedTo"), attached_to);
         }

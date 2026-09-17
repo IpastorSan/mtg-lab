@@ -300,17 +300,38 @@ fn applies_to(
     }
     let scope = Scope { source: applied.source, controller: applied.controller };
     match affects_of(applied.effect) {
-        Affected::Object(it) => Ok(object_of_ref(state, scope, &it.object) == Some(id)),
-        Affected::Matching(it) => matches_printed(cards, state, scope, &it.selector, id),
+        Some(Affected::Object(it)) => Ok(object_of_ref(state, scope, &it.object) == Some(id)),
+        Some(Affected::Matching(it)) => matches_printed(cards, state, scope, &it.selector, id),
+        None => Ok(false),
     }
 }
 
 /// What a static effect says it applies to.
-fn affects_of(effect: &StaticEffect) -> &Affected {
+///
+/// `None` for the rules that are about *players* or about *spells being cast*
+/// rather than about objects on the battlefield — a maximum hand size applies to
+/// nobody's power and toughness. They are read by the legality functions that
+/// care, in MTG-21; here they simply match no object.
+fn affects_of(effect: &StaticEffect) -> Option<&Affected> {
     match effect {
-        StaticEffect::ModifyPt(it) => &it.affects,
-        StaticEffect::GrantKeywords(it) => &it.affects,
-        StaticEffect::CantAttack(it) | StaticEffect::CantBlock(it) => &it.affects,
+        StaticEffect::ModifyPt(it) => Some(&it.affects),
+        StaticEffect::SetPt(it) => Some(&it.affects),
+        StaticEffect::GrantKeywords(it) => Some(&it.affects),
+        StaticEffect::GrantAbility(it) => Some(&it.affects),
+        StaticEffect::AddTypes(it) => Some(&it.affects),
+        StaticEffect::Cda(it) => Some(&it.affects),
+        StaticEffect::CantBeBlockedBy(it) => Some(&it.affects),
+        StaticEffect::CantBeTargeted(it) => Some(&it.affects),
+        StaticEffect::EntersWithCounters(it) => Some(&it.affects),
+        StaticEffect::CantAttack(it)
+        | StaticEffect::CantBlock(it)
+        | StaticEffect::MustAttack(it)
+        | StaticEffect::EntersTapped(it)
+        | StaticEffect::HasFlash(it) => Some(&it.affects),
+        StaticEffect::CostModification(_)
+        | StaticEffect::AdditionalLandDrop(_)
+        | StaticEffect::MaxHandSize(_)
+        | StaticEffect::CantGainLife(_) => None,
     }
 }
 

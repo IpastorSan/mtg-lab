@@ -385,9 +385,18 @@ fn can_pay_costs(
                 state.player(player).life > amount
             }
             // Discarding as a cost needs a `chooseCards` decision *during* cost
-            // payment, which CR 601.2h allows but v0 does not do; such an
-            // ability is not offered rather than half-paid.
-            Cost::Discard(_) => false,
+            // payment, which CR 601.2h allows but this milestone does not do;
+            // such an ability is not offered rather than half-paid.
+            //
+            // The four v1 cost atoms below are the same answer for the same
+            // reason: the DSL can say them (MTG-20), the interpreter pays them
+            // in MTG-21, and until then an ability whose cost the engine cannot
+            // pay must not appear on a priority request at all.
+            Cost::Discard(_)
+            | Cost::Untap
+            | Cost::RemoveCounters(_)
+            | Cost::ExileFrom(_)
+            | Cost::Loyalty(_) => false,
         };
         if !payable {
             return Ok(false);
@@ -840,8 +849,15 @@ fn pay_other_costs(
                 let amount = u32::try_from(amount.max(0)).unwrap_or(0);
                 events::emit(state, events, GameEvent::LifeLost { player: casting.player, amount });
             }
-            // Mana was paid by the plan; a discard cost is never offered.
-            Cost::Mana(_) | Cost::Discard(_) => {}
+            // Mana was paid by the plan; the costs `can_pay_costs` refuses
+            // never reach here, because an ability carrying one is never
+            // offered in the first place.
+            Cost::Mana(_)
+            | Cost::Discard(_)
+            | Cost::Untap
+            | Cost::RemoveCounters(_)
+            | Cost::ExileFrom(_)
+            | Cost::Loyalty(_) => {}
         }
     }
     Ok(())

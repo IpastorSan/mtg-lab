@@ -67,6 +67,7 @@ pub mod effect;
 pub mod keyword;
 pub mod selector;
 pub mod static_effect;
+pub mod trigger;
 pub mod validate;
 
 pub use crate::ability::Ability;
@@ -79,6 +80,7 @@ pub use crate::effect::Effect;
 pub use crate::keyword::Keyword;
 pub use crate::selector::{Affected, ObjectSelector, PlayerSelector, Ref, TargetSpec, Zone};
 pub use crate::static_effect::StaticEffect;
+pub use crate::trigger::{ReplacementEvent, TriggerEvent};
 pub use crate::validate::{Violation, validate};
 
 /// Version of the DSL these types describe.
@@ -92,6 +94,18 @@ pub const SCHEMA_VERSION: u32 = 1;
 /// it was handed. A URN rather than a URL: it identifies, it is not meant to be
 /// fetched.
 const SCHEMA_ID_PREFIX: &str = "urn:mtg-lab:carddsl:card-def:v";
+
+/// Whether a flag is still at its default of `false`.
+///
+/// Named for `skip_serializing_if`, which is what every `off unless the card
+/// says so` flag in this crate uses it for. Writing `"tapped": false` on every
+/// token a card makes would bury the fields that mean something under the ones
+/// that do not, and `#[serde(default)]` puts the flag back on the way in — so
+/// the file stays readable and nothing is lost.
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde hands this a reference")]
+fn is_false(flag: &bool) -> bool {
+    !*flag
+}
 
 /// The JSON Schema of [`CardDef`], as `mtg-engine schema` prints it.
 ///
