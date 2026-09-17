@@ -484,8 +484,33 @@ Nine pieces, all generated for this project, all listed with prompt, model and c
 
 ## 10. Open questions for the build
 
-1. The washes are currently theme **banners**. Whether a wash should also sit at 6–8% behind
-   the app shell header is a judgement to make against real card data, not in a preview.
-2. `--radius-card: 11px` is tuned to the tile size in the preview. Re-check it against the
-   real Scryfall image aspect once tiles show art.
+Answered by MTG-39, against the real pool. The reasoning is in `pass.md`; the answers live
+here because this file is the spec.
+
+1. ~~Whether a wash should also sit at 6–8% behind the app shell header.~~ **No.** It was
+   built and looked at in all five themes. The bar is 56px tall, so a 1024×576 plate at 7%
+   is a smudge you cannot name, and it costs a 70–155 KB image per theme that nothing else
+   downloads. The bar is also sticky, so the plate would slide over the grid's text. The
+   five land buttons in the corner already say which light you are in, **in words**. The
+   washes stay theme banners, for a surface that has room for one.
+2. ~~`--radius-card: 11px`, re-checked against the real Scryfall image aspect.~~ **Keep 11px.**
+   The check changed shape with the tile: catalogue tiles are text, not art (see below), so
+   the die-cut corner is now on a text panel and the Scryfall image keeps its own
+   proportional `4.75%` — the printed card's physical corner. The two agree at the size the
+   catalogue shows a card: 4.75% of the 244px hover-card image is 11.6px. 11px next to a
+   real card image reads as the same corner, which is what it was for.
 3. The blunder-annotation view has no layout here; it lands with its own issue.
+
+### 10.1 Two things the build changed in this brief
+
+Both are measurements, not preferences, and both are recorded so § 5.1 and § 8 are not read
+as still saying otherwise.
+
+- **Catalogue tiles are text-first, and the Scryfall image is one hover away.** § 5.1 already
+  said this; it is restated because it is load-bearing. A tile that *is* a card image has
+  nowhere to put the identity wash, since § 0 forbids the wash from touching the image.
+- **The wash is a bleed at the binding edge, not a fill across 46% of the tile.** The preview
+  put `--muted-foreground` type over pigment. Measured against rendered colour that is 3.8:1
+  at only a 15% veil of `--mtg-b` on Plains, and both the type line and the tile footer are
+  `--muted-foreground`. So the wash keeps the 28px gutter (36px on hover) at full strength
+  and the text keeps clean paper. Two colours are two bands meeting down that edge.
