@@ -9,15 +9,22 @@
  */
 
 import { buildCommand } from './build.js';
-import { compileCommand, coverageCommand } from './compile.js';
+import { compileCommand } from './compile.js';
+import { coverageCommand } from './coverage.js';
+import { evalCommand } from './eval.js';
+import { gapsCommand } from './gaps.js';
 import { statsCommand } from './stats.js';
+import { testCommand } from './tests.js';
 import type { CliCommand } from './command.js';
 
 const COMMANDS: readonly CliCommand[] = [
   buildCommand,
   statsCommand,
   compileCommand,
+  testCommand,
   coverageCommand,
+  gapsCommand,
+  evalCommand,
 ];
 
 function usage(): string {

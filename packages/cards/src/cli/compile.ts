@@ -24,7 +24,7 @@ import { parseArgs } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
 import { EngineClient, repoRoot, schemaBundle, type CardDef } from '@mtg-lab/engine-client';
 
-import { COMPILED_DIR, SUPPORT_PATH, readSupport, writeSupport } from '../compile/cache.js';
+import { COMPILED_DIR, SUPPORT_PATH, writeSupport } from '../compile/cache.js';
 import {
   CACHE_READ_MULTIPLIER,
   CACHE_WRITE_MULTIPLIER,
@@ -42,6 +42,8 @@ import {
 } from '../compile/run.js';
 import { EXAMPLE_DIR } from '../compile/prompt.js';
 import { PoolCardSource, ScryfallCacheCardSource, type CardSource } from '../compile/source.js';
+import { BridgeRunner, FIXTURE_DIR, TOKEN_DIR, jsonFilesIn } from '../compile/tests/bridge.js';
+import { TestRun, type TestedCard } from '../compile/tests/session.js';
 import { openPoolDb } from '../db/schema.js';
 import { DB_OPTION, type CliCommand } from './command.js';
 import { percent, preview, table } from './render.js';
@@ -53,6 +55,7 @@ const OPTIONS = {
   'all-missing': { type: 'boolean', default: false },
   force: { type: 'boolean', default: false },
   'dry-run': { type: 'boolean', default: false },
+  'no-tests': { type: 'boolean', default: false },
   model: { type: 'string', default: DEFAULT_MODEL },
   source: { type: 'string', default: 'pool' },
   limit: { type: 'string' },
@@ -61,13 +64,20 @@ const OPTIONS = {
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values'];
 
 /** The card source the flags ask for, and the database it may be holding open. */
-interface OpenSource {
+export interface OpenSource {
   readonly source: CardSource;
   /** A property rather than a method, so it can be destructured off safely. */
   readonly close: () => void;
 }
 
-function openSource(values: Values): OpenSource {
+/**
+ * The card source a command's flags ask for.
+ *
+ * Exported because `cards test` and `cards eval` need the same one: a card's
+ * facts come from the pool when there is a pool and off the Scryfall cache when
+ * there is not, and that decision should not be taken twice.
+ */
+export function openSource(values: { readonly db: string; readonly source: string }): OpenSource {
   const cache = new ScryfallCacheCardSource();
   if (values.source === 'scryfall-cache') {
     return { source: cache, close: (): void => undefined };
@@ -274,13 +284,48 @@ export const compileCommand: CliCommand = {
         log: (line) => console.log(line),
       });
 
-      if (!dryRun) {
-        const written = outcomes
-          .map((outcome) => outcome.card)
-          .filter((card): card is CardDef => card !== null);
-        writeSupport(join(root, SUPPORT_PATH), written);
+      const written = outcomes
+        .map((outcome) => outcome.card)
+        .filter((card): card is CardDef => card !== null);
+
+      if (dryRun) {
+        console.log(render(outcomes, dryRun, values.model, source));
+        return;
       }
+
+      // The tests, and the verdicts they come to. A run with a bridge tests
+      // every card it just wrote and rewrites `support.json` from what the
+      // tests said; a run without one — no engine built — still writes what the
+      // compiler produced, because a card that is `needs-review` only because
+      // nobody could test it would be a lie.
+      if (values['no-tests'] || engine === null || written.length === 0) {
+        writeSupport(join(root, SUPPORT_PATH), written);
+        console.log(render(outcomes, dryRun, values.model, source));
+        return;
+      }
+
+      await engine.loadCards({
+        paths: [
+          ...jsonFilesIn(COMPILED_DIR),
+          ...jsonFilesIn(FIXTURE_DIR),
+          ...jsonFilesIn(TOKEN_DIR),
+        ],
+      });
+      const tests = await TestRun.open({
+        root,
+        source,
+        write: true,
+        runner: BridgeRunner.attach(engine),
+        compile:
+          client === null ? null : { client, validator: engine, log: (line) => console.log(line) },
+        log: (line) => console.log(line),
+      });
+      const results: TestedCard[] = [];
+      for (const card of written) results.push(await tests.test(card));
+      tests.writeSupport(results);
+
       console.log(render(outcomes, dryRun, values.model, source));
+      console.log('', reviewSummary(results));
     } finally {
       close();
       await engine?.stop();
@@ -288,56 +333,29 @@ export const compileCommand: CliCommand = {
   },
 };
 
-/**
- * `cards coverage` — how much of a deck the engine can actually play.
- *
- * The minimal form: `support.json` joined to a deck list, counted by card and by
- * copy. It lives here rather than in its own module because it is the same two
- * files `compile` already reads, and it answers the question `compile` leaves
- * open — "so can we play this deck yet?". The per-ability breakdown and the gap
- * report are MTG-23's.
- */
-export const coverageCommand: CliCommand = {
-  name: 'coverage',
-  describe: 'how much of a deck the engine can play [--deck <file>]',
-
-  run(argv) {
-    const { values } = parseArgs({
-      args: [...argv],
-      options: { deck: { type: 'string' } },
-    });
-    if (values.deck === undefined) throw new Error('give --deck <file>');
-
-    const support = readSupport(join(repoRoot(), SUPPORT_PATH));
-    const byName = new Map(Object.values(support).map((entry) => [entry.name, entry] as const));
-
-    const cards = distinctCards(readDeck(values.deck));
-    const copies = cards.reduce((sum, card) => sum + card.copies, 0);
-    // `partial` still loads and still plays; it is the abilities inside it that
-    // are missing, which is what `cards gaps` will report.
-    const missing = cards.filter((card) => !byName.has(card.name)).map((card) => card.name);
-    const playableCopies = cards
-      .filter((card) => byName.has(card.name))
-      .reduce((sum, card) => sum + card.copies, 0);
-    const playableCards = cards.length - missing.length;
-
-    const rows: [string, string][] = [
-      [
-        'cards compiled',
-        `${String(playableCards)}/${String(cards.length)} (${percent(playableCards, cards.length)})`,
-      ],
-      [
-        'copies playable',
-        `${String(playableCopies)}/${String(copies)} (${percent(playableCopies, copies)})`,
-      ],
-      [
-        'of those, partial',
-        String(cards.filter((card) => byName.get(card.name)?.status === 'partial').length),
-      ],
-    ];
-
-    const lines = [table(rows)];
-    if (missing.length > 0) lines.push('', preview('Not compiled yet', missing));
-    console.log(lines.join('\n'));
-  },
-};
+/** What the review loop made of a compile run's cards. */
+function reviewSummary(results: readonly TestedCard[]): string {
+  const scenarios = results.flatMap((result) => result.review.scenarios);
+  const passing = scenarios.filter((scenario) => scenario.passed).length;
+  const needsReview = results.filter((result) => result.review.status === 'needs-review');
+  const rows: [string, string][] = [
+    ['tested', String(results.length)],
+    [
+      'scenarios',
+      `${String(scenarios.length)} (${String(passing)} passed, ${percent(passing, scenarios.length)})`,
+    ],
+    ['needs review', String(needsReview.length)],
+    ['recompiled by the loop', String(results.filter((result) => result.compiles > 1).length)],
+  ];
+  const lines = [table(rows)];
+  if (needsReview.length > 0) {
+    lines.push(
+      '',
+      preview(
+        'Needs review, with a report in data/cards/review/',
+        needsReview.map((result) => result.card.name),
+      ),
+    );
+  }
+  return lines.join('\n');
+}
