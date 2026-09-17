@@ -6218,6 +6218,11 @@
               "$ref": "#/$defs/Choice"
             },
             "type": "array"
+          },
+          "mustAttack": {
+            "default": false,
+            "description": "Whether it *must* attack if it can (CR 508.1d).\n\nOn the request rather than left to the engine to enforce silently: a\npilot that can see the requirement can satisfy it, and a pilot that\nignores it is told which creature it forgot.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7392,6 +7397,11 @@
               "$ref": "#/$defs/Choice"
             },
             "type": "array"
+          },
+          "mustAttack": {
+            "default": false,
+            "description": "Whether it *must* attack if it can (CR 508.1d).\n\nOn the request rather than left to the engine to enforce silently: a\npilot that can see the requirement can satisfy it, and a pilot that\nignores it is told which creature it forgot.",
+            "type": "boolean"
           }
         },
         "required": [

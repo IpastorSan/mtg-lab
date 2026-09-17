@@ -159,6 +159,14 @@ export interface AttackerOption {
    * Who it may attack, as `"player:<seat>"`.
    */
   defenders: Choice[];
+  /**
+   * Whether it *must* attack if it can (CR 508.1d).
+   *
+   * On the request rather than left to the engine to enforce silently: a
+   * pilot that can see the requirement can satisfy it, and a pilot that
+   * ignores it is told which creature it forgot.
+   */
+  mustAttack?: boolean;
 }
 /**
  * One thing a player may choose, and how to describe it.
