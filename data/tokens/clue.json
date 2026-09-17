@@ -1,0 +1,54 @@
+{
+  "key": "token:clue",
+  "name": "Clue",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Artifact — Clue",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "Clue"
+    ],
+    "oracleText": "{2}, Sacrifice this token: Draw a card."
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{2}, Sacrifice this token: Draw a card.",
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{2}"
+        },
+        {
+          "kind": "sacrifice",
+          "what": {
+            "kind": "self"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ],
+      "isManaAbility": false
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

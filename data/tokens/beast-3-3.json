@@ -1,0 +1,29 @@
+{
+  "key": "token:beast-3-3",
+  "name": "Beast",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Beast",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Beast"
+    ],
+    "colors": [
+      "G"
+    ],
+    "power": "3",
+    "toughness": "3",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

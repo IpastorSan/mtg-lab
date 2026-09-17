@@ -1,0 +1,38 @@
+{
+  "key": "token:insect",
+  "name": "Insect",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Insect",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Insect"
+    ],
+    "colors": [
+      "B",
+      "G"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": "Flying"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

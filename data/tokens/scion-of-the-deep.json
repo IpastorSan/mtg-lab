@@ -1,0 +1,32 @@
+{
+  "key": "token:scion-of-the-deep",
+  "name": "Scion of the Deep",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Legendary Creature — Octopus",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Octopus"
+    ],
+    "colors": [
+      "U"
+    ],
+    "power": "8",
+    "toughness": "8",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

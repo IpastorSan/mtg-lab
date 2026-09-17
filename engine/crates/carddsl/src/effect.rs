@@ -447,6 +447,12 @@ pub struct AddMana {
     /// Whose pool it goes in.
     pub player: Ref,
     /// What is added, in Scryfall symbol notation, e.g. `"{G}{G}"` or `"{C}"`.
+    ///
+    /// "One mana of any color" is the five-way hybrid `"{W/U/B/R/G}"`, which is
+    /// the symbol set's own way of writing a choice between colours — a Treasure
+    /// token says exactly that. Spelling it as a symbol rather than as a flag
+    /// keeps every mana an ability can produce in one string the parser already
+    /// has to read.
     pub mana: String,
 }
 

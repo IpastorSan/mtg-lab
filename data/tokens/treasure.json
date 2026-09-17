@@ -1,0 +1,50 @@
+{
+  "key": "token:treasure",
+  "name": "Treasure",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Artifact — Treasure",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "Treasure"
+    ],
+    "oracleText": "{T}, Sacrifice this token: Add one mana of any color."
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{T}, Sacrifice this token: Add one mana of any color.",
+      "costs": [
+        {
+          "kind": "tap"
+        },
+        {
+          "kind": "sacrifice",
+          "what": {
+            "kind": "self"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "player": {
+            "kind": "controller"
+          },
+          "mana": "{W/U/B/R/G}"
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

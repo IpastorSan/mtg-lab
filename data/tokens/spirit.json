@@ -1,0 +1,37 @@
+{
+  "key": "token:spirit",
+  "name": "Spirit",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Spirit",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Spirit"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": "Flying"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

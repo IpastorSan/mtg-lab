@@ -1,0 +1,37 @@
+{
+  "key": "token:cat-lifelink",
+  "name": "Cat",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Cat",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Cat"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": "Lifelink"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Lifelink",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

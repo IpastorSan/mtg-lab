@@ -1,0 +1,30 @@
+{
+  "key": "token:elf-warrior",
+  "name": "Elf Warrior",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Elf Warrior",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Elf",
+      "Warrior"
+    ],
+    "colors": [
+      "G"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "key": "token:dog",
+  "name": "Dog",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Dog",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Dog"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

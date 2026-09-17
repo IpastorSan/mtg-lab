@@ -1,0 +1,37 @@
+{
+  "key": "token:faerie",
+  "name": "Faerie",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Faerie",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Faerie"
+    ],
+    "colors": [
+      "U"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": "Flying"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

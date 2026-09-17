@@ -1,0 +1,37 @@
+{
+  "key": "token:drake",
+  "name": "Drake",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Drake",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Drake"
+    ],
+    "colors": [
+      "U"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": "Flying"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

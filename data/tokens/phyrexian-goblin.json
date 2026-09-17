@@ -1,0 +1,30 @@
+{
+  "key": "token:phyrexian-goblin",
+  "name": "Goblin",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Token Creature — Phyrexian Goblin",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Phyrexian",
+      "Goblin"
+    ],
+    "colors": [
+      "R"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": ""
+  },
+  "abilities": [],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

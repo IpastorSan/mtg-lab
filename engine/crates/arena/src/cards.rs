@@ -82,6 +82,33 @@ pub fn fixture_dir() -> PathBuf {
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../engine/tests/fixtures"))
 }
 
+/// Every hand-written token definition, ready to be merged into a card index.
+///
+/// A game needs these loaded for the same reason it needs the cards: `create a
+/// Food token` names `token:food`, and the engine looks it up like any other
+/// definition. They are a separate directory rather than part of
+/// `data/cards/compiled/` because nothing compiles them — see
+/// [`carddsl::token`].
+///
+/// # Errors
+///
+/// As [`load_dir`], plus [`PathError`] naming the first file in the catalogue
+/// that is not a usable token definition.
+pub fn tokens() -> Result<CardIndex, PathError> {
+    let dir = token_dir();
+    let index = load_dir(&dir)?;
+    for card in index.values() {
+        carddsl::TokenDef::new(card.clone()).map_err(|error| problem(&dir, &error.to_string()))?;
+    }
+    Ok(index)
+}
+
+/// Where the token catalogue lives in this checkout.
+#[must_use]
+pub fn token_dir() -> PathBuf {
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../data/tokens"))
+}
+
 /// A fingerprint of a whole card set, for a replay to be checked against.
 ///
 /// A replay is a list of decisions, and a decision is an id; the same id means
@@ -165,7 +192,7 @@ pub(crate) fn problem(path: &Path, reason: &str) -> PathError {
 
 #[cfg(test)]
 mod tests {
-    use super::{cards_hash, fixtures};
+    use super::{cards_hash, fixtures, tokens};
 
     #[test]
     fn the_fixture_set_loads_and_is_playable() {
@@ -173,6 +200,19 @@ mod tests {
         assert!(cards.len() > 20, "only {} fixture cards", cards.len());
         assert!(cards.contains_key("fixture:grizzly-bears"));
         assert!(cards.values().all(|it| it.support.status.is_playable()));
+    }
+
+    #[test]
+    fn every_token_in_the_catalogue_is_a_token_the_engine_could_create() {
+        let tokens = tokens().expect("the token catalogue loads");
+        assert!(tokens.contains_key("token:food"), "the worked example's token");
+        assert!(tokens.contains_key("token:treasure"));
+        // Every starter deck that makes a creature token names one of these, so
+        // a missing entry is a card that compiles and then cannot resolve.
+        for key in ["token:soldier", "token:goblin", "token:cat", "token:spirit"] {
+            assert!(tokens.contains_key(key), "the catalogue has no {key}");
+        }
+        assert!(tokens.keys().all(|key| key.starts_with("token:")), "{:?}", tokens.keys());
     }
 
     #[test]
