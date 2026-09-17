@@ -23,8 +23,10 @@ use arena::cards::{self, PathError};
 use arena::deck::{self, LoadedDeck};
 use arena::fuzz::{self, FuzzReport};
 use arena::replay::{ReplayRequest, replay};
+use carddsl::Scenario;
 use engine::advance::DeckConfig;
 use engine::state::CardIndex;
+use engine::testing::run_scenario;
 
 use crate::fail;
 
@@ -105,6 +107,94 @@ fn load_cards(dir: Option<&Path>) -> Result<CardIndex, PathError> {
         Some(dir) => cards::load_dir(dir),
         None => cards::fixtures(),
     }
+}
+
+/// Run every scenario file under a directory, and say how each one went.
+///
+/// The cards a scenario needs are whatever `--cards` points at, plus the token
+/// catalogue every time: a scenario for a card that makes a Food has to be able
+/// to look `token:food` up, and forgetting the flag would report that as the
+/// card being broken.
+pub fn test_cards(dir: &Path, card_dirs: &[PathBuf]) -> ExitCode {
+    let mut index = match cards::tokens() {
+        Ok(tokens) => tokens,
+        Err(error) => return fail(&error.to_string()),
+    };
+    if card_dirs.is_empty() {
+        match cards::fixtures() {
+            Ok(fixtures) => index.extend(fixtures),
+            Err(error) => return fail(&error.to_string()),
+        }
+    }
+    for card_dir in card_dirs {
+        match cards::load_dir(card_dir) {
+            Ok(loaded) => index.extend(loaded),
+            Err(error) => return fail(&error.to_string()),
+        }
+    }
+
+    let paths = match scenario_files_in(dir) {
+        Ok(paths) => paths,
+        Err(error) => return fail(&error.to_string()),
+    };
+    if paths.is_empty() {
+        return fail(&format!("no `*{SCENARIO_SUFFIX}` files in {}", dir.display()));
+    }
+
+    println!("{} scenario(s) over {} card(s)", paths.len(), index.len());
+    let mut failed = 0_usize;
+    for path in &paths {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let scenario = match read_scenario(path) {
+            Ok(scenario) => scenario,
+            Err(reason) => {
+                failed += 1;
+                println!("FAIL {name}");
+                println!("       {reason}");
+                continue;
+            }
+        };
+        let result = run_scenario(&index, &scenario);
+        if result.passed {
+            println!("ok   {name}  {}", result.name);
+            continue;
+        }
+        failed += 1;
+        println!("FAIL {name}  {}", result.name);
+        for failure in &result.failures {
+            println!("       {failure}");
+        }
+    }
+
+    if failed == 0 {
+        println!("{} scenario(s) passed", paths.len());
+        return ExitCode::SUCCESS;
+    }
+    eprintln!("{failed} of {} scenario(s) failed", paths.len());
+    ExitCode::FAILURE
+}
+
+/// What a scenario file is called.
+const SCENARIO_SUFFIX: &str = ".test.json";
+
+/// Every scenario file in a directory, in a stable order.
+fn scenario_files_in(dir: &Path) -> Result<Vec<PathBuf>, PathError> {
+    let mut paths = cards::json_files_in(dir)?;
+    paths.retain(|path| {
+        path.file_name().is_some_and(|it| it.to_string_lossy().ends_with(SCENARIO_SUFFIX))
+    });
+    Ok(paths)
+}
+
+/// Read one scenario file, or say what is wrong with it.
+///
+/// The engine has no I/O by design, so reading the file is the bridge's job and
+/// `run_scenario` only ever sees a value — which is also what lets the same
+/// function serve the JSON-RPC method, where the scenario arrives over a pipe
+/// and there is no file at all.
+pub fn read_scenario(path: &Path) -> Result<Scenario, String> {
+    let source = fs::read_to_string(path).map_err(|error| error.to_string())?;
+    serde_json::from_str(&source).map_err(|error| error.to_string())
 }
 
 /// The decks a fuzz run plays with, as the flag asked for them.

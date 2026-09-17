@@ -87,13 +87,7 @@ impl Session {
             "legality" => self.legality(&parse(method, params)?),
             "close" => self.close(&parse(method, params)?),
             "replay" => self.replay(&parse(method, params)?),
-            // Named by `docs/plan.md` but not built yet, which JSON-RPC has one
-            // answer for: there is no such method here, and the message says
-            // when there will be.
-            "run_scenario" => Err(BridgeError::new(
-                ErrorCode::MethodNotFound,
-                format!("`{method}` arrives with the scenario DSL in MTG-20"),
-            )),
+            "run_scenario" => self.run_scenario(&parse(method, params)?),
             _ => Err(BridgeError::new(
                 ErrorCode::MethodNotFound,
                 format!("no method `{method}`; see docs/plan.md for the ones there are"),
@@ -228,6 +222,20 @@ impl Session {
             }
             Err(error) => Err(BridgeError::new(ErrorCode::IllegalDecision, error.to_string())),
         }
+    }
+
+    /// Play one scenario against the cards this session has loaded.
+    ///
+    /// No game is opened and none is closed: a scenario builds its own board,
+    /// plays it out and throws it away, so this is a pure function of the
+    /// request and the index — which is what lets the compiler's review loop
+    /// fire thousands of them at one `serve` process without bookkeeping.
+    ///
+    /// A scenario that fails is a **result**, not an error: "this card does not
+    /// do what its text says" is the answer the caller asked for. Only a
+    /// scenario that does not parse is refused.
+    fn run_scenario(&self, params: &RunScenarioParams) -> Result<Value, BridgeError> {
+        to_value(engine::testing::run_scenario(&self.cards, &params.scenario))
     }
 
     /// Forget a game. An id that was never a game is an error, so a client that
@@ -483,6 +491,18 @@ struct ReplayParams {
     request: arena::ReplayRequest,
 }
 
+/// The params of `run_scenario`.
+///
+/// The scenario itself is typed rather than a bare `Value`: a scenario that does
+/// not fit the DSL is `invalid_params` with serde's own message, which names the
+/// field, and never a run that half-happened.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct RunScenarioParams {
+    /// The scenario to play.
+    scenario: carddsl::Scenario,
+}
+
 /// The params of `legality`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -608,6 +628,71 @@ mod tests {
             .expect("an unparseable card is an answer, not an error");
         assert_eq!(answer["valid"], false);
         assert!(!answer["violations"].as_array().expect("a list").is_empty());
+    }
+
+    #[test]
+    fn validate_card_refuses_a_card_from_another_schema_version() {
+        let mut session = Session::new();
+        let mut card: Value =
+            serde_json::from_str(&std::fs::read_to_string(fixtures().join("forest.json")).unwrap())
+                .expect("the fixture parses");
+        card["meta"]["schemaVersion"] = json!(carddsl::SCHEMA_VERSION + 1);
+        let answer = session.handle("validate_card", json!({ "card": card })).expect("it answers");
+        assert_eq!(answer["valid"], false);
+        assert_eq!(answer["violations"][0]["path"], "meta.schemaVersion");
+    }
+
+    #[test]
+    fn run_scenario_plays_a_board_and_reports_what_held() {
+        let mut session = loaded();
+        let scenario = json!({
+            "name": "a forest is a forest",
+            "setup": {
+                "players": [
+                    { "battlefield": [{ "card": "fixture:forest", "label": "wood" }] },
+                    {},
+                ],
+            },
+            "expect": [
+                { "kind": "tapped", "card": "wood", "tapped": false },
+                { "kind": "life", "player": 0, "value": 20 },
+            ],
+        });
+        let result = session
+            .handle("run_scenario", json!({ "scenario": scenario }))
+            .expect("a scenario runs");
+        assert_eq!(result["passed"], true, "{result}");
+        assert_eq!(result["name"], "a forest is a forest");
+        assert!(result["failures"].as_array().expect("a list").is_empty());
+    }
+
+    #[test]
+    fn a_scenario_that_does_not_hold_is_a_result_and_not_an_error() {
+        let mut session = loaded();
+        let scenario = json!({
+            "name": "a life total that is simply wrong",
+            "setup": { "players": [{}, {}] },
+            "expect": [{ "kind": "life", "player": 0, "value": 3 }],
+        });
+        let result = session
+            .handle("run_scenario", json!({ "scenario": scenario }))
+            .expect("a failing card is an answer, not a refusal");
+        assert_eq!(result["passed"], false);
+        assert_eq!(result["failures"][0]["at"], "expect[0] (life)");
+        assert!(
+            result["failures"][0]["message"].as_str().expect("a message").contains("got 20"),
+            "{result}"
+        );
+    }
+
+    #[test]
+    fn a_scenario_that_is_not_a_scenario_is_refused_by_name() {
+        let mut session = loaded();
+        let error = session
+            .handle("run_scenario", json!({ "scenario": { "name": "half a test" } }))
+            .expect_err("a scenario with no setup is not a scenario");
+        assert_eq!(error.code, ErrorCode::InvalidParams);
+        assert!(error.message.contains("setup"), "{}", error.message);
     }
 
     #[test]
@@ -765,11 +850,11 @@ mod tests {
     }
 
     #[test]
-    fn the_unimplemented_methods_say_which_milestone_they_arrive_in() {
+    fn a_method_nobody_has_heard_of_is_refused_with_somewhere_to_look() {
         let mut session = Session::new();
-        let error = session.handle("run_scenario", json!({})).expect_err("not this milestone");
+        let error = session.handle("run_match", json!({})).expect_err("there is no such method");
         assert_eq!(error.code, ErrorCode::MethodNotFound);
-        assert!(error.message.contains("MTG-20"), "{}", error.message);
+        assert!(error.message.contains("docs/plan.md"), "{}", error.message);
     }
 
     #[test]

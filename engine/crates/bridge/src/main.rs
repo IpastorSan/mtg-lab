@@ -8,19 +8,24 @@
 //! read (`illegal_decision`, `unknown_game`, `invalid_card`, `unsupported_card`),
 //! never as a panic or a dropped connection.
 //!
-//! Five subcommands work today. `serve` is the bridge itself ([`server`]).
+//! Six subcommands work today. `serve` is the bridge itself ([`server`]).
 //! `schema` prints the JSON Schema bundle ([`schema`]) that generates the
 //! TypeScript types and steers the compiler's structured output — the same
 //! bundle the bridge's `schema` method returns, so an offline pipeline and a
-//! running pilot cannot be looking at two different contracts. `validate-card`
+//! running pilot cannot be looking at two different contracts — and
+//! `schema --vocabulary` prints the same DSL as prose ([`vocabulary`]), which is
+//! what the compiler's *prompt* is built from. `validate-card`
 //! says whether one file would load, exiting 0 or 1 so a pipeline can branch on
 //! it; it is the offline form of the bridge's `validate_card` method, because
 //! the compile loop will call that one over a running `serve`, thousands of
 //! times, rather than paying for a process per card. Both go through
-//! `carddsl::validate`, so they cannot drift. `fuzz` and `replay` ([`offline`])
-//! play games: the first hunts for panics and broken invariants over thousands
-//! of seeded random-pilot games, the second re-runs one recorded game and prints
-//! the hash it came to. `run-match` and `test-cards` are still stubs.
+//! `carddsl::validate`, so they cannot drift. `fuzz`, `replay` and `test-cards`
+//! ([`offline`]) play games: the first hunts for panics and broken invariants
+//! over thousands of seeded random-pilot games, the second re-runs one recorded
+//! game and prints the hash it came to, and the third runs every `*.test.json`
+//! scenario under a directory and exits 1 if one of them does not hold — the
+//! offline form of the bridge's `run_scenario`, and the same function behind
+//! both. `run-match` is still a stub.
 //!
 //! # Rust idiom this crate leans on: parse, don't validate
 //!
@@ -37,6 +42,7 @@ mod offline;
 mod rpc;
 mod schema;
 mod server;
+mod vocabulary;
 
 use std::io::{self, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -59,7 +65,11 @@ enum Command {
     /// Serve the JSON-RPC bridge over stdin/stdout.
     Serve,
     /// Print the JSON Schema of the card DSL, views and decision requests.
-    Schema,
+    Schema {
+        /// Print `VOCABULARY.md` instead: the same DSL in prose, for a model.
+        #[arg(long)]
+        vocabulary: bool,
+    },
     /// Check that one compiled card file would load, and say why if it would not.
     ValidateCard {
         /// The card JSON to check.
@@ -94,7 +104,14 @@ enum Command {
         cards: Option<PathBuf>,
     },
     /// Run the per-card scenario tests under a directory.
-    TestCards,
+    TestCards {
+        /// The directory of `*.test.json` scenarios to run.
+        dir: PathBuf,
+        /// A directory of card files the scenarios name; may be repeated. The
+        /// engine's fixtures when absent, and the token catalogue always.
+        #[arg(long)]
+        cards: Vec<PathBuf>,
+    },
 }
 
 impl Command {
@@ -102,12 +119,12 @@ impl Command {
     const fn name(&self) -> &'static str {
         match self {
             Self::Serve => "serve",
-            Self::Schema => "schema",
+            Self::Schema { .. } => "schema",
             Self::ValidateCard { .. } => "validate-card",
             Self::RunMatch => "run-match",
             Self::Fuzz { .. } => "fuzz",
             Self::Replay { .. } => "replay",
-            Self::TestCards => "test-cards",
+            Self::TestCards { .. } => "test-cards",
         }
     }
 }
@@ -116,20 +133,20 @@ fn main() -> ExitCode {
     let command = Cli::parse().command;
     match &command {
         Command::Serve => serve(),
-        Command::Schema => print_schema(),
+        Command::Schema { vocabulary } => print_schema(*vocabulary),
         Command::ValidateCard { path } => validate_card(path),
         Command::Fuzz { seeds, decks, cards, decks_dir, threads } => {
             offline::fuzz(*seeds, *decks, cards.as_deref(), decks_dir, *threads)
         }
         Command::Replay { path, cards } => offline::replay_file(path, cards.as_deref()),
-        // The two that are still scaffolding. Each says which issue it waits
-        // on, because "not implemented" on its own sends the reader to the
-        // source to find out whether anybody ever intends to write it.
+        Command::TestCards { dir, cards } => offline::test_cards(dir, cards),
+        // The one that is still scaffolding. It says which issue it waits on,
+        // because "not implemented" on its own sends the reader to the source
+        // to find out whether anybody ever intends to write it.
         Command::RunMatch => not_yet(
             &command,
             "the native match runner is MTG-35; `mtg-engine fuzz` plays random-pilot games today",
         ),
-        Command::TestCards => not_yet(&command, "the scenario runner is MTG-20"),
     }
 }
 
@@ -158,12 +175,21 @@ fn serve() -> ExitCode {
 /// Written rather than `println!`ed because this output is *made* to be piped,
 /// and a reader that stops early — `| head`, `| jq .cardDef` — closes the pipe
 /// under us. That is the reader's business, not a panic and not a failure.
-fn print_schema() -> ExitCode {
-    let json = match serde_json::to_string_pretty(&schema::bundle()) {
-        Ok(json) => json,
+/// `--vocabulary` prints the same DSL as Markdown instead. It is one document
+/// read two ways: `ajv` and a model's structured-output mode want the schema,
+/// and the model's *prompt* wants the prose, so both come out of the `///`
+/// comments in `carddsl` and neither can go stale against the other.
+fn print_schema(vocabulary: bool) -> ExitCode {
+    let printed = if vocabulary {
+        Ok(vocabulary::markdown(&carddsl::schema()))
+    } else {
+        serde_json::to_string_pretty(&schema::bundle()).map(|json| json + "\n")
+    };
+    let text = match printed {
+        Ok(text) => text,
         Err(error) => return fail(&format!("the schema could not be printed: {error}")),
     };
-    match writeln!(io::stdout().lock(), "{json}") {
+    match write!(io::stdout().lock(), "{text}") {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(error) => fail(&format!("the schema could not be printed: {error}")),

@@ -9,9 +9,9 @@
 //!
 //! **Declared here, interpreted in MTG-21.** The engine has no trigger scan and
 //! no replacement pass yet, so a triggered ability loads and never fires. That
-//! is why `docs/cards/VOCABULARY.md` and `data/cards/support.json` exist: what
-//! the DSL can *say* and what the engine can *do* are two lists, and the gap
-//! between them is tracked rather than guessed at.
+//! is what `data/cards/support.json` is for: what the DSL can *say*
+//! (`mtg-engine schema --vocabulary`) and what the engine can *do* are two
+//! lists, and the gap between them is tracked rather than guessed at.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
