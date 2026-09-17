@@ -1,0 +1,122 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Might of the Legion",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/might-of-the-legion.json",
+      "cards": 21,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 2,
+          "name": "Frenzied Goblin",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Dawnwing Marshal",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Resolute Reinforcements",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Searslicer Goblin",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Crusader of Odric",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Dauntless Veteran",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Axgard Cavalry",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Krenko, Mob Boss",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Fanatical Firebrand",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Aurelia, the Warleader",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Celestial Armor",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Goldvein Pick",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Valorous Stance",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Goblin Surprise",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Dragon Fodder",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Heroic Reinforcements",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Release the Dogs",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Boros Guildgate",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Wind-Scarred Crag",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Triumph",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

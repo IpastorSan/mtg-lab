@@ -1,0 +1,127 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Morbid Machinations",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/morbid-machinations.json",
+      "cards": 18,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 2,
+          "name": "Infestation Sage",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Eager Trufflesnout",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Midnight Reaper",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Spinner of Souls",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Wardens of the Cycle",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Cackling Prowler",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Vampire Gourmand",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Needletooth Pack",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Infernal Vessel",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Quilled Greatwurm",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Scavenging Ooze",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Wary Thespian",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Tragic Banshee",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Reassembling Skeleton",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Undying Malice",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Eaten Alive",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Felling Blow",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Vampiric Rites",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Malady",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Golgari Guildgate",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Jungle Hollow",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "deck": "Green Stompy",
+  "opponent": "Learn from the Land",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-learn-from-the-land",
+  "games": 20,
+  "wins": 0,
+  "losses": 0,
+  "draws": 20,
+  "failed": 0,
+  "winRate": 0,
+  "turns": {
+    "mean": 30,
+    "min": 30,
+    "max": 30
+  },
+  "decisions": 10220,
+  "costUsd": 0,
+  "costPerGameUsd": 0,
+  "pilotErrors": 0,
+  "cardsHash": "7506911b8321761b",
+  "turnLimit": 30,
+  "seconds": 0.8404388480000002,
+  "failures": []
+}

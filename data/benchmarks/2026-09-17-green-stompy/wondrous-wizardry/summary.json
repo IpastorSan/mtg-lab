@@ -1,0 +1,26 @@
+{
+  "deck": "Green Stompy",
+  "opponent": "Wondrous Wizardry",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-wondrous-wizardry",
+  "games": 20,
+  "wins": 20,
+  "losses": 0,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 1,
+  "turns": {
+    "mean": 26.55,
+    "min": 26,
+    "max": 27
+  },
+  "decisions": 8747,
+  "costUsd": 0,
+  "costPerGameUsd": 0,
+  "pilotErrors": 0,
+  "cardsHash": "7506911b8321761b",
+  "turnLimit": 30,
+  "seconds": 0.6435839770000003,
+  "failures": []
+}

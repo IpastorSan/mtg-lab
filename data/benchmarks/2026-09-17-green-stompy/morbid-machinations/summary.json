@@ -1,0 +1,26 @@
+{
+  "deck": "Green Stompy",
+  "opponent": "Morbid Machinations",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-morbid-machinations",
+  "games": 20,
+  "wins": 20,
+  "losses": 0,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 1,
+  "turns": {
+    "mean": 24.6,
+    "min": 24,
+    "max": 25
+  },
+  "decisions": 8084,
+  "costUsd": 0,
+  "costPerGameUsd": 0,
+  "pilotErrors": 0,
+  "cardsHash": "7506911b8321761b",
+  "turnLimit": 30,
+  "seconds": 0.5275822620000004,
+  "failures": []
+}

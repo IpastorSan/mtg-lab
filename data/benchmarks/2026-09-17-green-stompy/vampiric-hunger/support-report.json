@@ -1,0 +1,117 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Vampiric Hunger",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/vampiric-hunger.json",
+      "cards": 21,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 2,
+          "name": "Hinterland Sanctifier",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Ajani's Pridemate",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Sun-Blessed Healer",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Sanguine Syphoner",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Cat Collector",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Twinblade Paladin",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Dazzling Angel",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Elenda, Saint of Dusk",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Fiendish Panda",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Inspiring Overseer",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Moment of Triumph",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Moment of Craving",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Tribute to Hunger",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Mortify",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Phyrexian Arena",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Angelic Destiny",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Orzhov Guildgate",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Scoured Barrens",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Silence",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

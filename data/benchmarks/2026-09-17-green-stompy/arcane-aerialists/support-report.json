@@ -1,0 +1,117 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Arcane Aerialists",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/arcane-aerialists.json",
+      "cards": 21,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 1,
+          "name": "Giada, Font of Hope",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Youthful Valkyrie",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Inspiring Overseer",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Spectral Sailor",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Fog Bank",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Curator of Destinies",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Empyrean Eagle",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Cloudblazer",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Dazzling Angel",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Vanguard Seraph",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "High Fae Trickster",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Lyra Dawnbringer",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Faebloom Trick",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Chart a Course",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Goldvein Pick",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Stasis Snare",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Azorius Guildgate",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Tranquil Cove",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Enlightenment",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Cat Attack",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/cat-attack.json",
+      "cards": 19,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 2,
+          "name": "Dawnwing Marshal",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Helpful Hunter",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Arahbo, the First Fang",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Regal Caracal",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Felidar Savior",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Good-Fortune Unicorn",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Leonin Vanguard",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Wary Thespian",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Giant Growth",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Claws Out",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Felling Blow",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Banishing Light",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Angelic Destiny",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Unflinching Courage",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Plenty",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Blossoming Sands",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Selesnya Guildgate",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

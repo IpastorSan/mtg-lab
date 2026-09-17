@@ -1,0 +1,127 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Path of Power",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/path-of-power.json",
+      "cards": 20,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 1,
+          "name": "Halana and Alena, Partners",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Ashroot Animist",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Ruby, Daring Tracker",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Courageous Goblin",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Nessian Hornbeetle",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Axgard Cavalry",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Giant Cindermaw",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Mild-Mannered Librarian",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Beast-Kin Ranger",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Eager Trufflesnout",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Spinner of Souls",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Vizier of the Menagerie",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Bulk Up",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Scorching Dragonfire",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Snakeskin Veil",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Felling Blow",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Bushwhack",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Garruk's Uprising",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Rugged Highlands",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Gruul Guildgate",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Abandon",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

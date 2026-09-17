@@ -1,0 +1,26 @@
+{
+  "deck": "Green Stompy",
+  "opponent": "Might of the Legion",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-might-of-the-legion",
+  "games": 20,
+  "wins": 7,
+  "losses": 0,
+  "draws": 13,
+  "failed": 0,
+  "winRate": 0.35,
+  "turns": {
+    "mean": 30,
+    "min": 30,
+    "max": 30
+  },
+  "decisions": 10115,
+  "costUsd": 0,
+  "costPerGameUsd": 0,
+  "pilotErrors": 0,
+  "cardsHash": "7506911b8321761b",
+  "turnLimit": 30,
+  "seconds": 0.7607526069999999,
+  "failures": []
+}

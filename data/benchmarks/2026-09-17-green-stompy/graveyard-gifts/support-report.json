@@ -1,0 +1,112 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Graveyard Gifts",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/graveyard-gifts.json",
+      "cards": 17,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 1,
+          "name": "Kiora, the Rising Tide",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Gleaming Barrier",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Brineborn Cutthroat",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Arbiter of Woe",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Abyssal Harvester",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Crow of Dark Tidings",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Dreadwing Scavenger",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Billowing Shriekmass",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Arcanis the Omnipotent",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Opt",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Stab",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Essence Scatter",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Inspiration from Beyond",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Rise of the Dark Realms",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Zombify",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Dimir Guildgate",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Dismal Backwater",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Deceit",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

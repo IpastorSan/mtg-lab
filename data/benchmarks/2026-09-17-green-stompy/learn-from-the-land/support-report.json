@@ -1,0 +1,112 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Learn from the Land",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/learn-from-the-land.json",
+      "cards": 24,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 2,
+          "name": "Mischievous Mystic",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Exclusion Mage",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Mossborn Hydra",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Loot, Exuberant Explorer",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Tatyova, Benthic Druid",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Rampaging Baloths",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Apothecary Stomper",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Elfsworn Giant",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Spectral Sailor",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Mild-Mannered Librarian",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Bigfin Bouncer",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Quick Study",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Felling Blow",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Circuitous Route",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Primeval Bounty",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Mystery",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Thornwood Falls",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Simic Guildgate",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "games": 20,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Green Stompy",
+      "path": "data/benchmarks/2026-09-17-green-stompy/deck.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Wondrous Wizardry",
+      "path": "/home/ignacio/Work/moveseventyeight/mtg-lab/.worktrees/subagent-sa-0-2f790221/data/decks/starters/wondrous-wizardry.json",
+      "cards": 19,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 1,
+          "name": "Drake Hatcher",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Niv-Mizzet, Visionary",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Archmage of Runes",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Tolarian Terror",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Ghitu Lavarunner",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Balmor, Battlemage Captain",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Enigma Drake",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Mischievous Mystic",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Heartfire Immolator",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Ovika, Enigma Goliath",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Arcane Epiphany",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Opt",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Dive Down",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 2,
+          "name": "Fiery Annihilation",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 3,
+          "name": "Chart a Course",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Swiftwater Cliffs",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 1,
+          "name": "Temple of Epiphany",
+          "reason": "notCompiled"
+        },
+        {
+          "count": 4,
+          "name": "Izzet Guildgate",
+          "reason": "notCompiled"
+        }
+      ]
+    }
+  ]
+}

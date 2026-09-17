@@ -1,0 +1,26 @@
+{
+  "deck": "Green Stompy",
+  "opponent": "Arcane Aerialists",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-arcane-aerialists",
+  "games": 20,
+  "wins": 12,
+  "losses": 0,
+  "draws": 8,
+  "failed": 0,
+  "winRate": 0.6,
+  "turns": {
+    "mean": 30,
+    "min": 30,
+    "max": 30
+  },
+  "decisions": 10040,
+  "costUsd": 0,
+  "costPerGameUsd": 0,
+  "pilotErrors": 0,
+  "cardsHash": "7506911b8321761b",
+  "turnLimit": 30,
+  "seconds": 0.7517595850000001,
+  "failures": []
+}

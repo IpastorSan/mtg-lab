@@ -1,0 +1,26 @@
+{
+  "deck": "Green Stompy",
+  "opponent": "Vampiric Hunger",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-vampiric-hunger",
+  "games": 20,
+  "wins": 11,
+  "losses": 0,
+  "draws": 9,
+  "failed": 0,
+  "winRate": 0.55,
+  "turns": {
+    "mean": 30,
+    "min": 30,
+    "max": 30
+  },
+  "decisions": 10055,
+  "costUsd": 0,
+  "costPerGameUsd": 0,
+  "pilotErrors": 0,
+  "cardsHash": "7506911b8321761b",
+  "turnLimit": 30,
+  "seconds": 0.7153332240000009,
+  "failures": []
+}

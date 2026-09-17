@@ -1,0 +1,17 @@
+{
+  "name": "Green Stompy",
+  "colors": ["G"],
+  "strategy": "Mono-green aggro: ramp with elves, then land a 4/4 — or the 10/10 — and attack with it. Every card in it is compiled and supported, which is what makes it the first deck the engine can play whole.",
+  "notes": "Hand-written, and deliberately the smallest deck that can be a real subject: the nine compiled cards that make a mono-green list, plus Forests. The printings are the ones `data/decks/starters/*.json` already use, and they are dropped when the deck is resolved — a compiled card is per oracle card, not per printing. This file makes no claim about the deck's Standard legality; `data/decks/starters/README.md` is where that is recorded, per starter.",
+  "cards": [
+    "4 [FDN:227] Llanowar Elves",
+    "4 [FDN:554] Druid of the Cowl",
+    "4 [M20:344] Woodland Mystic",
+    "4 [ANB:108] Wildwood Patrol",
+    "4 [FDN:556] Magnigoth Sentry",
+    "4 [JMP:426] Rumbling Baloth",
+    "4 [ANB:104] Sentinel Spider",
+    "2 [M19:185] Gigantosaurus",
+    "30 [TRK:325] Forest"
+  ]
+}
