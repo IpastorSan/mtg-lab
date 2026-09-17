@@ -38,6 +38,7 @@ before bumping it.
 | `packages/deckbuilder`   | RAG retrieval, deck model, pi extension, Arena export                         |
 | `apps/web`               | Next.js 16 + shadcn UI: the card catalogue today, decks and benchmarks later  |
 | `data/cards/`            | `compiled/`, `tests/`, `gaps/`, `support.json` — committed                    |
+| `data/tokens/`           | the hand-written token catalogue `createToken` names — committed              |
 | `data/cards.sqlite`      | the Standard pool, rebuilt by `pnpm cards build` — gitignored                 |
 | `data/decks/`            | `starters/` (the benchmark), `built/` (deck builder output)                   |
 | `scripts/`               | one-off maintenance scripts, run directly with `node`                         |
@@ -106,6 +107,7 @@ mise exec -- cargo build --bin mtg-engine            # what the client spawns
 mise exec -- pnpm -C packages/engine-client test     # framing, the validator, and a whole game
 mise exec -- pnpm engine-client gen-types            # rebuild src/generated/ from the schema
 mise exec -- ./target/debug/mtg-engine schema        # the four schemas, as JSON
+mise exec -- ./target/debug/mtg-engine schema --vocabulary   # the same DSL as prose
 ```
 
 The client takes the binary from `MTG_ENGINE_BIN`, and otherwise the more recently built of
@@ -118,8 +120,39 @@ week's engine".
 typechecks with no Rust toolchain, and a diff in there is the protocol moving — regenerate it
 whenever a DSL type, a decision or a view changes on the Rust side, and read the diff.
 
+`schema --vocabulary` prints the same DSL as Markdown, generated from the `///` comments the schema
+already carries. That is the compiler's prompt material, so it is **printed, never committed**: a
+copy on disk would be wrong the first time somebody adds a verb.
+
 Framing is LF-only in both directions: split records on `\n` and nothing else. Never Node's
 `readline`, which also splits on U+2028 and U+2029 — both legal, unescaped, inside a JSON string.
+
+## Scenarios: how a card is tested
+
+A test is a JSON value, not a Rust function — `carddsl::Scenario`, specified in
+`docs/engine-design.md` § Scenario DSL — so that the compiler can write one per card, the bridge can
+run it, and a human can read it in a diff:
+
+```bash
+mise exec -- ./target/debug/mtg-engine test-cards data/cards/tests
+mise exec -- ./target/debug/mtg-engine test-cards engine/crates/carddsl/examples/tests \
+  --cards engine/crates/carddsl/examples --cards engine/crates/engine/tests/fixtures
+```
+
+`test-cards` runs every `*.test.json` in the directory, prints a line each and exits 1 if one did
+not hold; `--cards` may be repeated, defaults to the engine's fixtures, and the token catalogue
+(`data/tokens/`) is always loaded on top. The bridge's `run_scenario` method takes one scenario
+inline and answers with the same result — a scenario that fails is a _result_, not an error.
+
+`engine::testing::auto_answer` is the one list of "questions with a single answer": pass priority,
+keep this hand, attack with nothing, the cleanup discard, which lands pay a cost. A scenario that
+meets any _other_ question — a target, a mode, a `may` — fails saying which one, rather than having
+an answer invented for it. The rules corpus and `tests/game.rs` answer through the same function, so
+what a test may ignore is defined in exactly one place.
+
+`data/tokens/*.json` is the hand-written token catalogue, and `createToken` names an entry in it
+rather than describing a token: "a 1/1 white Soldier" is then one object on every card that makes
+one. It is a `CardDef` like any other; `carddsl::TokenDef` is the checked form.
 
 ## The native arena
 
