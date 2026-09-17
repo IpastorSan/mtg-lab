@@ -262,6 +262,94 @@ export function defaultDamage(
   }));
 }
 
+/**
+ * The timidest legal answer to any question at all.
+ *
+ * A third answer to the same question {@link RandomAgent} answers: total over
+ * every request kind, always legal in shape. Where the random agent picks at
+ * random and `autoAnswer` (in `autopilot.ts`) answers only what has one legal
+ * answer, this one always gives up whatever the question was offering — which is
+ * what you want when nobody is home. An LLM pilot falls back on it when the
+ * model times out, stalls, or gives an answer the schema will not take, and
+ * nothing should call it while a pilot is answering normally.
+ *
+ * It sits here rather than in `autopilot.ts` because that module's whole policy
+ * is to answer *only* forced decisions and wake the pilot for everything else;
+ * this answers decisions that are not forced at all, and putting it there would
+ * have the file document two contradictory rules.
+ *
+ * "Timid" means: give up the chance to act, keep what you have, and change as
+ * little as the question allows.
+ */
+export function autoPass(request: DecisionRequest): Decision {
+  switch (request.kind) {
+    case 'priority':
+      return {
+        kind: 'priority',
+        option: preferred(request.options, 'pass').id,
+      };
+
+    case 'mulligan':
+      // Keeping is the answer that ends the mulligan; mulliganing forever is the
+      // one way this fallback could fail to move the game on.
+      return {
+        kind: 'mulligan',
+        option: preferred(request.options, 'keep').id,
+      };
+
+    case 'bottomCards':
+      return {
+        kind: 'bottomCards',
+        ids: request.choices.slice(0, request.count).map((it) => it.id),
+      };
+
+    case 'declareAttackers':
+      return { kind: 'declareAttackers', attackers: [] };
+
+    case 'declareBlockers':
+      return { kind: 'declareBlockers', blocks: [] };
+
+    case 'assignCombatDamage':
+      return { kind: 'assignCombatDamage', assignments: defaultDamage(request) };
+
+    case 'chooseTargets':
+      return { kind: 'chooseTargets', ids: request.legal.slice(0, request.min).map((it) => it.id) };
+
+    case 'chooseMode':
+      return { kind: 'chooseMode', ids: request.options.slice(0, request.min).map((it) => it.id) };
+
+    case 'chooseCards':
+      return { kind: 'chooseCards', ids: request.choices.slice(0, request.min).map((it) => it.id) };
+
+    case 'chooseX':
+      return { kind: 'chooseX', value: request.min };
+
+    case 'payAdditional':
+      return { kind: 'payAdditional', ids: [] };
+
+    case 'payMana':
+      return { kind: 'payMana', ids: request.options.slice(0, 1).map((it) => it.id) };
+
+    case 'arrangeCards':
+      return { kind: 'arrangeCards', top: request.cards.map((it) => it.id), rest: [] };
+
+    case 'yesNo':
+      // No is the answer that changes nothing, and a "may" trigger declined is
+      // always legal where accepting it might not be.
+      return { kind: 'yesNo', yes: false };
+
+    case 'orderTriggers':
+      return { kind: 'orderTriggers', ids: request.triggers.map((it) => it.id) };
+  }
+}
+
+/** The choice with that id if it was offered, and otherwise the first one. */
+function preferred(options: readonly Choice[], id: string): Choice {
+  const chosen = options.find((it) => it.id === id) ?? options[0];
+  if (chosen === undefined) throw new Error('a request offered nothing to choose from');
+  return chosen;
+}
+
 /** mulberry32: a seeded generator, so a game that broke can be replayed. */
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;

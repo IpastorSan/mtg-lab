@@ -19,6 +19,7 @@
 export {
   RandomAgent,
   ScriptedAgent,
+  autoPass,
   defaultDamage,
   seededRandom,
   type AgentContext,
@@ -33,10 +34,48 @@ export {
   type AutopilotOptions,
   type LoggedDecision,
 } from './autopilot.js';
+export { IllegalAnswerError, REASONING_LIMIT, choiceSchema, type ChoiceSchema } from './choice.js';
+export {
+  gameJsonlSink,
+  jsonlSink,
+  memorySink,
+  type DecisionSink,
+  type MemorySink,
+  type PilotDecisionEntry,
+  type PilotRecovery,
+  type PilotResponse,
+} from './decision-log.js';
+export {
+  DECISION_TIMEOUT_MS,
+  DEFAULT_MAX_HISTORY,
+  LlmAgent,
+  MAX_CONSECUTIVE_TIMEOUTS,
+  MAX_TURNS_WITHOUT_PROGRESS,
+  PilotApiError,
+  type LlmAgentOptions,
+  type PilotClient,
+  type PilotConcession,
+  type PilotReply,
+  type PilotSpend,
+} from './llm-agent.js';
+export {
+  CACHE_MINIMUM_TOKENS,
+  DEFAULT_PILOT_MODEL,
+  MODEL_PRICES,
+  NO_USAGE,
+  addUsage,
+  costUsd,
+  usageOf,
+  type ModelPrice,
+  type PilotModel,
+  type TokenUsage,
+} from './pricing.js';
+export { PROMPT_MINIMUM_CHARS, PROMPT_REVISION, pilotPrompt, type PilotPrompt } from './prompt.js';
 export {
   oracleFromCards,
   renderContext,
   renderDecision,
+  renderSummary,
   type OracleEntry,
   type OracleSource,
   type RenderContext,

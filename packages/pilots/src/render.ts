@@ -153,6 +153,20 @@ export function renderDecision(
 }
 
 /**
+ * One line saying what was asked, for a pilot's own memory of it.
+ *
+ * A pilot carries its last dozen decisions as context, and twelve whole boards
+ * would be most of the prompt and almost none of the value — what it needs from
+ * its own past is what it was asked and what it answered, and the board it is
+ * looking at now is already in front of it. Built from the same two pieces the
+ * full render's first and message lines are, so a summary cannot describe a
+ * different question from the one that was asked.
+ */
+export function renderSummary(view: PlayerView, request: DecisionRequest): string {
+  return `${header(view, request)} — ${requestSections(request, new Board(view)).message}`;
+}
+
+/**
  * The view, plus the index a render keeps asking it for.
  *
  * Combat requests name objects by id, and every one of them has to be turned
