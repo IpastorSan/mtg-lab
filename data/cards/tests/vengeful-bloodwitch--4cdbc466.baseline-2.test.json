@@ -1,0 +1,25 @@
+{
+  "name": "Vengeful Bloodwitch has the characteristics it prints",
+  "card": "4cdbc466-42fc-471f-beab-397caec18101",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4cdbc466-42fc-471f-beab-397caec18101",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

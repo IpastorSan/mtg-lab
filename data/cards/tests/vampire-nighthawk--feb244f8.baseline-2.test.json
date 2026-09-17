@@ -1,0 +1,46 @@
+{
+  "name": "Vampire Nighthawk has the characteristics it prints",
+  "card": "feb244f8-bcb1-44cf-9940-2719221a7309",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "feb244f8-bcb1-44cf-9940-2719221a7309",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "deathtouch"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    }
+  ]
+}

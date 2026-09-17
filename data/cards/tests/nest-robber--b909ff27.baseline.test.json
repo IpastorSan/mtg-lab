@@ -1,0 +1,64 @@
+{
+  "name": "Nest Robber is cast for its printed cost and resolves",
+  "card": "b909ff27-423f-4e84-887b-7840149a85be",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "b909ff27-423f-4e84-887b-7840149a85be",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "mine"
+          },
+          {
+            "card": "2f810936-2ba6-4c2b-84a0-ff4c1deb026b"
+          },
+          {
+            "card": "e666bae7-dd51-4921-8b89-7e8d423caba0"
+          },
+          {
+            "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

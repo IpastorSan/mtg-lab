@@ -1,0 +1,61 @@
+{
+  "name": "Aegis Turtle is cast for its printed cost and resolves",
+  "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "mine"
+          },
+          {
+            "card": "2f810936-2ba6-4c2b-84a0-ff4c1deb026b"
+          },
+          {
+            "card": "e666bae7-dd51-4921-8b89-7e8d423caba0"
+          },
+          {
+            "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

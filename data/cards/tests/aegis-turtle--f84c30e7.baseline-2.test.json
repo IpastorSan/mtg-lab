@@ -1,0 +1,25 @@
+{
+  "name": "Aegis Turtle has the characteristics it prints",
+  "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 0,
+      "toughness": 5
+    }
+  ]
+}

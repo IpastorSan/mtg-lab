@@ -1,0 +1,39 @@
+{
+  "name": "Volcanic Dragon has the characteristics it prints",
+  "card": "994db177-03f5-43dd-bf7b-2994e8d430d3",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "994db177-03f5-43dd-bf7b-2994e8d430d3",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 4
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "haste"
+      }
+    }
+  ]
+}

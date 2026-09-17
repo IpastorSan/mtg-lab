@@ -1,0 +1,35 @@
+{
+  "name": "Mountain is played from hand",
+  "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": false
+    }
+  ]
+}

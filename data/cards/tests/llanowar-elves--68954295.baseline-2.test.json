@@ -1,0 +1,25 @@
+{
+  "name": "Llanowar Elves has the characteristics it prints",
+  "card": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

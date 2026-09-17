@@ -1,0 +1,39 @@
+{
+  "name": "Healer's Hawk has the characteristics it prints",
+  "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    }
+  ]
+}

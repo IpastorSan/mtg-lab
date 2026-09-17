@@ -1,0 +1,32 @@
+{
+  "name": "Skyraker Giant has the characteristics it prints",
+  "card": "d481630c-83c4-47d2-a770-db331154d2b9",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "d481630c-83c4-47d2-a770-db331154d2b9",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "reach"
+      }
+    }
+  ]
+}

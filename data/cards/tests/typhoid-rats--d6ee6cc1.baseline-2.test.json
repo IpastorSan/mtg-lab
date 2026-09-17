@@ -1,0 +1,32 @@
+{
+  "name": "Typhoid Rats has the characteristics it prints",
+  "card": "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "deathtouch"
+      }
+    }
+  ]
+}

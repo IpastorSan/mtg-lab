@@ -1,0 +1,39 @@
+{
+  "name": "Sentinel Spider has the characteristics it prints",
+  "card": "a37c9b13-dc45-4b55-a63d-5314abde7aab",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "a37c9b13-dc45-4b55-a63d-5314abde7aab",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 4
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "reach"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    }
+  ]
+}

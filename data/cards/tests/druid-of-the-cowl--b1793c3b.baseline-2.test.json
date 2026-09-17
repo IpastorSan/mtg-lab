@@ -1,0 +1,25 @@
+{
+  "name": "Druid of the Cowl has the characteristics it prints",
+  "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 3
+    }
+  ]
+}

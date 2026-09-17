@@ -1,0 +1,39 @@
+{
+  "name": "Serra Angel has the characteristics it prints",
+  "card": "4b7ac066-e5c7-43e6-9e7e-2739b24a905d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4b7ac066-e5c7-43e6-9e7e-2739b24a905d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 4
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    }
+  ]
+}

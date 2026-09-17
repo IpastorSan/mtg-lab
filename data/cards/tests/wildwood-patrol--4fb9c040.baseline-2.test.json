@@ -1,0 +1,32 @@
+{
+  "name": "Wildwood Patrol has the characteristics it prints",
+  "card": "4fb9c040-c684-4ba8-970e-58313af5584a",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4fb9c040-c684-4ba8-970e-58313af5584a",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ]
+}

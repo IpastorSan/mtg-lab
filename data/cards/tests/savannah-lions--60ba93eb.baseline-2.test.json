@@ -1,0 +1,25 @@
+{
+  "name": "Savannah Lions has the characteristics it prints",
+  "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 1
+    }
+  ]
+}

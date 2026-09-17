@@ -1,0 +1,64 @@
+{
+  "name": "Burst Lightning is cast for its printed cost and resolves",
+  "card": "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "mine"
+          },
+          {
+            "card": "2f810936-2ba6-4c2b-84a0-ff4c1deb026b"
+          },
+          {
+            "card": "e666bae7-dd51-4921-8b89-7e8d423caba0"
+          },
+          {
+            "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card",
+      "targets": [
+        "player:1"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

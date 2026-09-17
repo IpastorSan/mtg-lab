@@ -1,0 +1,32 @@
+{
+  "name": "Fencing Ace has the characteristics it prints",
+  "card": "2f810936-2ba6-4c2b-84a0-ff4c1deb026b",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "2f810936-2ba6-4c2b-84a0-ff4c1deb026b",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "doubleStrike"
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Island is played from hand",
+  "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": false
+    }
+  ]
+}

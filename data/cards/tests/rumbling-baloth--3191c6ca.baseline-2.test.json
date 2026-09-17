@@ -1,0 +1,25 @@
+{
+  "name": "Rumbling Baloth has the characteristics it prints",
+  "card": "3191c6ca-4d25-4ba3-bfe1-4aeab1295573",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "3191c6ca-4d25-4ba3-bfe1-4aeab1295573",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 4
+    }
+  ]
+}

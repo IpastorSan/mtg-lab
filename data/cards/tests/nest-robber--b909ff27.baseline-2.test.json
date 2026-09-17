@@ -1,0 +1,32 @@
+{
+  "name": "Nest Robber has the characteristics it prints",
+  "card": "b909ff27-423f-4e84-887b-7840149a85be",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "b909ff27-423f-4e84-887b-7840149a85be",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "haste"
+      }
+    }
+  ]
+}

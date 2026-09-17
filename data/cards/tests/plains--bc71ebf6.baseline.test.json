@@ -1,0 +1,35 @@
+{
+  "name": "Plains is played from hand",
+  "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": false
+    }
+  ]
+}
