@@ -147,6 +147,7 @@ pub fn new_game(cards: &CardIndex, config: GameConfig) -> GameState {
                 memory: crate::frames::Env::new(),
                 token: false,
                 ability: None,
+                program: None,
             });
             library.push(object);
         }
@@ -195,6 +196,7 @@ pub fn new_game(cards: &CardIndex, config: GameConfig) -> GameState {
         effects: Vec::new(),
         delayed_triggers: Vec::new(),
         trigger_queue: Vec::new(),
+        turn_events: Vec::new(),
         frames: Vec::new(),
         casting: None,
         resolving: None,
@@ -288,6 +290,8 @@ enum Action {
     BottomCards(Vec<ObjectId>),
     /// Discard these, down to the maximum hand size (CR 514.1).
     Discard(Vec<ObjectId>),
+    /// Put these queued triggers on the stack in this order (CR 603.3b).
+    OrderTriggers(Vec<usize>),
     /// A cast or a frame parked for this answer; it knows what to do with it.
     Resume,
 }
@@ -315,6 +319,39 @@ fn validate(pending: &Pending, decision: &Decision) -> Result<Action, EngineErro
         }
         (DecisionRequest::BottomCards(request), Decision::BottomCards(answer)) => {
             bottom_choice(request, &answer.ids).map(Action::BottomCards)
+        }
+        // The trigger order is the turn structure's too: the queue lives on the
+        // state and no frame is waiting on the answer.
+        (DecisionRequest::OrderTriggers(request), Decision::OrderTriggers(answer)) => {
+            let mut chosen = Vec::with_capacity(answer.ids.len());
+            for id in &answer.ids {
+                if !request.triggers.iter().any(|it| it.id == *id) {
+                    return Err(EngineError::IllegalDecision {
+                        id: id.clone(),
+                        reason: "that trigger is not one of yours to order".to_owned(),
+                    });
+                }
+                let index = crate::triggers::trigger_in_id(id).ok_or_else(|| {
+                    EngineError::IllegalDecision {
+                        id: id.clone(),
+                        reason: "not a trigger id".to_owned(),
+                    }
+                })?;
+                if chosen.contains(&index) {
+                    return Err(EngineError::IllegalDecision {
+                        id: id.clone(),
+                        reason: "that trigger was named twice".to_owned(),
+                    });
+                }
+                chosen.push(index);
+            }
+            if chosen.len() != request.triggers.len() {
+                return Err(EngineError::IllegalDecision {
+                    id: answer.ids.join(","),
+                    reason: "put every one of them in the order".to_owned(),
+                });
+            }
+            Ok(Action::OrderTriggers(chosen))
         }
         // The cleanup discard is the one `chooseCards` the turn structure asks:
         // it has no frame waiting on it, so there is nothing to resume into.
@@ -355,6 +392,7 @@ fn apply(
             discard_cards(cards, state, events, player, &chosen);
             wear_off(state);
         }
+        Action::OrderTriggers(chosen) => crate::triggers::reorder(state, &chosen),
         // A cast asked this, or a frame did; whichever it was takes the answer.
         Action::Resume if state.casting.is_some() => {
             cast::resume(cards, state, events, &pending, decision)?;
@@ -393,14 +431,19 @@ fn run(
             cast::finish_resolution(cards, state, events);
             continue;
         }
-        if let Some(player) = state.turn.priority {
+        if state.turn.priority.is_some() {
             // CR 704.3: state-based actions are checked every time a player
             // would receive priority, and this is that moment — whatever just
-            // resolved may have killed something.
-            grant_priority(cards, state, events)?;
-            if state.is_over() || state.pending.is_some() {
+            // resolved may have killed something. Then the triggers that went
+            // off in the meantime go on the stack (CR 603.3b).
+            if grant_priority(cards, state, events)? {
                 continue;
             }
+            if state.is_over() || state.pending.is_some() || !state.frames.is_empty() {
+                continue;
+            }
+            // Putting a trigger on the stack can have changed who holds it.
+            let Some(player) = state.turn.priority else { continue };
             ask_for_priority(cards, state, player)?;
             continue;
         }
@@ -468,7 +511,7 @@ fn deal_hand(
 ) {
     let count = state.rules.starting_hand_size;
     for _ in 0..count {
-        frames::draw_card(cards, state, events, player);
+        crate::interpreter::draw_card(cards, state, events, player);
     }
     events::emit(cards, state, events, GameEvent::HandDealt { player, count });
 }
@@ -594,7 +637,7 @@ fn priority_options(
         needs_targets: false,
         timing: Timing::Instant,
     }];
-    if can_play_land(state, player) {
+    if can_play_land(cards, state, player)? {
         for card in &state.player(player).hand {
             let definition = state.card_of(cards, *card)?;
             if definition.printed.types.contains(&CardType::Land) {
@@ -615,12 +658,23 @@ fn priority_options(
 }
 
 /// Whether this player could play a land right now (CR 305.1).
-fn can_play_land(state: &GameState, player: PlayerId) -> bool {
-    player == state.turn.active
+fn can_play_land(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+) -> Result<bool, EngineError> {
+    // CR 305.2: the format allows one, and a static ability can add more.
+    let extra = crate::layers::player_rule(
+        cards,
+        state,
+        player,
+        crate::layers::PlayerRule::AdditionalLandDrop,
+    )?;
+    Ok(player == state.turn.active
         && state.turn.step.is_main()
         && state.zones.stack.is_empty()
         && state.frames.is_empty()
-        && state.turn.lands_played < state.rules.land_drops_per_turn
+        && state.turn.lands_played < state.rules.land_drops_per_turn + extra)
 }
 
 /// What a player chose to do with priority.
@@ -789,6 +843,8 @@ fn begin_turn(
         consecutive_passes: 0,
         lands_played: 0,
     };
+    // A turn's history is about this turn, and nothing in v1 looks further back.
+    state.turn_events.clear();
     events::emit(cards, state, events, GameEvent::TurnBegan { number, active });
     begin_step(cards, state, events, Step::Untap)
 }
@@ -813,7 +869,7 @@ fn begin_step(
     match step {
         Step::Untap => untap_step(cards, state, events),
         Step::Draw => draw_step(state),
-        Step::Cleanup => cleanup_step(cards, state),
+        Step::Cleanup => cleanup_step(cards, state)?,
         // The combat turn-based actions (CR 506-510); the rules themselves are
         // in [`crate::combat`].
         Step::BeginningOfCombat => combat::begin(state),
@@ -848,18 +904,25 @@ pub(crate) const fn give_priority(state: &mut GameState, player: PlayerId) {
 /// Everything that happens as a player is about to receive priority (CR 704.3).
 ///
 /// One function and one call site, in [`run`], because "a player would receive
-/// priority" is the moment state-based actions run to a fixpoint — and the
-/// moment M2 will put queued triggers on the stack. Every question a player is
-/// asked comes through here, whether priority was handed over by a pass, a land
-/// drop, a spell being cast or something resolving.
+/// priority" is the moment state-based actions run to a fixpoint and the moment
+/// queued triggers go on the stack. Every question a player is asked comes
+/// through here, whether priority was handed over by a pass, a land drop, a
+/// spell being cast or something resolving.
+///
+/// `true` means it did something and the loop should come round again rather
+/// than asking anybody anything yet.
 fn grant_priority(
     cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
-) -> Result<(), EngineError> {
+) -> Result<bool, EngineError> {
     sba::run_to_fixpoint(cards, state, events)?;
-    // M2 hook: queued triggers go on the stack here, in APNAP order.
-    Ok(())
+    if state.is_over() {
+        return Ok(false);
+    }
+    // One trigger per call: putting one on the stack can ask for its targets,
+    // and the loop comes back round for the next.
+    crate::triggers::put_on_stack(cards, state, events)
 }
 
 /// Empty every mana pool (CR 500.4).
@@ -914,13 +977,24 @@ fn draw_step(state: &mut GameState) {
 /// their maximum hand size (514.1), and then damage and "until end of turn"
 /// effects go away (514.2). The discard is the only one that can ask a question,
 /// so when it does, [`wear_off`] is what the answer runs into.
-fn cleanup_step(cards: &CardIndex, state: &mut GameState) {
+fn cleanup_step(cards: &CardIndex, state: &mut GameState) -> Result<(), EngineError> {
     let active = state.turn.active;
     let hand = u32::try_from(state.player(active).hand.len()).unwrap_or(u32::MAX);
-    let over = hand.saturating_sub(state.rules.max_hand_size);
+    // CR 402.2: the format's maximum, unless a static ability says another —
+    // and `None` from one of those is "no maximum at all".
+    let maximum = match crate::layers::max_hand_size(cards, state, active)? {
+        Some(None) => None,
+        Some(Some(size)) => Some(size),
+        None => Some(state.rules.max_hand_size),
+    };
+    let Some(maximum) = maximum else {
+        wear_off(state);
+        return Ok(());
+    };
+    let over = hand.saturating_sub(maximum);
     if over == 0 {
         wear_off(state);
-        return;
+        return Ok(());
     }
     let choices = hand_choices(cards, state, active);
     state.ask(DecisionRequest::ChooseCards(ChooseCardsRequest {
@@ -930,6 +1004,7 @@ fn cleanup_step(cards: &CardIndex, state: &mut GameState) {
         min: over,
         max: over,
     }));
+    Ok(())
 }
 
 /// CR 514.2: damage is removed and "until end of turn" effects end.

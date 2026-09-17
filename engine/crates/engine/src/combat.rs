@@ -60,7 +60,7 @@ use crate::decision::{
 };
 use crate::error::EngineError;
 use crate::events::{self, GameEvent};
-use crate::frames::{self, DamageSource};
+use crate::interpreter::{self, DamageSource};
 use crate::layers::{self, Characteristics, Restricted};
 use crate::state::{
     AssignedDamage, Attack, Block, CardIndex, Combat, DamagePortion, GameState, ObjectId,
@@ -210,6 +210,7 @@ pub(crate) fn declare_attackers_step(
             candidates.push(AttackerOption {
                 attacker: choice_for(cards, state, *id),
                 defenders: vec![defender.clone()],
+                must_attack: must_attack(cards, state, *id)?,
             });
         }
     }
@@ -228,10 +229,13 @@ fn can_attack(
     player: PlayerId,
 ) -> Result<bool, EngineError> {
     let object = state.object(id);
-    if object.controller != player || object.zone != Zone::Battlefield || object.tapped {
+    if layers::controller_of(state, id) != player
+        || object.zone != Zone::Battlefield
+        || object.tapped
+    {
         return Ok(false);
     }
-    if !state.card_of(cards, id)?.printed.types.contains(&CardType::Creature) {
+    if !layers::characteristics(cards, state, id)?.is(CardType::Creature) {
         return Ok(false);
     }
     // CR 302.6: it has to have been here since this turn began — unless it has
@@ -247,6 +251,11 @@ fn can_attack(
     Ok(!layers::is_restricted(cards, state, id, Restricted::Attacking)?)
 }
 
+/// Whether a creature attacks this combat if it is able to (CR 508.1d).
+fn must_attack(cards: &CardIndex, state: &GameState, id: ObjectId) -> Result<bool, EngineError> {
+    layers::is_restricted(cards, state, id, Restricted::MustAttack)
+}
+
 /// Read a declare-attackers answer against the question that was asked.
 ///
 /// # Errors
@@ -258,6 +267,12 @@ fn read_attackers(
     answer: &DeclareAttackersDecision,
 ) -> Result<Vec<(ObjectId, PlayerId)>, EngineError> {
     let mut attacks: Vec<(ObjectId, PlayerId)> = Vec::new();
+    for candidate in request.candidates.iter().filter(|it| it.must_attack) {
+        if !answer.attackers.iter().any(|it| it.attacker == candidate.attacker.id) {
+            // CR 508.1d: a creature that attacks if able is not a suggestion.
+            return Err(illegal(&candidate.attacker.id, "that creature attacks if it is able"));
+        }
+    }
     for choice in &answer.attackers {
         let candidate =
             request.candidates.iter().find(|it| it.attacker.id == choice.attacker).ok_or_else(
@@ -346,8 +361,14 @@ pub(crate) fn declare_blockers_step(
         // answer, and `characteristics` rebuilds the whole effect list per call.
         let it = layers::characteristics(cards, state, attacker)?;
         let evasive = it.has(&Keyword::Flying);
+        // CR 509.1b: a "can't be blocked by" static is about the *pair*, so it
+        // is asked once per candidate rather than folded into `can_block`.
+        let unblockable = layers::is_restricted(cards, state, attacker, Restricted::Blockable)?;
         let mut blockers = Vec::new();
         for id in &state.zones.battlefield {
+            if unblockable || layers::cannot_block(cards, state, attacker, *id)? {
+                continue;
+            }
             if can_block(cards, state, *id, evasive, player)? {
                 blockers.push(choice_for(cards, state, *id));
             }
@@ -383,10 +404,13 @@ fn can_block(
     player: PlayerId,
 ) -> Result<bool, EngineError> {
     let object = state.object(id);
-    if object.controller != player || object.zone != Zone::Battlefield || object.tapped {
+    if layers::controller_of(state, id) != player
+        || object.zone != Zone::Battlefield
+        || object.tapped
+    {
         return Ok(false);
     }
-    if !state.card_of(cards, id)?.printed.types.contains(&CardType::Creature) {
+    if !layers::characteristics(cards, state, id)?.is(CardType::Creature) {
         return Ok(false);
     }
     if layers::is_restricted(cards, state, id, Restricted::Blocking)? {
@@ -761,16 +785,23 @@ fn deal(
         let mut dealt = 0;
         for portion in &entry.to_creatures {
             let Some(target) = on_battlefield(state, portion.object) else { continue };
-            dealt += frames::damage_object(cards, state, events, target, portion.amount, &source);
+            dealt +=
+                interpreter::damage_object(cards, state, events, target, portion.amount, &source);
         }
         if let Some(defender) = defender_of(state, id) {
-            dealt +=
-                frames::damage_player(cards, state, events, defender, entry.to_player, &source);
+            dealt += interpreter::damage_player(
+                cards,
+                state,
+                events,
+                defender,
+                entry.to_player,
+                &source,
+            );
         }
         lifelinked.push((source, dealt));
     }
     for (source, dealt) in lifelinked {
-        frames::gain_lifelink(cards, state, events, &source, dealt);
+        interpreter::gain_lifelink(cards, state, events, &source, dealt);
     }
     Ok(())
 }

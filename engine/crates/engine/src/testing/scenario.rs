@@ -238,7 +238,7 @@ impl<'a> Runner<'a> {
             // Through the engine's own `attach`, and not by writing the two
             // references here: a board built by a second code path would be one
             // where nothing that hangs off attachment ever applied.
-            crate::cast::attach(self.cards, &mut self.state, &mut Vec::new(), id, host);
+            crate::attach::attach(self.cards, &mut self.state, &mut Vec::new(), id, host);
         }
         Ok(id)
     }

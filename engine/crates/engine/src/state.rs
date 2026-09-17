@@ -161,6 +161,14 @@ pub struct GameObject {
     /// came from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ability: Option<usize>,
+    /// The program this stack object runs, when it has no ability to point at.
+    ///
+    /// A delayed trigger ("at the beginning of the next end step, sacrifice
+    /// it") is a program that was parked rather than one of a card's abilities,
+    /// so there is no index that would name it. It still goes on the stack like
+    /// any other trigger, and this is what it resolves into.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub program: Option<Vec<carddsl::effect::Effect>>,
 }
 
 impl GameObject {
@@ -514,9 +522,8 @@ pub struct DamagePortion {
 /// A continuous effect that is not printed on anything: "until end of turn" and
 /// friends (CR 611).
 ///
-/// Nothing creates one yet — the effects that do arrive with layers in M2 — but
-/// the shape is fixed now, because a floating effect is exactly a static effect
-/// plus who made it, when, and for how long.
+/// A floating effect is exactly a continuous effect plus who made it, when, and
+/// for how long.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FloatingEffect {
@@ -526,18 +533,81 @@ pub struct FloatingEffect {
     pub controller: PlayerId,
     /// What it applies to, fixed when the effect was created (CR 611.2c).
     pub affected: Vec<ObjectRef>,
+    /// The players it applies to, for the one effect that can protect one: a
+    /// damage shield (CR 615) is put on "any target", and half of those are
+    /// people.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub affected_players: Vec<PlayerId>,
     /// What it does.
-    pub effect: StaticEffect,
+    pub effect: Continuous,
     /// How long it lasts.
     pub duration: Duration,
     /// Its timestamp in layer order.
     pub timestamp: u64,
 }
 
+/// What a continuous effect does while it applies.
+///
+/// Almost always a [`StaticEffect`], because almost everything a resolution can
+/// leave behind is something a card could also have said as a static ability —
+/// `pumpPt` and an anthem are one `modifyPt` with different durations, and one
+/// type means [`crate::layers`] reads them in one pass.
+///
+/// The two exceptions are effects a card has no static way to declare and that
+/// only ever come from a resolution: gaining control of a permanent (layer 2)
+/// and losing every ability (layer 6). They are engine-side variants rather than
+/// additions to the DSL because a compiler cannot produce them: no oracle text
+/// says "this permanent has no abilities" *statically*, it says it as an effect.
+///
+/// The `Static` arm is boxed because a [`StaticEffect`] is a whole DSL subtree
+/// and the other arms are one field each; without the box every floating effect
+/// in the state would be as big as the largest thing a card can say.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Continuous {
+    /// A rule a card's own vocabulary can say.
+    Static {
+        /// Which rule.
+        effect: Box<StaticEffect>,
+    },
+    /// Layer 2: somebody else controls the affected permanents now (CR 613.1c).
+    Control {
+        /// Who.
+        controller: PlayerId,
+    },
+    /// Layer 6: the affected objects have no abilities at all (CR 613.1f).
+    LoseAllAbilities,
+    /// A shield against damage (CR 615), which is not a layer at all.
+    ///
+    /// It lives here because it is the other thing a resolution leaves behind
+    /// that has a duration, and because `remaining` is *spent*: a shield that
+    /// prevents three damage is a number that goes down, which is why this is
+    /// state and not a re-derived rule.
+    PreventDamage {
+        /// How much is left to prevent; `None` prevents all of it.
+        remaining: Option<u32>,
+    },
+}
+
+impl Continuous {
+    /// The rule a card could have said, if this is one.
+    #[must_use]
+    pub const fn as_static(&self) -> Option<&StaticEffect> {
+        match self {
+            Self::Static { effect } => Some(effect),
+            Self::Control { .. } | Self::LoseAllAbilities | Self::PreventDamage { .. } => None,
+        }
+    }
+}
+
 /// An effect waiting for a moment to trigger ("at the beginning of the next end
 /// step, sacrifice it").
 ///
-/// A hook: created by the `delayedTrigger` effect in M2.
+/// Set up by the `delayedTrigger` effect, and by an `exile … until`, which is
+/// the same idea said from the other side: something happens later, and what it
+/// happens *to* was decided now. That is what `env` is for — it carries the
+/// bindings the program was written against, so "return **it**" still names the
+/// card that was exiled and not whatever is there when the moment arrives.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DelayedTrigger {
@@ -545,16 +615,19 @@ pub struct DelayedTrigger {
     pub source: Option<ObjectRef>,
     /// Whose trigger it is.
     pub controller: PlayerId,
-    /// What happens when it goes off.
+    /// The moment it goes off.
+    pub when: carddsl::effect::Delay,
+    /// What happens then.
     pub program: Vec<carddsl::effect::Effect>,
-    /// How long it waits before giving up.
-    pub duration: Duration,
+    /// What the program was written against.
+    #[serde(default)]
+    pub env: Env,
 }
 
 /// A trigger that has gone off and is waiting to be put on the stack.
 ///
-/// A hook: the trigger scan in [`crate::events::emit`] fills this in M2, and the
-/// next priority check empties it in APNAP order.
+/// Filled in by the trigger scan in [`crate::triggers`]; the next priority
+/// check empties it in APNAP order (CR 603.3b).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueuedTrigger {
@@ -563,9 +636,25 @@ pub struct QueuedTrigger {
     /// Whose trigger it is, and who therefore puts it on the stack.
     pub controller: PlayerId,
     /// Which of the source's abilities it is.
+    ///
+    /// Past the end of the printed list for a keyword the engine writes an
+    /// ability for — ward is one — which is why every reader of this goes
+    /// through [`crate::keywords::abilities_of`] rather than through the card.
     pub ability_index: usize,
+    /// The program to run, when it is not one of the source's own abilities.
+    ///
+    /// A delayed trigger has no ability to point at: it *is* a program that was
+    /// parked. `None` for the ordinary case of an ability that triggered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub program: Option<Vec<carddsl::effect::Effect>>,
     /// The values the trigger captured when it went off.
     pub env: Env,
+    /// Whether its controller has already put it in the order they want.
+    ///
+    /// CR 603.3b is asked once per batch, not once per trigger, so this is what
+    /// stops the question being asked again for the ones still waiting.
+    #[serde(default)]
+    pub ordered: bool,
 }
 
 /// A question the game is waiting on.
@@ -706,6 +795,14 @@ pub struct GameState {
     pub delayed_triggers: Vec<DelayedTrigger>,
     /// Triggers that have gone off and are waiting for the stack.
     pub trigger_queue: Vec<QueuedTrigger>,
+    /// Everything that has happened this turn, for the conditions that ask
+    /// ("if a creature died this turn").
+    ///
+    /// A question about history rather than about the board, so there is nowhere
+    /// else it could be answered from; emptied as each turn begins, because no
+    /// v1 condition looks further back than that.
+    #[serde(default)]
+    pub turn_events: Vec<crate::events::GameEvent>,
     /// Parked continuations, innermost last (see [`crate::frames`]).
     pub frames: Vec<Frame>,
     /// A spell or ability that has been announced but not finished (CR 601).
@@ -908,6 +1005,7 @@ impl GameState {
             memory: BTreeMap::new(),
             token,
             ability: None,
+            program: None,
         });
         self.zone_list_mut(controller, zone).push(id);
         id

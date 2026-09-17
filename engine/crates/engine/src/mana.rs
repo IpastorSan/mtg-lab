@@ -34,12 +34,20 @@
 //!   `{T}`, with the mana they make read out of the ability's oracle `text`
 //!   ("`{T}`: Add `{B}{B}`.").
 //!
-//! Reading the text is a **stopgap**, and it is fenced in: it only ever happens
-//! for an ability the compiler already flagged as a mana ability. v0 of the DSL
-//! has ten effect verbs and none of them is `addMana` (`docs/engine-design.md`
-//! lists it among v1's ~55), so there is no structured way to say what a mana
-//! ability produces yet. When `Effect::AddMana` lands, [`produced_by`] is the
-//! one function that changes.
+//! A mana ability says what it makes with [`carddsl::effect::Effect::AddMana`],
+//! which is what [`produced_options`] reads. The oracle line is still read as a
+//! fallback for a card compiled before the verb existed — fenced in the same way
+//! it always was, to an ability the compiler already flagged as a mana ability.
+//!
+//! # "One mana of any color" is several abilities
+//!
+//! A Treasure's `{W/U/B/R/G}` is one ability with five ways to use it, and the
+//! solver's job is to pick the one the cost needs. Rather than teach the solver
+//! about choice, [`mana_abilities`] hands it the same ability once per colour:
+//! [`ability_for`] then finds the entry that makes what is wanted, and the plan
+//! records the mana that entry makes. A player paying by hand gets the first of
+//! them, because the `payMana` question has no way to ask "which colour" — a
+//! corner `docs/engine-design.md` records.
 
 use carddsl::ability::Ability;
 use carddsl::card::{CardDef, Color, Supertype};
@@ -372,7 +380,7 @@ pub fn spend(mut pool: ManaPool, cost: &ManaCost, x: u32) -> Option<ManaPool> {
     Some(pool)
 }
 
-/// One mana ability of one object: what tapping it produces.
+/// One mana ability of one object: what using it produces, and what it costs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ManaAbility {
@@ -383,6 +391,17 @@ pub struct ManaAbility {
     pub index: usize,
     /// The mana it adds, all of it, every time.
     pub produces: Vec<Mana>,
+    /// Whether using it taps the permanent.
+    #[serde(default = "yes")]
+    pub taps: bool,
+    /// Whether using it sacrifices the permanent, as a Treasure's does.
+    #[serde(default)]
+    pub sacrifices: bool,
+}
+
+/// The default of [`ManaAbility::taps`]: every mana ability in the pool taps.
+const fn yes() -> bool {
+    true
 }
 
 /// The mana abilities of a card that this engine can tap for mana.
@@ -399,23 +418,118 @@ pub struct ManaAbility {
 /// `docs/engine-design.md` says a missing verb has to be loud.
 pub fn mana_abilities(card: &CardDef) -> Result<Vec<ManaAbility>, EngineError> {
     if let Some(mana) = basic_land_mana(card) {
-        return Ok(vec![ManaAbility { index: 0, produces: vec![mana] }]);
+        return Ok(vec![ManaAbility {
+            index: 0,
+            produces: vec![mana],
+            taps: true,
+            sacrifices: false,
+        }]);
     }
     let mut abilities = Vec::new();
     for (index, ability) in card.abilities.iter().enumerate() {
         let Ability::Activated(activated) = ability else { continue };
-        if !activated.is_mana_ability || activated.costs.as_slice() != [Cost::Tap] {
+        let Some((taps, sacrifices)) = payable_shape(&activated.costs) else { continue };
+        if !activated.is_mana_ability {
             continue;
         }
-        let produces = produced_by(&activated.text);
-        if produces.is_empty() {
+        let mut options = produced_by_effects(&activated.effects);
+        if options.is_empty() {
+            // A card compiled before the `addMana` verb existed still says what
+            // it makes in its oracle line; see the module docs.
+            options = vec![produced_by(&activated.text)]
+                .into_iter()
+                .filter(|it: &Vec<Mana>| !it.is_empty())
+                .collect();
+        }
+        if options.is_empty() {
             return Err(EngineError::NotImplemented {
                 what: format!("mana ability `{}`", activated.text),
             });
         }
-        abilities.push(ManaAbility { index, produces });
+        for produces in options {
+            abilities.push(ManaAbility { index, produces, taps, sacrifices });
+        }
     }
     Ok(abilities)
+}
+
+/// Whether the auto-tapper may pay this cost on a player's behalf, and how.
+///
+/// `{T}` and "sacrifice this" are the two the solver can pay without asking
+/// anybody anything. An ability with any other cost — mana, life, a discard — is
+/// a decision that is not the solver's to make, so it is simply not one of
+/// these.
+fn payable_shape(costs: &[Cost]) -> Option<(bool, bool)> {
+    let mut taps = false;
+    let mut sacrifices = false;
+    for cost in costs {
+        match cost {
+            Cost::Tap => taps = true,
+            Cost::Sacrifice(it) if it.what == carddsl::selector::Ref::This => sacrifices = true,
+            _ => return None,
+        }
+    }
+    (taps || sacrifices).then_some((taps, sacrifices))
+}
+
+/// Every way an `addMana` effect can be used, one entry per combination.
+///
+/// A list of lists because `{W/U/B/R/G}` is one symbol with five answers; see
+/// the module docs for what the solver does with them.
+#[must_use]
+pub fn produced_by_effects(effects: &[carddsl::effect::Effect]) -> Vec<Vec<Mana>> {
+    let mut options: Vec<Vec<Mana>> = vec![Vec::new()];
+    let mut found = false;
+    for effect in effects {
+        let carddsl::effect::Effect::AddMana(it) = effect else { continue };
+        found = true;
+        for group in produced_options(&it.mana) {
+            options = options
+                .into_iter()
+                .flat_map(|so_far| {
+                    group.iter().map(move |mana| {
+                        let mut next = so_far.clone();
+                        next.push(*mana);
+                        next
+                    })
+                })
+                .take(MOST_WAYS)
+                .collect();
+        }
+    }
+    if !found || options.iter().all(Vec::is_empty) {
+        return Vec::new();
+    }
+    options
+}
+
+/// How many ways of using one mana ability the solver is offered.
+///
+/// Five, for the five colours; a second choosing symbol on one ability would
+/// square that, and no card in the pool has one.
+const MOST_WAYS: usize = 8;
+
+/// Each symbol of an `addMana` string, as the list of mana it may produce.
+///
+/// More forgiving than [`ManaCost::parse`] on purpose: `{W/U/B/R/G}` is how the
+/// symbol set spells "one mana of any color", and it is a legal thing to *add*
+/// even though nothing is ever *paid* with it.
+#[must_use]
+pub fn produced_options(mana: &str) -> Vec<Vec<Mana>> {
+    let mut groups = Vec::new();
+    let mut rest = mana.trim();
+    while let Some(body) = rest.strip_prefix('{') {
+        let Some((token, tail)) = body.split_once('}') else { break };
+        rest = tail;
+        let choices: Vec<Mana> = token
+            .split('/')
+            .filter_map(|part| one_letter(part).and_then(Mana::from_letter))
+            .collect();
+        if !choices.is_empty() {
+            groups.push(choices);
+        }
+    }
+    groups
 }
 
 /// The mana a basic land taps for, or `None` if this is not a basic land.
@@ -478,6 +592,12 @@ pub struct ManaTap {
     pub ability: usize,
     /// What that produces.
     pub produces: Vec<Mana>,
+    /// Whether using it taps the permanent.
+    #[serde(default = "yes")]
+    pub taps: bool,
+    /// Whether using it sacrifices the permanent.
+    #[serde(default)]
+    pub sacrifices: bool,
 }
 
 /// How a cost is going to be paid: what to tap, in what order.
@@ -658,8 +778,58 @@ fn take_source(
         source: source.object,
         ability: ability.index,
         produces: ability.produces,
+        taps: ability.taps,
+        sacrifices: ability.sacrifices,
     });
     true
+}
+
+/// Tap the plan, add what it makes, and take the cost back out of the pool.
+///
+/// The one payment routine: casting uses it, and so does a cost paid in the
+/// middle of a resolution (ward, "unless its controller pays"). Two of them
+/// would be two places for a Treasure to be tapped and not sacrificed.
+///
+/// # Errors
+///
+/// [`EngineError::IllegalDecision`] if the plan does not in fact cover the cost,
+/// which is the propose-then-verify check spelled out at the call site.
+pub fn pay_with(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<crate::events::GameEvent>,
+    player: PlayerId,
+    cost: &ManaCost,
+    plan: &ManaPlan,
+    x: u32,
+) -> Result<(), EngineError> {
+    for tap in &plan.taps {
+        if tap.taps {
+            crate::events::set_tapped(cards, state, events, tap.source, true);
+        }
+        for produced in &tap.produces {
+            state.player_mut(player).mana_pool.add(*produced, 1);
+        }
+        let mana = symbols(&tap.produces);
+        crate::events::emit(
+            cards,
+            state,
+            events,
+            crate::events::GameEvent::ManaAdded { player, mana },
+        );
+        if tap.sacrifices {
+            crate::interpreter::sacrifice(cards, state, events, tap.source);
+        }
+    }
+    let pool = state.player(player).mana_pool;
+    let left = spend(pool, cost, x).ok_or_else(|| EngineError::IllegalDecision {
+        id: cost.to_symbols(),
+        reason: "the mana did not cover the cost".to_owned(),
+    })?;
+    state.player_mut(player).mana_pool = left;
+    let mana = cost.to_symbols();
+    crate::events::emit(cards, state, events, crate::events::GameEvent::ManaSpent { player, mana });
+    Ok(())
 }
 
 #[cfg(test)]
@@ -683,7 +853,12 @@ mod tests {
     fn basic(id: u32, mana: Mana) -> ManaSource {
         ManaSource {
             object: ObjectId(id),
-            abilities: vec![ManaAbility { index: 0, produces: vec![mana] }],
+            abilities: vec![ManaAbility {
+                index: 0,
+                produces: vec![mana],
+                taps: true,
+                sacrifices: false,
+            }],
             basic: true,
         }
     }

@@ -28,7 +28,12 @@
 //! | [`mod@advance`] | the core loop: turns, steps, priority, the mulligan |
 //! | [`cast`] | CR 601: announcing, targeting, paying, and resolving |
 //! | [`combat`] | CR 506–510: attacking, blocking and combat damage |
-//! | [`frames`] | the interpreter: resolution you can pause and serialise |
+//! | [`frames`] | resolution you can pause and serialise |
+//! | [`interpreter`] | one arm per verb: what a card actually does |
+//! | [`keywords`] | the abilities the engine writes for equip and ward |
+//! | [`triggers`] | event to trigger, APNAP queueing, the look-back |
+//! | [`replacements`] | the events that never happen (CR 614) |
+//! | [`attach`] | Auras and Equipment, and the two references that must agree |
 //! | [`mana`] | mana costs, the pool, and the auto-tapper |
 //! | [`layers`] | what an object *currently* is, after continuous effects |
 //! | [`sba`] | the rules that fire themselves (CR 704) |
@@ -39,14 +44,18 @@
 //! | [`testing`] | running a `carddsl::Scenario`, and the pilot the tests share |
 
 pub mod advance;
+pub mod attach;
 pub mod cast;
 pub mod combat;
 pub mod decision;
 pub mod error;
 pub mod events;
 pub mod frames;
+pub mod interpreter;
+pub mod keywords;
 pub mod layers;
 pub mod mana;
+pub mod replacements;
 pub mod rng;
 pub mod sba;
 pub mod state;

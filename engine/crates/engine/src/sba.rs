@@ -88,6 +88,7 @@ pub fn run(
     acted |= creatures(cards, state, events)?;
     acted |= attachments(cards, state, events)?;
     acted |= legend_rule(cards, state, events)?;
+    acted |= annihilate_counters(cards, state, events);
     acted |= vanished_tokens(cards, state, events);
     forget_deathtouch(state);
     Ok(acted)
@@ -231,7 +232,7 @@ fn aura_is_legally_attached(
         return Ok(false);
     }
     let host = host.id;
-    let scope = Scope { source: Some(id), controller: state.object(id).controller };
+    let scope = Scope::new(Some(id), crate::layers::controller_of(state, id));
     // The Enchant keyword says what it may be on; an Aura without one can stay
     // wherever it was put.
     for selector in layers::enchant_selectors(card) {
@@ -286,6 +287,38 @@ fn vanished_tokens(cards: &CardIndex, state: &mut GameState, events: &mut Vec<Ga
     !gone.is_empty()
 }
 
+/// 704.5q: a permanent with both `+1/+1` and `-1/-1` counters loses as many of
+/// each as it can.
+///
+/// Not a rule about power and toughness — the two kinds cancel whatever they are
+/// on — so it is here and not in [`crate::layers`], which only ever reads what
+/// is left.
+fn annihilate_counters(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+) -> bool {
+    let mut cancelling = Vec::new();
+    for id in &state.zones.battlefield {
+        let object = state.object(*id);
+        let both = object
+            .counters(carddsl::amount::CounterKind::PlusOnePlusOne)
+            .min(object.counters(carddsl::amount::CounterKind::MinusOneMinusOne));
+        if both > 0 {
+            cancelling.push((*id, u32::try_from(both).unwrap_or(0)));
+        }
+    }
+    for (id, both) in &cancelling {
+        for kind in [
+            carddsl::amount::CounterKind::PlusOnePlusOne,
+            carddsl::amount::CounterKind::MinusOneMinusOne,
+        ] {
+            crate::interpreter::remove_counters(cards, state, events, *id, kind, *both);
+        }
+    }
+    !cancelling.is_empty()
+}
+
 /// Destroy a permanent, unless it is indestructible (CR 701.7, 702.12).
 ///
 /// The one way anything is destroyed — a `destroy` effect, lethal damage — so
@@ -326,26 +359,18 @@ pub(crate) fn die(
     if state.object(id).zone != Zone::Battlefield {
         return;
     }
-    detach(cards, state, events, id);
-    let object = events::move_zone(cards, state, events, id, Zone::Graveyard);
-    events::emit(cards, state, events, GameEvent::Died { object });
-}
-
-/// Take a permanent off whatever it was attached to, and off whatever is
-/// attached to it.
-fn detach(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId) {
-    if let Some(host) =
-        state.object(id).attached_to.and_then(|it| state.resolve(it)).map(|it| it.id)
-    {
-        let leaving = state.object(id).reference();
-        state.object_mut(host).attachments.retain(|it| it.id != id);
-        state.object_mut(id).attached_to = None;
-        events::emit(cards, state, events, GameEvent::Unattached { object: leaving });
+    // CR 614: "if it would die, exile it instead" gets its say before anything
+    // dies, and before any look-back is taken.
+    if !crate::replacements::would_die(cards, state, id) {
+        return;
     }
-    for attached in std::mem::take(&mut state.object_mut(id).attachments) {
-        if let Some(other) = state.resolve(attached).map(|it| it.id) {
-            state.object_mut(other).attached_to = None;
-            events::emit(cards, state, events, GameEvent::Unattached { object: attached });
-        }
+    // One snapshot, shared by the zone change and by the `Died` that follows it:
+    // CR 603.10 wants the board as it was, and two clones would be two moments.
+    let before = events::leaving_snapshot(state, id);
+    crate::attach::detach_all(cards, state, events, id);
+    let object =
+        events::move_zone_after(cards, state, events, id, Zone::Graveyard, before.as_ref());
+    if state.object(id).zone == Zone::Graveyard {
+        events::emit_after(cards, state, events, GameEvent::Died { object }, before.as_ref());
     }
 }

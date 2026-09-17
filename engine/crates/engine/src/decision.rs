@@ -206,6 +206,13 @@ pub struct AttackerOption {
     pub attacker: Choice,
     /// Who it may attack, as `"player:<seat>"`.
     pub defenders: Vec<Choice>,
+    /// Whether it *must* attack if it can (CR 508.1d).
+    ///
+    /// On the request rather than left to the engine to enforce silently: a
+    /// pilot that can see the requirement can satisfy it, and a pilot that
+    /// ignores it is told which creature it forgot.
+    #[serde(default)]
+    pub must_attack: bool,
 }
 
 /// Declare blockers (CR 509.1).

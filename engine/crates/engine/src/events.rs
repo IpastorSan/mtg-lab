@@ -455,7 +455,18 @@ pub(crate) fn move_zone_after(
     to: Zone,
     before: Option<&GameState>,
 ) -> ObjectRef {
+    let from = state.object(id).zone;
+    // CR 614: "if it would be put into a graveyard, exile it instead" is asked
+    // before the card goes anywhere, so that it can go somewhere else.
+    if to == Zone::Graveyard && !crate::replacements::to_graveyard(cards, state, id, from) {
+        return state.object(id).reference();
+    }
     let from = state.move_object(id, to);
+    if to == Zone::Battlefield {
+        // CR 614.1c: "enters tapped" and "enters with counters" modify the event
+        // itself, so they are applied before anything is told it happened.
+        let _ = crate::replacements::entering(cards, state, id);
+    }
     let object = state.object(id).reference();
     emit_after(cards, state, events, GameEvent::ZoneChanged { object, from, to }, before);
     object

@@ -62,6 +62,21 @@ pub fn auto_answer(request: &DecisionRequest) -> Option<Decision> {
         DecisionRequest::PayMana(it) => {
             Some(Decision::pay_mana(&crate::cast::one_ability_per_source(it)))
         }
+        // A target slot with exactly one legal choice is not a choice: every
+        // answer a test could have meant is that one. A trigger that targets
+        // "an opponent" in a two-player game is the case this is for, and a
+        // scenario should not have to script the answer to a question with one.
+        DecisionRequest::ChooseTargets(it) if it.legal.len() == 1 && it.min == 1 && it.max == 1 => {
+            Some(Decision::choose_targets(&[it.legal[0].id.clone()]))
+        }
+        // Several triggers in an order nobody can distinguish: the engine only
+        // asks when they are distinct, and a test that cares says so with a
+        // `decide` step.
+        DecisionRequest::OrderTriggers(it) => {
+            Some(Decision::OrderTriggers(crate::decision::IdsDecision {
+                ids: it.triggers.iter().map(|choice| choice.id.clone()).collect(),
+            }))
+        }
         DecisionRequest::ChooseCards(_)
         | DecisionRequest::AssignCombatDamage(_)
         | DecisionRequest::ChooseTargets(_)
@@ -69,8 +84,7 @@ pub fn auto_answer(request: &DecisionRequest) -> Option<Decision> {
         | DecisionRequest::ChooseX(_)
         | DecisionRequest::PayAdditional(_)
         | DecisionRequest::ArrangeCards(_)
-        | DecisionRequest::YesNo(_)
-        | DecisionRequest::OrderTriggers(_) => None,
+        | DecisionRequest::YesNo(_) => None,
     }
 }
 

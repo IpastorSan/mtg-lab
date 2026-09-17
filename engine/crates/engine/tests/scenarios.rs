@@ -6,11 +6,11 @@
 //! bear. Those pass today and would keep passing if the DSL never grew again,
 //! which is what makes them a test of the *runner* rather than of a card.
 //!
-//! The second is the four worked examples of `docs/engine-design.md`, which live
-//! in `carddsl/examples/tests/`. Two of them pass; the other two are waiting on
-//! the interpreter for triggers and kicker (MTG-21), and are listed by name
-//! below with the reason rather than deleted, so the gap is a line in a file
-//! instead of a thing somebody has to remember.
+//! The second is the worked examples of `docs/engine-design.md`, which live in
+//! `carddsl/examples/tests/`. All of them pass now that the interpreter runs the
+//! whole v1 vocabulary; the list of the ones that did not is kept below and is
+//! empty, because "the gap is a line in a file" is worth more as a habit than as
+//! a one-off — the next milestone's gap goes in the same place.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -20,15 +20,16 @@ use carddsl::{CardDef, Scenario};
 use engine::state::CardIndex;
 use engine::testing::{ScenarioResult, run_scenario};
 
-/// The scenarios whose assertions need MTG-21, and why.
+/// The scenarios whose assertions the engine cannot meet yet, and why.
 ///
 /// They are *run*, not skipped: the setup, the steps and the failure report all
-/// have to work, because that is what this milestone built. Only the assertion
-/// at the end is expected to be wrong, and this list is what says so out loud.
-const WAITING_ON_MTG_21: &[(&str, &str)] = &[(
-    "vengeful-bloodwitch.test.json",
-    "triggered abilities are declared in MTG-20 and fire in MTG-21",
-)];
+/// have to work. Only the assertion at the end is expected to be wrong, and this
+/// list is what says so out loud rather than leaving somebody to remember it.
+///
+/// Empty since MTG-21, which is the point — a worked example that stops passing
+/// is a regression, and one that is *expected* to fail has to be written down
+/// here before the suite will tolerate it.
+const WAITING: &[(&str, &str)] = &[];
 
 /// Every card a worked example needs: the examples, the token catalogue and the
 /// engine's own fixtures, which is where the lands and the removal come from.
@@ -327,12 +328,12 @@ fn every_worked_example_scenario_is_a_scenario_the_runner_can_read() {
 }
 
 #[test]
-fn the_worked_examples_the_interpreter_has_reached_pass() {
+fn every_worked_example_passes() {
     let cards = cards();
     for (name, scenario) in worked_examples() {
-        if let Some((_, why)) = WAITING_ON_MTG_21.iter().find(|(file, _)| *file == name) {
+        if let Some((_, why)) = WAITING.iter().find(|(file, _)| *file == name) {
             let result = run_scenario(&cards, &scenario);
-            assert!(!result.passed, "{name} passes now: drop it from WAITING_ON_MTG_21 ({why})");
+            assert!(!result.passed, "{name} passes now: drop it from WAITING ({why})");
             continue;
         }
         passes(&run_scenario(&cards, &scenario));
