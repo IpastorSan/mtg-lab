@@ -13,9 +13,8 @@
 //! Every legality rule in here — summoning sickness, defender, flying, menace,
 //! an aura that says "can't attack" — is applied while the question is being
 //! built, and never again. The request then carries exactly the legal answers,
-//! and [`read_attackers`], [`read_blockers`] and [`read_assignment`] check an
-//! answer against the request alone, with no access to the game. Two things
-//! follow, and both are worth the shape:
+//! and [`read`] checks an answer against the request alone, with no access to
+//! the game. Two things follow, and both are worth the shape:
 //!
 //! - a pilot (an LLM especially) needs to know no rules to answer legally; and
 //! - [`crate::advance::legality_of`] can answer "would this be accepted?"
@@ -53,20 +52,82 @@
 use carddsl::card::CardType;
 use carddsl::keyword::Keyword;
 
-use crate::advance;
 use crate::decision::{
     AssignCombatDamageDecision, AssignCombatDamageRequest, AttackerOption, BlockerOption, CARD,
-    Choice, DamageOption, DecisionRequest, DeclareAttackersDecision, DeclareAttackersRequest,
-    DeclareBlockersDecision, DeclareBlockersRequest, object_in_id, player_choice_id, player_in_id,
+    DamageOption, Decision, DecisionRequest, DeclareAttackersDecision, DeclareAttackersRequest,
+    DeclareBlockersDecision, DeclareBlockersRequest, choice_for, object_in_id, player_choice,
+    player_in_id,
 };
 use crate::error::EngineError;
 use crate::events::{self, GameEvent};
-use crate::frames;
-use crate::layers::{self, Restricted};
+use crate::frames::{self, DamageSource};
+use crate::layers::{self, Characteristics, Restricted};
 use crate::state::{
     AssignedDamage, Attack, Block, CardIndex, Combat, DamagePortion, GameState, ObjectId,
     ObjectRef, PlayerId, Step, Zone,
 };
+
+// --- the one door in from the turn loop ---------------------------------------
+
+/// A combat answer that has been checked against the question that was asked.
+///
+/// One type for all three, so [`crate::advance`] carries a single combat variant
+/// and none of combat's shapes — the same bargain `cast::CastAction` makes.
+pub(crate) enum CombatAction {
+    /// Attack with these creatures, each against the defender it names.
+    Attack(Vec<(ObjectId, PlayerId)>),
+    /// Block like this: each blocker against the attacker it blocks.
+    Block(Vec<(ObjectId, ObjectId)>),
+    /// Divide one attacker's combat damage like this.
+    AssignDamage(Assignment),
+}
+
+/// Check a combat answer against the question, without touching the game.
+///
+/// # Errors
+///
+/// [`EngineError::UnexpectedDecision`] if the answer is not of the kind that was
+/// asked for, and [`EngineError::IllegalDecision`] for anything the request did
+/// not offer.
+pub(crate) fn read(
+    request: &DecisionRequest,
+    decision: &Decision,
+) -> Result<CombatAction, EngineError> {
+    match (request, decision) {
+        (DecisionRequest::DeclareAttackers(request), Decision::DeclareAttackers(answer)) => {
+            read_attackers(request, answer).map(CombatAction::Attack)
+        }
+        (DecisionRequest::DeclareBlockers(request), Decision::DeclareBlockers(answer)) => {
+            read_blockers(request, answer).map(CombatAction::Block)
+        }
+        (DecisionRequest::AssignCombatDamage(request), Decision::AssignCombatDamage(answer)) => {
+            read_assignment(request, answer).map(CombatAction::AssignDamage)
+        }
+        _ => Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() }),
+    }
+}
+
+/// Do what a checked combat answer says.
+///
+/// # Errors
+///
+/// [`EngineError::UnknownCard`] if a creature in combat has no definition.
+pub(crate) fn apply(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player: PlayerId,
+    action: &CombatAction,
+) -> Result<(), EngineError> {
+    match action {
+        CombatAction::Attack(attacks) => declare_attackers(cards, state, events, player, attacks),
+        CombatAction::Block(blocks) => {
+            declare_blockers(state, events, player, blocks);
+            Ok(())
+        }
+        CombatAction::AssignDamage(assignment) => assign_damage(cards, state, events, assignment),
+    }
+}
 
 // --- the shape of the phase (CR 506, 511) ------------------------------------
 
@@ -147,7 +208,7 @@ pub(crate) fn declare_attackers_step(
     for id in &state.zones.battlefield {
         if can_attack(cards, state, *id, player)? {
             candidates.push(AttackerOption {
-                attacker: crate::cast::choice_for(cards, state, *id),
+                attacker: choice_for(cards, state, *id),
                 defenders: vec![defender.clone()],
             });
         }
@@ -155,10 +216,7 @@ pub(crate) fn declare_attackers_step(
     if candidates.is_empty() {
         return Ok(());
     }
-    advance::ask(
-        state,
-        DecisionRequest::DeclareAttackers(DeclareAttackersRequest { player, candidates }),
-    );
+    state.ask(DecisionRequest::DeclareAttackers(DeclareAttackersRequest { player, candidates }));
     Ok(())
 }
 
@@ -195,7 +253,7 @@ fn can_attack(
 ///
 /// [`EngineError::IllegalDecision`] for a creature that was not offered, a
 /// defender it was not offered against, or a creature named twice.
-pub(crate) fn read_attackers(
+fn read_attackers(
     request: &DeclareAttackersRequest,
     answer: &DeclareAttackersDecision,
 ) -> Result<Vec<(ObjectId, PlayerId)>, EngineError> {
@@ -224,7 +282,7 @@ pub(crate) fn read_attackers(
 /// # Errors
 ///
 /// [`EngineError::UnknownCard`] if an attacker has no definition.
-pub(crate) fn declare_attackers(
+fn declare_attackers(
     cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
@@ -269,40 +327,46 @@ pub(crate) fn declare_blockers_step(
     cards: &CardIndex,
     state: &mut GameState,
 ) -> Result<(), EngineError> {
-    let Some(combat) = state.combat.clone() else { return Ok(()) };
+    // `Attack` is `Copy`, so the list comes out without cloning the rest of the
+    // combat, and `state` stays free to be borrowed mutably at the end.
+    let attacks: Vec<Attack> = match state.combat.as_ref() {
+        Some(combat) => combat.attackers.clone(),
+        None => return Ok(()),
+    };
     let player = state.opponent_of(state.turn.active);
     let mut attackers = Vec::new();
-    let mut anybody_can_block = false;
-    for attack in &combat.attackers {
+    for attack in &attacks {
         let Some(attacker) = on_battlefield(state, attack.attacker) else { continue };
+        // Read once, here: what the attacker is decides every candidate's
+        // answer, and `characteristics` rebuilds the whole effect list per call.
+        let it = layers::characteristics(cards, state, attacker)?;
+        let evasive = it.has(&Keyword::Flying);
         let mut blockers = Vec::new();
         for id in &state.zones.battlefield {
-            if can_block(cards, state, *id, attacker, player)? {
-                blockers.push(crate::cast::choice_for(cards, state, *id));
+            if can_block(cards, state, *id, evasive, player)? {
+                blockers.push(choice_for(cards, state, *id));
             }
         }
         // CR 702.110b: menace means "can't be blocked except by two or more".
-        let min_blockers =
-            u32::from(layers::characteristics(cards, state, attacker)?.has(&Keyword::Menace)) + 1;
-        anybody_can_block |= u32::try_from(blockers.len()).unwrap_or(u32::MAX) >= min_blockers;
         attackers.push(BlockerOption {
-            attacker: crate::cast::choice_for(cards, state, attacker),
+            attacker: choice_for(cards, state, attacker),
             blockers,
-            min_blockers,
+            min_blockers: u32::from(it.has(&Keyword::Menace)) + 1,
         });
     }
-    if !anybody_can_block {
+    // Asking is only worth a round trip if some attacker can actually be
+    // blocked: with nothing legal, the only answer is the one the engine takes.
+    if !attackers.iter().any(|it| it.blockers.len() >= it.min_blockers as usize) {
         return Ok(());
     }
-    advance::ask(
-        state,
-        DecisionRequest::DeclareBlockers(DeclareBlockersRequest { player, attackers }),
-    );
+    state.ask(DecisionRequest::DeclareBlockers(DeclareBlockersRequest { player, attackers }));
     Ok(())
 }
 
-/// Whether one creature may be declared as a blocker of one attacker
-/// (CR 509.1a–b).
+/// Whether one creature may be declared as a blocker (CR 509.1a-b).
+///
+/// `evasive` is whether the attacker has flying; the caller reads that once for
+/// all of its candidates rather than once per candidate.
 ///
 /// Summoning sickness is deliberately absent: it stops a creature attacking and
 /// tapping, never blocking (CR 302.6).
@@ -310,7 +374,7 @@ fn can_block(
     cards: &CardIndex,
     state: &GameState,
     id: ObjectId,
-    attacker: ObjectId,
+    evasive: bool,
     player: PlayerId,
 ) -> Result<bool, EngineError> {
     let object = state.object(id);
@@ -325,12 +389,7 @@ fn can_block(
     }
     // CR 702.9b: flying is blocked only by flying or reach (CR 702.17b).
     let blocker = layers::characteristics(cards, state, id)?;
-    if layers::characteristics(cards, state, attacker)?.has(&Keyword::Flying)
-        && !(blocker.has(&Keyword::Flying) || blocker.has(&Keyword::Reach))
-    {
-        return Ok(false);
-    }
-    Ok(true)
+    Ok(!evasive || blocker.has(&Keyword::Flying) || blocker.has(&Keyword::Reach))
 }
 
 /// Read a declare-blockers answer against the question that was asked.
@@ -339,7 +398,7 @@ fn can_block(
 ///
 /// [`EngineError::IllegalDecision`] for a block that was not offered, a creature
 /// blocking twice, or a menacing attacker blocked by one creature alone.
-pub(crate) fn read_blockers(
+fn read_blockers(
     request: &DeclareBlockersRequest,
     answer: &DeclareBlockersDecision,
 ) -> Result<Vec<(ObjectId, ObjectId)>, EngineError> {
@@ -363,9 +422,8 @@ pub(crate) fn read_blockers(
     }
     for option in &request.attackers {
         let attacker = object_of(&option.attacker.id)?;
-        let count = u32::try_from(blocks.iter().filter(|(_, it)| *it == attacker).count())
-            .unwrap_or(u32::MAX);
-        if count > 0 && count < option.min_blockers {
+        let count = blocks.iter().filter(|(_, it)| *it == attacker).count();
+        if count > 0 && count < option.min_blockers as usize {
             return Err(illegal(
                 &option.attacker.id,
                 &format!(
@@ -380,7 +438,7 @@ pub(crate) fn read_blockers(
 
 /// CR 509.1h: the blocks are on, and every attacker that was blocked stays
 /// blocked for the rest of combat.
-pub(crate) fn declare_blockers(
+fn declare_blockers(
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
@@ -436,14 +494,20 @@ pub(crate) fn damage_step(
     }
     let first_strike = state.turn.step == Step::FirstStrikeDamage;
     for id in creatures_in_combat(state) {
-        if already_divided(state, id) || !deals_damage_now(cards, state, id, first_strike)? {
+        if already_divided(state, id) {
             continue;
         }
-        match division_of(cards, state, id)? {
-            Division::Nothing => {}
+        // Read once and hand it on: `characteristics` rebuilds every continuous
+        // effect in the game per call, and this loop runs again after every
+        // answer.
+        let it = layers::characteristics(cards, state, id)?;
+        if !strikes_now(&it, first_strike) {
+            continue;
+        }
+        match division_of(cards, state, id, &it)? {
             Division::Assigned(assigned) => record(state, assigned),
             Division::Ask(request) => {
-                advance::ask(state, DecisionRequest::AssignCombatDamage(*request));
+                state.ask(DecisionRequest::AssignCombatDamage(*request));
                 return Ok(());
             }
         }
@@ -461,69 +525,58 @@ fn already_divided(state: &GameState, id: ObjectId) -> bool {
 
 /// Whether a creature deals its combat damage in the step the game is in
 /// (CR 510.4, 702.7b, 702.4b).
-fn deals_damage_now(
-    cards: &CardIndex,
-    state: &GameState,
-    id: ObjectId,
-    first_strike: bool,
-) -> Result<bool, EngineError> {
-    let it = layers::characteristics(cards, state, id)?;
+fn strikes_now(it: &Characteristics, first_strike: bool) -> bool {
     let double = it.has(&Keyword::DoubleStrike);
     let first = it.has(&Keyword::FirstStrike);
     // Double strike is in both steps; first strike only in the first; everything
     // else only in the regular one.
-    Ok(if first_strike { first || double } else { double || !first })
+    if first_strike { first || double } else { double || !first }
 }
 
 /// What one creature does with its combat damage this step.
 enum Division {
-    /// Nothing to assign: no power, or blocked by something that is gone.
-    Nothing,
-    /// The rules leave no choice, so it is already divided.
+    /// It is divided: the rules left no choice, which includes the common case
+    /// of dividing nothing at all.
     Assigned(AssignedDamage),
     /// Its controller has to divide it.
     Ask(Box<AssignCombatDamageRequest>),
 }
 
 /// Work out how one creature's combat damage is divided (CR 510.1).
+///
+/// `it` is what the creature currently is; the caller has read it already.
 fn division_of(
     cards: &CardIndex,
     state: &GameState,
     id: ObjectId,
+    it: &Characteristics,
 ) -> Result<Division, EngineError> {
-    let Some(combat) = state.combat.as_ref() else { return Ok(Division::Nothing) };
-    let it = layers::characteristics(cards, state, id)?;
-    let power = u32::try_from(it.power).unwrap_or(0);
     let source = state.object(id).reference();
+    let nothing = || Division::Assigned(assigns_nothing(source));
+    let Some(combat) = state.combat.as_ref() else { return Ok(nothing()) };
+    let power = u32::try_from(it.power).unwrap_or(0);
+    if power == 0 {
+        return Ok(nothing());
+    }
 
     // A blocker assigns everything to the creature it is blocking, and to
     // nothing else (CR 510.1d).
     let Some(attack) = combat.attack_by(id) else {
         let blocked = combat.blocked_by(id).and_then(|it| on_battlefield(state, it));
-        let Some(attacker) = blocked else { return Ok(Division::Nothing) };
-        if power == 0 {
-            return Ok(Division::Nothing);
-        }
-        let portion = DamagePortion { object: state.object(attacker).reference(), amount: power };
-        return Ok(Division::Assigned(AssignedDamage {
-            source,
-            to_creatures: vec![portion],
-            to_player: 0,
-        }));
+        // CR 510.1e: the creature it was blocking has left combat.
+        let Some(attacker) = blocked else { return Ok(nothing()) };
+        return Ok(Division::Assigned(all_onto(state, source, attacker, power)));
     };
 
     let blockers: Vec<ObjectId> =
         combat.blockers_of(id).into_iter().filter_map(|it| on_battlefield(state, it)).collect();
     let trample = it.has(&Keyword::Trample);
-    if power == 0 {
-        return Ok(Division::Nothing);
-    }
     if blockers.is_empty() {
         // CR 510.1a: a creature that was blocked assigns no combat damage, even
         // if every creature blocking it has since left — unless it tramples,
         // which is exactly the case CR 702.19b keeps alive.
         if attack.blocked && !trample {
-            return Ok(Division::Nothing);
+            return Ok(nothing());
         }
         return Ok(Division::Assigned(AssignedDamage {
             source,
@@ -533,48 +586,48 @@ fn division_of(
     }
     if blockers.len() == 1 && !trample {
         // CR 510.1c: one blocker takes all of it, and nobody is asked.
-        let portion =
-            DamagePortion { object: state.object(blockers[0]).reference(), amount: power };
-        return Ok(Division::Assigned(AssignedDamage {
-            source,
-            to_creatures: vec![portion],
-            to_player: 0,
-        }));
+        return Ok(Division::Assigned(all_onto(state, source, blockers[0], power)));
     }
 
     let deathtouch = it.has(&Keyword::Deathtouch);
     let mut options = Vec::with_capacity(blockers.len());
     for blocker in blockers {
         options.push(DamageOption {
-            object: crate::cast::choice_for(cards, state, blocker),
-            lethal: lethal_on(cards, state, blocker, deathtouch)?,
+            object: choice_for(cards, state, blocker),
+            lethal: if deathtouch { 1 } else { lethal_on(cards, state, blocker)? },
         });
     }
     Ok(Division::Ask(Box::new(AssignCombatDamageRequest {
         player: state.object(id).controller,
-        attacker: crate::cast::choice_for(cards, state, id),
+        attacker: choice_for(cards, state, id),
         amount: power,
         blockers: options,
         trample_to: trample.then(|| player_choice(state, attack.defender)),
     })))
 }
 
+/// All of one creature's damage onto one other creature.
+fn all_onto(state: &GameState, source: ObjectRef, target: ObjectId, amount: u32) -> AssignedDamage {
+    let portion = DamagePortion { object: state.object(target).reference(), amount };
+    AssignedDamage { source, to_creatures: vec![portion], to_player: 0 }
+}
+
+/// A creature that assigns nothing this step.
+///
+/// Recorded like any other division rather than skipped, so that the damage step
+/// does not work it out again every time another controller answers.
+const fn assigns_nothing(source: ObjectRef) -> AssignedDamage {
+    AssignedDamage { source, to_creatures: Vec::new(), to_player: 0 }
+}
+
 /// What counts as lethal damage on a creature right now (CR 510.1c).
 ///
-/// Its toughness less the damage already marked on it — or 1, if the damage
-/// being divided comes from a source with deathtouch (CR 702.2b).
-fn lethal_on(
-    cards: &CardIndex,
-    state: &GameState,
-    id: ObjectId,
-    deathtouch: bool,
-) -> Result<u32, EngineError> {
-    if deathtouch {
-        return Ok(1);
-    }
-    let toughness = layers::characteristics(cards, state, id)?.toughness;
-    let marked = i64::from(state.object(id).damage);
-    Ok(u32::try_from(i64::from(toughness) - marked).unwrap_or(0))
+/// Its toughness less the damage already marked on it. Deathtouch never gets
+/// here: one point from such a source is lethal whatever this would say
+/// (CR 702.2b), and the caller knows that before it asks.
+fn lethal_on(cards: &CardIndex, state: &GameState, id: ObjectId) -> Result<u32, EngineError> {
+    let toughness = i64::from(layers::characteristics(cards, state, id)?.toughness);
+    Ok(u32::try_from(toughness - i64::from(state.object(id).damage)).unwrap_or(0))
 }
 
 /// Read an assign-combat-damage answer against the question that was asked.
@@ -584,7 +637,7 @@ fn lethal_on(
 /// [`EngineError::IllegalDecision`] if it names something that was not offered,
 /// names it twice, does not use every point of damage, or tramples over a
 /// blocker that was not assigned lethal damage.
-pub(crate) fn read_assignment(
+fn read_assignment(
     request: &AssignCombatDamageRequest,
     answer: &AssignCombatDamageDecision,
 ) -> Result<Assignment, EngineError> {
@@ -649,7 +702,7 @@ pub(crate) struct Assignment {
 /// # Errors
 ///
 /// As [`damage_step`].
-pub(crate) fn assign_damage(
+fn assign_damage(
     cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
@@ -688,37 +741,29 @@ fn deal(
         Some(combat) => std::mem::take(&mut combat.damage_assigned),
         None => return Ok(()),
     };
-    let mut lifelinked: Vec<(PlayerId, u32)> = Vec::new();
+    // Every point first, then the life every lifelinker is owed — one pass each,
+    // with no state-based action in between, which is what CR 510.2's
+    // "simultaneously" amounts to for a game that has to do them in some order.
+    let mut lifelinked: Vec<(DamageSource, u32)> = Vec::new();
     for entry in &assigned {
-        let Some(source) = state.resolve(entry.source).map(|it| it.id) else { continue };
-        let it = layers::characteristics(cards, state, source)?;
-        let deathtouch = it.has(&Keyword::Deathtouch);
-        let controller = state.object(source).controller;
-        let mut dealt = 0_u32;
+        let Some(id) = on_battlefield(state, entry.source) else { continue };
+        let source = DamageSource::new(
+            entry.source,
+            state.object(id).controller,
+            &layers::characteristics(cards, state, id)?,
+        );
+        let mut dealt = 0;
         for portion in &entry.to_creatures {
             let Some(target) = on_battlefield(state, portion.object) else { continue };
-            frames::damage_object(
-                state,
-                events,
-                target,
-                portion.amount,
-                Some(entry.source),
-                deathtouch,
-            );
-            dealt += portion.amount;
+            dealt += frames::damage_object(state, events, target, portion.amount, &source);
         }
-        if entry.to_player > 0 {
-            if let Some(defender) = defender_of(state, source) {
-                frames::damage_player(state, events, defender, entry.to_player, Some(entry.source));
-                dealt += entry.to_player;
-            }
+        if let Some(defender) = defender_of(state, id) {
+            dealt += frames::damage_player(state, events, defender, entry.to_player, &source);
         }
-        if dealt > 0 && it.has(&Keyword::Lifelink) {
-            lifelinked.push((controller, dealt));
-        }
+        lifelinked.push((source, dealt));
     }
-    for (player, amount) in lifelinked {
-        frames::change_life(state, events, player, amount, true);
+    for (source, dealt) in lifelinked {
+        frames::gain_lifelink(state, events, &source, dealt);
     }
     Ok(())
 }
@@ -729,11 +774,6 @@ fn defender_of(state: &GameState, attacker: ObjectId) -> Option<PlayerId> {
 }
 
 // --- reading option ids -------------------------------------------------------
-
-/// One player as a choice, named the way a renderer would show them.
-fn player_choice(state: &GameState, player: PlayerId) -> Choice {
-    Choice { id: player_choice_id(player), text: state.player(player).name.clone() }
-}
 
 /// The object a `"card:<id>"` option names.
 fn object_of(id: &str) -> Result<ObjectId, EngineError> {

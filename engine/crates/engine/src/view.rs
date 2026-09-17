@@ -46,14 +46,41 @@ pub struct PlayerView {
     /// Exile.
     pub exile: Vec<CardView>,
     /// Who is attacking whom, while there is a combat.
-    ///
-    /// Not redacted, because none of it is hidden: attackers and blocks are
-    /// announced to everybody as they are declared.
-    pub combat: Option<Combat>,
+    pub combat: Option<CombatView>,
     /// What the game is waiting for, when it is waiting on *this* player.
     pub pending: Option<DecisionRequest>,
     /// How the game ended, once it has.
     pub result: Option<GameResult>,
+}
+
+/// A combat in progress, as everyone sees it.
+///
+/// A projection and not [`crate::state::Combat`] itself: what is public about a
+/// combat is who is attacking whom and what is blocking what, all of it
+/// announced as it was declared. How an attacker has divided its damage while
+/// the engine is still collecting the answers is combat's own bookkeeping, and
+/// putting it on the wire would make every future field combat needs for itself
+/// a breaking change to the client.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CombatView {
+    /// One entry per attacking creature.
+    pub attackers: Vec<AttackView>,
+}
+
+/// One attacking creature, and what is in its way.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AttackView {
+    /// The attacking creature.
+    pub attacker: ObjectRef,
+    /// The player it is attacking.
+    pub defender: PlayerId,
+    /// What is blocking it, in the order the blocks were declared.
+    pub blockers: Vec<ObjectRef>,
+    /// Whether it was blocked at all — which is not the same as having blockers
+    /// left, once one has died (CR 510.1a).
+    pub blocked: bool,
 }
 
 /// Where in the turn the game is.
@@ -188,13 +215,29 @@ pub fn view_for(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> Playe
         battlefield: views(cards, state, &state.zones.battlefield),
         stack: views(cards, state, &state.zones.stack),
         exile: views(cards, state, &state.zones.exile),
-        combat: state.combat.clone(),
+        combat: state.combat.as_ref().map(combat_view),
         pending: state
             .pending
             .as_ref()
             .filter(|it| it.request.player() == viewer)
             .map(|it| it.request.clone()),
         result: state.result.clone(),
+    }
+}
+
+/// Project a combat onto what everybody may see.
+fn combat_view(combat: &Combat) -> CombatView {
+    CombatView {
+        attackers: combat
+            .attackers
+            .iter()
+            .map(|attack| AttackView {
+                attacker: attack.attacker,
+                defender: attack.defender,
+                blockers: combat.blockers_of(attack.attacker.id),
+                blocked: attack.blocked,
+            })
+            .collect(),
     }
 }
 

@@ -342,8 +342,8 @@ pub enum Step {
     DeclareAttackers,
     /// Declare blockers step.
     DeclareBlockers,
-    /// First-strike combat damage step: only entered when something has first or
-    /// double strike (CR 510.4), which is combat's problem in MTG-17.
+    /// First-strike combat damage step: only entered when something in combat
+    /// has first or double strike (CR 510.4).
     FirstStrikeDamage,
     /// Combat damage step.
     CombatDamage,
@@ -389,9 +389,11 @@ impl Step {
 
     /// The step after this one, or `None` after cleanup, where the turn ends.
     ///
-    /// The first-strike damage step is skipped here: nothing can have first
-    /// strike until combat exists (MTG-17), and CR 510.4 only creates that step
-    /// when something does.
+    /// A plain successor function that knows nothing about the board, so the
+    /// two conditional combat steps are not its business: CR 506.5's skip and
+    /// CR 510.4's first-strike step are decided by
+    /// [`crate::advance`], which can see whether they are needed. This says what
+    /// follows when nothing is skipped and nothing is inserted.
     #[must_use]
     pub const fn next(self) -> Option<Self> {
         match self {
@@ -416,7 +418,7 @@ impl Step {
 /// The rules that fill this in live in [`crate::combat`]; the shape lives here
 /// because it is state, and everything a game is at one instant is in
 /// [`GameState`].
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Combat {
     /// Who is attacking, and whom.
@@ -455,7 +457,7 @@ impl Combat {
 }
 
 /// One attacking creature and its defender.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Attack {
     /// The attacking creature.
@@ -473,7 +475,7 @@ pub struct Attack {
 }
 
 /// One blocking creature and what it blocks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Block {
     /// The blocking creature.
@@ -487,7 +489,7 @@ pub struct Block {
 /// Parked on the state rather than held in a local, because dividing damage can
 /// be a question for a player and everything the engine is in the middle of has
 /// to survive being serialised — see [`crate::frames`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssignedDamage {
     /// The creature dealing it.
@@ -500,7 +502,7 @@ pub struct AssignedDamage {
 }
 
 /// One creature's share of an attacker's combat damage.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DamagePortion {
     /// Who takes it.
@@ -829,6 +831,17 @@ impl GameState {
     #[must_use]
     pub const fn is_over(&self) -> bool {
         self.result.is_some()
+    }
+
+    /// Park a question for a player, with no frame waiting on the answer.
+    ///
+    /// `resume_key` is `None`: nothing is mid-resolution, so the answer goes to
+    /// [`crate::advance`]'s `apply` rather than into a frame's environment. The
+    /// turn structure, casting and combat all ask this way, and parking a
+    /// question is a thing a game *is* rather than something the turn loop does
+    /// — which is why it lives here and none of the three owns it.
+    pub fn ask(&mut self, request: DecisionRequest) {
+        self.pending = Some(Pending { request, resume_key: None });
     }
 
     /// Hand out the next timestamp (CR 613.7).

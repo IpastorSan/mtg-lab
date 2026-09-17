@@ -89,7 +89,21 @@ pub fn run(
     acted |= attachments(cards, state, events)?;
     acted |= legend_rule(cards, state, events)?;
     acted |= vanished_tokens(state, events);
+    forget_deathtouch(state);
     Ok(acted)
+}
+
+/// 704.5h reads "since the last time state-based actions were checked", and
+/// this is the end of that check.
+///
+/// Here rather than inside [`creatures`] because it is a fact about the whole
+/// pass and not about one rule: whatever any check did with the flag, nothing
+/// carries it into the next pass. Only an indestructible creature is still
+/// standing to care.
+fn forget_deathtouch(state: &mut GameState) {
+    for id in &state.zones.battlefield {
+        state.objects[id.index()].deathtouch_damaged = false;
+    }
 }
 
 /// 704.5a-c and 104.4b: who has lost, and what that makes the game.
@@ -166,12 +180,6 @@ fn creatures(
     }
     for id in &lethal {
         destroy(cards, state, events, *id)?;
-    }
-    // "Since the last time state-based actions were checked" (704.5h) is exactly
-    // this moment: the flag has now been read, so it goes. Only an
-    // indestructible creature is still standing to notice.
-    for object in &mut state.objects {
-        object.deathtouch_damaged = false;
     }
     Ok(!no_toughness.is_empty() || !lethal.is_empty())
 }

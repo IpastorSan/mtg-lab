@@ -31,7 +31,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::state::{ObjectId, ObjectRef, PlayerId};
+use crate::state::{CardIndex, GameState, ObjectId, ObjectRef, PlayerId};
 
 /// One thing a player may choose, and how to describe it.
 ///
@@ -758,6 +758,27 @@ pub fn player_choice_id(player: PlayerId) -> String {
 #[must_use]
 pub fn player_in_id(id: &str) -> Option<PlayerId> {
     id.strip_prefix(PLAYER)?.strip_prefix(':')?.parse().ok().map(PlayerId)
+}
+
+/// One object as a choice a player can name, labelled with the card's name.
+///
+/// Every list a pilot reads — a hand to discard from, the legal targets of a
+/// spell, the creatures that may attack — goes through here, so a model never
+/// sees `fixture:grizzly-bears` in one question and `Grizzly Bears` in the next.
+#[must_use]
+pub fn choice_for(cards: &CardIndex, state: &GameState, id: ObjectId) -> Choice {
+    let key = &state.object(id).card;
+    let text = cards.get(key).map_or_else(|| key.clone(), |card| card.name.clone());
+    Choice { id: card_id(id), text }
+}
+
+/// One player as a choice, labelled the way a renderer would show them.
+///
+/// The other half of [`choice_for`]: a question that offers a player — who to
+/// attack, who to target — names them the same way everywhere.
+#[must_use]
+pub fn player_choice(state: &GameState, player: PlayerId) -> Choice {
+    Choice { id: player_choice_id(player), text: state.player(player).name.clone() }
 }
 
 /// Read the object out of an id of the form `"<prefix>:<id>"`.

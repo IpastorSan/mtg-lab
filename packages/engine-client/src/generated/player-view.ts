@@ -158,11 +158,8 @@ export interface PlayerView {
   battlefield: CardView[];
   /**
    * Who is attacking whom, while there is a combat.
-   *
-   * Not redacted, because none of it is hidden: attackers and blocks are
-   * announced to everybody as they are declared.
    */
-  combat?: Combat | null;
+  combat?: CombatView | null;
   /**
    * Exile.
    */
@@ -267,96 +264,42 @@ export interface ObjectRef {
   zcc: number;
 }
 /**
- * What is attacking what this turn, and how the damage has been divided.
+ * A combat in progress, as everyone sees it.
  *
- * The rules that fill this in live in [`crate::combat`]; the shape lives here
- * because it is state, and everything a game is at one instant is in
- * [`GameState`].
+ * A projection and not [`crate::state::Combat`] itself: what is public about a
+ * combat is who is attacking whom and what is blocking what, all of it
+ * announced as it was declared. How an attacker has divided its damage while
+ * the engine is still collecting the answers is combat's own bookkeeping, and
+ * putting it on the wire would make every future field combat needs for itself
+ * a breaking change to the client.
  */
-export interface Combat {
+export interface CombatView {
   /**
-   * Who is attacking, and whom.
+   * One entry per attacking creature.
    */
-  attackers: Attack[];
-  /**
-   * Who is blocking what.
-   */
-  blocks: Block[];
-  /**
-   * How each creature's controller has divided its combat damage, while a
-   * damage step is collecting the answers; emptied once it is dealt.
-   */
-  damageAssigned?: AssignedDamage[];
+  attackers: AttackView[];
 }
 /**
- * One attacking creature and its defender.
+ * One attacking creature, and what is in its way.
  */
-export interface Attack {
+export interface AttackView {
   /**
    * The attacking creature.
    */
   attacker: ObjectRef;
   /**
-   * Whether anything blocked it (CR 509.1h).
-   *
-   * Not the same question as "is anything blocking it now": a creature whose
-   * blockers all died to first strike stays *blocked* and deals no combat
-   * damage (CR 510.1a), which is a fact about the declaration and cannot be
-   * read off the list of blocks that are left.
+   * Whether it was blocked at all — which is not the same as having blockers
+   * left, once one has died (CR 510.1a).
    */
-  blocked?: boolean;
+  blocked: boolean;
   /**
-   * The player being attacked; planeswalkers and battles come later.
+   * What is blocking it, in the order the blocks were declared.
+   */
+  blockers: ObjectRef[];
+  /**
+   * The player it is attacking.
    */
   defender: PlayerId;
-}
-/**
- * One blocking creature and what it blocks.
- */
-export interface Block {
-  /**
-   * The creature it blocks.
-   */
-  attacker: ObjectRef;
-  /**
-   * The blocking creature.
-   */
-  blocker: ObjectRef;
-}
-/**
- * How one creature's combat damage has been divided up (CR 510.1c).
- *
- * Parked on the state rather than held in a local, because dividing damage can
- * be a question for a player and everything the engine is in the middle of has
- * to survive being serialised — see [`crate::frames`].
- */
-export interface AssignedDamage {
-  /**
-   * The creature dealing it.
-   */
-  source: ObjectRef;
-  /**
-   * How much each creature is assigned.
-   */
-  toCreatures: DamagePortion[];
-  /**
-   * How much is assigned to the player being attacked — an unblocked
-   * attacker's whole power, or what tramples over (CR 702.19b).
-   */
-  toPlayer: number;
-}
-/**
- * One creature's share of an attacker's combat damage.
- */
-export interface DamagePortion {
-  /**
-   * How much.
-   */
-  amount: number;
-  /**
-   * Who takes it.
-   */
-  object: ObjectRef;
 }
 /**
  * You have priority: act or pass.

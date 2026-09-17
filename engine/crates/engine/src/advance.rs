@@ -57,7 +57,7 @@ use crate::combat;
 use crate::decision::{
     ActionKind, ActionOption, BottomCardsRequest, CARD, Choice, ChooseCardsRequest, ChoosePurpose,
     Decision, DecisionRequest, KEEP, MULLIGAN, MulliganRequest, PASS, PriorityRequest, Timing,
-    land_id, object_in_id,
+    choice_for, land_id, object_in_id,
 };
 use crate::error::EngineError;
 use crate::events::{self, GameEvent};
@@ -277,12 +277,8 @@ pub fn legality_of(state: &GameState, decision: &Decision) -> Result<(), EngineE
 enum Action {
     /// Act, or pass.
     Priority(PriorityAction),
-    /// Attack with these creatures, each against the defender it names.
-    Attack(Vec<(ObjectId, PlayerId)>),
-    /// Block like this: each blocker against the attacker it blocks.
-    Block(Vec<(ObjectId, ObjectId)>),
-    /// Divide one attacker's combat damage like this.
-    AssignDamage(combat::Assignment),
+    /// Attack, block, or divide combat damage; combat knows which.
+    Combat(combat::CombatAction),
     /// Keep this hand, or take another mulligan.
     Mulligan {
         /// Whether the hand is kept.
@@ -308,15 +304,12 @@ fn validate(pending: &Pending, decision: &Decision) -> Result<Action, EngineErro
         }
         // The three combat questions are checked against the request alone; see
         // [`crate::combat`] for why the request carries every legal answer.
-        (DecisionRequest::DeclareAttackers(request), Decision::DeclareAttackers(answer)) => {
-            combat::read_attackers(request, answer).map(Action::Attack)
-        }
-        (DecisionRequest::DeclareBlockers(request), Decision::DeclareBlockers(answer)) => {
-            combat::read_blockers(request, answer).map(Action::Block)
-        }
-        (DecisionRequest::AssignCombatDamage(request), Decision::AssignCombatDamage(answer)) => {
-            combat::read_assignment(request, answer).map(Action::AssignDamage)
-        }
+        (
+            DecisionRequest::DeclareAttackers(_)
+            | DecisionRequest::DeclareBlockers(_)
+            | DecisionRequest::AssignCombatDamage(_),
+            _,
+        ) => combat::read(request, decision).map(Action::Combat),
         (DecisionRequest::Mulligan(request), Decision::Mulligan(answer)) => {
             mulligan_choice(request, &answer.option).map(|keep| Action::Mulligan { keep })
         }
@@ -355,13 +348,7 @@ fn apply(
         Action::Priority(PriorityAction::Cast(action)) => {
             cast::begin(cards, state, events, player, action)?;
         }
-        Action::Attack(attacks) => {
-            combat::declare_attackers(cards, state, events, player, &attacks)?;
-        }
-        Action::Block(blocks) => combat::declare_blockers(state, events, player, &blocks),
-        Action::AssignDamage(assignment) => {
-            combat::assign_damage(cards, state, events, &assignment)?;
-        }
+        Action::Combat(action) => combat::apply(cards, state, events, player, &action)?,
         Action::Mulligan { keep } => resolve_mulligan(state, events, player, keep),
         Action::BottomCards(chosen) => bottom_cards(state, events, player, &chosen),
         Action::Discard(chosen) => {
@@ -490,16 +477,7 @@ fn ask_for_mulligan(cards: &CardIndex, state: &mut GameState, player: PlayerId) 
     if taken < state.rules.starting_hand_size {
         options.push(Choice { id: MULLIGAN.to_owned(), text: "Mulligan".to_owned() });
     }
-    ask(state, DecisionRequest::Mulligan(MulliganRequest { player, taken, hand, options }));
-}
-
-/// Park a question the turn structure asked.
-///
-/// `resume_key` is `None`: nothing is mid-resolution, so the answer goes to
-/// [`apply`] rather than into a frame's environment. Shared with
-/// [`crate::combat`], whose turn-based actions ask their questions the same way.
-pub(crate) fn ask(state: &mut GameState, request: DecisionRequest) {
-    state.pending = Some(Pending { request, resume_key: None });
+    state.ask(DecisionRequest::Mulligan(MulliganRequest { player, taken, hand, options }));
 }
 
 /// Read a mulligan answer: `true` to keep.
@@ -546,7 +524,7 @@ fn resolve_mulligan(
 fn ask_for_bottom(cards: &CardIndex, state: &mut GameState, player: PlayerId) {
     let count = state.player(player).cards_to_bottom;
     let choices = hand_choices(cards, state, player);
-    ask(state, DecisionRequest::BottomCards(BottomCardsRequest { player, count, choices }));
+    state.ask(DecisionRequest::BottomCards(BottomCardsRequest { player, count, choices }));
 }
 
 /// Read a bottom-cards answer: exactly `count` distinct cards from that hand.
@@ -577,7 +555,7 @@ fn bottom_cards(
 
 /// A player's hand as a list of choices.
 fn hand_choices(cards: &CardIndex, state: &GameState, player: PlayerId) -> Vec<Choice> {
-    state.player(player).hand.iter().map(|id| crate::cast::choice_for(cards, state, *id)).collect()
+    state.player(player).hand.iter().map(|id| choice_for(cards, state, *id)).collect()
 }
 
 // --- priority and actions (CR 117) -------------------------------------------
@@ -589,7 +567,7 @@ fn ask_for_priority(
     player: PlayerId,
 ) -> Result<(), EngineError> {
     let options = priority_options(cards, state, player)?;
-    ask(state, DecisionRequest::Priority(PriorityRequest { player, options }));
+    state.ask(DecisionRequest::Priority(PriorityRequest { player, options }));
     Ok(())
 }
 
@@ -729,9 +707,7 @@ fn step_forward(
 ) -> Result<(), EngineError> {
     let ending = state.turn.step;
     events::emit(state, events, GameEvent::StepEnded { step: ending });
-    if ending == Step::EndOfCombat {
-        combat::end(state);
-    }
+    end_step(state, ending);
     let next = match ending {
         // CR 506.5: nothing attacked, so there is nothing to block and no combat
         // damage to deal.
@@ -745,6 +721,31 @@ fn step_forward(
     match next {
         Some(step) => begin_step(cards, state, events, step),
         None => begin_turn(cards, state, events),
+    }
+}
+
+/// Leave a step: the turn-based actions that happen *as* it ends.
+///
+/// The mirror of [`begin_step`], and a `match` for the same reason: "what
+/// happens at the end of this step" is a question the rules ask of every step,
+/// and one arm each is how the next one — M2's "until end of combat" effects
+/// wearing off — is added without inventing a third place to put it.
+fn end_step(state: &mut GameState, step: Step) {
+    match step {
+        // CR 511.3: everything leaves combat as the end of combat step ends.
+        Step::EndOfCombat => combat::end(state),
+        Step::Untap
+        | Step::Upkeep
+        | Step::Draw
+        | Step::PrecombatMain
+        | Step::BeginningOfCombat
+        | Step::DeclareAttackers
+        | Step::DeclareBlockers
+        | Step::FirstStrikeDamage
+        | Step::CombatDamage
+        | Step::PostcombatMain
+        | Step::EndStep
+        | Step::Cleanup => {}
     }
 }
 
@@ -909,16 +910,13 @@ fn cleanup_step(cards: &CardIndex, state: &mut GameState) {
         return;
     }
     let choices = hand_choices(cards, state, active);
-    ask(
-        state,
-        DecisionRequest::ChooseCards(ChooseCardsRequest {
-            player: active,
-            purpose: ChoosePurpose::Discard,
-            choices,
-            min: over,
-            max: over,
-        }),
-    );
+    state.ask(DecisionRequest::ChooseCards(ChooseCardsRequest {
+        player: active,
+        purpose: ChoosePurpose::Discard,
+        choices,
+        min: over,
+        max: over,
+    }));
 }
 
 /// CR 514.2: damage is removed and "until end of turn" effects end.
@@ -926,7 +924,6 @@ fn wear_off(state: &mut GameState) {
     for object in &mut state.objects {
         if object.zone == Zone::Battlefield {
             object.damage = 0;
-            object.deathtouch_damaged = false;
         }
     }
     state.effects.retain(|effect| effect.duration != carddsl::duration::Duration::EndOfTurn);

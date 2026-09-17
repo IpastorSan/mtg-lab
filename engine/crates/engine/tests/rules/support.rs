@@ -339,14 +339,22 @@ impl Table {
     /// and was asked something else should say so loudly.
     pub fn pass_until(&mut self, kind: &str) -> &mut Self {
         for _ in 0..PATIENCE {
-            let asked = self.request().kind();
-            if asked == kind {
+            if self.request().kind() == kind {
                 return self;
             }
-            assert_eq!(asked, "priority", "expected {kind}, and the game asked for {asked}");
-            self.pass();
+            self.pass_expecting(kind);
         }
         panic!("the game never asked for {kind}");
+    }
+
+    /// Pass priority once, insisting that priority is what was asked for.
+    ///
+    /// A test that is waiting for one question and is handed another should say
+    /// so, rather than answering it by reflex and failing three asserts later.
+    fn pass_expecting(&mut self, wanted: &str) -> &mut Self {
+        let asked = self.request().kind();
+        assert_eq!(asked, "priority", "expected {wanted}, and the game asked for {asked}");
+        self.pass()
     }
 
     /// Play on until the given player has priority in their own main phase
@@ -385,12 +393,7 @@ impl Table {
             if self.state.is_over() || self.state.turn.step == Step::PostcombatMain {
                 return self;
             }
-            let asked = self.request().kind();
-            assert_eq!(
-                asked, "priority",
-                "combat asked for {asked}, which the test never answered"
-            );
-            self.pass();
+            self.pass_expecting("the end of combat");
         }
         panic!("combat never ended");
     }

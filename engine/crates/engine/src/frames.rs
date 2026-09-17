@@ -260,16 +260,15 @@ fn run_effect(
         }
         Effect::DealDamage(it) => {
             let amount = eval_count(cards, state, scope, env, &it.amount)?;
-            let source = scope.source.map(|id| state.object(id).reference());
-            let deathtouch = has_deathtouch(cards, state, scope.source)?;
+            let source = DamageSource::of(cards, state, scope.source, scope.controller)?;
+            let mut dealt = 0;
             for hit in hits_of(state, scope, env, &it.target)? {
-                match hit {
-                    Hit::Object(id) => {
-                        damage_object(state, events, id, amount, source, deathtouch);
-                    }
-                    Hit::Player(player) => damage_player(state, events, player, amount, source),
-                }
+                dealt += match hit {
+                    Hit::Object(id) => damage_object(state, events, id, amount, &source),
+                    Hit::Player(player) => damage_player(state, events, player, amount, &source),
+                };
             }
+            gain_lifelink(state, events, &source, dealt);
         }
         Effect::Destroy(it) => {
             for object in objects_of(state, scope, env, &it.target)? {
@@ -322,18 +321,76 @@ fn run_effect(
     Ok(Flow::Next)
 }
 
-/// Whether the source of some damage has deathtouch (CR 702.2b).
+/// What a source's damage does besides taking a number off something.
 ///
-/// A source that is no longer anywhere — a spell that has finished resolving —
-/// has no characteristics to read, and deals its damage without deathtouch.
-pub(crate) fn has_deathtouch(
-    cards: &CardIndex,
-    state: &GameState,
-    source: Option<ObjectId>,
-) -> Result<bool, EngineError> {
-    let Some(id) = source else { return Ok(false) };
-    Ok(crate::layers::characteristics(cards, state, id)?
-        .has(&carddsl::keyword::Keyword::Deathtouch))
+/// Deathtouch and lifelink are both properties of the **source**, not of the
+/// amount or of what is hit, and both apply to *any* damage it deals — combat,
+/// a burn spell, an activated ability. Reading them once into this and passing
+/// it along is what keeps them from being re-derived (and forgotten) at every
+/// place damage is dealt; a third such keyword is a field here and nothing else.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct DamageSource {
+    /// What is dealing it, for the event; `None` for a source that has gone.
+    pub object: Option<ObjectRef>,
+    /// Whose life lifelink gains.
+    pub controller: PlayerId,
+    /// Any damage it deals to a creature is lethal (CR 702.2b).
+    pub deathtouch: bool,
+    /// Damage it deals gains its controller that much life (CR 702.15b).
+    pub lifelink: bool,
+}
+
+impl DamageSource {
+    /// Read what one object's damage does, right now.
+    ///
+    /// # Errors
+    ///
+    /// [`EngineError::UnknownCard`] if the source's card is missing.
+    pub(crate) fn of(
+        cards: &CardIndex,
+        state: &GameState,
+        source: Option<ObjectId>,
+        controller: PlayerId,
+    ) -> Result<Self, EngineError> {
+        let Some(id) = source else {
+            return Ok(Self { object: None, controller, deathtouch: false, lifelink: false });
+        };
+        Ok(Self::new(
+            state.object(id).reference(),
+            controller,
+            &crate::layers::characteristics(cards, state, id)?,
+        ))
+    }
+
+    /// The same, for a caller that has the characteristics already.
+    pub(crate) fn new(
+        object: ObjectRef,
+        controller: PlayerId,
+        it: &crate::layers::Characteristics,
+    ) -> Self {
+        Self {
+            object: Some(object),
+            controller,
+            deathtouch: it.has(&carddsl::keyword::Keyword::Deathtouch),
+            lifelink: it.has(&carddsl::keyword::Keyword::Lifelink),
+        }
+    }
+}
+
+/// CR 702.15b: lifelink gains the life as part of the damage event itself.
+///
+/// Not a trigger and nothing to respond to — which is why every caller that
+/// deals damage from one source ends with this rather than putting something on
+/// the stack.
+pub(crate) fn gain_lifelink(
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    source: &DamageSource,
+    dealt: u32,
+) {
+    if source.lifelink && dealt > 0 {
+        change_life(state, events, source.controller, dealt, true);
+    }
 }
 
 /// A gain or a loss of life, which differ only in the sign and the event.
@@ -357,40 +414,41 @@ pub(crate) fn change_life(
 
 /// Mark damage on a permanent (CR 120.3); lethal damage is an SBA's business.
 ///
-/// `deathtouch` is a property of the *source*, not of the amount: one point from
-/// a source with deathtouch destroys the permanent whatever its toughness
-/// (CR 702.2b), and the flag it raises is what [`crate::sba`] reads.
+/// Returns how much was actually dealt, which is what lifelink is owed.
 pub(crate) fn damage_object(
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     id: ObjectId,
     amount: u32,
-    source: Option<ObjectRef>,
-    deathtouch: bool,
-) {
+    source: &DamageSource,
+) -> u32 {
     if amount == 0 {
-        return;
+        return 0;
     }
     let object = state.object_mut(id);
     object.damage += amount;
-    object.deathtouch_damaged |= deathtouch;
+    object.deathtouch_damaged |= source.deathtouch;
     let object = state.object(id).reference();
-    events::emit(state, events, GameEvent::ObjectDamaged { object, amount, source });
+    events::emit(state, events, GameEvent::ObjectDamaged { object, amount, source: source.object });
+    amount
 }
 
 /// Damage a player: it is life loss, and the SBA that reads it comes later.
+///
+/// Returns how much was actually dealt, as [`damage_object`] does.
 pub(crate) fn damage_player(
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
     amount: u32,
-    source: Option<ObjectRef>,
-) {
+    source: &DamageSource,
+) -> u32 {
     if amount == 0 {
-        return;
+        return 0;
     }
     state.player_mut(player).life -= i32::try_from(amount).unwrap_or(i32::MAX);
-    events::emit(state, events, GameEvent::PlayerDamaged { player, amount, source });
+    events::emit(state, events, GameEvent::PlayerDamaged { player, amount, source: source.object });
+    amount
 }
 
 /// Create the floating continuous effect a pump spell leaves behind (CR 611).

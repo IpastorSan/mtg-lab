@@ -46,7 +46,7 @@ use serde::{Deserialize, Serialize};
 use crate::decision::{
     ACTIVATE, ActionKind, ActionOption, CAST, CHOOSE_MANUALLY, Choice, ChooseTargetsRequest,
     ChooseXRequest, Decision, DecisionRequest, PayManaRequest, Timing, activate_id, card_id,
-    cast_id, object_in_id, player_choice_id, player_in_id,
+    cast_id, choice_for, object_in_id, player_choice_id, player_in_id,
 };
 use crate::error::EngineError;
 use crate::events::{self, GameEvent};
@@ -559,10 +559,12 @@ fn ask_for_x(
         max += 1;
     }
     let source = state.object(casting.object).reference();
-    ask(
-        state,
-        DecisionRequest::ChooseX(ChooseXRequest { player: casting.player, source, min: 0, max }),
-    );
+    state.ask(DecisionRequest::ChooseX(ChooseXRequest {
+        player: casting.player,
+        source,
+        min: 0,
+        max,
+    }));
     Ok(())
 }
 
@@ -581,17 +583,14 @@ fn ask_for_targets(
         .map(|target| Choice { id: target.id(), text: describe(cards, state, *target) })
         .collect();
     let source = state.object(casting.object).reference();
-    ask(
-        state,
-        DecisionRequest::ChooseTargets(ChooseTargetsRequest {
-            player: casting.player,
-            source,
-            index,
-            legal,
-            min: 1,
-            max: 1,
-        }),
-    );
+    state.ask(DecisionRequest::ChooseTargets(ChooseTargetsRequest {
+        player: casting.player,
+        source,
+        index,
+        legal,
+        min: 1,
+        max: 1,
+    }));
     Ok(())
 }
 
@@ -612,36 +611,13 @@ fn ask_for_mana(
         })
         .collect();
     let source = state.object(casting.object).reference();
-    ask(
-        state,
-        DecisionRequest::PayMana(PayManaRequest {
-            player: casting.player,
-            source,
-            remaining: cost.to_symbols(),
-            options,
-        }),
-    );
+    state.ask(DecisionRequest::PayMana(PayManaRequest {
+        player: casting.player,
+        source,
+        remaining: cost.to_symbols(),
+        options,
+    }));
     Ok(())
-}
-
-/// Park a question a cast asked.
-///
-/// `resume_key` is `None` because the answer goes to [`resume`] and not into a
-/// frame's environment: a cast is not a resolution.
-fn ask(state: &mut GameState, request: DecisionRequest) {
-    state.pending = Some(Pending { request, resume_key: None });
-}
-
-/// One object as a choice a player can name, labelled with the card's name.
-///
-/// Every list a pilot reads — a hand to discard from, the legal targets of a
-/// spell — goes through here, so a model never sees `fixture:grizzly-bears` in
-/// one question and `Grizzly Bears` in the next.
-#[must_use]
-pub fn choice_for(cards: &CardIndex, state: &GameState, id: ObjectId) -> Choice {
-    let key = &state.object(id).card;
-    let text = cards.get(key).map_or_else(|| key.clone(), |card| card.name.clone());
-    Choice { id: card_id(id), text }
 }
 
 /// A line describing a target, for a renderer and for a model to read.

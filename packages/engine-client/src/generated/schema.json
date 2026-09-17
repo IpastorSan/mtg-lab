@@ -4511,40 +4511,8 @@
         "title": "AssignCombatDamageRequest",
         "type": "object"
       },
-      "AssignedDamage": {
-        "description": "How one creature's combat damage has been divided up (CR 510.1c).\n\nParked on the state rather than held in a local, because dividing damage can\nbe a question for a player and everything the engine is in the middle of has\nto survive being serialised — see [`crate::frames`].",
-        "properties": {
-          "source": {
-            "allOf": [
-              {
-                "$ref": "#/$defs/ObjectRef"
-              }
-            ],
-            "description": "The creature dealing it."
-          },
-          "toCreatures": {
-            "description": "How much each creature is assigned.",
-            "items": {
-              "$ref": "#/$defs/DamagePortion"
-            },
-            "type": "array"
-          },
-          "toPlayer": {
-            "description": "How much is assigned to the player being attacked — an unblocked\nattacker's whole power, or what tramples over (CR 702.19b).",
-            "minimum": 0,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "source",
-          "toCreatures",
-          "toPlayer"
-        ],
-        "title": "AssignedDamage",
-        "type": "object"
-      },
-      "Attack": {
-        "description": "One attacking creature and its defender.",
+      "AttackView": {
+        "description": "One attacking creature, and what is in its way.",
         "properties": {
           "attacker": {
             "allOf": [
@@ -4555,9 +4523,15 @@
             "description": "The attacking creature."
           },
           "blocked": {
-            "default": false,
-            "description": "Whether anything blocked it (CR 509.1h).\n\nNot the same question as \"is anything blocking it now\": a creature whose\nblockers all died to first strike stays *blocked* and deals no combat\ndamage (CR 510.1a), which is a fact about the declaration and cannot be\nread off the list of blocks that are left.",
+            "description": "Whether it was blocked at all — which is not the same as having blockers\nleft, once one has died (CR 510.1a).",
             "type": "boolean"
+          },
+          "blockers": {
+            "description": "What is blocking it, in the order the blocks were declared.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
           },
           "defender": {
             "allOf": [
@@ -4565,14 +4539,16 @@
                 "$ref": "#/$defs/PlayerId"
               }
             ],
-            "description": "The player being attacked; planeswalkers and battles come later."
+            "description": "The player it is attacking."
           }
         },
         "required": [
           "attacker",
-          "defender"
+          "defender",
+          "blockers",
+          "blocked"
         ],
-        "title": "Attack",
+        "title": "AttackView",
         "type": "object"
       },
       "AttackerOption": {
@@ -4599,33 +4575,6 @@
           "defenders"
         ],
         "title": "AttackerOption",
-        "type": "object"
-      },
-      "Block": {
-        "description": "One blocking creature and what it blocks.",
-        "properties": {
-          "attacker": {
-            "allOf": [
-              {
-                "$ref": "#/$defs/ObjectRef"
-              }
-            ],
-            "description": "The creature it blocks."
-          },
-          "blocker": {
-            "allOf": [
-              {
-                "$ref": "#/$defs/ObjectRef"
-              }
-            ],
-            "description": "The blocking creature."
-          }
-        },
-        "required": [
-          "blocker",
-          "attacker"
-        ],
-        "title": "Block",
         "type": "object"
       },
       "BlockerOption": {
@@ -5064,37 +5013,21 @@
         "title": "ChooseXRequest",
         "type": "object"
       },
-      "Combat": {
-        "description": "What is attacking what this turn, and how the damage has been divided.\n\nThe rules that fill this in live in [`crate::combat`]; the shape lives here\nbecause it is state, and everything a game is at one instant is in\n[`GameState`].",
+      "CombatView": {
+        "description": "A combat in progress, as everyone sees it.\n\nA projection and not [`crate::state::Combat`] itself: what is public about a\ncombat is who is attacking whom and what is blocking what, all of it\nannounced as it was declared. How an attacker has divided its damage while\nthe engine is still collecting the answers is combat's own bookkeeping, and\nputting it on the wire would make every future field combat needs for itself\na breaking change to the client.",
         "properties": {
           "attackers": {
-            "description": "Who is attacking, and whom.",
+            "description": "One entry per attacking creature.",
             "items": {
-              "$ref": "#/$defs/Attack"
-            },
-            "type": "array"
-          },
-          "blocks": {
-            "description": "Who is blocking what.",
-            "items": {
-              "$ref": "#/$defs/Block"
-            },
-            "type": "array"
-          },
-          "damageAssigned": {
-            "default": [],
-            "description": "How each creature's controller has divided its combat damage, while a\ndamage step is collecting the answers; emptied once it is dealt.",
-            "items": {
-              "$ref": "#/$defs/AssignedDamage"
+              "$ref": "#/$defs/AttackView"
             },
             "type": "array"
           }
         },
         "required": [
-          "attackers",
-          "blocks"
+          "attackers"
         ],
-        "title": "Combat",
+        "title": "CombatView",
         "type": "object"
       },
       "DamageOption": {
@@ -5119,30 +5052,6 @@
           "lethal"
         ],
         "title": "DamageOption",
-        "type": "object"
-      },
-      "DamagePortion": {
-        "description": "One creature's share of an attacker's combat damage.",
-        "properties": {
-          "amount": {
-            "description": "How much.",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "object": {
-            "allOf": [
-              {
-                "$ref": "#/$defs/ObjectRef"
-              }
-            ],
-            "description": "Who takes it."
-          }
-        },
-        "required": [
-          "object",
-          "amount"
-        ],
-        "title": "DamagePortion",
         "type": "object"
       },
       "DecisionRequest": {
@@ -5916,7 +5825,7 @@
           },
           {
             "const": "firstStrikeDamage",
-            "description": "First-strike combat damage step: only entered when something has first or\ndouble strike (CR 510.4), which is combat's problem in MTG-17.",
+            "description": "First-strike combat damage step: only entered when something in combat\nhas first or double strike (CR 510.4).",
             "type": "string"
           },
           {
@@ -6067,13 +5976,13 @@
       "combat": {
         "anyOf": [
           {
-            "$ref": "#/$defs/Combat"
+            "$ref": "#/$defs/CombatView"
           },
           {
             "type": "null"
           }
         ],
-        "description": "Who is attacking whom, while there is a combat.\n\nNot redacted, because none of it is hidden: attackers and blocks are\nannounced to everybody as they are declared."
+        "description": "Who is attacking whom, while there is a combat."
       },
       "exile": {
         "description": "Exile.",
