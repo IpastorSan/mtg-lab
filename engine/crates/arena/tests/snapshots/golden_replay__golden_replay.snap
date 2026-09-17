@@ -1,0 +1,17 @@
+---
+source: engine/crates/arena/tests/golden_replay.rs
+expression: result
+---
+{
+  "finalStateHash": "a68981cb26d3fa3c",
+  "eventCount": 1156,
+  "result": {
+    "winner": 1,
+    "reason": "opponentLost",
+    "turns": 20,
+    "finalLife": [
+      -4,
+      20
+    ]
+  }
+}

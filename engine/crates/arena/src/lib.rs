@@ -15,9 +15,11 @@
 //! | [`deck`] | decklists into sixty cards the engine can play |
 //! | [`pilot`] | the `Pilot` trait, and one that answers at random |
 //! | [`run`] | one game, from the shuffle to the last state-based action |
+//! | [`fuzz`] | the invariants, and thousands of games to check them against |
+//! | [`replay`] | a recorded game, played again, and proved identical |
 //!
-//! The fuzzer and replay verification land on top of these; the rayon fan-out
-//! over many games and a greedy pilot are MTG-35.
+//! The rayon fan-out over many games and a greedy pilot are MTG-35; this crate
+//! is built so that neither needs anything here to change.
 //!
 //! # Rust idiom this crate leans on: fearless parallelism
 //!
@@ -28,10 +30,13 @@
 
 pub mod cards;
 pub mod deck;
+pub mod fuzz;
 pub mod pilot;
+pub mod replay;
 pub mod run;
 
 pub use crate::pilot::{Pilot, RandomPilot, random_pilots};
+pub use crate::replay::{ReplayRequest, ReplayResult, replay};
 pub use crate::run::{GameOutcome, GameRecord, RunError, arena_rules, run_game};
 pub use engine::SupportStatus;
 
