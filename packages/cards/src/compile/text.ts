@@ -1,0 +1,119 @@
+/**
+ * Reading oracle text the way the compiler needs it read.
+ *
+ * Three jobs, all of them shared by the bundle, the fast path and the cache, and
+ * all of them easy to get subtly wrong twice:
+ *
+ * - **splitting** a card's text into the lines that become abilities, dropping
+ *   the ones that are nothing but reminder text;
+ * - **normalising** a line so two cards that say the same thing about themselves
+ *   compare equal — which is what makes a few-shot neighbour a neighbour and an
+ *   "already-compiled ability text" a fast-path hit;
+ * - **slugifying** a name for a file, in the same way `scripts/scrape-starters.ts`
+ *   already does, so a compiled card lands next to its cached Scryfall JSON.
+ */
+
+/** Scryfall separates a card's lines with a bare newline, faces with `\n//\n`. */
+export const FACE_TEXT_SEPARATOR = '\n//\n';
+
+/**
+ * The placeholder a card's own name folds to.
+ *
+ * Oracle text spells a card's self-reference with its full name — "Shock deals 2
+ * damage" — so two otherwise identical lines on two cards never match as
+ * strings. MTGA's own text stores the name too, so there is no source of a
+ * pre-substituted form to borrow; this is it.
+ */
+export const SELF_PLACEHOLDER = 'CARDNAME';
+
+/**
+ * Drop parenthesised reminder text.
+ *
+ * Reminder text is a gloss on a keyword the engine already implements, so it
+ * carries nothing the compiler can use and plenty it can be confused by — a
+ * basic land's whole oracle text is one parenthesis. Nested parentheses do not
+ * occur in oracle text, so one non-greedy pass is enough.
+ */
+export function stripReminderText(text: string): string {
+  return text.replace(/\s*\([^()]*\)/g, '').trim();
+}
+
+/**
+ * The oracle lines of a card, in printed order, reminder text removed.
+ *
+ * A line that was *only* reminder text disappears entirely rather than becoming
+ * an empty ability: that is what lets a basic land and a vanilla creature take
+ * the same "no abilities at all" path.
+ */
+export function oracleLines(oracleText: string): string[] {
+  return oracleText
+    .split('\n')
+    .map((line) => stripReminderText(line))
+    .filter((line) => line !== '' && line !== '//');
+}
+
+/**
+ * One oracle line, folded to the form two cards can be compared on: its own
+ * name replaced, reminder text gone, whitespace collapsed, case ignored.
+ *
+ * The name is replaced longest match first, because a legendary creature's short
+ * name ("Aatchik") is a substring of its full one ("Aatchik, Emerald Radian")
+ * and replacing the short one first would leave the remainder behind.
+ */
+export function normaliseAbilityText(text: string, cardName: string): string {
+  let folded = stripReminderText(text);
+  for (const alias of nameAliases(cardName)) {
+    folded = folded.split(alias).join(SELF_PLACEHOLDER);
+  }
+  return folded.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/**
+ * The spellings of a card's name that its own text may use, longest first: the
+ * whole name, and the part before the comma that a legendary permanent is
+ * referred to by.
+ */
+function nameAliases(cardName: string): string[] {
+  const aliases = new Set<string>();
+  if (cardName !== '') {
+    aliases.add(cardName);
+    for (const part of cardName.split(/ \/\/ |,/)) {
+      const trimmed = part.trim();
+      if (trimmed !== '') aliases.add(trimmed);
+    }
+  }
+  return [...aliases].sort((left, right) => right.length - left.length);
+}
+
+/**
+ * A file-name slug, the same transformation `scripts/scrape-starters.ts` used to
+ * name the Scryfall cache files this package reads back.
+ */
+export function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * JSON with every object key sorted, recursively — the form a hash is taken of.
+ *
+ * `JSON.stringify` preserves insertion order, so two records built by different
+ * code paths from the same data can serialise differently and hash differently.
+ * Sorting makes the hash a function of the content and nothing else.
+ */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(canonicalise(value));
+}
+
+function canonicalise(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalise);
+  if (value === null || typeof value !== 'object') return value;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, item]) => item !== undefined)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+  return Object.fromEntries(entries.map(([key, item]) => [key, canonicalise(item)]));
+}

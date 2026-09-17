@@ -29,5 +29,9 @@
     "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "catalog:",
+    "@mtg-lab/engine-client": "workspace:*"
   }
 }
