@@ -14,7 +14,7 @@ export function SiteFooter() {
     <footer className="text-muted-foreground mt-10 border-t px-4 py-5 text-xs">
       <div className="flex items-start gap-3">
         <Image
-          src="/art/mark-512.webp"
+          src="/art/mark.webp"
           alt=""
           width={28}
           height={28}

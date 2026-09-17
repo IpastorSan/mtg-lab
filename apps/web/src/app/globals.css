@@ -16,8 +16,7 @@
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-data: var(--font-data);
-  /* shadcn's generated components reach for `font-heading` and `font-sans`. */
-  --font-heading: var(--font-display);
+  /* Tailwind takes the default body and code families from these two. */
   --font-sans: var(--font-body);
   --font-mono: var(--font-data);
 
@@ -45,6 +44,11 @@
   --radius-4xl: var(--radius);
   --radius-card: var(--radius-card);
 
+  /* The whole shadcn colour surface, including the names nothing reaches for
+     yet: a generated component that asks for `bg-accent` and gets nothing is a
+     silent hole, and that is what `shadcn add` emits. The chart and pigment
+     tokens are deliberately *not* here — nothing generated ever asks for them,
+     and the wash reads `--mtg-*` directly. */
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -64,20 +68,6 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-
-  /* The pigments. Constant across the five themes, so a Boros card looks like a
-     Boros card whatever light you read it under. */
-  --color-mtg-w: var(--mtg-w);
-  --color-mtg-u: var(--mtg-u);
-  --color-mtg-b: var(--mtg-b);
-  --color-mtg-r: var(--mtg-r);
-  --color-mtg-g: var(--mtg-g);
-  --color-mtg-c: var(--mtg-c);
 }
 
 /* `next/font` self-hosts the three faces and hands each one a variable that
@@ -179,16 +169,19 @@
    * timidity, it is the only way the tile clears AA: the type line and the
    * footer are `--muted-foreground`, and even a 15% veil of `--mtg-b` under
    * `--muted-foreground` measures 3.8:1 on Plains. So the pigment gets the
-   * binding edge at full strength, the words get clean paper, and
-   * `.identity-wash > *` owns the inset that keeps them apart — you cannot have
-   * the wash without it.
+   * binding edge at full strength and the words get clean paper.
+   *
+   * The inset that keeps them apart is `--card-inset`, which `ui/card.tsx` reads
+   * at each slot. It has to be a variable: a `padding-inline-start` here would
+   * sit in `@layer components` and lose to Card's own padding utility, which is
+   * precisely the way this invariant broke the first time it was written.
    *
    * It is never the only signal either: the type line, and in the rail the
    * colour's name in text, say the same thing. Turn the washes off and every
    * screen still works.
    * ------------------------------------------------------------------------- */
-  .identity-wash > * {
-    padding-inline-start: 2.75rem;
+  .identity-wash {
+    --card-inset: 2.75rem;
   }
 
   .identity-wash::before {
@@ -198,10 +191,9 @@
     inset-inline-start: 0;
     width: 1.75rem;
     pointer-events: none;
-    background-image: var(--ident-bg);
-    background-size: var(--ident-size, 100% 100%);
-    background-position: var(--ident-position, 0 0);
-    background-repeat: no-repeat;
+    /* Position and size ride along in the `background` shorthand, one layer per
+       colour, so the three lists cannot fall out of step with each other. */
+    background: var(--ident-bg);
     /* Two masks, intersected: the grain tears the outer edge, the ramp keeps the
        pigment from ending on a straight line. `luminance` and not the default
        `alpha`, because the parchment tile has no alpha channel — as an alpha
@@ -223,14 +215,15 @@
     transition: width 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 
-  /* The same gesture at 18px: a torn chip of pigment, not a circle, because a
-     coloured circle is a mana pip with the serial numbers filed off. The 1px
-     outline is what carries the 3:1 non-text contrast (WCAG 1.4.11); the pigment
-     carries the meaning. */
+  /* The same gesture at chip scale: a torn square of pigment, not a circle,
+     because a coloured circle is a mana pip with the serial numbers filed off.
+     Sized in `em` so it follows whatever label it sits beside instead of being
+     overridden one control at a time. The 1px outline is what carries the 3:1
+     non-text contrast (WCAG 1.4.11); the pigment carries the meaning. */
   .identity-chip {
     display: inline-block;
-    width: 0.875rem;
-    height: 0.875rem;
+    width: 1.1em;
+    height: 1.1em;
     flex: none;
     border-radius: 2px;
     outline: var(--rule) solid var(--border);
@@ -281,14 +274,20 @@
    * The paper grain is one fixed layer under the whole page (tokens.css sets it
    * on `body::before`). Any opaque surface above it has to re-apply the grain or
    * the paper visibly stops at that surface's edge — the single most likely
-   * implementation bug in this system, so it is one class.
+   * implementation bug in this system, so it is one class, and the rule is: a
+   * primitive that sets an opaque `bg-*` token carries its own grain. That is
+   * Sheet, Select, HoverCard and — by far the largest painted area on the page,
+   * forty-eight times over — Card.
+   *
+   * It is `::after` rather than `::before` because Card's `::before` is already
+   * the identity wash, and a surface has to be able to be both.
    * ------------------------------------------------------------------------- */
   .papered {
     position: relative;
     isolation: isolate;
   }
 
-  .papered::before {
+  .papered::after {
     content: '';
     position: absolute;
     inset: 0;

@@ -17,10 +17,17 @@ import './globals.css';
  * to before the WOFF2 lands: `--font-display-face` already contains the whole
  * chain, so `globals.css` points `--font-display` at it and nothing else has to
  * repeat the list.
+ *
+ * One weight each, because every surface in this app renders at 400 upright —
+ * the brief's § 4 scale puts its personality in the register, not in the weight.
+ * `next/font` preloads what it is given, so the brief's other weights would be
+ * seven WOFF2 files competing with the CSS for the first paint and never
+ * rendering a glyph. Spectral Italic 300 comes back with flavour text, and the
+ * other weights with the surfaces that need them.
  */
 const display = Alegreya_SC({
   subsets: ['latin'],
-  weight: ['400', '700'],
+  weight: ['400'],
   variable: '--font-display-face',
   fallback: ['Alegreya', 'Palatino', 'Palatino Linotype', 'Georgia', 'serif'],
   display: 'swap',
@@ -28,8 +35,7 @@ const display = Alegreya_SC({
 
 const body = Spectral({
   subsets: ['latin'],
-  weight: ['300', '400', '600'],
-  style: ['normal', 'italic'],
+  weight: ['400'],
   variable: '--font-body-face',
   fallback: ['Alegreya', 'Palatino', 'Georgia', 'Times New Roman', 'serif'],
   display: 'swap',
@@ -37,7 +43,7 @@ const body = Spectral({
 
 const data = IBM_Plex_Mono({
   subsets: ['latin'],
-  weight: ['400', '500'],
+  weight: ['400'],
   variable: '--font-data-face',
   fallback: ['ui-monospace', 'SF Mono', 'Menlo', 'Consolas', 'monospace'],
   display: 'swap',

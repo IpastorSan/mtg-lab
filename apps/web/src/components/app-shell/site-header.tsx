@@ -33,11 +33,8 @@ export function SiteHeader() {
       {/* Wraps below `md`, where the search box and the five lands cannot share
           a row with the sections. */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2 md:h-14 md:flex-nowrap md:py-0">
-        <Link
-          href="/catalogue"
-          className="font-display tracking-caps flex items-center gap-2 text-sm"
-        >
-          <Image src="/art/mark-512.webp" alt="" width={22} height={22} className="mark" />
+        <Link href="/catalogue" className="eyebrow text-foreground flex items-center gap-2 text-sm">
+          <Image src="/art/mark.webp" alt="" width={22} height={22} className="mark" />
           mtg-lab
         </Link>
 
@@ -45,7 +42,7 @@ export function SiteHeader() {
           <Link
             href="/catalogue"
             aria-current="page"
-            className="font-display tracking-caps text-foreground border-primary flex items-center border-b-2 py-2.5 text-xs"
+            className="eyebrow text-foreground border-primary flex items-center border-b-2 py-2.5"
           >
             Catalogue
           </Link>
@@ -54,7 +51,7 @@ export function SiteHeader() {
               key={section}
               aria-disabled="true"
               title="Not built yet"
-              className="font-display tracking-caps text-muted-foreground flex cursor-not-allowed items-baseline gap-1.5 border-b-2 border-transparent py-2.5 text-xs"
+              className="eyebrow flex cursor-not-allowed items-baseline gap-1.5 border-b-2 border-transparent py-2.5"
             >
               {section}
               <span className="font-data text-[10px] opacity-70">soon</span>

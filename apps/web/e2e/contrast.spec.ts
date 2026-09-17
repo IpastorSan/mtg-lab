@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import { THEMES } from '../src/lib/theme';
+import { STORAGE_KEY, THEMES } from '../src/lib/theme';
 
 /**
  * Every theme, against axe's colour-contrast rule.
@@ -26,7 +26,7 @@ for (const { value: theme, label } of THEMES) {
       ([key, value]) => {
         window.localStorage.setItem(key ?? '', value ?? '');
       },
-      ['mtg-lab.theme', theme],
+      [STORAGE_KEY, theme],
     );
 
     await page.goto('/catalogue');

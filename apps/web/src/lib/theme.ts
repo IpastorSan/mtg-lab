@@ -13,13 +13,19 @@
  * theme reads the same value.
  */
 
-/** Land order, W-U-B-R-G, which is the order Magic lists colours in. */
+/**
+ * Land order, W-U-B-R-G, which is the order Magic lists colours in. Each land
+ * carries its colour rather than its pigment: `lib/identity.ts` owns the mapping
+ * from a colour to `--mtg-*`, and one land switcher is not a reason for a second
+ * copy of it. `as const` and no annotation, because `Theme` below is read off
+ * these literals.
+ */
 export const THEMES = [
-  { value: 'plains', label: 'Plains', pigment: 'var(--mtg-w)', ink: 'var(--mtg-w-ink)' },
-  { value: 'island', label: 'Island', pigment: 'var(--mtg-u)', ink: 'var(--mtg-u-ink)' },
-  { value: 'swamp', label: 'Swamp', pigment: 'var(--mtg-b)', ink: 'var(--mtg-b-ink)' },
-  { value: 'mountain', label: 'Mountain', pigment: 'var(--mtg-r)', ink: 'var(--mtg-r-ink)' },
-  { value: 'forest', label: 'Forest', pigment: 'var(--mtg-g)', ink: 'var(--mtg-g-ink)' },
+  { value: 'plains', label: 'Plains', color: 'W' },
+  { value: 'island', label: 'Island', color: 'U' },
+  { value: 'swamp', label: 'Swamp', color: 'B' },
+  { value: 'mountain', label: 'Mountain', color: 'R' },
+  { value: 'forest', label: 'Forest', color: 'G' },
 ] as const;
 
 export type Theme = (typeof THEMES)[number]['value'];
@@ -30,14 +36,19 @@ export const DEFAULT_THEME: Theme = 'plains';
 /** Where a visitor whose OS says dark lands before they have chosen anything. */
 const DARK_THEME: Theme = 'swamp';
 
-const STORAGE_KEY = 'mtg-lab.theme';
+/** Exported so the e2e suite sets the theme the same way the switcher does. */
+export const STORAGE_KEY = 'mtg-lab.theme';
 
 /**
- * The same resolution, inlined into `<head>` and run before the first paint.
+ * The resolution rule, inlined into `<head>` and run before the first paint.
  *
  * Without it the server's `plains` is what paints, and a visitor who chose Swamp
  * watches the page go bright and then dark again. It is deliberately tiny and
  * deliberately silent: a browser that refuses storage still gets a theme.
+ *
+ * It is also the *only* copy of the rule. `getTheme` reads back what this wrote
+ * rather than re-deriving it, so the version that runs in a string and the
+ * version that runs in TypeScript cannot drift apart — there is only one.
  */
 export const THEME_BOOTSTRAP = `try{var t=localStorage.getItem(${JSON.stringify(STORAGE_KEY)});if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?${JSON.stringify(DARK_THEME)}:${JSON.stringify(DEFAULT_THEME)};document.documentElement.dataset.theme=t}catch(e){}`;
 
@@ -45,7 +56,7 @@ const listeners = new Set<() => void>();
 /** Cached so `getSnapshot` returns the same value until something changes it. */
 let current: Theme | null = null;
 
-function isTheme(value: string | null): value is Theme {
+function isTheme(value: string | undefined): value is Theme {
   return THEMES.some((theme) => theme.value === value);
 }
 
@@ -56,20 +67,14 @@ export function subscribeToTheme(listener: () => void): () => void {
   };
 }
 
-/** A browser can refuse storage outright; a themeless page is not a failure. */
-function stored(): Theme | null {
-  try {
-    const value = window.localStorage.getItem(STORAGE_KEY);
-    return isTheme(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
+/**
+ * Whatever the bootstrap script resolved, read off the element it wrote it to.
+ * If that script was blocked the attribute still holds the server's default,
+ * which is the same degradation this module already accepts for refused storage.
+ */
 export function getTheme(): Theme {
-  current ??=
-    stored() ??
-    (window.matchMedia('(prefers-color-scheme: dark)').matches ? DARK_THEME : DEFAULT_THEME);
+  const written = document.documentElement.dataset['theme'];
+  current ??= isTheme(written) ? written : DEFAULT_THEME;
   return current;
 }
 

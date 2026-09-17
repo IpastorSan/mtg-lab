@@ -66,7 +66,7 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
               <div className="flex flex-wrap items-center gap-2">
                 {identity.map((color) => (
                   <Badge key={color} variant="identity" style={pigmentVars(color)}>
-                    <span aria-hidden className="identity-chip size-2.5" />
+                    <span aria-hidden className="identity-chip" />
                     {COLOR_LABELS[color]}
                   </Badge>
                 ))}

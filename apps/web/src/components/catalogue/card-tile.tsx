@@ -1,10 +1,7 @@
-'use client';
-
 import type { CardSummary } from '@mtg-lab/cards';
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { CardStatusBadges } from '@/components/catalogue/card-status-badges';
 import { ManaCost } from '@/components/catalogue/mana-cost';
 import {
   Card,
@@ -37,6 +34,11 @@ const CARD_HEIGHT = 680;
  * The real card is one hover away and the whole card is in the drawer — both
  * uncropped, unmodified and untinted, which is the only way we are allowed to
  * show them and, as it happens, the only way worth showing them.
+ *
+ * No `'use client'`: the only client thing here is Radix's HoverCard, which
+ * carries its own. Leaving the tile on the server keeps forty-eight of these,
+ * and the Card parts they are built from, out of the browser's bundle and out of
+ * hydration.
  */
 export function CardTile({ card, href }: { card: CardSummary; href: string }) {
   return (
@@ -91,7 +93,6 @@ export function CardTile({ card, href }: { card: CardSummary; href: string }) {
             className="h-auto w-full rounded-[4.75%]"
           />
         )}
-        <CardStatusBadges card={card} className="px-1 pt-2 pb-1" />
       </HoverCardContent>
     </HoverCard>
   );

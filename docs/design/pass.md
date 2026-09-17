@@ -44,6 +44,13 @@ copy and changes exactly one thing — `../../design/art/` becomes `/art/`. `nex
 it with `--check` first, so a token that moved in the brief and not in the app fails a root
 gate rather than shipping.
 
+The three faces are self-hosted by `next/font` at **one weight each**. Every surface in this
+app renders at 400 upright — the brief's § 4 puts the personality in the register, not the
+weight — and `next/font` preloads whatever it is given, so the brief's other weights were
+seven WOFF2 files competing with the CSS for the first paint and never rendering a glyph
+(616 KB and 55 files, down to 192 KB and 18). Spectral Italic 300 comes back with flavour
+text, and the rest with the surfaces that need them.
+
 `globals.css` then re-points the three `--font-*` tokens at the `next/font` variables, and
 maps the brief's scale into Tailwind with `@theme inline` — **replacing** Tailwind's own
 sizes and radii rather than extending them, so `text-sm` means the brief's 13px even inside
@@ -109,10 +116,18 @@ Measured against rendered colour, `--muted-foreground` over even a 15% veil of `
 is no opacity at which a wash is both visible under text and AA-compliant.
 
 So the pigment takes the binding gutter at full strength — 28px, spreading to 36px on hover
-over 220ms — and the text keeps clean paper, inset 44px by `.identity-wash > *`. A
-multicoloured card gets one band per colour down that edge, each taller than its share so
-they overlap and blend, which means you can still count the colours off a tile at arm's
-length. `src/lib/identity.ts` is the only thing that builds it.
+over 220ms — and the text keeps clean paper, inset 44px. A multicoloured card gets one band
+per colour down that edge, each taller than its share so they overlap and blend, which means
+you can still count the colours off a tile at arm's length. `src/lib/identity.ts` is the only
+thing that builds it.
+
+**The inset is a variable, and that is not decoration.** It was first written as
+`.identity-wash > * { padding-inline-start }`, which sits in `@layer components` and therefore
+loses to Card's own `px-4` utility — so the rule that the whole AA argument rests on was inert,
+and the text really was sitting on the pigment. axe never saw it, because axe cannot measure a
+gradient in a pseudo-element. It is now `--card-inset`, read by each Card slot as
+`ps-[var(--card-inset,1rem)]` and set to 2.75rem by `.identity-wash`: a variable consumed at
+the point of use cannot be overruled by a utility the way a competing padding can.
 
 ### Components
 
@@ -121,6 +136,12 @@ clean diff against upstream, and the pass has happened. Every class string was r
 **no Radix primitive or data attribute was**. Focus is one `:focus-visible` rule in
 `@layer base` rather than a ring class per component, so it cannot be dropped by a rewrite —
 which also means no component may carry `outline-none`.
+
+`Card` carries `papered` like Sheet, Select and HoverCard do. It is opaque (`bg-card`, a
+different colour from `--background`), so without it the grain stopped dead on all forty-eight
+tiles — which is the largest painted area in the app, and exactly the bug § 8.1 of the brief
+predicted. The class re-applies the grain on `::after`, because `::before` is the wash and a
+surface has to be able to be both.
 
 Three from the brief's list are **not** here, and deliberately:
 
@@ -136,9 +157,18 @@ Three from the brief's list are **not** here, and deliberately:
 
 ### Assets
 
-`parchment.webp`, the five washes, `empty-deck.webp` and `mark-512.webp` are copied into
-`apps/web/public/art/`; `design/art/` stays the archive. `mark-64.png` became
+`parchment.webp`, the five washes, `empty-deck.webp` and the mark are copied into
+`apps/web/public/art/`; `design/art/` stays the archive at full size. `mark-64.png` became
 `src/app/icon.png`, which is Next's favicon convention.
+
+The copies are **resized to what they render at**, because `next.config.ts` sets
+`images: { unoptimized: true }` (Scryfall's guidelines; `next.config.ts` says why) and CSS
+`url()` never sees an optimiser either — so whatever is in `public/` is what every visitor
+downloads. The grain is drawn at `background-size: 384px` and masked at 64px, so 1024² was a
+158 KB file and a one-megapixel decode on the critical path for a 384px tile: it ships at 512²
+and 30 KB. The mark renders at 22 and 28px and ships at 64px (1.3 KB, from 26 KB); the empty
+plate renders at 208px and ships at 416 (27 KB, from 112 KB). `public/art/` is 592 KB, of
+which 530 KB is the five unrequested washes.
 
 `hero-catalogue.webp` is **not** shipped. § 5.1's catalogue has no hero, the page's single
 job is dense reading, and the count on its type-line rule is already the page's header. The

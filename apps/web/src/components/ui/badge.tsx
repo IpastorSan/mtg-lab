@@ -19,16 +19,15 @@ const badgeVariants = cva(
   'group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-sm border border-transparent px-1.5 font-data text-xs whitespace-nowrap [&>svg]:pointer-events-none [&>svg]:size-3!',
   {
     variants: {
+      /* `link` and `ghost` are gone from the generated set: a badge that never
+         asks to be clicked has no business looking like either. */
       variant: {
-        default: 'border-border text-muted-foreground',
         outline: 'border-border text-muted-foreground',
         secondary: 'border-border/60 bg-secondary text-secondary-foreground',
         destructive: 'border-destructive/50 text-destructive',
         /* The pigment fill. `--pigment` and `--pigment-ink` come from the call
            site, which is the only place that knows which colour this is. */
         identity: 'border-border text-(--pigment-ink) bg-(--pigment)',
-        ghost: 'text-muted-foreground',
-        link: 'text-primary underline-offset-4',
       },
     },
     defaultVariants: {
