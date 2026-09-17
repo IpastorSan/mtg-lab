@@ -13,9 +13,11 @@
 //! | --- | --- |
 //! | [`cards`] | where a native run gets its card definitions, and their hash |
 //! | [`deck`] | decklists into sixty cards the engine can play |
+//! | [`pilot`] | the `Pilot` trait, and one that answers at random |
+//! | [`run`] | one game, from the shuffle to the last state-based action |
 //!
-//! The pilots, the game loop, the fuzzer and replay verification land on top of
-//! these two; the rayon fan-out over many games and a greedy pilot are MTG-35.
+//! The fuzzer and replay verification land on top of these; the rayon fan-out
+//! over many games and a greedy pilot are MTG-35.
 //!
 //! # Rust idiom this crate leans on: fearless parallelism
 //!
@@ -26,7 +28,11 @@
 
 pub mod cards;
 pub mod deck;
+pub mod pilot;
+pub mod run;
 
+pub use crate::pilot::{Pilot, RandomPilot, random_pilots};
+pub use crate::run::{GameOutcome, GameRecord, RunError, arena_rules, run_game};
 pub use engine::SupportStatus;
 
 /// Derive the seed of game `index` in a match from the match seed.
