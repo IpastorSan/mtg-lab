@@ -27,11 +27,13 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use engine::advance::DeckConfig;
 use engine::state::{CardIndex, CardKey};
 use serde::{Deserialize, Serialize};
+
+use crate::cards::{self, PathError};
 
 /// How many cards a stripped deck needs before it is worth playing.
 ///
@@ -104,48 +106,27 @@ pub enum StripReason {
     Unreadable,
 }
 
-/// A decklist that could not be turned into a deck.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DeckError {
-    /// The file it came from.
-    pub path: PathBuf,
-    /// What is wrong with it.
-    pub reason: String,
-}
-
-impl std::fmt::Display for DeckError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "{}: {}", self.path.display(), self.reason)
-    }
-}
-
-impl std::error::Error for DeckError {}
-
 /// Read every starter deck in a directory, restricted to what the index holds.
 ///
 /// Decks that end up under [`MIN_DECK`] cards are dropped rather than returned:
-/// a deck of two Islands is not a deck, and a fuzz run should say which decks it
-/// is actually playing. The caller is told how many went that way.
+/// a deck of two Islands is not a deck, and a fuzz run should play only what it
+/// says it is playing. Dropping every deck is an error, and that error names
+/// them, because "no decks" without a list is a dead end for whoever reads it.
 ///
 /// # Errors
 ///
-/// [`DeckError`] if the directory cannot be read, if a file in it is not a
+/// [`PathError`] if the directory cannot be read, if a file in it is not a
 /// decklist, or if no deck at all survived the stripping.
-pub fn starters(dir: &Path, cards: &CardIndex) -> Result<Vec<LoadedDeck>, DeckError> {
-    let entries = fs::read_dir(dir)
-        .map_err(|error| DeckError { path: dir.to_path_buf(), reason: error.to_string() })?;
-    let mut paths: Vec<PathBuf> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|it| it == "json"))
-        .collect();
-    paths.sort();
-
+pub fn starters(dir: &Path, cards: &CardIndex) -> Result<Vec<LoadedDeck>, PathError> {
     let by_name = names_in(cards);
     let mut decks = Vec::new();
     let mut too_thin = Vec::new();
-    for path in paths {
-        let loaded = starter(&path, &by_name)?;
+    for path in cards::json_files_in(dir)? {
+        let source =
+            fs::read_to_string(&path).map_err(|error| cards::problem(&path, &error.to_string()))?;
+        let list: StarterDeck = serde_json::from_str(&source)
+            .map_err(|error| cards::problem(&path, &error.to_string()))?;
+        let loaded = restrict(&list, &by_name);
         if loaded.deck.cards.len() < MIN_DECK {
             too_thin.push(loaded.deck.name);
         } else {
@@ -153,26 +134,17 @@ pub fn starters(dir: &Path, cards: &CardIndex) -> Result<Vec<LoadedDeck>, DeckEr
         }
     }
     if decks.is_empty() {
-        return Err(DeckError {
-            path: dir.to_path_buf(),
-            reason: format!(
+        return Err(cards::problem(
+            dir,
+            &format!(
                 "every starter stripped down to fewer than {MIN_DECK} cards ({}); \
                  `data/cards/compiled/` is empty until the compiler lands, so use the \
                  fixture decks instead",
                 too_thin.join(", ")
             ),
-        });
+        ));
     }
     Ok(decks)
-}
-
-/// Read one starter deck, restricted to the cards the index holds.
-///
-/// # Errors
-///
-/// [`DeckError`] if the file cannot be read or is not a decklist.
-pub fn starter_at(path: &Path, cards: &CardIndex) -> Result<LoadedDeck, DeckError> {
-    starter(path, &names_in(cards))
 }
 
 /// Take a decklist line apart: `"4 [M21:85] Wall of Runes"`.
@@ -268,15 +240,6 @@ const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
         ],
     ),
 ];
-
-/// Read one decklist and strip it down to the index.
-fn starter(path: &Path, by_name: &NameIndex<'_>) -> Result<LoadedDeck, DeckError> {
-    let source = fs::read_to_string(path)
-        .map_err(|error| DeckError { path: path.to_path_buf(), reason: error.to_string() })?;
-    let list: StarterDeck = serde_json::from_str(&source)
-        .map_err(|error| DeckError { path: path.to_path_buf(), reason: error.to_string() })?;
-    Ok(restrict(&list, by_name))
-}
 
 /// Keep the lines the index can play, and say what the rest were.
 fn restrict(list: &StarterDeck, by_name: &NameIndex<'_>) -> LoadedDeck {

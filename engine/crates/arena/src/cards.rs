@@ -21,23 +21,22 @@ use std::path::{Path, PathBuf};
 
 use carddsl::CardDef;
 use engine::state::CardIndex;
+use thiserror::Error;
 
-/// A directory of card files that would not load.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CardsError {
+/// A file on disk the arena could not use, and why.
+///
+/// One type for card files and for decklists: both failures are "this path, this
+/// sentence", and whoever reads the message does not care which module built it.
+/// `thiserror` writes the `Display` and `Error` impls, the way
+/// [`engine::EngineError`] already does.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("{}: {reason}", path.display())]
+pub struct PathError {
     /// The file, or the directory, that could not be read.
     pub path: PathBuf,
     /// What is wrong with it, in a sentence.
     pub reason: String,
 }
-
-impl std::fmt::Display for CardsError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "{}: {}", self.path.display(), self.reason)
-    }
-}
-
-impl std::error::Error for CardsError {}
 
 /// Read every `*.json` card file in a directory into an index.
 ///
@@ -47,11 +46,16 @@ impl std::error::Error for CardsError {}
 ///
 /// # Errors
 ///
-/// [`CardsError`] naming the first file that will not load, or the directory
-/// that cannot be read.
-pub fn load_dir(dir: &Path) -> Result<CardIndex, CardsError> {
+/// [`PathError`] naming the first file that will not load, a directory that
+/// cannot be read, or one with no cards in it — an index that is silently empty
+/// is a run where every deck is refused for the wrong reason.
+pub fn load_dir(dir: &Path) -> Result<CardIndex, PathError> {
+    let paths = json_files_in(dir)?;
+    if paths.is_empty() {
+        return Err(problem(dir, "no card files in here"));
+    }
     let mut index = CardIndex::new();
-    for path in json_files_in(dir)? {
+    for path in paths {
         let card = read_card(&path)?;
         index.insert(card.key.clone(), card);
     }
@@ -68,7 +72,7 @@ pub fn load_dir(dir: &Path) -> Result<CardIndex, CardsError> {
 /// # Errors
 ///
 /// As [`load_dir`].
-pub fn fixtures() -> Result<CardIndex, CardsError> {
+pub fn fixtures() -> Result<CardIndex, PathError> {
     load_dir(&fixture_dir())
 }
 
@@ -95,11 +99,32 @@ pub fn cards_hash(cards: &CardIndex) -> String {
         joined.push_str(&card);
         joined.push('\u{1}');
     }
-    format!("{:016x}", engine::rng::hash_seed(&joined))
+    fingerprint(&joined)
+}
+
+/// Sixteen hex digits of whatever this text is.
+///
+/// The one place a fingerprint is spelled, so a card set and a game state are
+/// hashed the same way and two of them can be compared like with like. FNV-1a
+/// from [`engine::rng::hash_seed`], which is stable forever on purpose: changing
+/// it would invalidate every stored replay.
+#[must_use]
+pub fn fingerprint(text: &str) -> String {
+    format!("{:016x}", engine::rng::hash_seed(text))
 }
 
 /// Read one card file, parsed and validated.
-fn read_card(path: &Path) -> Result<CardDef, CardsError> {
+///
+/// The one implementation in the repository: the bridge's `load_cards` and its
+/// `validate-card` subcommand both come through here, so a file that loads over
+/// JSON-RPC and a file that loads in a fuzz run cannot be two different
+/// questions.
+///
+/// # Errors
+///
+/// [`PathError`] if the file cannot be read, is not a card, or is a card the DSL
+/// refuses — carrying every violation rather than only the first.
+pub fn read_card(path: &Path) -> Result<CardDef, PathError> {
     let source = fs::read_to_string(path).map_err(|error| problem(path, &error.to_string()))?;
     let card: CardDef =
         serde_json::from_str(&source).map_err(|error| problem(path, &error.to_string()))?;
@@ -112,7 +137,17 @@ fn read_card(path: &Path) -> Result<CardDef, CardsError> {
 }
 
 /// The `*.json` files in a directory, in a stable order.
-fn json_files_in(dir: &Path) -> Result<Vec<PathBuf>, CardsError> {
+///
+/// Sorted, because an index built in `readdir` order is an index that hashes
+/// differently on two machines, and that hash is what a replay is checked
+/// against. An empty directory is not an error here: whether it is a problem
+/// depends on what the caller wanted out of it, and [`load_dir`] is the caller
+/// for which it is.
+///
+/// # Errors
+///
+/// [`PathError`] if the directory cannot be read.
+pub fn json_files_in(dir: &Path) -> Result<Vec<PathBuf>, PathError> {
     let entries = fs::read_dir(dir).map_err(|error| problem(dir, &error.to_string()))?;
     let mut paths: Vec<PathBuf> = entries
         .filter_map(Result::ok)
@@ -120,15 +155,12 @@ fn json_files_in(dir: &Path) -> Result<Vec<PathBuf>, CardsError> {
         .filter(|path| path.extension().is_some_and(|it| it == "json"))
         .collect();
     paths.sort();
-    if paths.is_empty() {
-        return Err(problem(dir, "no card files in here"));
-    }
     Ok(paths)
 }
 
 /// A failure, ready to be reported against the path it came from.
-fn problem(path: &Path, reason: &str) -> CardsError {
-    CardsError { path: path.to_path_buf(), reason: reason.to_owned() }
+pub(crate) fn problem(path: &Path, reason: &str) -> PathError {
+    PathError { path: path.to_path_buf(), reason: reason.to_owned() }
 }
 
 #[cfg(test)]

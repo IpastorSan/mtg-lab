@@ -185,7 +185,10 @@ fn validate_card(path: &Path) -> ExitCode {
 }
 
 /// Report a problem on stderr and ask for a non-zero exit.
-fn fail(message: &str) -> ExitCode {
+///
+/// Every subcommand's one way of giving up, so the prefix on a failure is the
+/// same wherever it came from and a shell script can grep for it.
+pub(crate) fn fail(message: &str) -> ExitCode {
     eprintln!("mtg-engine: {message}");
     ExitCode::FAILURE
 }

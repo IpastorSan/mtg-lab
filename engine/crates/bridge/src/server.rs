@@ -32,7 +32,6 @@
 //! is how a replay stops matching the state it came from.
 
 use std::collections::{BTreeSet, HashMap};
-use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
@@ -106,7 +105,7 @@ impl Session {
     fn load_cards(&mut self, params: &LoadCardsParams) -> Result<Value, BridgeError> {
         let mut paths = params.paths.clone();
         if let Some(dir) = &params.dir {
-            paths.extend(json_files_in(dir)?);
+            paths.extend(arena::cards::json_files_in(dir).map_err(|error| invalid_card(&error))?);
         }
         if paths.is_empty() {
             return Err(BridgeError::new(
@@ -211,8 +210,6 @@ impl Session {
         })
     }
 
-    /// Forget a game. An id that was never a game is an error, so a client that
-    /// closes twice hears about it.
     /// Re-run a recorded decision list and say what it came to.
     ///
     /// The same `arena::replay` the CLI calls, against the cards *this session*
@@ -223,18 +220,18 @@ impl Session {
     fn replay(&self, params: &ReplayParams) -> Result<Value, BridgeError> {
         match arena::replay(&self.cards, &params.request) {
             Ok(result) => to_value(result),
-            Err(arena::replay::ReplayError::WrongCards { .. }) => Err(BridgeError::new(
-                ErrorCode::InvalidCard,
-                arena::replay::ReplayError::WrongCards {
-                    expected: params.request.cards_hash.clone(),
-                    loaded: arena::cards::cards_hash(&self.cards),
-                }
-                .to_string(),
-            )),
+            // A recording against another card set is the card set's problem,
+            // not the pilot's, so it gets `invalid_card` rather than the
+            // `illegal_decision` a refused answer would get.
+            Err(error @ arena::replay::ReplayError::WrongCards { .. }) => {
+                Err(BridgeError::new(ErrorCode::InvalidCard, error.to_string()))
+            }
             Err(error) => Err(BridgeError::new(ErrorCode::IllegalDecision, error.to_string())),
         }
     }
 
+    /// Forget a game. An id that was never a game is an error, so a client that
+    /// closes twice hears about it.
     fn close(&mut self, params: &GameParams) -> Result<Value, BridgeError> {
         match self.games.remove(&params.game_id) {
             Some(_) => Ok(json!({ "closed": true })),
@@ -518,37 +515,16 @@ fn unknown_game(id: &str) -> BridgeError {
 
 /// Read one card file, refusing it with every reason at once.
 ///
-/// The bridge's `load_cards` and the offline `mtg-engine validate-card` both go
-/// through here, so the two can never disagree about whether a file would load.
+/// `load_cards`, `mtg-engine validate-card` and every offline subcommand go
+/// through `arena::cards::read_card`, so none of them can disagree about whether
+/// a file would load. All the bridge adds is the error code a client matches on.
 pub fn read_card(path: &Path) -> Result<CardDef, BridgeError> {
-    let source =
-        fs::read_to_string(path).map_err(|error| invalid_card(path, &[error.to_string()]))?;
-    let card: CardDef =
-        serde_json::from_str(&source).map_err(|error| invalid_card(path, &[error.to_string()]))?;
-    let violations = carddsl::validate(&card);
-    if violations.is_empty() {
-        return Ok(card);
-    }
-    Err(invalid_card(path, &violations.iter().map(ToString::to_string).collect::<Vec<_>>()))
+    arena::cards::read_card(path).map_err(|error| invalid_card(&error))
 }
 
-/// Say what is wrong with a card file, all of it.
-fn invalid_card(path: &Path, reasons: &[String]) -> BridgeError {
-    BridgeError::new(ErrorCode::InvalidCard, format!("{}: {}", path.display(), reasons.join("; ")))
-}
-
-/// Every `*.json` file in a directory, in a stable order.
-fn json_files_in(dir: &Path) -> Result<Vec<PathBuf>, BridgeError> {
-    let entries = fs::read_dir(dir).map_err(|error| {
-        BridgeError::new(ErrorCode::InvalidCard, format!("{}: {error}", dir.display()))
-    })?;
-    let mut paths: Vec<PathBuf> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|it| it == "json"))
-        .collect();
-    paths.sort();
-    Ok(paths)
+/// Turn a file the arena refused into a code a client can match on.
+fn invalid_card(error: &arena::cards::PathError) -> BridgeError {
+    BridgeError::new(ErrorCode::InvalidCard, error.to_string())
 }
 
 /// Check one card, reporting every problem rather than raising the first.

@@ -31,14 +31,15 @@
 //! runner. The cost is one virtual call per decision, against a `GameState`
 //! clone per transition — it does not show up.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use engine::cast::action_in_id;
 use engine::decision::{
     ArrangeCardsDecision, ArrangeCardsRequest, AssignCombatDamageRequest, BottomCardsRequest,
     Choice, ChooseCardsRequest, ChooseModeRequest, ChooseTargetsRequest, ChooseXRequest, Decision,
     DecisionRequest, DeclareAttackersRequest, DeclareBlockersRequest, IdsDecision, MulliganRequest,
-    PayAdditionalRequest, PayManaRequest, PriorityRequest, YesNoDecision, YesNoRequest,
-    object_in_id, player_in_id,
+    PayAdditionalRequest, PayManaRequest, PriorityRequest, YesNoDecision, object_in_id,
+    player_in_id,
 };
 use engine::rng::RngState;
 use engine::state::{ObjectId, PlayerId};
@@ -98,7 +99,7 @@ impl Pilot for RandomPilot {
             DecisionRequest::PayMana(it) => Self::pay_mana(it),
             DecisionRequest::ChooseCards(it) => choose_cards(it, rng),
             DecisionRequest::ArrangeCards(it) => arrange_cards(it, rng),
-            DecisionRequest::YesNo(it) => yes_no(it, rng),
+            DecisionRequest::YesNo(_) => yes_no(rng),
             DecisionRequest::OrderTriggers(it) => order_triggers(&it.triggers, rng),
         }
     }
@@ -120,9 +121,11 @@ impl RandomPilot {
     fn pay_mana(request: &PayManaRequest) -> Decision {
         let mut per_source: BTreeMap<ObjectId, &str> = BTreeMap::new();
         for option in &request.options {
-            // `activate:<object>:<n>` — the object is what may only be tapped once.
-            if let Some(object) = object_in_id(trim_ability(&option.id), "activate") {
-                per_source.entry(object).or_insert(&option.id);
+            // `engine::cast` owns the `activate:<object>:<n>` grammar and is the
+            // only thing that should read it; the object is what may be tapped
+            // only once.
+            if let Some(action) = action_in_id(&option.id) {
+                per_source.entry(action.object).or_insert(&option.id);
             }
         }
         let ids: Vec<String> = per_source.into_values().map(ToOwned::to_owned).collect();
@@ -180,13 +183,10 @@ fn declare_attackers(request: &DeclareAttackersRequest, rng: &mut RngState) -> D
 /// `min_blockers` is a field and a blocker appearing under two attackers is what
 /// `taken` is for.
 fn declare_blockers(request: &DeclareBlockersRequest, rng: &mut RngState) -> Decision {
-    let mut taken: Vec<ObjectId> = Vec::new();
+    let mut taken: BTreeSet<ObjectId> = BTreeSet::new();
     let mut blocks: Vec<(ObjectId, ObjectId)> = Vec::new();
-    let mut order: Vec<usize> = (0..request.attackers.len()).collect();
-    shuffle_indices(&mut order, rng);
 
-    for index in order {
-        let option = &request.attackers[index];
+    for option in take(&request.attackers, request.attackers.len(), rng) {
         let Some(attacker) = object_in_id(&option.attacker.id, engine::decision::CARD) else {
             continue;
         };
@@ -204,9 +204,9 @@ fn declare_blockers(request: &DeclareBlockersRequest, rng: &mut RngState) -> Dec
             continue;
         }
         let how_many = least + below(rng, free.len() - least + 1);
-        for blocker in take_random(&free, how_many, rng) {
-            taken.push(blocker);
-            blocks.push((blocker, attacker));
+        for blocker in take(&free, how_many, rng) {
+            taken.insert(*blocker);
+            blocks.push((*blocker, attacker));
         }
     }
     Decision::declare_blockers(&blocks)
@@ -227,7 +227,9 @@ fn assign_damage(request: &AssignCombatDamageRequest, rng: &mut RngState) -> Dec
         assignments.push((option.object.id.clone(), share));
     }
 
-    if let (Some(trample), true) = (request.trample_to.as_ref(), left > 0) {
+    if left > 0
+        && let Some(trample) = request.trample_to.as_ref()
+    {
         // Everything blocking has lethal on it, so the rest may trample over.
         assignments.push((trample.id.clone(), left));
         left = 0;
@@ -281,8 +283,7 @@ fn arrange_cards(request: &ArrangeCardsRequest, rng: &mut RngState) -> Decision 
 }
 
 /// Yes half the time.
-fn yes_no(request: &YesNoRequest, rng: &mut RngState) -> Decision {
-    let _ = request;
+fn yes_no(rng: &mut RngState) -> Decision {
     Decision::YesNo(YesNoDecision { yes: coin(rng) })
 }
 
@@ -298,12 +299,22 @@ fn pick<'a, T>(items: &'a [T], rng: &mut RngState) -> Option<&'a T> {
     items.get(below(rng, items.len()))
 }
 
+/// `count` of these, in a random order.
+///
+/// Shuffling an index vector rather than the list itself, because every caller
+/// has a borrowed slice it may not disturb — and because the generator that does
+/// the shuffling has to be the game's own [`RngState::shuffle`], or a seed stops
+/// reproducing a run.
+fn take<'a, T>(items: &'a [T], count: usize, rng: &mut RngState) -> Vec<&'a T> {
+    let mut order: Vec<usize> = (0..items.len()).collect();
+    rng.shuffle(&mut order);
+    order.truncate(count.min(items.len()));
+    order.into_iter().map(|index| &items[index]).collect()
+}
+
 /// `count` distinct ids, in a random order.
 fn sample(choices: &[Choice], count: usize, rng: &mut RngState) -> Vec<String> {
-    let mut order: Vec<usize> = (0..choices.len()).collect();
-    shuffle_indices(&mut order, rng);
-    order.truncate(count.min(choices.len()));
-    order.into_iter().map(|index| choices[index].id.clone()).collect()
+    take(choices, count, rng).into_iter().map(|it| it.id.clone()).collect()
 }
 
 /// Between `min` and `max` distinct ids, in a random order.
@@ -312,19 +323,6 @@ fn between(choices: &[Choice], min: u32, max: u32, rng: &mut RngState) -> Vec<St
     let max = (max as usize).min(choices.len());
     let count = min + below(rng, max.saturating_sub(min) + 1);
     sample(choices, count, rng)
-}
-
-/// `count` of these objects, in a random order.
-fn take_random(objects: &[ObjectId], count: usize, rng: &mut RngState) -> Vec<ObjectId> {
-    let mut order: Vec<usize> = (0..objects.len()).collect();
-    shuffle_indices(&mut order, rng);
-    order.truncate(count.min(objects.len()));
-    order.into_iter().map(|index| objects[index]).collect()
-}
-
-/// Shuffle a list of indices with the engine's own generator.
-fn shuffle_indices(order: &mut [usize], rng: &mut RngState) {
-    rng.shuffle(order);
 }
 
 /// A number below `bound`; zero when there is nothing to pick from.
@@ -341,17 +339,9 @@ fn coin(rng: &mut RngState) -> bool {
     rng.next_u32() % 2 == 0
 }
 
-/// Drop the ability index off an `activate:<object>:<n>` id.
-fn trim_ability(id: &str) -> &str {
-    id.rfind(':').map_or(id, |at| &id[..at])
-}
-
-/// A seat's pilot, boxed so two seats can hold two different ones.
-pub type Pilots = Vec<Box<dyn Pilot>>;
-
-/// Two random pilots, one per seat.
+/// One random pilot per seat.
 #[must_use]
-pub fn random_pilots(seats: usize) -> Pilots {
+pub fn random_pilots(seats: usize) -> Vec<Box<dyn Pilot>> {
     (0..seats).map(|_| Box::new(RandomPilot) as Box<dyn Pilot>).collect()
 }
 
@@ -359,14 +349,14 @@ pub fn random_pilots(seats: usize) -> Pilots {
 ///
 /// A game with more seats than pilots is a caller's bug, not a rules question,
 /// and falling back beats panicking in the middle of a fuzz run.
-pub(crate) fn for_seat(pilots: &mut [Box<dyn Pilot>], player: PlayerId) -> &mut Box<dyn Pilot> {
+pub(crate) fn for_seat(pilots: &mut [Box<dyn Pilot>], player: PlayerId) -> &mut dyn Pilot {
     let index = player.index().min(pilots.len().saturating_sub(1));
-    &mut pilots[index]
+    &mut *pilots[index]
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Pilot, RandomPilot, trim_ability};
+    use super::{Pilot, RandomPilot};
     use engine::decision::{
         AssignCombatDamageRequest, BlockerOption, Choice, DamageOption, Decision, DecisionRequest,
         DeclareBlockersRequest,
@@ -397,9 +387,22 @@ mod tests {
     }
 
     #[test]
-    fn an_ability_id_trims_down_to_its_source() {
-        assert_eq!(trim_ability("activate:17:0"), "activate:17");
-        assert_eq!(trim_ability("activate:17"), "activate");
+    fn one_source_is_tapped_once_however_many_abilities_it_offers() {
+        let request = DecisionRequest::PayMana(engine::decision::PayManaRequest {
+            player: PlayerId(0),
+            source: engine::state::ObjectRef { id: engine::state::ObjectId(1), zcc: 0 },
+            remaining: "{1}{G}".to_owned(),
+            options: vec![
+                Choice { id: "activate:10:0".to_owned(), text: "{G}".to_owned() },
+                Choice { id: "activate:10:1".to_owned(), text: "{W}".to_owned() },
+                Choice { id: "activate:11:0".to_owned(), text: "{G}".to_owned() },
+            ],
+        });
+        let mut rng = RngState::from_seed("mana");
+        let Decision::PayMana(answer) = RandomPilot.decide(&request, &view(), &mut rng) else {
+            panic!("a mana request gets a mana answer");
+        };
+        assert_eq!(answer.ids, ["activate:10:0", "activate:11:0"]);
     }
 
     #[test]

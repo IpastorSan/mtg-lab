@@ -27,6 +27,7 @@ use engine::rng::RngState;
 use engine::state::{CardIndex, GameEndReason, GameResult, GameRules, GameState, PlayerId};
 use engine::{EngineError, GameEvent, view_for};
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 use crate::pilot::{Pilot, for_seat};
 
@@ -100,59 +101,28 @@ pub struct RecordedDecision {
 }
 
 /// A game that did not finish.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// The seed is not in here: every caller passed it in and already has it, and an
+/// error that repeats one of its own arguments is an error that can disagree
+/// with it.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum RunError {
     /// The engine refused something, or could not go on.
-    Engine {
-        /// The seed, so the game can be reproduced.
-        seed: String,
-        /// What the engine said.
-        error: EngineError,
-    },
+    #[error("the engine refused to go on: {0}")]
+    Engine(#[from] EngineError),
     /// The game ran for [`MAX_ADVANCES`] calls without ending.
+    #[error("still going on turn {turn} after {MAX_ADVANCES} calls")]
     Stuck {
-        /// The seed, so the game can be reproduced.
-        seed: String,
         /// Which turn it got stuck on.
         turn: u32,
     },
     /// A watcher refused the state the engine had just produced.
-    Invariant {
-        /// The seed, so the game can be reproduced.
-        seed: String,
-        /// Which invariant, and what it saw.
-        problem: String,
-    },
+    ///
+    /// The runner does not know what a watcher checks — [`crate::fuzz`] owns the
+    /// invariants — so what comes back is the sentence the watcher wrote.
+    #[error("{0}")]
+    Refused(String),
 }
-
-impl RunError {
-    /// The seed of the game that failed.
-    #[must_use]
-    pub fn seed(&self) -> &str {
-        match self {
-            Self::Engine { seed, .. } | Self::Stuck { seed, .. } | Self::Invariant { seed, .. } => {
-                seed
-            }
-        }
-    }
-}
-
-impl std::fmt::Display for RunError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Engine { seed, error } => write!(formatter, "seed `{seed}`: {error}"),
-            Self::Stuck { seed, turn } => {
-                write!(
-                    formatter,
-                    "seed `{seed}`: still going on turn {turn} after {MAX_ADVANCES} calls"
-                )
-            }
-            Self::Invariant { seed, problem } => write!(formatter, "seed `{seed}`: {problem}"),
-        }
-    }
-}
-
-impl std::error::Error for RunError {}
 
 /// One call to [`engine::advance`], from both sides.
 ///
@@ -181,6 +151,67 @@ pub fn arena_rules(turn_limit: u32) -> GameRules {
     GameRules { turn_limit: Some(turn_limit), ..GameRules::default() }
 }
 
+/// Somebody looking at every call the engine makes, who may refuse one.
+///
+/// A trait object rather than a generic parameter, because [`play`] takes it as
+/// an `Option` and the `None` case has to have a type too — and because a
+/// watcher is called once per decision, where one virtual call is nothing
+/// against the invariants it is about to run.
+pub type Watcher<'a> = &'a mut dyn FnMut(&Transition<'_>) -> Result<(), String>;
+
+/// Where a game's answers come from.
+///
+/// The one thing that differs between playing a game and replaying one, so it is
+/// the one thing [`play`] is parameterised by: everything else — the turn cap,
+/// the event log, what counts as stuck — is the same loop, and a loop written
+/// twice is a protocol change that has to land twice.
+enum Answers<'a> {
+    /// Ask the pilots, drawing from their own generator.
+    ///
+    /// Their own, not the game's: the game's generator is part of the state a
+    /// replay restores, and a pilot reaching into it would make "the same
+    /// decisions" depend on how many cards had been shuffled.
+    Pilots(&'a mut [Box<dyn Pilot>], RngState),
+    /// Read them off a recording, and refuse to improvise when it runs out.
+    Recorded(std::slice::Iter<'a, RecordedDecision>),
+}
+
+impl Answers<'_> {
+    /// Answer one question.
+    fn next(
+        &mut self,
+        cards: &CardIndex,
+        state: &GameState,
+        request: &DecisionRequest,
+    ) -> Result<RecordedDecision, RunError> {
+        let player = request.player();
+        match self {
+            Self::Pilots(pilots, rng) => {
+                let view = view_for(cards, state, player);
+                let decision = for_seat(pilots, player).decide(request, &view, rng);
+                Ok(RecordedDecision { player, decision })
+            }
+            Self::Recorded(recorded) => {
+                let Some(answer) = recorded.next() else {
+                    return Err(EngineError::MissingDecision {
+                        expected: request.kind().to_owned(),
+                    }
+                    .into());
+                };
+                if answer.player != player {
+                    return Err(RunError::Refused(format!(
+                        "the recording answers for seat {}, but seat {} is being asked for a {}",
+                        answer.player.0,
+                        player.0,
+                        request.kind()
+                    )));
+                }
+                Ok(answer.clone())
+            }
+        }
+    }
+}
+
 /// Play one game and write down what happened.
 ///
 /// # Errors
@@ -194,79 +225,33 @@ pub fn run_game(
     pilots: &mut [Box<dyn Pilot>],
     rules: GameRules,
 ) -> Result<GameRecord, RunError> {
-    run_game_watching(cards, decks, seed, pilots, rules, |_| Ok(()))
+    let rng = RngState::from_seed(&format!("{seed}:pilots"));
+    play(cards, decks, seed, Answers::Pilots(pilots, rng), rules, None).map(|it| it.0)
 }
 
 /// The same, with somebody looking at every state the engine produces.
 ///
 /// The watcher is handed a [`Transition`] after each call and may refuse it,
-/// which stops the game with [`RunError::Invariant`]. This is how
-/// [`crate::fuzz`] checks the engine's invariants without a second game loop —
-/// and why the `before` state is cloned only here.
+/// which stops the game with [`RunError::Refused`]. This is how [`crate::fuzz`]
+/// checks the engine's invariants without a second game loop — and the `before`
+/// state is cloned only when a watcher is there to want it.
 ///
 /// # Errors
 ///
-/// As [`run_game`], plus [`RunError::Invariant`] when the watcher refuses.
+/// As [`run_game`], plus [`RunError::Refused`] when the watcher refuses.
 pub fn run_game_watching(
     cards: &CardIndex,
     decks: Vec<DeckConfig>,
     seed: &str,
     pilots: &mut [Box<dyn Pilot>],
     rules: GameRules,
-    mut watch: impl FnMut(&Transition<'_>) -> Result<(), String>,
+    watch: Watcher<'_>,
 ) -> Result<GameRecord, RunError> {
-    let config =
-        GameConfig { seed: seed.to_owned(), decks: decks.clone(), starting_player: None, rules };
-    let mut state = new_game(cards, config);
-    // The pilots draw from their own generator, not the game's: the game's is
-    // part of the state a replay restores, and a pilot reaching into it would
-    // make "the same decisions" depend on how many cards were shuffled.
-    let mut rng = RngState::from_seed(&format!("{seed}:pilots"));
-    let mut decisions = Vec::new();
-    let mut events = Vec::new();
-
-    for _ in 0..MAX_ADVANCES {
-        if state.is_over() {
-            return Ok(GameRecord {
-                seed: seed.to_owned(),
-                decks,
-                result: GameOutcome::of(&state),
-                decisions,
-                events,
-            });
-        }
-        let input = state.pending.as_ref().map(|pending| {
-            let request = pending.request.clone();
-            let player = request.player();
-            let view = view_for(cards, &state, player);
-            let decision = for_seat(pilots, player).decide(&request, &view, &mut rng);
-            RecordedDecision { player, decision }
-        });
-
-        let before = state.clone();
-        let answer = input.as_ref().map(|it| it.decision.clone());
-        let step = advance(cards, state, answer)
-            .map_err(|error| RunError::Engine { seed: seed.to_owned(), error })?;
-        watch(&Transition {
-            before: &before,
-            input: input.as_ref().map(|it| &it.decision),
-            after: &step.state,
-            events: &step.events,
-        })
-        .map_err(|problem| RunError::Invariant { seed: seed.to_owned(), problem })?;
-
-        decisions.extend(input);
-        events.extend(step.events);
-        state = step.state;
-    }
-    Err(RunError::Stuck { seed: seed.to_owned(), turn: state.turn.number })
+    let rng = RngState::from_seed(&format!("{seed}:pilots"));
+    play(cards, decks, seed, Answers::Pilots(pilots, rng), rules, Some(watch)).map(|it| it.0)
 }
 
 /// Replay a recorded decision list, with nobody choosing anything.
-///
-/// The counterpart of [`run_game`]: the answers come off a list instead of out
-/// of a pilot, and running out of them before the game ends is an error rather
-/// than something to improvise around. [`crate::replay`] is what calls it.
 ///
 /// # Errors
 ///
@@ -278,52 +263,67 @@ pub(crate) fn replay_decisions(
     seed: &str,
     decisions: &[RecordedDecision],
     rules: GameRules,
-) -> Result<(GameState, usize), RunError> {
-    let config = GameConfig { seed: seed.to_owned(), decks, starting_player: None, rules };
+) -> Result<(GameRecord, GameState), RunError> {
+    play(cards, decks, seed, Answers::Recorded(decisions.iter()), rules, None)
+}
+
+/// The loop: ask whoever is pending, advance, write it down, repeat.
+///
+/// Hands back the record *and* the final state, because a replay wants to hash
+/// the position the game ended in and a record does not carry one — putting a
+/// whole `GameState` in every record would make a result file useless to read.
+fn play(
+    cards: &CardIndex,
+    decks: Vec<DeckConfig>,
+    seed: &str,
+    mut answers: Answers<'_>,
+    rules: GameRules,
+    mut watch: Option<Watcher<'_>>,
+) -> Result<(GameRecord, GameState), RunError> {
+    let config =
+        GameConfig { seed: seed.to_owned(), decks: decks.clone(), starting_player: None, rules };
     let mut state = new_game(cards, config);
-    let mut answers = decisions.iter();
-    let mut event_count = 0;
+    let mut decisions = Vec::new();
+    let mut events = Vec::new();
 
     for _ in 0..MAX_ADVANCES {
         if state.is_over() {
-            return Ok((state, event_count));
+            let record = GameRecord {
+                seed: seed.to_owned(),
+                decks,
+                result: GameOutcome::of(&state),
+                decisions,
+                events,
+            };
+            return Ok((record, state));
         }
-        let input = match &state.pending {
-            Some(pending) => next_answer(seed, &pending.request, answers.next())?,
+        let input = match state.pending.as_ref() {
+            Some(pending) => {
+                let request = pending.request.clone();
+                Some(answers.next(cards, &state, &request)?)
+            }
             None => None,
         };
-        let step = advance(cards, state, input)
-            .map_err(|error| RunError::Engine { seed: seed.to_owned(), error })?;
-        event_count += step.events.len();
+
+        // Only a watcher needs the position the call started from, and cloning a
+        // sixty-card game per decision is most of what an unwatched game costs.
+        let before = watch.as_ref().map(|_| state.clone());
+        let step = advance(cards, state, input.as_ref().map(|it| it.decision.clone()))?;
+        if let (Some(watch), Some(before)) = (watch.as_mut(), before.as_ref()) {
+            watch(&Transition {
+                before,
+                input: input.as_ref().map(|it| &it.decision),
+                after: &step.state,
+                events: &step.events,
+            })
+            .map_err(RunError::Refused)?;
+        }
+
+        decisions.extend(input);
+        events.extend(step.events);
         state = step.state;
     }
-    Err(RunError::Stuck { seed: seed.to_owned(), turn: state.turn.number })
-}
-
-/// The next recorded answer, checked against the question it is supposed to answer.
-fn next_answer(
-    seed: &str,
-    request: &DecisionRequest,
-    recorded: Option<&RecordedDecision>,
-) -> Result<Option<Decision>, RunError> {
-    let Some(recorded) = recorded else {
-        return Err(RunError::Engine {
-            seed: seed.to_owned(),
-            error: EngineError::MissingDecision { expected: request.kind().to_owned() },
-        });
-    };
-    if recorded.player != request.player() {
-        return Err(RunError::Invariant {
-            seed: seed.to_owned(),
-            problem: format!(
-                "the recording answers for seat {}, but seat {} is being asked for a {}",
-                recorded.player.0,
-                request.player().0,
-                request.kind()
-            ),
-        });
-    }
-    Ok(Some(recorded.decision.clone()))
+    Err(RunError::Stuck { turn: state.turn.number })
 }
 
 #[cfg(test)]

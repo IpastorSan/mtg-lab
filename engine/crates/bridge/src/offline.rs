@@ -19,12 +19,14 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use arena::cards::{self, CardsError};
+use arena::cards::{self, PathError};
 use arena::deck::{self, LoadedDeck};
 use arena::fuzz::{self, FuzzReport};
 use arena::replay::{ReplayRequest, replay};
 use engine::advance::DeckConfig;
 use engine::state::CardIndex;
+
+use crate::fail;
 
 /// Which decks a fuzz run plays with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -98,7 +100,7 @@ pub fn replay_file(path: &Path, cards_dir: Option<&Path>) -> ExitCode {
 }
 
 /// The card index a subcommand plays with.
-fn load_cards(dir: Option<&Path>) -> Result<CardIndex, CardsError> {
+fn load_cards(dir: Option<&Path>) -> Result<CardIndex, PathError> {
     match dir {
         Some(dir) => cards::load_dir(dir),
         None => cards::fixtures(),
@@ -196,10 +198,4 @@ fn default_threads() -> usize {
 #[must_use]
 pub fn default_decks_dir() -> PathBuf {
     PathBuf::from("data/decks/starters")
-}
-
-/// Report a problem on stderr and ask for a non-zero exit.
-fn fail(message: &str) -> ExitCode {
-    eprintln!("mtg-engine: {message}");
-    ExitCode::FAILURE
 }

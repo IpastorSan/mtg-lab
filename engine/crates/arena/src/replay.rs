@@ -29,7 +29,9 @@ use engine::advance::DeckConfig;
 use engine::state::{CardIndex, GameState};
 use serde::{Deserialize, Serialize};
 
-use crate::cards::cards_hash;
+use thiserror::Error;
+
+use crate::cards::{cards_hash, fingerprint};
 use crate::fuzz::TURN_LIMIT;
 use crate::run::{
     GameOutcome, GameRecord, RecordedDecision, RunError, arena_rules, replay_decisions,
@@ -51,8 +53,13 @@ pub struct ReplayRequest {
     ///
     /// Part of the request because it is part of what the game *was*: the same
     /// decisions against a different limit are a different game.
-    #[serde(default)]
-    pub turn_limit: Option<u32>,
+    #[serde(default = "default_turn_limit")]
+    pub turn_limit: u32,
+}
+
+/// What a recording that does not say means.
+fn default_turn_limit() -> u32 {
+    TURN_LIMIT
 }
 
 impl ReplayRequest {
@@ -64,7 +71,7 @@ impl ReplayRequest {
             seed: record.seed.clone(),
             decks: record.decks.clone(),
             decisions: record.decisions.clone(),
-            turn_limit: Some(turn_limit),
+            turn_limit,
         }
     }
 }
@@ -82,9 +89,10 @@ pub struct ReplayResult {
 }
 
 /// A request that could not be replayed.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum ReplayError {
     /// The decisions were recorded against a different set of cards.
+    #[error("this replay was recorded against card set `{expected}`, and `{loaded}` is loaded")]
     WrongCards {
         /// What the request says it was recorded against.
         expected: String,
@@ -92,22 +100,9 @@ pub enum ReplayError {
         loaded: String,
     },
     /// The game itself would not play out.
-    Game(RunError),
+    #[error("the recording would not play out: {0}")]
+    Game(#[from] RunError),
 }
-
-impl std::fmt::Display for ReplayError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::WrongCards { expected, loaded } => write!(
-                formatter,
-                "this replay was recorded against card set `{expected}`, and `{loaded}` is loaded"
-            ),
-            Self::Game(error) => write!(formatter, "{error}"),
-        }
-    }
-}
-
-impl std::error::Error for ReplayError {}
 
 /// Play a recorded game again and report what it came to.
 ///
@@ -121,15 +116,15 @@ pub fn replay(cards: &CardIndex, request: &ReplayRequest) -> Result<ReplayResult
     if loaded != request.cards_hash {
         return Err(ReplayError::WrongCards { expected: request.cards_hash.clone(), loaded });
     }
-    let rules = arena_rules(request.turn_limit.unwrap_or(TURN_LIMIT));
-    let (state, event_count) =
+    let rules = arena_rules(request.turn_limit);
+    let (record, state) =
         replay_decisions(cards, request.decks.clone(), &request.seed, &request.decisions, rules)
             .map_err(ReplayError::Game)?;
 
     Ok(ReplayResult {
         final_state_hash: state_hash(&state),
-        event_count,
-        result: GameOutcome::of(&state),
+        event_count: record.events.len(),
+        result: record.result,
     })
 }
 
@@ -140,10 +135,8 @@ pub fn replay(cards: &CardIndex, request: &ReplayRequest) -> Result<ReplayResult
 /// same position. `serde_json` writes struct fields in declaration order and the
 /// one map in the state is a `BTreeMap`, so the bytes are stable across runs,
 /// machines and rebuilds.
-#[must_use]
-pub fn state_hash(state: &GameState) -> String {
-    let json = serde_json::to_string(state).unwrap_or_default();
-    format!("{:016x}", engine::rng::hash_seed(&json))
+fn state_hash(state: &GameState) -> String {
+    fingerprint(&serde_json::to_string(state).unwrap_or_default())
 }
 
 #[cfg(test)]

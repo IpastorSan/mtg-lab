@@ -48,7 +48,7 @@ use engine::view_for;
 use serde::{Deserialize, Serialize};
 
 use crate::pilot::random_pilots;
-use crate::run::{GameOutcome, GameRecord, RunError, Transition, arena_rules, run_game_watching};
+use crate::run::{GameOutcome, GameRecord, Transition, arena_rules, run_game_watching};
 
 /// The turn a fuzz game is called a draw on.
 ///
@@ -145,9 +145,6 @@ pub fn fuzz_on(
 ) -> FuzzReport {
     let pairs = deck_pairs(decks);
     let threads = threads.clamp(1, seeds.max(1));
-    if threads == 1 {
-        return fuzz_range(cards, &pairs, label, 0..seeds);
-    }
     let chunk = seeds.div_ceil(threads);
     let parts: Vec<FuzzReport> = std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
@@ -157,7 +154,15 @@ pub fn fuzz_on(
                 scope.spawn(move || fuzz_range(cards, pairs, label, range))
             })
             .collect();
-        workers.into_iter().filter_map(|worker| worker.join().ok()).collect()
+        workers
+            .into_iter()
+            // A worker that died took a whole range of seeds with it, and a
+            // report short of a hundred games with no failure in it reads
+            // exactly like a clean run. `fuzz_seed` catches the panics that are
+            // the engine's; anything that gets past it is the fuzzer's own bug
+            // and has to be loud.
+            .map(|worker| worker.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+            .collect()
     });
 
     let mut report = FuzzReport::default();
@@ -212,7 +217,7 @@ pub fn fuzz_seed(
             seed,
             &mut random_pilots(2),
             arena_rules(TURN_LIMIT),
-            |transition| invariants(cards, transition),
+            &mut |transition| invariants(cards, transition),
         )
     }));
 
@@ -221,7 +226,7 @@ pub fn fuzz_seed(
             ended_in_time(&record.result).map_err(&failed)?;
             Ok(record)
         }
-        Ok(Err(error)) => Err(failed(problem_of(&error))),
+        Ok(Err(error)) => Err(failed(error.to_string())),
         Err(panic) => Err(failed(format!("panicked: {}", panic_message(&panic)))),
     }
 }
@@ -285,6 +290,21 @@ fn conservation(step: &Transition<'_>) -> Result<(), String> {
     Ok(())
 }
 
+/// The six zones, and whether each one is a player's own rather than shared.
+///
+/// A list rather than a `match` over `Zone`, because the mapping from a zone to
+/// the list that holds it already exists once, in
+/// [`GameState::zone_list`](engine::state::GameState::zone_list) — all this adds
+/// is which of them there is one of per seat.
+const ZONES: [(Zone, bool); 6] = [
+    (Zone::Library, true),
+    (Zone::Hand, true),
+    (Zone::Graveyard, true),
+    (Zone::Battlefield, false),
+    (Zone::Stack, false),
+    (Zone::Exile, false),
+];
+
 /// 2. Every object is in one zone list, and its `zone` field says which.
 ///
 /// Zero lists is allowed for exactly two things: a resolved ability and a token
@@ -297,15 +317,15 @@ fn zones_agree(state: &GameState) -> Result<(), String> {
         }
         Ok(())
     };
-    for player in &state.players {
-        for (zone, list) in [
-            (Zone::Library, &player.library),
-            (Zone::Hand, &player.hand),
-            (Zone::Graveyard, &player.graveyard),
-        ] {
-            for id in list {
+    for (zone, owned) in ZONES {
+        // `GameState::zone_list` is the engine's own map from a zone to the list
+        // that holds it, so this cannot drift from where the engine actually
+        // puts things. It ignores the owner for the three shared zones, which is
+        // why those are walked once rather than once per seat.
+        for player in &state.players {
+            for id in state.zone_list(player.id, zone) {
                 note(*id, zone)?;
-                if state.object(*id).owner != player.id {
+                if owned && state.object(*id).owner != player.id {
                     return Err(format!(
                         "object {} is in seat {}'s {zone:?} but is owned by seat {}",
                         id.0,
@@ -314,15 +334,9 @@ fn zones_agree(state: &GameState) -> Result<(), String> {
                     ));
                 }
             }
-        }
-    }
-    for (zone, list) in [
-        (Zone::Battlefield, &state.zones.battlefield),
-        (Zone::Stack, &state.zones.stack),
-        (Zone::Exile, &state.zones.exile),
-    ] {
-        for id in list {
-            note(*id, zone)?;
+            if !owned {
+                break;
+            }
         }
     }
 
@@ -538,10 +552,10 @@ fn collect_objects(value: &serde_json::Value, found: &mut Vec<ObjectId>) {
     match value {
         serde_json::Value::Object(fields) => {
             // An `ObjectRef` is the one shape that carries a bare numeric id.
-            if let (Some(id), true) = (fields.get("id"), fields.contains_key("zcc")) {
-                if let Some(id) = id.as_u64() {
-                    found.push(ObjectId(u32::try_from(id).unwrap_or(u32::MAX)));
-                }
+            if fields.contains_key("zcc")
+                && let Some(id) = fields.get("id").and_then(serde_json::Value::as_u64)
+            {
+                found.push(ObjectId(u32::try_from(id).unwrap_or(u32::MAX)));
             }
             for nested in fields.values() {
                 collect_objects(nested, found);
@@ -563,24 +577,18 @@ fn collect_objects(value: &serde_json::Value, found: &mut Vec<ObjectId>) {
 }
 
 /// Read the object out of any of the option id forms.
+///
+/// `card:17` and `land:17` are [`engine::decision`]'s to parse; `cast:17`,
+/// `cast:17:manual` and `activate:17:0` are [`engine::cast`]'s, which is also
+/// why they are not hand-split here — a grammar read in two places is a grammar
+/// that accepts `cast:17:garbage` in one of them.
 fn object_in_any_id(id: &str) -> Option<ObjectId> {
-    for prefix in [
-        engine::decision::CARD,
-        engine::decision::LAND,
-        engine::decision::CAST,
-        engine::decision::ACTIVATE,
-    ] {
+    for prefix in [engine::decision::CARD, engine::decision::LAND] {
         if let Some(object) = engine::decision::object_in_id(id, prefix) {
             return Some(object);
         }
-        // `cast:17:manual` and `activate:17:0` carry a suffix.
-        if let Some((head, _)) = id.rsplit_once(':')
-            && let Some(object) = engine::decision::object_in_id(head, prefix)
-        {
-            return Some(object);
-        }
     }
-    None
+    engine::cast::action_in_id(id).map(|it| it.object)
 }
 
 /// How a game ended, as one word for the report.
@@ -588,15 +596,6 @@ fn ending_of(result: &GameOutcome) -> String {
     match result.winner {
         Some(player) => format!("seat {} won ({:?})", player.0, result.reason),
         None => format!("draw ({:?})", result.reason),
-    }
-}
-
-/// What a [`RunError`] says, without the seed it already carries.
-fn problem_of(error: &RunError) -> String {
-    match error {
-        RunError::Engine { error, .. } => format!("the engine refused to go on: {error}"),
-        RunError::Stuck { turn, .. } => format!("still going on turn {turn}"),
-        RunError::Invariant { problem, .. } => problem.clone(),
     }
 }
 
