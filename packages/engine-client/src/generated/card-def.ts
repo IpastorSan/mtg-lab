@@ -69,11 +69,45 @@ export type Ability =
       text: string;
     }
   | {
+      /**
+       * When set, the event only triggers it while this holds.
+       */
+      condition?: Condition | null;
+      /**
+       * What happens on resolution, in order.
+       */
+      effects: Effect[];
+      /**
+       * When set, it is re-checked on resolution and the ability does nothing if
+       * it no longer holds (CR 603.4).
+       */
+      interveningIf?: Condition | null;
       kind: "triggered";
+      /**
+       * The event it watches for.
+       */
+      on: TriggerEvent;
+      /**
+       * Whether its controller may decline it ("you may draw a card").
+       */
+      optional?: boolean;
+      /**
+       * The choices made as it goes on the stack.
+       */
+      targets?: TargetSpec[];
       /**
        * The oracle text this was compiled from.
        */
       text: string;
+      /**
+       * The zones the source triggers from; the battlefield when absent.
+       *
+       * This is what makes a dies-trigger work: the ability has to be watching
+       * from the battlefield *and* still be read off the card once it is in the
+       * graveyard, so such a card lists both (CR 603.6d, and the look-back the
+       * engine's event pipeline does for leave-the-battlefield triggers).
+       */
+      zones?: Zone[];
     }
   | {
       /**
@@ -91,7 +125,19 @@ export type Ability =
       text: string;
     }
   | {
+      /**
+       * When set, it only applies while this holds.
+       */
+      condition?: Condition | null;
+      /**
+       * The event it watches for.
+       */
+      event: ReplacementEvent;
       kind: "replacement";
+      /**
+       * What happens instead.
+       */
+      replaceWith: ReplaceWith;
       /**
        * The oracle text this was compiled from.
        */
@@ -442,7 +488,14 @@ export type Cost =
       kind: "tap";
     }
   | {
+      kind: "untap";
+    }
+  | {
       kind: "sacrifice";
+      /**
+       * What it has to be, when the player picks rather than the card naming it.
+       */
+      selector?: ObjectSelector | null;
       /**
        * What is sacrificed; `self` is the common case ("Sacrifice this token").
        */
@@ -465,6 +518,43 @@ export type Cost =
        * What the discarded cards have to be; any card when absent.
        */
       selector?: ObjectSelector | null;
+    }
+  | {
+      /**
+       * How many.
+       */
+      amount: Amount;
+      /**
+       * Which kind.
+       */
+      counter: CounterKind;
+      kind: "removeCounters";
+      /**
+       * What they come off; `self` is the common case.
+       */
+      what: Ref;
+    }
+  | {
+      /**
+       * How many.
+       */
+      amount: Amount;
+      kind: "exileFrom";
+      /**
+       * What they have to be; any card when absent.
+       */
+      selector?: ObjectSelector | null;
+      /**
+       * Which zone they come from.
+       */
+      zone: Zone;
+    }
+  | {
+      /**
+       * The printed number: `+1` adds a counter, `-3` removes three.
+       */
+      change: number;
+      kind: "loyalty";
     };
 /**
  * One thing that happens when an ability resolves.
@@ -489,23 +579,189 @@ export type Effect =
       target: Ref;
     }
   | {
+      kind: "tap";
       /**
-       * How long it lasts.
+       * What is tapped.
+       */
+      target: Ref;
+    }
+  | {
+      kind: "untap";
+      /**
+       * What is untapped.
+       */
+      target: Ref;
+    }
+  | {
+      /**
+       * The creature on this side, usually the source.
+       */
+      first: Ref;
+      kind: "fight";
+      /**
+       * The creature on the other side.
+       */
+      second: Ref;
+    }
+  | {
+      /**
+       * How much damage is prevented; absent prevents all of it.
+       */
+      amount?: Amount | null;
+      /**
+       * How long the shield lasts.
        */
       duration: Duration;
-      kind: "pumpPt";
+      kind: "preventDamage";
       /**
-       * Power change; negative shrinks.
+       * Who or what is being protected.
        */
-      power: Amount;
+      target: Ref;
+    }
+  | {
+      kind: "counter";
       /**
-       * What is pumped.
+       * The spell or ability being countered.
        */
       target: Ref;
       /**
-       * Toughness change; negative shrinks.
+       * A cost its controller may pay to keep it ("unless its controller pays {3}").
        */
-      toughness: Amount;
+      unlessPays?: Cost[];
+    }
+  | {
+      kind: "exile";
+      /**
+       * What is exiled.
+       */
+      target: Ref;
+      /**
+       * When it comes back; absent exiles it for good.
+       */
+      until?: Until | null;
+    }
+  | {
+      kind: "returnToHand";
+      /**
+       * What is returned.
+       */
+      target: Ref;
+    }
+  | {
+      /**
+       * Who controls it; its owner when absent.
+       */
+      controller?: Ref | null;
+      kind: "putOntoBattlefield";
+      /**
+       * Whether it arrives tapped.
+       */
+      tapped?: boolean;
+      /**
+       * What arrives.
+       */
+      target: Ref;
+    }
+  | {
+      kind: "sacrifice";
+      /**
+       * What is sacrificed.
+       */
+      target: Ref;
+    }
+  | {
+      /**
+       * The Aura or Equipment being moved; the source when absent.
+       */
+      attachment?: Ref | null;
+      kind: "attach";
+      /**
+       * What it becomes attached to.
+       */
+      to: Ref;
+    }
+  | {
+      /**
+       * How many cards may be found.
+       */
+      count: Amount;
+      kind: "searchLibrary";
+      /**
+       * Whose library is searched.
+       */
+      player: Ref;
+      /**
+       * What may be found.
+       */
+      selector: ObjectSelector;
+      /**
+       * Whether what was found arrives tapped, when it goes to the battlefield.
+       */
+      tapped?: boolean;
+      /**
+       * Where what was found goes.
+       */
+      to: Zone;
+    }
+  | {
+      /**
+       * Who gets them.
+       */
+      controller: Ref;
+      /**
+       * How many.
+       */
+      count: Amount;
+      kind: "createToken";
+      /**
+       * Whether they arrive tapped.
+       */
+      tapped?: boolean;
+      /**
+       * The key of the token definition, e.g. `"token:food"`.
+       *
+       * Tokens are hand-written [`crate::card::CardDef`]s in `data/tokens/`, not
+       * something the compiler invents, so that "a Food token" means exactly one
+       * thing across every card that makes one.
+       */
+      token: string;
+    }
+  | {
+      /**
+       * How many cards.
+       */
+      amount: Amount;
+      kind: "draw";
+      /**
+       * Who draws.
+       */
+      player: Ref;
+    }
+  | {
+      /**
+       * How many cards.
+       */
+      amount: Amount;
+      /**
+       * Whether the cards are chosen at random rather than by the player.
+       */
+      atRandom?: boolean;
+      kind: "discard";
+      /**
+       * Who discards.
+       */
+      player: Ref;
+    }
+  | {
+      /**
+       * How many cards.
+       */
+      amount: Amount;
+      kind: "mill";
+      /**
+       * Who mills.
+       */
+      player: Ref;
     }
   | {
       /**
@@ -531,47 +787,218 @@ export type Effect =
     }
   | {
       /**
-       * How many cards.
+       * How many cards they look at.
        */
       amount: Amount;
-      kind: "draw";
+      kind: "scry";
       /**
-       * Who draws.
+       * Who scries.
        */
       player: Ref;
     }
   | {
-      kind: "tap";
       /**
-       * What is tapped.
+       * How many cards they look at.
+       */
+      amount: Amount;
+      kind: "surveil";
+      /**
+       * Who surveils.
+       */
+      player: Ref;
+    }
+  | {
+      kind: "addMana";
+      /**
+       * What is added, in Scryfall symbol notation, e.g. `"{G}{G}"` or `"{C}"`.
+       *
+       * "One mana of any color" is the five-way hybrid `"{W/U/B/R/G}"`, which is
+       * the symbol set's own way of writing a choice between colours — a Treasure
+       * token says exactly that. Spelling it as a symbol rather than as a flag
+       * keeps every mana an ability can produce in one string the parser already
+       * has to read.
+       */
+      mana: string;
+      /**
+       * Whose pool it goes in.
+       */
+      player: Ref;
+    }
+  | {
+      /**
+       * How long it lasts.
+       */
+      duration: Duration;
+      kind: "pumpPt";
+      /**
+       * Power change; negative shrinks.
+       */
+      power: Amount;
+      /**
+       * What is pumped.
+       */
+      target: Ref;
+      /**
+       * Toughness change; negative shrinks.
+       */
+      toughness: Amount;
+    }
+  | {
+      /**
+       * How long it lasts.
+       */
+      duration: Duration;
+      kind: "setPt";
+      /**
+       * Its new power.
+       */
+      power: Amount;
+      /**
+       * What is being set.
+       */
+      target: Ref;
+      /**
+       * Its new toughness.
+       */
+      toughness: Amount;
+    }
+  | {
+      /**
+       * How long it lasts.
+       */
+      duration: Duration;
+      /**
+       * The keywords it gains.
+       */
+      keywords: Keyword[];
+      kind: "gainKeyword";
+      /**
+       * What gains them.
        */
       target: Ref;
     }
   | {
-      kind: "untap";
       /**
-       * What is untapped.
+       * The ability it gains.
+       */
+      ability: Ability;
+      /**
+       * How long it lasts.
+       */
+      duration: Duration;
+      kind: "grantAbility";
+      /**
+       * What gains it.
        */
       target: Ref;
     }
   | {
       /**
-       * Who gets them.
+       * How long it lasts.
        */
-      controller: Ref;
+      duration: Duration;
+      kind: "loseAllAbilities";
+      /**
+       * What loses them.
+       */
+      target: Ref;
+    }
+  | {
+      /**
+       * How long it lasts.
+       */
+      duration: Duration;
+      kind: "addType";
+      /**
+       * Subtypes it gains at the same time, e.g. `"Elemental"`.
+       */
+      subtypes?: string[];
+      /**
+       * What gains them.
+       */
+      target: Ref;
+      /**
+       * The card types it gains, in addition to the ones it has.
+       */
+      types: CardType[];
+    }
+  | {
+      /**
+       * How long for.
+       */
+      duration: Duration;
+      kind: "cantAttack";
+      /**
+       * Who is stopped.
+       */
+      target: Ref;
+    }
+  | {
+      /**
+       * How long for.
+       */
+      duration: Duration;
+      kind: "cantBlock";
+      /**
+       * Who is stopped.
+       */
+      target: Ref;
+    }
+  | {
+      /**
+       * How long for.
+       */
+      duration: Duration;
+      kind: "cantBeBlocked";
+      /**
+       * Who is stopped.
+       */
+      target: Ref;
+    }
+  | {
       /**
        * How many.
        */
-      count: Amount;
-      kind: "createToken";
+      amount: Amount;
       /**
-       * The key of the token definition, e.g. `"token:food"`.
-       *
-       * Tokens are hand-written [`crate::card::CardDef`]s in `data/tokens/`, not
-       * something the compiler invents, so that "a Food token" means exactly one
-       * thing across every card that makes one.
+       * Which kind.
        */
-      token: string;
+      counter: CounterKind;
+      kind: "addCounters";
+      /**
+       * What gets them.
+       */
+      target: Ref;
+    }
+  | {
+      /**
+       * How many.
+       */
+      amount: Amount;
+      /**
+       * Which kind.
+       */
+      counter: CounterKind;
+      kind: "removeCounters";
+      /**
+       * What loses them.
+       */
+      target: Ref;
+    }
+  | {
+      /**
+       * Who gains control of it.
+       */
+      controller: Ref;
+      /**
+       * How long for.
+       */
+      duration: Duration;
+      kind: "gainControl";
+      /**
+       * What changes hands.
+       */
+      target: Ref;
     }
   | {
       /**
@@ -587,6 +1014,113 @@ export type Effect =
        * What happens when it holds.
        */
       then: Effect[];
+    }
+  | {
+      /**
+       * The name each object is bound to inside `effects`, read as
+       * [`crate::selector::Ref::Var`].
+       */
+      bind: string;
+      /**
+       * What happens for each of them.
+       */
+      effects: Effect[];
+      kind: "forEach";
+      /**
+       * What to iterate over.
+       */
+      selector: ObjectSelector;
+    }
+  | {
+      /**
+       * What it is bound to.
+       */
+      amount: Amount;
+      /**
+       * What happens with it bound.
+       */
+      effects: Effect[];
+      kind: "let";
+      /**
+       * The name, read as [`crate::amount::Amount::Var`].
+       */
+      name: string;
+    }
+  | {
+      /**
+       * The name their choice is bound to, read as
+       * [`crate::selector::Ref::Var`].
+       */
+      bind: string;
+      /**
+       * How many they choose.
+       */
+      count: Amount;
+      /**
+       * What happens with it bound.
+       */
+      effects: Effect[];
+      kind: "choose";
+      /**
+       * Who chooses.
+       */
+      player: Ref;
+      /**
+       * What they may choose from.
+       */
+      selector: ObjectSelector;
+    }
+  | {
+      /**
+       * What happens if they say yes.
+       */
+      effects: Effect[];
+      kind: "may";
+      /**
+       * Who is asked; the controller when absent.
+       */
+      player?: Ref | null;
+      /**
+       * The question, as a renderer would show it.
+       */
+      prompt: string;
+    }
+  | {
+      /**
+       * What happens each time.
+       */
+      effects: Effect[];
+      kind: "repeat";
+      /**
+       * How many times.
+       */
+      times: Amount;
+    }
+  | {
+      /**
+       * What happens then.
+       */
+      effects: Effect[];
+      kind: "delayedTrigger";
+      /**
+       * When it goes off.
+       */
+      when: Delay;
+    }
+  | {
+      /**
+       * What it would cost them.
+       */
+      cost: Cost[];
+      /**
+       * What happens if they do not.
+       */
+      effects: Effect[];
+      kind: "unlessPays";
+      /**
+       * Who may pay.
+       */
+      player: Ref;
     };
 /**
  * How long a continuous effect created during resolution lasts.
@@ -597,6 +1131,10 @@ export type Effect =
  */
 export type Duration =
   "endOfTurn" | "yourNextTurn" | "permanent" | "whileAttached" | "whileSourceOnBattlefield" | "thisTurn";
+/**
+ * When an exiled object comes back.
+ */
+export type Until = "sourceLeaves" | "nextEndStep" | "yourNextUpkeep";
 /**
  * Something the engine can check about the current game state.
  */
@@ -624,10 +1162,49 @@ export type Condition =
       selector: ObjectSelector;
     }
   | {
+      kind: "matches";
+      /**
+       * Which object is being asked about.
+       */
+      object: Ref;
+      /**
+       * What it has to be.
+       */
+      selector: ObjectSelector;
+    }
+  | {
       kind: "wasKicked";
     }
   | {
       kind: "isYourTurn";
+    }
+  | {
+      kind: "phase";
+      /**
+       * Which step.
+       */
+      step: TriggerStep;
+      /**
+       * Whose turn it has to be.
+       */
+      whose: PlayerSelector;
+    }
+  | {
+      kind: "selfIsAttacking";
+    }
+  | {
+      kind: "selfIsBlocking";
+    }
+  | {
+      /**
+       * How many times it has to have happened.
+       */
+      atLeast?: Amount | null;
+      /**
+       * The event to look back for, described the way a trigger describes one.
+       */
+      event: TriggerEvent;
+      kind: "thisTurn";
     }
   | {
       /**
@@ -650,6 +1227,222 @@ export type Condition =
       conditions: Condition[];
       kind: "or";
     };
+/**
+ * The steps a trigger can name.
+ *
+ * A subset of the engine's own steps: the ones cards actually say. "At the
+ * beginning of your upkeep" is a trigger; "during the untap step" is not
+ * something a card says, so it is not here.
+ */
+export type TriggerStep =
+  | "upkeep"
+  | "draw"
+  | "precombatMain"
+  | "beginningOfCombat"
+  | "declareAttackers"
+  | "declareBlockers"
+  | "endOfCombat"
+  | "postcombatMain"
+  | "endStep";
+/**
+ * What a triggered ability watches for.
+ */
+export type TriggerEvent =
+  | {
+      kind: "entersBattlefield";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "leavesBattlefield";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "dies";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "attacks";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "blocks";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "becomesBlocked";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      /**
+       * Whether only combat damage counts.
+       */
+      combatOnly?: boolean;
+      kind: "dealsDamage";
+      /**
+       * What dealt or was dealt the damage, depending on the variant.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      /**
+       * Whether only combat damage counts.
+       */
+      combatOnly?: boolean;
+      kind: "dealtDamage";
+      /**
+       * What dealt or was dealt the damage, depending on the variant.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "lifeGained";
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      kind: "lifeLost";
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      /**
+       * Who cast it.
+       */
+      caster: PlayerSelector;
+      /**
+       * Card types the spell must have, for the common "whenever you cast a
+       * noncreature spell" wording without spelling out a selector.
+       */
+      excludingTypes?: CardType[];
+      kind: "spellCast";
+      /**
+       * What the spell has to be; `{}` watches every spell.
+       */
+      spell?: ObjectSelector;
+    }
+  | {
+      /**
+       * Which kind of counter; any kind when absent.
+       */
+      counter?: CounterKind | null;
+      kind: "counterPlaced";
+      /**
+       * What they were put on.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "draws";
+      /**
+       * What the card involved has to be, where there is one.
+       */
+      object?: ObjectSelector | null;
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      kind: "discards";
+      /**
+       * What the card involved has to be, where there is one.
+       */
+      object?: ObjectSelector | null;
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      kind: "sacrificed";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "tapped";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "untapped";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "tokenCreated";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "landPlayed";
+      /**
+       * What the card involved has to be, where there is one.
+       */
+      object?: ObjectSelector | null;
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      /**
+       * Whose spells and abilities count.
+       */
+      by: PlayerSelector;
+      kind: "becomesTarget";
+    }
+  | {
+      kind: "phaseStep";
+      /**
+       * Which step.
+       */
+      step: TriggerStep;
+      /**
+       * Whose turn it has to be.
+       */
+      whose: PlayerSelector;
+    }
+  | {
+      /**
+       * The event that would otherwise trigger once per object.
+       */
+      event: TriggerEvent;
+      kind: "oneOrMore";
+    };
+/**
+ * When a delayed trigger goes off.
+ */
+export type Delay = "nextEndStep" | "yourNextUpkeep" | "endOfCombat" | "sourceLeaves";
 /**
  * One choice a player makes when putting a spell or ability on the stack.
  *
@@ -699,11 +1492,67 @@ export type StaticEffect =
        * Which objects this applies to.
        */
       affects: Affected;
+      kind: "setPt";
+      /**
+       * Their power.
+       */
+      power: Amount;
+      /**
+       * Their toughness.
+       */
+      toughness: Amount;
+    }
+  | {
+      /**
+       * Which objects this applies to.
+       */
+      affects: Affected;
       /**
        * The keywords they gain.
        */
       keywords: Keyword[];
       kind: "grantKeywords";
+    }
+  | {
+      /**
+       * The ability they gain.
+       */
+      ability: Ability;
+      /**
+       * Which objects this applies to.
+       */
+      affects: Affected;
+      kind: "grantAbility";
+    }
+  | {
+      /**
+       * Which objects this applies to.
+       */
+      affects: Affected;
+      kind: "addTypes";
+      /**
+       * The subtypes they gain, spelled as Scryfall spells them.
+       */
+      subtypes?: string[];
+      /**
+       * The card types they gain, in addition to the ones they have.
+       */
+      types?: CardType[];
+    }
+  | {
+      /**
+       * Which objects this applies to; usually the source itself.
+       */
+      affects: Affected;
+      kind: "cda";
+      /**
+       * What their power is; absent leaves the printed one.
+       */
+      power?: Amount | null;
+      /**
+       * What their toughness is; absent leaves the printed one.
+       */
+      toughness?: Amount | null;
     }
   | {
       /**
@@ -718,6 +1567,105 @@ export type StaticEffect =
        */
       affects: Affected;
       kind: "cantBlock";
+    }
+  | {
+      /**
+       * Which attacking creatures this applies to.
+       */
+      affects: Affected;
+      /**
+       * Which creatures may not block them.
+       */
+      blockers: ObjectSelector;
+      kind: "cantBeBlockedBy";
+    }
+  | {
+      /**
+       * Which objects this applies to.
+       */
+      affects: Affected;
+      kind: "mustAttack";
+    }
+  | {
+      /**
+       * Which objects this protects.
+       */
+      affects: Affected;
+      /**
+       * Whose spells and abilities can't target them.
+       */
+      by: PlayerSelector;
+      kind: "cantBeTargeted";
+    }
+  | {
+      /**
+       * Which spells this applies to, selected as the cards they are cast from.
+       */
+      affects: ObjectSelector;
+      /**
+       * Whose spells; every player's when absent.
+       */
+      caster?: PlayerSelector | null;
+      /**
+       * How much generic mana is added to the cost; negative makes it cheaper,
+       * and a reduction never takes a cost below its coloured pips (CR 601.2f).
+       */
+      generic: Amount;
+      kind: "costModification";
+    }
+  | {
+      /**
+       * Which objects this applies to.
+       */
+      affects: Affected;
+      kind: "entersTapped";
+    }
+  | {
+      /**
+       * Which permanents this applies to.
+       */
+      affects: Affected;
+      /**
+       * How many.
+       */
+      amount: Amount;
+      /**
+       * Which kind of counter.
+       */
+      counter: CounterKind;
+      kind: "entersWithCounters";
+    }
+  | {
+      /**
+       * Which objects this applies to.
+       */
+      affects: Affected;
+      kind: "hasFlash";
+    }
+  | {
+      kind: "additionalLandDrop";
+      /**
+       * Which players this applies to.
+       */
+      players: PlayerSelector;
+    }
+  | {
+      kind: "maxHandSize";
+      /**
+       * Which players this applies to.
+       */
+      players: PlayerSelector;
+      /**
+       * Their new maximum hand size; absent means no maximum.
+       */
+      size?: Amount | null;
+    }
+  | {
+      kind: "cantGainLife";
+      /**
+       * Which players this applies to.
+       */
+      players: PlayerSelector;
     };
 /**
  * What a static ability applies to.
@@ -740,6 +1688,79 @@ export type Affected =
        * What the affected objects have to be.
        */
       selector: ObjectSelector;
+    };
+/**
+ * What a replacement ability watches for (CR 614).
+ *
+ * A replacement is not a trigger: it does not use the stack and it does not
+ * wait for priority. It watches an event that is *about to* happen and swaps it
+ * for something else — which is why the list is short and every name starts
+ * with "would".
+ */
+export type ReplacementEvent =
+  | {
+      /**
+       * Whether only combat damage counts.
+       */
+      combatOnly?: boolean;
+      kind: "wouldBeDealtDamage";
+      /**
+       * What dealt or was dealt the damage, depending on the variant.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "wouldDie";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "wouldEnterBattlefield";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "wouldDraw";
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      kind: "wouldGainLife";
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      /**
+       * Where from; anywhere when absent.
+       */
+      from?: Zone | null;
+      kind: "wouldBePutIntoGraveyard";
+      /**
+       * What is moving.
+       */
+      object?: ObjectSelector;
+    };
+/**
+ * What a replacement effect puts in the event's place.
+ */
+export type ReplaceWith =
+  | {
+      /**
+       * What happens instead, in order.
+       */
+      effects: Effect[];
+      kind: "effects";
+    }
+  | {
+      kind: "prevent";
     };
 /**
  * The supertypes.
