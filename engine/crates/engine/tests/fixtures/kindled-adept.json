@@ -1,0 +1,63 @@
+{
+  "key": "fixture:kindled-adept",
+  "name": "Kindled Adept",
+  "printed": {
+    "manaCost": "{1}{R}",
+    "manaValue": 2,
+    "typeLine": "Creature — Human Shaman",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Shaman"
+    ],
+    "colors": [
+      "R"
+    ],
+    "power": "1",
+    "toughness": "2",
+    "oracleText": "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn."
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.",
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        },
+        "spell": {},
+        "excludingTypes": [
+          "creature"
+        ]
+      },
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "self"
+          },
+          "power": {
+            "kind": "const",
+            "value": 1
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 1
+          },
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

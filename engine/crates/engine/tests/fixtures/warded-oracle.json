@@ -1,0 +1,45 @@
+{
+  "key": "fixture:warded-oracle",
+  "name": "Warded Oracle",
+  "printed": {
+    "manaCost": "{2}{U}",
+    "manaValue": 3,
+    "typeLine": "Creature — Human Wizard",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "colors": [
+      "U"
+    ],
+    "power": "2",
+    "toughness": "3",
+    "oracleText": "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Ward {2}",
+      "keyword": {
+        "kind": "ward",
+        "cost": [
+          {
+            "kind": "mana",
+            "mana": "{2}"
+          }
+        ]
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

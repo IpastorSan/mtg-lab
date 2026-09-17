@@ -1,0 +1,60 @@
+{
+  "key": "fixture:bronze-blade",
+  "name": "Bronze Blade",
+  "printed": {
+    "manaCost": "{1}",
+    "manaValue": 1,
+    "typeLine": "Artifact — Equipment",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "Equipment"
+    ],
+    "oracleText": "Equipped creature gets +2/+0.\nEquip {2}"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Equipped creature gets +2/+0.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "equipped"
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 2
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Equip {2}",
+      "keyword": {
+        "kind": "equip",
+        "cost": [
+          {
+            "kind": "mana",
+            "mana": "{2}"
+          }
+        ]
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

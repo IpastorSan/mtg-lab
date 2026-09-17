@@ -190,6 +190,13 @@ pub fn fixture_decks(cards: &CardIndex) -> Vec<DeckConfig> {
 /// fixtures carry — flying, reach, first strike, double strike, deathtouch,
 /// trample, menace, vigilance, defender, lifelink, indestructible, hexproof and
 /// haste — plus an anthem, an aura and two burn spells to make the board move.
+///
+/// Since MTG-21 they also carry the things the interpreter grew: a dies-trigger,
+/// an attack trigger that makes a token, a prowess-shaped spell trigger, an
+/// end-step trigger, an Equipment, a ward creature, a kicker spell, and two ways
+/// of putting counters on a creature. That is what makes the fuzzer worth
+/// running against them — an invariant only catches a bug in code the random
+/// pilots actually reach.
 const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
     (
         "Selesnya Beasts",
@@ -197,16 +204,19 @@ const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
             (11, "fixture:forest"),
             (11, "fixture:plains"),
             (4, "fixture:canopy-spider"),
-            (4, "fixture:grizzly-bears"),
-            (4, "fixture:hexproof-sentinel"),
-            (3, "fixture:rampaging-brute"),
-            (4, "fixture:blessed-cleric"),
-            (4, "fixture:sword-sergeant"),
-            (4, "fixture:watchful-knight"),
-            (3, "fixture:stone-guardian"),
+            (3, "fixture:grizzly-bears"),
+            (3, "fixture:hexproof-sentinel"),
+            (2, "fixture:rampaging-brute"),
+            (3, "fixture:blessed-cleric"),
+            (3, "fixture:sword-sergeant"),
+            (3, "fixture:watchful-knight"),
+            (2, "fixture:stone-guardian"),
             (2, "fixture:anthem-of-champions"),
-            (4, "fixture:giant-growth"),
+            (3, "fixture:giant-growth"),
             (2, "fixture:pacifism"),
+            (4, "fixture:nurturing-druid"),
+            (2, "fixture:muster-sergeant"),
+            (2, "fixture:bronze-blade"),
         ],
     ),
     (
@@ -214,13 +224,17 @@ const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
         &[
             (12, "fixture:mountain"),
             (12, "fixture:swamp"),
-            (6, "fixture:reckless-raider"),
-            (6, "fixture:snarling-pack"),
-            (6, "fixture:twinblade-duelist"),
-            (4, "fixture:hill-giant"),
-            (6, "fixture:venom-adder"),
+            (5, "fixture:reckless-raider"),
+            (4, "fixture:snarling-pack"),
+            (5, "fixture:twinblade-duelist"),
+            (3, "fixture:hill-giant"),
+            (3, "fixture:venom-adder"),
             (4, "fixture:lightning-strike"),
-            (4, "fixture:disfigure"),
+            (2, "fixture:disfigure"),
+            (4, "fixture:bloodthorn-vampire"),
+            (2, "fixture:kindled-adept"),
+            (2, "fixture:searing-blast"),
+            (2, "fixture:withering-touch"),
         ],
     ),
     (
@@ -228,18 +242,21 @@ const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
         &[
             (12, "fixture:island"),
             (12, "fixture:plains"),
-            (8, "fixture:storm-crow"),
+            (6, "fixture:storm-crow"),
             (4, "fixture:blessed-cleric"),
-            (4, "fixture:sword-sergeant"),
-            (4, "fixture:watchful-knight"),
-            (4, "fixture:stone-guardian"),
+            (3, "fixture:sword-sergeant"),
+            (3, "fixture:watchful-knight"),
+            (3, "fixture:stone-guardian"),
             (4, "fixture:barricade-wall"),
             (4, "fixture:veteran-captain"),
             (2, "fixture:lone-champion"),
             (2, "fixture:pacifism"),
+            (3, "fixture:warded-oracle"),
+            (2, "fixture:tithe-collector"),
         ],
     ),
 ];
+
 
 /// Keep the lines the index can play, and say what the rest were.
 fn restrict(list: &StarterDeck, by_name: &NameIndex<'_>) -> LoadedDeck {

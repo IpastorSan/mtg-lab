@@ -1,0 +1,54 @@
+{
+  "key": "fixture:withering-touch",
+  "name": "Withering Touch",
+  "printed": {
+    "manaCost": "{B}",
+    "manaValue": 1,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "colors": [
+      "B"
+    ],
+    "oracleText": "Put a -1/-1 counter on target creature."
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Put a -1/-1 counter on target creature.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addCounters",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "counter": "-1/-1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

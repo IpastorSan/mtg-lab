@@ -1,0 +1,82 @@
+{
+  "key": "fixture:searing-blast",
+  "name": "Searing Blast",
+  "printed": {
+    "manaCost": "{R}",
+    "manaValue": 1,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "colors": [
+      "R"
+    ],
+    "oracleText": "Kicker {2}\nSearing Blast deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead."
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Kicker {2}",
+      "keyword": {
+        "kind": "kicker",
+        "cost": [
+          {
+            "kind": "mana",
+            "mana": "{2}"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "text": "Searing Blast deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
+      "targets": [
+        {
+          "kind": "any"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "wasKicked"
+          },
+          "then": [
+            {
+              "kind": "dealDamage",
+              "target": {
+                "kind": "target",
+                "index": 0
+              },
+              "amount": {
+                "kind": "const",
+                "value": 4
+              }
+            }
+          ],
+          "otherwise": [
+            {
+              "kind": "dealDamage",
+              "target": {
+                "kind": "target",
+                "index": 0
+              },
+              "amount": {
+                "kind": "const",
+                "value": 2
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

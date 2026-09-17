@@ -1,0 +1,62 @@
+{
+  "key": "fixture:bloodthorn-vampire",
+  "name": "Bloodthorn Vampire",
+  "printed": {
+    "manaCost": "{1}{B}",
+    "manaValue": 2,
+    "typeLine": "Creature — Vampire",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Vampire"
+    ],
+    "colors": [
+      "B"
+    ],
+    "power": "2",
+    "toughness": "1",
+    "oracleText": "Whenever a creature you control dies, each opponent loses 1 life."
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever a creature you control dies, each opponent loses 1 life.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "loseLife",
+          "player": {
+            "kind": "eachOpponent"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ],
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

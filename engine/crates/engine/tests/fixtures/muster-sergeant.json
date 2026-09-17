@@ -1,0 +1,63 @@
+{
+  "key": "fixture:muster-sergeant",
+  "name": "Muster Sergeant",
+  "printed": {
+    "manaCost": "{2}{W}",
+    "manaValue": 3,
+    "typeLine": "Creature — Human Soldier",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Soldier"
+    ],
+    "colors": [
+      "W"
+    ],
+    "power": "2",
+    "toughness": "2",
+    "oracleText": "Whenever one or more creatures you control attack, create a 1/1 white Soldier creature token."
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever one or more creatures you control attack, create a 1/1 white Soldier creature token.",
+      "on": {
+        "kind": "oneOrMore",
+        "event": {
+          "kind": "attacks",
+          "object": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:soldier",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

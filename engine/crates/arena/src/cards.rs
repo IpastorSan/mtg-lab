@@ -62,7 +62,7 @@ pub fn load_dir(dir: &Path) -> Result<CardIndex, PathError> {
     Ok(index)
 }
 
-/// The engine's own fixture cards: 28 hand-written cards with every combat
+/// The engine's own fixture cards: 37 hand-written cards with every combat
 /// keyword between them.
 ///
 /// The fuzzer's default card set until `data/cards/compiled/` is filled by the
