@@ -51,7 +51,7 @@ fn every_example_parses_validates_and_serialises_back_byte_for_byte() {
 }
 
 #[test]
-fn the_examples_cover_the_shapes_v0_can_express() {
+fn the_examples_cover_the_shapes_the_dsl_can_express() {
     let names: Vec<String> = examples()
         .into_iter()
         .map(|(path, _)| path.file_stem().expect("a file name").to_string_lossy().into_owned())
@@ -64,6 +64,8 @@ fn the_examples_cover_the_shapes_v0_can_express() {
             "anthem-of-champions",
             // a spell with a target and a token
             "bake-into-a-pie",
+            // a worked example: an optional additional cost read back as a condition
+            "burst-lightning",
             // a vanilla creature: no abilities at all
             "grizzly-bears",
             // an Aura: a keyword with a parameter plus two static effects
@@ -74,8 +76,28 @@ fn the_examples_cover_the_shapes_v0_can_express() {
             "shock",
             // a token definition with an activated ability
             "token-food",
+            // a worked example: a trigger that watches from two zones and targets
+            "vengeful-bloodwitch",
         ]
     );
+}
+
+/// The four cards `docs/engine-design.md` works through by hand.
+///
+/// They are the acceptance test of the vocabulary: if one of them cannot be
+/// said, the schema is short of something the design says it holds. Named here
+/// rather than only sitting in the directory so that deleting one is a failing
+/// test and not a quiet loss of coverage.
+#[test]
+fn the_worked_examples_of_the_design_doc_are_all_here() {
+    let names: Vec<String> = examples()
+        .into_iter()
+        .map(|(path, _)| path.file_stem().expect("a file name").to_string_lossy().into_owned())
+        .collect();
+    for worked in ["pacifism", "bake-into-a-pie", "token-food", "vengeful-bloodwitch"] {
+        assert!(names.iter().any(|it| it == worked), "the design doc works {worked} through");
+    }
+    assert!(names.iter().any(|it| it == "burst-lightning"));
 }
 
 #[test]

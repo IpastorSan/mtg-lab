@@ -1,0 +1,66 @@
+{
+  "name": "Bake into a Pie destroys a creature and leaves a Food behind",
+  "card": "1b9ec782-0ba1-41f1-bc39-d3302494ecb3",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "1b9ec782-0ba1-41f1-bc39-d3302494ecb3",
+            "label": "pie"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "fixture:swamp"
+          },
+          {
+            "card": "fixture:swamp"
+          },
+          {
+            "card": "fixture:swamp"
+          },
+          {
+            "card": "fixture:swamp"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "14c8f55d-d177-4c25-a931-ebeb9e6062a0",
+            "label": "bear"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "pie",
+      "targets": [
+        "bear"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "bear",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "tokens",
+      "player": 0,
+      "token": "token:food",
+      "count": 1
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

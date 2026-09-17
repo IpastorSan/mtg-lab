@@ -259,7 +259,7 @@ pub struct CastStep {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<u32>,
     /// Whether to pay an optional additional cost, such as a kicker.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_false")]
     pub kicked: bool,
 }
 

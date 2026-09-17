@@ -1,0 +1,82 @@
+{
+  "key": "4cdbc466-42fc-471f-beab-397caec18101",
+  "name": "Vengeful Bloodwitch",
+  "printed": {
+    "manaCost": "{1}{B}",
+    "manaValue": 2,
+    "typeLine": "Creature — Vampire Warlock",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Vampire",
+      "Warlock"
+    ],
+    "colors": [
+      "B"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": "Whenever this creature or another creature you control dies, target opponent loses 1 life and you gain 1 life."
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature or another creature you control dies, target opponent loses 1 life and you gain 1 life.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "kind": "player",
+          "who": {
+            "kind": "opponent"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "loseLife",
+          "player": {
+            "kind": "target",
+            "index": 0
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        },
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ],
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

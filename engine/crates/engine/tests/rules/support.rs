@@ -7,8 +7,12 @@
 //! ids — because a rule that only holds when you reach into the state is a rule
 //! the bridge and the pilots do not have.
 //!
-//! This is the hand-rolled ancestor of the scenario DSL in
-//! `docs/engine-design.md`, which arrives with MTG-18 and will replace it.
+//! [`Table`] is the fluent, Rust-side way to write one of these; the JSON one is
+//! `carddsl::Scenario`, run by `engine::testing::scenario`. Both exist on
+//! purpose — a rule test wants to check what the engine *offered* and what it
+//! *refused*, which is a Rust assertion and not a JSON claim — and they share
+//! the one thing they must not disagree about: which questions have a single
+//! answer, which is [`engine::testing::auto_answer`].
 
 use std::fs;
 use std::path::PathBuf;
@@ -17,6 +21,7 @@ use carddsl::CardDef;
 use engine::advance::{DeckConfig, GameConfig, advance};
 use engine::decision::{ActionOption, Decision, DecisionRequest};
 use engine::state::{CardIndex, GameRules, GameState, ObjectId, PlayerId, Step, Zone};
+use engine::testing::auto_answer;
 use engine::{GameEvent, new_game};
 
 /// The seat that acts first in every one of these tests.
@@ -399,21 +404,15 @@ impl Table {
     }
 
     /// The most boring legal answer to whatever is pending.
+    ///
+    /// [`engine::testing::auto_answer`] is the one place that knows which
+    /// questions have only one answer, because the scenario runner has to know
+    /// the same thing: anything it will not answer is a choice, and a test that
+    /// walks into one meant to say what it chose.
     fn boring_answer(&mut self) -> Decision {
-        match self.request() {
-            DecisionRequest::ChooseCards(request) => {
-                let ids: Vec<String> = request
-                    .choices
-                    .iter()
-                    .take(request.min as usize)
-                    .map(|it| it.id.clone())
-                    .collect();
-                Decision::choose_cards(&ids)
-            }
-            DecisionRequest::DeclareAttackers(_) => Decision::declare_attackers(&[]),
-            DecisionRequest::DeclareBlockers(_) => Decision::declare_blockers(&[]),
-            _ => Decision::priority("pass"),
-        }
+        let request = self.request();
+        auto_answer(request)
+            .unwrap_or_else(|| panic!("`{}` is a choice; the test has to make it", request.kind()))
     }
 
     /// What a permanent's power and toughness currently are, after layers.
@@ -452,18 +451,15 @@ impl Table {
                 self.events.clear();
                 return;
             }
-            let answer = match self.state.pending.as_ref().map(|it| &it.request) {
-                Some(DecisionRequest::Mulligan(_)) => Decision::mulligan("keep"),
-                Some(DecisionRequest::Priority(_)) => Decision::priority("pass"),
-                Some(other) => panic!("setting up should not ask for {}", other.kind()),
-                None => {
-                    let state = std::mem::replace(&mut self.state, empty_state());
-                    let result = advance(&self.cards, state, None).expect("nothing was pending");
-                    self.state = result.state;
-                    self.events.extend(result.events);
-                    continue;
-                }
+            let Some(request) = self.state.pending.as_ref().map(|it| &it.request) else {
+                let state = std::mem::replace(&mut self.state, empty_state());
+                let result = advance(&self.cards, state, None).expect("nothing was pending");
+                self.state = result.state;
+                self.events.extend(result.events);
+                continue;
             };
+            let answer = auto_answer(request)
+                .unwrap_or_else(|| panic!("setting up should not ask for {}", request.kind()));
             self.answer(&answer);
         }
         panic!("the game never reached a main phase");

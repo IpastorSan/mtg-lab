@@ -1,0 +1,62 @@
+{
+  "name": "Vengeful Bloodwitch drains when a creature you control dies",
+  "card": "4cdbc466-42fc-471f-beab-397caec18101",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "fixture:lightning-strike",
+            "label": "strike"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "4cdbc466-42fc-471f-beab-397caec18101",
+            "label": "witch"
+          },
+          {
+            "card": "14c8f55d-d177-4c25-a931-ebeb9e6062a0",
+            "label": "bear"
+          },
+          {
+            "card": "fixture:mountain"
+          },
+          {
+            "card": "fixture:mountain"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "strike",
+      "targets": [
+        "bear"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "bear",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "life",
+      "player": 1,
+      "value": 19
+    },
+    {
+      "kind": "life",
+      "player": 0,
+      "value": 21
+    }
+  ]
+}

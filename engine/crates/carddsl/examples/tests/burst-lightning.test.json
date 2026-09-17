@@ -1,0 +1,44 @@
+{
+  "name": "Burst Lightning deals 2 to a player when it is not kicked",
+  "card": "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b",
+            "label": "bolt"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "fixture:mountain"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "bolt",
+      "targets": [
+        "player:1"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "life",
+      "player": 1,
+      "value": 18
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

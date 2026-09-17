@@ -10,6 +10,7 @@ use carddsl::card::{CardDef, CardType, Meta, Printed, Supertype, Support, Suppor
 use engine::advance::{DeckConfig, GameConfig, advance, new_game};
 use engine::decision::{Choice, Decision, DecisionRequest};
 use engine::state::{CardIndex, GameRules, GameState, PlayerId, Step, Zone};
+use engine::testing::auto_answer;
 use engine::{EngineError, view_for};
 
 // --- fixtures ----------------------------------------------------------------
@@ -76,27 +77,14 @@ fn lands_only_game(seed: &str, turn_limit: u32) -> (CardIndex, GameState) {
 // --- pilots ------------------------------------------------------------------
 
 /// Answer anything with the most boring legal answer.
+///
+/// [`engine::testing::auto_answer`] rather than a pilot of this file's own: it
+/// is the same list of "questions with one answer" the scenario runner uses, and
+/// two copies of that list would eventually disagree about which questions a
+/// test is allowed to ignore.
 fn pass_everything(request: &DecisionRequest) -> Decision {
-    match request {
-        DecisionRequest::Priority(_) => Decision::priority("pass"),
-        DecisionRequest::Mulligan(_) => Decision::mulligan("keep"),
-        DecisionRequest::BottomCards(request) => {
-            let ids: Vec<String> = request
-                .choices
-                .iter()
-                .take(request.count as usize)
-                .map(|it| it.id.clone())
-                .collect();
-            Decision::bottom_cards(&ids)
-        }
-        // The cleanup discard: throw away whatever is at the front of the hand.
-        DecisionRequest::ChooseCards(request) => {
-            let ids: Vec<String> =
-                request.choices.iter().take(request.min as usize).map(|it| it.id.clone()).collect();
-            Decision::choose_cards(&ids)
-        }
-        other => panic!("this milestone should not ask for {}", other.kind()),
-    }
+    auto_answer(request)
+        .unwrap_or_else(|| panic!("a lands-only game should not ask for {}", request.kind()))
 }
 
 /// Answer whatever is pending, and take the game one call further.
