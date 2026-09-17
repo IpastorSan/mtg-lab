@@ -145,12 +145,45 @@ export function readSupport(path: string): SupportIndex {
  * unsorted map would make every run a diff of the whole file.
  */
 export function writeSupport(path: string, cards: readonly CardDef[]): SupportIndex {
-  const index = readSupport(path);
-  for (const card of cards) {
-    const reasons = card.support.reasons ?? [];
-    index[card.key] = {
-      name: card.name,
+  return applySupport(
+    path,
+    cards.map((card) => ({
+      card,
       status: card.support.status,
+      ...(card.support.reasons === undefined ? {} : { reasons: card.support.reasons }),
+    })),
+  );
+}
+
+/** One card's verdict, as the review loop (not the compiler) decided it. */
+export interface SupportVerdict {
+  readonly card: CardDef;
+  readonly status: CardDef['support']['status'];
+  readonly reasons?: readonly string[];
+}
+
+/**
+ * Fold reviewed verdicts into `support.json`.
+ *
+ * The one rule beyond merging: a failing test may only *downgrade* a card the
+ * compiler called `supported`. A `partial` card stays partial whatever its tests
+ * say, because the two are different facts — `partial` is "a line of this card
+ * could not be written in the DSL", and `needs-review` is "the lines that were
+ * written do not hold". Overwriting the first with the second would hide the
+ * vocabulary gap that `cards gaps` reads out of it.
+ */
+export function applySupport(path: string, verdicts: readonly SupportVerdict[]): SupportIndex {
+  const index = readSupport(path);
+  for (const verdict of verdicts) {
+    const previous = index[verdict.card.key];
+    const status =
+      previous?.status === 'partial' || previous?.status === 'unsupported'
+        ? previous.status
+        : verdict.status;
+    const reasons = verdict.reasons ?? [];
+    index[verdict.card.key] = {
+      name: verdict.card.name,
+      status,
       ...(reasons.length === 0 ? {} : { reasons: [...reasons] }),
     };
   }

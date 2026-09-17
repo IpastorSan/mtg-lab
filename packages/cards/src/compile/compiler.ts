@@ -97,6 +97,23 @@ export interface CompileOutput {
 }
 
 /**
+ * What a failed test tells the model when the card is asked for again.
+ *
+ * This is the review loop's input: the abilities it wrote last time, the
+ * scenarios that did not hold, and what the engine said when they did not. All
+ * three, because any one of them alone leaves the model guessing which of the
+ * three things it got wrong — the translation, the board, or the rules.
+ */
+export interface RecompileHint {
+  readonly previous: readonly Ability[];
+  readonly failingTests: readonly {
+    readonly test: string;
+    readonly failures: readonly { readonly at: string; readonly message: string }[];
+  }[];
+  readonly engineErrors: readonly string[];
+}
+
+/**
  * The slice of the Anthropic SDK this module uses.
  *
  * Structural, so a real `new Anthropic()` satisfies it and a test's stub does
@@ -141,6 +158,10 @@ export interface CompileOptions {
   /** The bridge. Optional so a unit test can run without a built engine. */
   readonly validator?: CardValidator | null;
   readonly model?: string;
+  /** How hard the model thinks; `high` unless the review loop escalates. */
+  readonly effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+  /** What the previous attempt got wrong, when this is a repair. */
+  readonly recompile?: RecompileHint;
   /** Defaults to the committed bundle `ajv` also validates against. */
   readonly schemas?: SchemaBundle;
   /** Where a per-attempt line goes; silent by default. */
@@ -262,11 +283,27 @@ export async function compileWithModel(
   const meta = metaFrom(llmMetaOptions(bundle.sourceHash, schemas.schemaVersion, model));
 
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: cardTurn(bundle) }];
+  // A repair starts from the answer that failed rather than from nothing: the
+  // conversation carries what the model wrote and what the engine did with it,
+  // so the only thing it has to work out is which line was wrong.
+  if (options.recompile !== undefined) {
+    messages.push(
+      {
+        role: 'assistant',
+        content: JSON.stringify({
+          abilities: options.recompile.previous,
+          notes: '',
+          confidence: 1,
+        }),
+      },
+      { role: 'user', content: correction(options.recompile) },
+    );
+  }
   const rejected: Violation[][] = [];
   const totals = new UsageTotals(model);
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    const message = await ask(options.client, model, schemas, messages);
+    const message = await ask(options.client, model, schemas, messages, options.effort ?? 'high');
     totals.add(message.usage);
 
     const answer = textOf(message);
@@ -309,6 +346,7 @@ async function ask(
   model: string,
   schemas: SchemaBundle,
   messages: readonly Anthropic.MessageParam[],
+  effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max',
 ): Promise<Anthropic.Message> {
   return await client.messages
     .stream({
@@ -326,7 +364,7 @@ async function ask(
       ],
       thinking: { type: 'adaptive' },
       output_config: {
-        effort: 'high',
+        effort,
         format: { type: 'json_schema', schema: compileOutputSchema(schemas) },
       },
       messages: [...messages],
@@ -460,6 +498,39 @@ function retry(violations: readonly Violation[]): string {
     'Fix all of them and return the whole object again. If a line cannot be expressed',
     'in the vocabulary, make it an `unsupported` ability rather than approximating it.',
   ].join('\n');
+}
+
+/**
+ * What the review loop says when the tests, not the schema, are the problem.
+ *
+ * Deliberately not a second copy of `retry`: nothing here is a violation, and
+ * telling the model it "did not validate" would send it looking for a shape
+ * error that is not there. What it gets instead is the board the engine built,
+ * what the engine said about it, and the instruction that matters — the card
+ * passed every check before this one and the text is not the thing to change.
+ */
+function correction(hint: RecompileHint): string {
+  const lines = [
+    'Your translation of this card passed every schema and engine check, but the',
+    'scenarios generated from it do not hold. The engine played them and said:',
+    '',
+  ];
+  for (const test of hint.failingTests) {
+    lines.push(`- **${test.test}**`);
+    for (const failure of test.failures) {
+      lines.push(`  - \`${failure.at}\`: ${failure.message}`);
+    }
+  }
+  for (const error of hint.engineErrors) lines.push(`- the engine said: ${error}`);
+  lines.push(
+    '',
+    'The tests are generated from the printed facts and the oracle text, so all of',
+    'them are claims the card makes. Work out which ability is wrong and return the',
+    'whole object again, with the corrected abilities. Do not change the oracle text.',
+    'If the behaviour really cannot be expressed in the vocabulary, say so with an',
+    '`unsupported` ability carrying a `proposal` rather than approximating it.',
+  );
+  return lines.join('\n');
 }
 
 /** Tokens and dollars, summed across the attempts one card took. */
