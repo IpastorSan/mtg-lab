@@ -52,7 +52,7 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
         {card !== null && (
           <>
             <SheetHeader>
-              <SheetTitle className="flex items-start justify-between gap-3 pr-6">
+              <SheetTitle className="flex items-start justify-between gap-3 pr-10">
                 <span>{card.name}</span>
                 <ManaCost cost={card.manaCost} className="mt-1.5 shrink-0" />
               </SheetTitle>

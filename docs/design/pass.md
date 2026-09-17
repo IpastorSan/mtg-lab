@@ -1,0 +1,164 @@
+# The brand pass — what `apps/web` looks like now, and why
+
+MTG-39 applied `brief.md` to the catalogue. The brief is still the spec; this file is the
+record of what the build decided when the spec met 3,479 real cards, and it is the place to
+look before changing any of it back.
+
+---
+
+## Before / after
+
+Same viewport (1440×980), same pool, same page. "Before" is MTG-37's scaffold: vanilla
+shadcn `radix-nova`, Geist, neutral greys, identical in all five themes because the palettes
+had not landed yet.
+
+| Theme                | Before                             | After                             |
+| -------------------- | ---------------------------------- | --------------------------------- |
+| **Plains** (lightest) | `screenshots/before-plains.png`   | `screenshots/after-plains.png`   |
+| **Mountain** (mid)    | `screenshots/before-mountain.png` | `screenshots/after-mountain.png` |
+| **Swamp** (darkest)   | `screenshots/before-swamp.png`    | `screenshots/after-swamp.png`    |
+
+Three more, after only, for the surfaces a grid shot cannot show:
+
+| What | File |
+| ---- | ---- |
+| The drawer, Forest — a two-colour card, both pigments as chips, the Scryfall image untouched | `screenshots/after-drawer-forest.png` |
+| An empty filter, Island — the chest plate dissolved into the paper | `screenshots/after-empty-island.png` |
+| 414px, Plains — the land switcher wrapped, one column, no sideways scroll | `screenshots/after-mobile-plains.png` |
+
+The five preview screenshots from MTG-38 (`screenshots/{plains,island,…}.png`) are the
+design's own, not the app's, and are left alone.
+
+---
+
+## Where the tokens live
+
+`docs/design/tokens.css` is the source of truth and stays outside the app, because
+`preview.html` renders it with no bundler and a palette nobody can see without a Next build
+is a palette nobody will judge.
+
+The app keeps a **copy** at `apps/web/src/app/tokens.css`. Importing the original was tried
+and rejected: Tailwind inlines an `@import` without rebasing the `url()`s inside it, and
+`design/` is not served by Next in any case. `apps/web/scripts/sync-tokens.mjs` writes the
+copy and changes exactly one thing — `../../design/art/` becomes `/art/`. `next build` runs
+it with `--check` first, so a token that moved in the brief and not in the app fails a root
+gate rather than shipping.
+
+`globals.css` then re-points the three `--font-*` tokens at the `next/font` variables, and
+maps the brief's scale into Tailwind with `@theme inline` — **replacing** Tailwind's own
+sizes and radii rather than extending them, so `text-sm` means the brief's 13px even inside
+a shadcn class string nobody rewrote.
+
+---
+
+## Contrast — re-measured against rendered colour
+
+Every pair of § 3.3, read back out of `getComputedStyle` in a real Chromium after the theme
+was applied, so this is what the browser resolved and not what the hex values predicted.
+**AA body text needs 4.5:1. The lowest value anywhere is 4.56.**
+
+| pair | plains | island | mountain | forest | swamp |
+| --- | --- | --- | --- | --- | --- |
+| `foreground` on `background` | 12.42 | 12.56 | 10.76 | 12.04 | 11.70 |
+| `primary` on `background` | 4.77 | 5.73 | 5.22 | 6.88 | 7.09 |
+| `primary-foreground` on `primary` | 5.62 | 6.43 | 6.69 | 7.83 | 7.00 |
+| `card-foreground` on `card` | 13.74 | 14.09 | 9.17 | 10.23 | 10.82 |
+| `secondary-foreground` on `secondary` | 7.93 | 7.78 | 7.90 | 8.74 | 9.61 |
+| `muted-foreground` on `background` | 5.34 | 5.38 | 5.80 | 7.33 | 5.61 |
+| `muted-foreground` on `muted` | **4.76** | 4.83 | **4.56** | 5.65 | 4.87 |
+| `accent-foreground` on `accent` | 7.20 | 5.27 | 8.80 | 7.20 | 6.07 |
+| `destructive` on `background` | 5.63 | 6.33 | 5.41 | 5.44 | 4.97 |
+| `mtg-w-text` on `background` | **4.77** | 4.88 | 5.56 | 6.00 | 7.59 |
+| `mtg-u-text` on `background` | 5.60 | 5.73 | 6.02 | 6.50 | 8.22 |
+| `mtg-b-text` on `background` | 7.72 | 7.90 | 5.20 | 5.61 | 7.09 |
+| `mtg-r-text` on `background` | 5.63 | 5.76 | 5.04 | 5.44 | 6.88 |
+| `mtg-g-text` on `background` | 5.90 | 6.04 | 6.38 | 6.88 | 8.71 |
+| `mtg-c-text` on `background` | 5.86 | 5.57 | 5.96 | 6.60 | 6.71 |
+| `mtg-*-ink` on its pigment | 4.87–7.29, the same in all five themes |
+
+The table matches the brief's to the second decimal, which is the useful result: nothing in
+the app is quietly resolving a different colour than the brief wrote down.
+
+Separately, `apps/web/e2e/contrast.spec.ts` runs axe's `color-contrast` rule over the
+rendered catalogue **and** the open drawer, once per land — five tests, and they assert on
+`passes` as well as `violations` so a rule that matched nothing cannot pass silently.
+
+---
+
+## What the build decided
+
+### The card tile is text, not a card image
+
+The largest change in the pass, and it was forced. Colour identity is said with a wash
+bleeding in from the binding edge (§ 2.1), and § 0 forbids the wash — or any tint, filter or
+blend — from touching a Scryfall image. A tile that *is* an image therefore has nowhere to
+put the one gesture this design is built on.
+
+Two more reasons agree. Rules text is what a deck builder reads, and at grid scale printed
+rules text is unreadable while 13px Spectral is not. And forty-eight hotlinked images per
+page is forty-eight requests to somebody else's CDN for something nobody asked to see yet.
+
+The real card is one hover away (`HoverCard`, one image, on demand) and the whole card is in
+the drawer. Both uncropped, unmodified, untinted, with the artist credited.
+
+### The wash is a bleed, not a fill
+
+The preview drew the wash across 46% of the tile with `--muted-foreground` type over it.
+Measured against rendered colour, `--muted-foreground` over even a 15% veil of `--mtg-b` is
+3.8:1 on Plains — and both the type line and the tile footer are `--muted-foreground`. There
+is no opacity at which a wash is both visible under text and AA-compliant.
+
+So the pigment takes the binding gutter at full strength — 28px, spreading to 36px on hover
+over 220ms — and the text keeps clean paper, inset 44px by `.identity-wash > *`. A
+multicoloured card gets one band per colour down that edge, each taller than its share so
+they overlap and blend, which means you can still count the colours off a tile at arm's
+length. `src/lib/identity.ts` is the only thing that builds it.
+
+### Components
+
+`components/ui/` is no longer prettier-ignored: the ignore existed so this pass could read a
+clean diff against upstream, and the pass has happened. Every class string was rewritten and
+**no Radix primitive or data attribute was**. Focus is one `:focus-visible` rule in
+`@layer base` rather than a ring class per component, so it cannot be dropped by a rewrite —
+which also means no component may carry `outline-none`.
+
+Three from the brief's list are **not** here, and deliberately:
+
+- **Tabs** — the app's only tabbed thing is the three sections in the header, and those are
+  navigation. They got the brief's Tabs *treatment* (hairline under the row, 2px `--primary`
+  underline plus `--foreground` on the current one) as real links with `aria-current`.
+- **Table** — nothing in the catalogue is tabular. It arrives with the benchmark (MTG-31).
+- **Dropdown menu** — deleted. The theme switcher was its only caller, and the switcher is
+  now the five land buttons the brief drew.
+
+`card.tsx` was added, because the tile needs it: it is the only surface allowed
+`--radius-card`, and it is what the wash clips to.
+
+### Assets
+
+`parchment.webp`, the five washes, `empty-deck.webp` and `mark-512.webp` are copied into
+`apps/web/public/art/`; `design/art/` stays the archive. `mark-64.png` became
+`src/app/icon.png`, which is Next's favicon convention.
+
+`hero-catalogue.webp` is **not** shipped. § 5.1's catalogue has no hero, the page's single
+job is dense reading, and the count on its type-line rule is already the page's header. The
+plate lands with the home page, when `/` stops being a redirect.
+
+The five washes *are* shipped even though § 10.1 decided against a wash behind the header:
+`--wash` is a live token in the app's stylesheet, and a token that resolves to a 404 is worse
+than five static files nothing has requested yet.
+
+Two classes carry the generated art: `.plate` dissolves an illustration into the paper and,
+on the three dark themes, shows it by less light (`luminosity`, 45%) rather than lighting it
+from behind. `.mark` gets the dissolved edge and none of the dimming, because an identity
+that went grey at dusk would be a different identity.
+
+---
+
+## Checks
+
+- `pnpm web e2e` — 9 passed: the four MTG-37 smoke tests, unchanged and still green, plus one
+  contrast test per land.
+- No horizontal scroll at 400px in any of the five themes, on the grid and on the empty state.
+- Root gates: `typecheck`, `lint`, `test`, `build`, `format:check`; `cargo build`, `test`,
+  `clippy`, `fmt`.
