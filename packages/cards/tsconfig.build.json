@@ -3,5 +3,6 @@
   // The root `cards` script rebuilds before every run so the CLI always matches
   // the working tree; incremental keeps the no-change case near-instant.
   "compilerOptions": { "incremental": true },
-  "exclude": ["**/*.test.ts"]
+  // `fixtures.ts` is test data for the compiler suites, not part of the package.
+  "exclude": ["**/*.test.ts", "**/fixtures.ts"]
 }

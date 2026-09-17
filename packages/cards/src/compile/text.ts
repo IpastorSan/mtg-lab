@@ -17,14 +17,19 @@
 export const FACE_TEXT_SEPARATOR = '\n//\n';
 
 /**
- * The placeholder a card's own name folds to.
+ * The phrase a card's own name folds to.
  *
- * Oracle text spells a card's self-reference with its full name — "Shock deals 2
- * damage" — so two otherwise identical lines on two cards never match as
- * strings. MTGA's own text stores the name too, so there is no source of a
- * pre-substituted form to borrow; this is it.
+ * Oracle text spells a self-reference two ways depending on when the card was
+ * templated: older cards repeat the name ("Whenever Owlbear enters"), current
+ * ones say "this creature". Folding the name *to that phrase* rather than to a
+ * marker of our own is what makes the two forms of the same ability compare
+ * equal — which is the whole point of the normalisation, because it is how a
+ * translation written for one card becomes a fast-path hit on another.
+ *
+ * It is only ever a comparison key: nothing built from it is shown to anybody,
+ * so it reading oddly on an instant costs nothing.
  */
-export const SELF_PLACEHOLDER = 'CARDNAME';
+export const SELF_PLACEHOLDER = 'this creature';
 
 /**
  * Drop parenthesised reminder text.
