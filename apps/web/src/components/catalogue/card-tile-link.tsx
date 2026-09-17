@@ -26,11 +26,13 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 export function CardTileLink({
   href,
   name,
+  wash,
   preview,
   children,
 }: {
   href: string;
   name: string;
+  wash: Record<string, string>;
   preview: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -40,6 +42,7 @@ export function CardTileLink({
         <Link
           href={href}
           scroll={false}
+          style={wash}
           data-testid="card-tile"
           data-card-name={name}
           className="block h-full rounded-card"

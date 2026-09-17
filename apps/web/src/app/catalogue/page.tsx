@@ -56,11 +56,15 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
         {results.cards.length === 0 ? (
           <EmptyResults />
         ) : (
-          /* 268px is not a round number — it is four lines of rules text at
-             13px, which is the real constraint on how narrow a tile may be. */
+          /* One grid, two ways to size it, and `<html data-view>` picks before
+             the first paint — which is why nothing here has to know which.
+             268px is four lines of rules text at 13px, the real constraint on
+             how narrow a *text* tile may be. An art tile is sized by the wall
+             instead: 10.5rem keeps two columns at 400px, and `100%/8` caps a
+             wide screen at seven rather than letting cards shrink to stamps. */
           <ul
             data-testid="card-grid"
-            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,268px),1fr))] gap-3.5"
+            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,268px),1fr))] gap-3.5 art:grid-cols-[repeat(auto-fill,minmax(max(10.5rem,100%/8),1fr))]"
           >
             {results.cards.map((summary) => (
               <li key={summary.oracleId} className="min-w-0">

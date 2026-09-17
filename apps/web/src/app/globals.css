@@ -85,6 +85,15 @@
    what these three are. */
 @custom-variant dark (&:is([data-theme='mountain'] *, [data-theme='forest'] *, [data-theme='swamp'] *));
 
+/* The catalogue draws its grid two ways and `<html data-view>` picks, the same
+   shape as the line above: `art:` is "when the art grid is on". A variant and
+   not a rule set of our own, because a plain `display: none` in `@layer
+   components` loses to the layout utilities both panes of a tile carry, while a
+   variant utility sorts after them inside the utilities layer and wins — the
+   same cascade trap the `--card-inset` note below records, avoided rather than
+   escaped. `lib/view.ts` resolves the attribute before the first paint. */
+@custom-variant art (&:is([data-view='art'] *));
+
 @layer base {
   * {
     @apply border-border;
@@ -212,6 +221,40 @@
   .identity-wash:hover::before,
   .identity-wash:focus-within::before {
     width: 2.25rem;
+    transition: width 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  /* The same wash again in the art view, where it may not touch the picture:
+     a stripe down the binding edge of the tile, in a gutter beside the image
+     rather than over it (brief § 0 — no tint, filter or blend on a card image,
+     ever). It reads the same `--ident-bg` `lib/identity.ts` builds for the text
+     tile, so a two-colour card is two bands here too, and it spreads on hover
+     the way the tile's wash does — inside a gutter wider than the stripe, so the
+     spread never moves the image. Card images do not move (§ 7). */
+  .identity-stripe {
+    position: relative;
+    flex: none;
+    width: 0.625rem;
+  }
+
+  .identity-stripe::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 0.375rem;
+    pointer-events: none;
+    background: var(--ident-bg);
+    /* `luminance`, like the tile's wash: the parchment tile has no alpha
+       channel, so as an alpha mask it is a no-op and the torn edge silently
+       does not happen. */
+    mask-image: var(--paper-texture);
+    mask-mode: luminance;
+    mask-size: 64px 64px;
+  }
+
+  [data-card-pane='art']:hover .identity-stripe::before {
+    width: 0.5625rem;
     transition: width 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 

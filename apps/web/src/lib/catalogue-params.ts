@@ -31,6 +31,8 @@ import type {
 } from '@mtg-lab/cards/options';
 import type { CardFilter } from '@mtg-lab/cards';
 
+import { DEFAULT_VIEW, isView, VIEW_PARAM, type CardView } from '@/lib/view';
+
 export { defaultDirection };
 
 /** What each colour is called, in the order Magic always lists them. */
@@ -82,6 +84,12 @@ export interface CatalogueParams {
   readonly page: number;
   /** Oracle id of the card whose drawer is open, if any. */
   readonly card: string | null;
+  /**
+   * Which grid is drawn. Nothing on the server reads it — the two grids are one
+   * piece of HTML that CSS chooses between (`lib/view.ts`) — but it rides in the
+   * params so every link on the page keeps the view you are looking at.
+   */
+  readonly view: CardView;
 }
 
 /** What `/catalogue` shows with nothing in its query string. */
@@ -101,6 +109,7 @@ export const DEFAULT_PARAMS: CatalogueParams = {
   direction: 'asc',
   page: 1,
   card: null,
+  view: DEFAULT_VIEW,
 };
 
 /** `?colors=WUB` — codes are one character, so no separator is needed. */
@@ -158,7 +167,18 @@ export function parseCatalogueParams(search: ReadableSearchParams): CataloguePar
     direction: dir === 'asc' || dir === 'desc' ? dir : defaultDirection(sort),
     page: Math.max(1, Number.parseInt(search.get('page') ?? '1', 10) || 1),
     card: search.get('card'),
+    view: viewOf(search) ?? DEFAULT_VIEW,
   };
+}
+
+/**
+ * The view the URL asks for, or `null` when it asks for nothing — which is not
+ * the same as asking for text: a URL with no `view` leaves the answer to the
+ * remembered choice, and only the client knows that one.
+ */
+export function viewOf(search: ReadableSearchParams): CardView | null {
+  const value = search.get(VIEW_PARAM);
+  return isView(value) ? value : null;
 }
 
 /**
@@ -181,6 +201,7 @@ export function toSearchParams(params: CatalogueParams): URLSearchParams {
   if (params.direction !== defaultDirection(params.sort)) search.set('dir', params.direction);
   if (params.page > 1) search.set('page', String(params.page));
   if (params.card !== null) search.set('card', params.card);
+  if (params.view !== DEFAULT_VIEW) search.set(VIEW_PARAM, params.view);
   return search;
 }
 
@@ -208,13 +229,17 @@ export function catalogueHref(params: CatalogueParams): string {
 
 /**
  * Change part of the state. Anything but the page number takes you back to the
- * first page, because page 7 of a different filter is not where you were.
+ * first page, because page 7 of a different filter is not where you were — but
+ * page 7 of the *same* filter, read as art instead of as text, is exactly where
+ * you were, so the view is exempt along with the open drawer.
  */
 export function withParams(
   params: CatalogueParams,
   changes: Partial<CatalogueParams>,
 ): CatalogueParams {
-  const resetsPage = Object.keys(changes).some((key) => key !== 'page' && key !== 'card');
+  const resetsPage = Object.keys(changes).some(
+    (key) => key !== 'page' && key !== 'card' && key !== 'view',
+  );
   return {
     ...params,
     ...changes,

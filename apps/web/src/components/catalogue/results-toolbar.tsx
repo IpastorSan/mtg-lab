@@ -3,6 +3,7 @@
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 
 import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
+import { ViewSwitcher } from '@/components/catalogue/view-switcher';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -15,7 +16,7 @@ import { defaultDirection, SORT_OPTIONS } from '@/lib/catalogue-params';
 import type { CardSortKey } from '@mtg-lab/cards';
 
 /**
- * How many cards matched, and how they are ordered.
+ * How many cards matched, how they are drawn, and how they are ordered.
  *
  * The count sits in the gap of a type-line rule — the hairline under a printed
  * card's type line, borrowed. It is allowed to be here only because it carries
@@ -56,6 +57,7 @@ export function ResultsToolbar({
       </p>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        <ViewSwitcher />
         <Select
           value={params.sort}
           onValueChange={(value) => {

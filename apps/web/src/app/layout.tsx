@@ -4,6 +4,7 @@ import { Alegreya_SC, IBM_Plex_Mono, Spectral } from 'next/font/google';
 import { SiteFooter } from '@/components/app-shell/site-footer';
 import { SiteHeader } from '@/components/app-shell/site-header';
 import { DEFAULT_THEME, THEME_BOOTSTRAP } from '@/lib/theme';
+import { DEFAULT_VIEW, VIEW_BOOTSTRAP } from '@/lib/view';
 
 import './globals.css';
 
@@ -64,17 +65,22 @@ export const metadata: Metadata = {
  * the same key the switcher writes, and falls back to Swamp for a visitor whose
  * OS says dark and who has never chosen. `suppressHydrationWarning` is for the
  * attribute it just rewrote out from under React.
+ *
+ * `data-view` is the same arrangement one line down (`src/lib/view.ts`): which
+ * of the catalogue's two grids is drawn, resolved from the URL and then from
+ * storage, in the same blocking script and for the same reason.
  */
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
       data-theme={DEFAULT_THEME}
+      data-view={DEFAULT_VIEW}
       suppressHydrationWarning
       className={`${display.variable} ${body.variable} ${data.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <script dangerouslySetInnerHTML={{ __html: `${THEME_BOOTSTRAP}${VIEW_BOOTSTRAP}` }} />
       </head>
       <body className="flex min-h-svh flex-col">
         <SiteHeader />
