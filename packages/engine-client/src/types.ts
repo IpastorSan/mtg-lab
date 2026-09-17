@@ -156,6 +156,20 @@ export interface LoadCardsResult {
   readonly keys: readonly string[];
 }
 
+/** What `cards_hash` says about the loaded card set. */
+export interface CardsHashResult {
+  /**
+   * The fingerprint a replay of a game played against these cards must carry.
+   *
+   * Sixteen hex digits, the same shape as a final state hash, because both come
+   * from the engine's one hash function — a card set and a game position are
+   * hashed the same way so they can be compared like with like.
+   */
+  readonly cardsHash: string;
+  /** How many definitions that is a fingerprint of. */
+  readonly loaded: number;
+}
+
 /** One reason a card was rejected. */
 export interface Violation {
   /** Where in the card, e.g. `abilities[1].effects[0].target`. */

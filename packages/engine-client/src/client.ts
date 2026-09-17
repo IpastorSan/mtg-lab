@@ -16,6 +16,7 @@ import { resolveEngineBinary } from './binary.js';
 import { RecordSplitter, encodeRecord } from './framing.js';
 import {
   BridgeError,
+  type CardsHashResult,
   type Decision,
   type LegalityResult,
   type LoadCardsParams,
@@ -147,6 +148,20 @@ export class EngineClient {
   /** Read card definitions into the index every game is played from. */
   async loadCards(params: LoadCardsParams): Promise<LoadCardsResult> {
     return this.request<LoadCardsResult>('load_cards', params);
+  }
+
+  /**
+   * The fingerprint of the card set this session has loaded.
+   *
+   * A replay request says which cards its decisions were recorded against, and
+   * this is where that hash comes from: it is over the canonical form of every
+   * definition, which only the engine writes, so asking is the only honest way
+   * to know it. Write it beside a game and the game can be replayed later;
+   * write the wrong one and the replay is refused instead of meaning something
+   * else.
+   */
+  async cardsHash(): Promise<CardsHashResult> {
+    return this.request<CardsHashResult>('cards_hash');
   }
 
   /** Ask what is wrong with a card, if anything. Never throws for a bad card. */

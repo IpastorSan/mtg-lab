@@ -39,6 +39,7 @@ export {
   type CardDef,
   type CardType,
   type CardView,
+  type CardsHashResult,
   type Choice,
   type DamageOption,
   type Decision,

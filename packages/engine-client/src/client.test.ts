@@ -207,6 +207,17 @@ describe('validate_card over the wire', () => {
   });
 });
 
+describe('the card set fingerprint', () => {
+  it('is the hash a replay of these cards has to carry', async () => {
+    const { cardsHash, loaded } = await engine.cardsHash();
+    expect(loaded).toBe(1);
+    expect(cardsHash).toMatch(/^[0-9a-f]{16}$/u);
+    // The same cards twice: a fingerprint that moved between two calls would
+    // make every recording unverifiable for a reason nobody could reproduce.
+    expect(await engine.cardsHash()).toEqual({ cardsHash, loaded });
+  });
+});
+
 /** The {@link BridgeError} a call was refused with, or a failure if it was not. */
 async function refusalOf(call: Promise<unknown>): Promise<BridgeError> {
   const outcome = await call.then(
