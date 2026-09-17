@@ -150,10 +150,15 @@ Answer: `ids=card:30,card:37`. Exactly the number the message asks for, no more,
 
 ### `attackers=<creature>:<defender>,... or attackers= to attack with nobody` — declare attackers
 
-Each entry is one attacking creature and who it attacks, joined by a colon. The defender ids are on
-the `Defenders` line. An empty value declares no attack at all.
+Each entry is one attacking creature and who it attacks, joined by a colon. The message lists one
+line per creature saying exactly who that creature may attack — `Savannah Lions 2/1 [id=card:12] may
+attack South [id=player:1]` — and only the pairs it lists are legal. An empty value declares no
+attack at all.
 
-Answer: `attackers=12:1,13:1`, or `attackers=` to attack with nobody.
+Answer: `attackers=card:12:player:1,card:13:player:1`, or `attackers=` to attack with nobody.
+
+Ids contain colons of their own, so an entry has more than two. Write the creature's id, one colon,
+then the defender's id, both exactly as printed; nothing has to be escaped.
 
 Attack when the damage is worth more than the creature risks. Count their untapped creatures and
 their open mana before you swing. A creature that attacks is tapped and cannot block on the crack
@@ -165,29 +170,43 @@ Each entry is one of your creatures and the attacker it blocks, joined by a colo
 attacker second. That order matters and is the opposite of the attackers line. An empty value blocks
 with nothing and takes the damage.
 
-Answer: `blocks=21:12,22:13`, or `blocks=` to block with nobody.
+Answer: `blocks=card:21:card:12`, or `blocks=` to block with nobody. As with attackers, the ids carry
+colons of their own — blocker id, one colon, attacker id, both exactly as printed.
 
-Only creatures in `Choices` can block, and only attackers on the `Combat:` line can be blocked. Two
-rules of the game restrict which of them can block which, and the engine enforces both:
+**You do not have to work out what may block what.** The message lists one line per attacker with the
+answer already on it:
 
-- **Menace.** A creature with menace cannot be blocked except by two or more creatures. Blocking a
-  menace attacker with one creature is illegal — either commit two blockers to it or let it through.
-- **Evasion.** A creature with flying can only be blocked by creatures with flying or reach. A
-  creature with "can't be blocked" cannot be blocked at all.
+```
+  Savannah Lions 2/1 [id=card:12] may be blocked by Wall of Wood 0/3 [id=card:21]
+  Rampaging Brute 4/4 [id=card:14] (needs 2 at once) may be blocked by Wall of Wood 0/3 [id=card:21], Llanowar Elves 1/1 [id=card:22]
+  Canopy Spider 1/3 [id=card:15] cannot be blocked
+```
 
-The oracle text in the `Card Reference` is where those keywords are. Read the attacker's text before
-you block it.
+Flying, reach and "can't be blocked" have already been applied — a creature that is not listed under
+an attacker cannot block it, and no reasoning about evasion will change that. Two things are still
+yours to get right:
+
+- **`(needs 2 at once)` is menace.** That attacker can only be blocked by that many creatures
+  together. One blocker on it is refused; commit the full number or let it through.
+- **`cannot be blocked`** means nothing you have can block it this combat. Count its damage as
+  incoming and plan around it.
 
 Block to survive first, to trade up second, and never to trade down. A chump block that saves no
 life is a wasted card.
 
-### `amounts=<id>:<n>,... — one per blocker, in order, summing to N` — assign combat damage
+### `amounts=<id>:<n>,... — summing to N` — assign combat damage
 
-Your attacker was blocked by more than one creature and you divide its damage. Assign in the order
-the blockers are listed, and give a creature lethal damage before assigning any to the next one.
-Lethal means its toughness minus the damage already marked on it — a 3/3 with `dmg=1` needs 2.
+Your attacker's damage has to be divided, because more than one creature is blocking it or because
+it has trample. The `Combat:` line gives each blocker its **lethal** number — what it takes to kill
+it right now, its remaining toughness, or 1 if your attacker has deathtouch. You do not have to work
+that out.
 
-Answer: `amounts=21:2,22:1`, summing to exactly the amount in the message.
+Answer: `amounts=card:21:2,card:22:1`, summing to exactly the amount in the message. A blocker you
+leave out gets nothing; you do not have to write an explicit zero.
+
+Assign lethal to a blocker before putting any damage past it. If a `(trample)` id is among the
+choices, that is the defending player, and every point you do not need on the blockers can go there
+— which is usually where the game is won.
 
 ### `ids=<id>,... — N of them` — choose targets
 
@@ -287,15 +306,17 @@ Turn 5 declareBlockers - South (seat 1)
   Board: North: 18hp hand=2 lib=44 bf=[Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped)] | South: 6hp hand=[Forest] lib=46 bf=[Wall of Wood 0/3, Llanowar Elves 1/1]
   Combat: Savannah Lions 2/1, Grizzly Bears 2/2 -> you
   Message: Declare blockers
-  Choices (2): Wall of Wood 0/3 [id=21], Llanowar Elves 1/1 [id=22]
+    Savannah Lions 2/1 [id=card:12] may be blocked by Wall of Wood 0/3 [id=card:21], Llanowar Elves 1/1 [id=card:22]
+    Grizzly Bears 2/2 [id=card:13] may be blocked by Wall of Wood 0/3 [id=card:21], Llanowar Elves 1/1 [id=card:22]
+  Choices (2): Wall of Wood 0/3 [id=card:21], Llanowar Elves 1/1 [id=card:22]
   Respond: blocks=<blocker>:<attacker>,... or blocks= to block with nobody
 ```
 
 Four damage against six life is not lethal, so this is not a forced double block. The Wall eats
 either attacker for free and survives both — put it in front of the 2/2, the bigger one. The Elves
 would die for one point of prevented damage and is a mana source you still need, so it stays home.
-Answer `blocks=21:13`, reasoning "Wall blanks the 2/2 for free and survives; Elves is worth more as
-mana than as a one-point chump at 6 life."
+Answer `blocks=card:21:card:13`, reasoning "Wall blanks the 2/2 for free and survives; Elves is worth
+more as mana than as a one-point chump at 6 life."
 
 **A mulligan.**
 
@@ -333,7 +354,8 @@ are free text and are checked after the fact. These are the mistakes that actual
 - Answering `yes`/`no` to a mulligan, which is `keep`/`mulligan`.
 - Writing an id that was not in `Choices`, or dropping its prefix (`30` instead of `card:30`).
 - Putting the wrong number of ids in a bounded list — three when the message said exactly two.
-- Blocking a menace creature with one blocker, or a flier with a ground creature.
+- Blocking a `(needs 2 at once)` attacker with one creature, or pairing a blocker with an attacker
+  whose line does not list it.
 - Reversing `blocks=blocker:attacker` into `attacker:blocker`.
 - Leaving a card out of an `arrangeCards` answer, or listing it in both lists.
 - Damage assignments that do not sum to the amount given.

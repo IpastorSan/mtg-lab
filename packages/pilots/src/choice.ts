@@ -22,13 +22,18 @@
  * model reads and the schema it fills in are then the same document, and
  * `choice.test.ts` holds the two to each other for every request kind.
  *
- * Nothing here knows any Magic. Bounds, permutations and sums are checked
- * because the protocol states them; whether a block is legal against menace is
- * the engine's to say, and TypeScript does not implement rules.
+ * Nothing here knows any Magic. Everything checked below is a bound the request
+ * itself carries — which ids were offered and, for combat, which *pairs* of them
+ * were, since MTG-17 gives every attacker its own defenders and every attacker
+ * its own blockers. `minBlockers` is the same kind of fact: the engine says two
+ * for menace and one otherwise, so refusing a lone blocker on a menace attacker
+ * is reading a number off the request, not knowing what menace is. Which
+ * creature has evasion, what counts as lethal, whether trample may spill over —
+ * all of that is decided in Rust and only printed here.
  */
 import { z } from 'zod';
 
-import type { Choice, Decision, DecisionRequest, ObjectRef } from '@mtg-lab/engine-client';
+import type { Choice, Decision, DecisionRequest } from '@mtg-lab/engine-client';
 
 /** How long a model's account of its own decision may be. */
 export const REASONING_LIMIT = 600;
@@ -137,39 +142,54 @@ export function choiceSchema(request: DecisionRequest): ChoiceSchema | undefined
     case 'arrangeCards':
       return arrangement(request.cards);
 
-    case 'declareAttackers':
+    case 'declareAttackers': {
+      // Who a creature may attack is per creature, not a flat list: the request
+      // gives each candidate its own `defenders`, and pairing them off any other
+      // way would offer combinations the engine never put on the table.
+      const legal = new Map(
+        request.candidates.map((it) => [it.attacker.id, it.defenders.map((to) => to.id)]),
+      );
       return pairs(
         'attackers',
-        '<creature>:<defender>, e.g. "12:1,13:1"; empty to attack with nobody',
+        '<creature>:<defender> pairs, each id exactly as the Choices line printed it; empty to attack with nobody',
         (entries) => ({
           kind: 'declareAttackers',
-          attackers: entries.map(([attacker, defender]) => ({
-            attacker: within(attacker, refIds(request.candidates), 'attacking creature'),
-            defender: within(defender, request.defenders.map(String), 'defender'),
-          })),
+          attackers: resolve(entries, legal, 'attacker', 'defender').map(
+            ([attacker, defender]) => ({ attacker, defender }),
+          ),
         }),
       );
+    }
 
-    case 'declareBlockers':
+    case 'declareBlockers': {
+      // Indexed the other way round from the request, which lists blockers under
+      // the attacker they may block; an answer names the blocker first.
+      const legal = new Map<string, string[]>();
+      for (const option of request.attackers) {
+        for (const blocker of option.blockers) {
+          legal.set(blocker.id, [...(legal.get(blocker.id) ?? []), option.attacker.id]);
+        }
+      }
       return pairs(
         'blocks',
-        '<blocker>:<attacker>, e.g. "21:12"; empty to block with nobody',
-        (entries) => ({
-          kind: 'declareBlockers',
-          blocks: entries.map(([blocker, attacker]) => ({
-            blocker: within(blocker, refIds(request.candidates), 'blocking creature'),
-            attacker: within(attacker, refIds(request.attackers), 'attacker'),
-          })),
-        }),
+        '<blocker>:<attacker> pairs, each id exactly as the Choices line printed it; empty to block with nobody',
+        (entries) => {
+          const blocks = resolve(entries, legal, 'blocking creature', 'attacker').map(
+            ([blocker, attacker]) => ({ blocker, attacker }),
+          );
+          enough(blocks, request.attackers);
+          return { kind: 'declareBlockers', blocks };
+        },
       );
+    }
 
     case 'assignCombatDamage':
       return pairs(
         'amounts',
-        `<blocker>:<amount>, one per blocker, summing to ${String(request.amount)}`,
+        `<id>:<amount> pairs summing to ${String(request.amount)}, each id exactly as the Choices line printed it`,
         (entries) => ({
           kind: 'assignCombatDamage',
-          assignments: damage(entries, refIds(request.blockers), request.amount),
+          assignments: damage(entries, request),
         }),
       );
   }
@@ -230,10 +250,10 @@ function arrangement(cards: readonly Choice[]): ChoiceSchema | undefined {
 function pairs(
   field: string,
   shape: string,
-  decide: (entries: readonly [string, string][]) => Decision,
+  decide: (entries: readonly string[]) => Decision,
 ): ChoiceSchema {
   return build({ [field]: z.string().describe(shape) }, (output) =>
-    decide(splitPairs(String(output[field]), field)),
+    decide(splitEntries(String(output[field]))),
   );
 }
 
@@ -286,11 +306,6 @@ function enumOf(ids: readonly string[], describe: string): z.ZodType<string> {
   return z.enum([...ids] as [string, ...string[]]).describe(describe);
 }
 
-/** The ids of some objects, as a decision spells them. */
-function refIds(refs: readonly ObjectRef[]): string[] {
-  return refs.map((ref) => String(ref.id));
-}
-
 /**
  * The ids, if none is named twice.
  *
@@ -318,61 +333,121 @@ function partition(given: readonly string[], all: readonly string[]): void {
   }
 }
 
-/** `a:b,c:d` as pairs; an empty field is no pairs at all. */
-function splitPairs(value: string, field: string): [string, string][] {
+/**
+ * `a:b,c:d` as unsplit entries; an empty field is no entries at all.
+ *
+ * Only the commas are separated here, because the colon cannot be: an id is
+ * `card:12` or `player:1`, so `card:12:player:1` has three of them and no rule
+ * about counting says which one is the pair's. {@link resolve} and
+ * {@link damage} find the split by trying each colon against the ids the request
+ * actually offered, which is the only thing that can tell them apart.
+ */
+function splitEntries(value: string): string[] {
   const trimmed = value.trim();
   if (trimmed === '') return [];
-  return trimmed.split(',').map((entry) => {
-    const parts = entry.split(':').map((part) => part.trim());
-    const [left, right] = parts;
-    if (
-      parts.length !== 2 ||
-      left === undefined ||
-      right === undefined ||
-      left === '' ||
-      right === ''
-    ) {
-      throw new IllegalAnswerError(`${field} entry "${entry.trim()}" is not <id>:<id>`);
+  return trimmed.split(',').map((entry) => entry.trim());
+}
+
+/**
+ * Entries split into the pair of ids the request offered, or a readable refusal.
+ *
+ * `legal` maps each id that may come first to the ids that may follow it, so
+ * membership is checked per left-hand id rather than against one flat set. That
+ * matters: which players a creature may attack, and which attackers a creature
+ * may block, are per creature, and the engine has already applied every rule
+ * that decides it. Accepting a pair it did not offer would be inventing one.
+ */
+function resolve(
+  entries: readonly string[],
+  legal: ReadonlyMap<string, readonly string[]>,
+  leftName: string,
+  rightName: string,
+): [string, string][] {
+  return entries.map((entry) => {
+    for (let at = entry.indexOf(':'); at !== -1; at = entry.indexOf(':', at + 1)) {
+      const left = entry.slice(0, at);
+      const right = entry.slice(at + 1);
+      if (legal.get(left)?.includes(right) === true) return [left, right];
     }
-    return [left, right];
+    const offered = [...legal].map(([left, rights]) => `${left}:{${rights.join('|')}}`).join(', ');
+    throw new IllegalAnswerError(
+      `"${entry}" is not a ${leftName}:${rightName} pair that was offered (${offered})`,
+    );
   });
 }
 
-/** The id, if it is one of the ones on offer. */
-function within(id: string, legal: readonly string[], what: string): string {
-  if (!legal.includes(id)) {
-    throw new IllegalAnswerError(
-      `"${id}" is not one of the ${what} ids on offer (${legal.join(', ')})`,
-    );
+/**
+ * The blocks, if every attacker that is blocked at all has enough blockers on it.
+ *
+ * `minBlockers` is two for menace and one otherwise, and the engine states it on
+ * the request — so this is checking a bound the protocol gave, not deciding a
+ * rule. It is here because it is the one blocking mistake the ids alone cannot
+ * prevent: each half of a menace block is individually a pair that was offered.
+ */
+function enough(
+  blocks: readonly { blocker: string; attacker: string }[],
+  attackers: readonly { attacker: Choice; minBlockers: number }[],
+): void {
+  for (const option of attackers) {
+    const on = blocks.filter((block) => block.attacker === option.attacker.id).length;
+    if (on > 0 && on < option.minBlockers) {
+      throw new IllegalAnswerError(
+        `${option.attacker.text} needs ${String(option.minBlockers)} blockers at once or none; ` +
+          `${String(on)} was named`,
+      );
+    }
   }
-  return id;
 }
 
-/** Damage assignments, one per blocker in the request's order, summing to `amount`. */
+/**
+ * Damage assignments in the request's order, summing to what there is to divide.
+ *
+ * The blockers are named by the request and so is the player trample may spill
+ * over onto; anything else is refused. How the division has to respect each
+ * blocker's `lethal` before trample reaches the player is the engine's rule to
+ * enforce, and it is printed in the prompt rather than second-guessed here.
+ */
 function damage(
-  entries: readonly [string, string][],
-  blockers: readonly string[],
-  amount: number,
+  entries: readonly string[],
+  request: Extract<DecisionRequest, { kind: 'assignCombatDamage' }>,
 ): { object: string; amount: number }[] {
+  const trampleTo = request.trampleTo?.id;
+  const targets = request.blockers.map((it) => it.object.id);
+  if (trampleTo !== undefined) targets.push(trampleTo);
+
   const given = new Map<string, number>();
-  for (const [object, value] of entries) {
-    within(object, blockers, 'blocker');
-    const parsed = Number(value);
-    if (!Number.isInteger(parsed) || parsed < 0) {
-      throw new IllegalAnswerError(`"${value}" is not a whole number of damage for ${object}`);
+  for (const entry of entries) {
+    // Longest match first: the id is a prefix of the entry, and only the id
+    // decides where the amount starts.
+    const id = targets
+      .filter((target) => entry.startsWith(`${target}:`))
+      .sort((left, right) => right.length - left.length)[0];
+    if (id === undefined) {
+      throw new IllegalAnswerError(
+        `"${entry}" does not start with one of the ids on offer (${targets.join(', ')})`,
+      );
     }
-    given.set(object, (given.get(object) ?? 0) + parsed);
+    const value = Number(entry.slice(id.length + 1));
+    if (!Number.isInteger(value) || value < 0) {
+      throw new IllegalAnswerError(`"${entry}" is not a whole number of damage for ${id}`);
+    }
+    given.set(id, (given.get(id) ?? 0) + value);
   }
-  const missing = blockers.filter((id) => !given.has(id));
-  if (missing.length > 0) {
-    throw new IllegalAnswerError(
-      `amounts must name every blocker; ${missing.join(', ')} is missing`,
-    );
-  }
-  const assignments = blockers.map((object) => ({ object, amount: given.get(object) ?? 0 }));
+
+  // Every blocker, in the request's order, whether it was named or not; the
+  // defending player only when trample actually put something on them.
+  const assignments = request.blockers.map((it) => ({
+    object: it.object.id,
+    amount: given.get(it.object.id) ?? 0,
+  }));
+  const spill = trampleTo === undefined ? 0 : (given.get(trampleTo) ?? 0);
+  if (trampleTo !== undefined && spill > 0) assignments.push({ object: trampleTo, amount: spill });
+
   const total = assignments.reduce((sum, it) => sum + it.amount, 0);
-  if (total !== amount) {
-    throw new IllegalAnswerError(`amounts must sum to ${String(amount)}, not ${String(total)}`);
+  if (total !== request.amount) {
+    throw new IllegalAnswerError(
+      `amounts must sum to ${String(request.amount)}, not ${String(total)}`,
+    );
   }
   return assignments;
 }

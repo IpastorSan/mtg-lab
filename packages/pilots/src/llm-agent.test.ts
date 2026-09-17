@@ -154,17 +154,17 @@ describe('an answer the engine would refuse', () => {
 
   it('corrects it once, in band, and takes the corrected answer', async () => {
     const { client, agent: llm } = pilot([
-      { output: { blocks: '99:12', reasoning: 'chump' } },
-      { output: { blocks: '21:12', reasoning: 'wall blanks it' } },
+      { output: { blocks: 'card:99:card:12', reasoning: 'chump' } },
+      { output: { blocks: 'card:21:card:12', reasoning: 'wall blanks it' } },
     ]);
 
     expect(await ask(llm, request)).toEqual({
       kind: 'declareBlockers',
-      blocks: [{ blocker: '21', attacker: '12' }],
+      blocks: [{ blocker: 'card:21', attacker: 'card:12' }],
     });
     expect(client.calls).toHaveLength(2);
     expect(lastUser(client.calls[1]!)).toContain(
-      'Your last answer was refused: "99" is not one of',
+      'Your last answer was refused: "card:99:card:12" is not',
     );
     expect(llm.log[0]?.response.attempts).toBe(2);
     expect(llm.log[0]?.auto).toBe(false);
@@ -172,14 +172,14 @@ describe('an answer the engine would refuse', () => {
 
   it('gives up after the correction and takes the safe line', async () => {
     const { client, agent: llm } = pilot([
-      { output: { blocks: '99:12', reasoning: 'a' } },
-      { output: { blocks: '98:12', reasoning: 'b' } },
+      { output: { blocks: 'card:99:card:12', reasoning: 'a' } },
+      { output: { blocks: 'card:98:card:12', reasoning: 'b' } },
     ]);
 
     expect(await ask(llm, request)).toEqual({ kind: 'declareBlockers', blocks: [] });
     expect(client.calls).toHaveLength(2);
     expect(llm.log[0]?.response.recovery).toBe('invalid');
-    expect(llm.log[0]?.response.error).toMatch(/"98" is not/u);
+    expect(llm.log[0]?.response.error).toMatch(/"card:98:card:12" is not/u);
     expect(llm.log[0]?.auto).toBe(true);
   });
 

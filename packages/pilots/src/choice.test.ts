@@ -145,10 +145,12 @@ describe('mulligan is keep-or-mulligan, never yes-or-no', () => {
 describe('blocks are pairs, and a pair can be wrong', () => {
   const request = sampleRequest('declareBlockers');
 
-  it('reads blocker:attacker in that order', () => {
-    expect(schemaFor(request).read({ blocks: '21:12', reasoning: '' })).toEqual({
+  it('reads blocker:attacker in that order, through ids that contain colons', () => {
+    // `card:21:card:12` has three colons and only the middle one separates the
+    // pair; which it is can only be told from the ids the request offered.
+    expect(schemaFor(request).read({ blocks: 'card:21:card:12', reasoning: '' })).toEqual({
       kind: 'declareBlockers',
-      blocks: [{ blocker: '21', attacker: '12' }],
+      blocks: [{ blocker: 'card:21', attacker: 'card:12' }],
     });
   });
 
@@ -159,57 +161,104 @@ describe('blocks are pairs, and a pair can be wrong', () => {
     });
   });
 
-  it('refuses a blocker that is not on the battlefield, with the reason in words', () => {
-    expect(() => schemaFor(request).read({ blocks: '99:12', reasoning: '' })).toThrow(
+  it('refuses a blocker the request did not offer, with the reason in words', () => {
+    expect(() => schemaFor(request).read({ blocks: 'card:99:card:12', reasoning: '' })).toThrow(
       IllegalAnswerError,
     );
-    expect(() => schemaFor(request).read({ blocks: '99:12', reasoning: '' })).toThrow(
-      /"99" is not/u,
+    expect(() => schemaFor(request).read({ blocks: 'card:99:card:12', reasoning: '' })).toThrow(
+      /is not a blocking creature:attacker pair that was offered/u,
     );
   });
 
   it('refuses the pair reversed, which is the other half of the same mistake', () => {
-    // `12:21` is attacker:blocker — the right ids in the wrong order. 12 is not
-    // among the candidates, so it is caught rather than sent.
-    expect(() => schemaFor(request).read({ blocks: '12:21', reasoning: '' })).toThrow(
+    // attacker:blocker — the right ids in the wrong order. No candidate blocker
+    // is called `card:12`, so it is caught rather than sent.
+    expect(() => schemaFor(request).read({ blocks: 'card:12:card:21', reasoning: '' })).toThrow(
       IllegalAnswerError,
     );
   });
 
   it('refuses something that is not a pair at all', () => {
-    expect(() => schemaFor(request).read({ blocks: '21', reasoning: '' })).toThrow(
-      /not <id>:<id>/u,
+    expect(() => schemaFor(request).read({ blocks: 'card:21', reasoning: '' })).toThrow(
+      IllegalAnswerError,
+    );
+  });
+
+  it('refuses a block the request never put on the table, even of ids it did', () => {
+    // `card:21` may block `card:12` and nothing else. Pairing it with the other
+    // attacker uses two ids that both appear, in a combination that does not.
+    expect(() => schemaFor(request).read({ blocks: 'card:21:card:13', reasoning: '' })).toThrow(
+      IllegalAnswerError,
     );
   });
 
   /**
-   * Menace is the engine's rule, not ours.
+   * Menace, which the request now states rather than implies.
    *
-   * `packages/pilots` never decides what is legal — MTG-17 owns blocking
-   * restrictions and the bridge answers an illegal block with
-   * `illegal_decision`. What this package owes the pilot is the *fact*: the
-   * attacker's oracle text has to be in the prompt, in the `Card Reference`
-   * section, the first time it is seen. When MTG-17 lands, the engine's
-   * refusal becomes the retry this file tests above.
+   * MTG-17 put `minBlockers` on every attacker — two for menace, one otherwise —
+   * so refusing a one-creature block on a menace attacker is checking a bound
+   * the engine handed over, not deciding a rule in TypeScript. It is the one
+   * blocking mistake ids alone cannot catch: each half of a menace block is
+   * individually a pair that was offered.
    */
-  it('puts the menace keyword in front of the pilot before it blocks', () => {
-    const menacer: OracleEntry = {
-      name: 'Savannah Lions',
-      manaCost: '{W}',
-      typeLine: 'Creature — Cat',
-      power: '2',
-      toughness: '1',
-      oracleText: 'Menace (This creature can’t be blocked except by two or more creatures.)',
+  describe('menace', () => {
+    const menaced: DecisionRequest = {
+      kind: 'declareBlockers',
+      player: SOUTH,
+      attackers: [
+        {
+          attacker: { id: 'card:13', text: 'Grizzly Bears 2/2' },
+          blockers: [
+            { id: 'card:21', text: 'Wall of Wood 0/3' },
+            { id: 'card:22', text: 'Llanowar Elves 1/1' },
+          ],
+          minBlockers: 2,
+        },
+      ],
     };
-    const oracle = (name: string): OracleEntry | undefined =>
-      name === 'Savannah Lions' ? menacer : SAMPLE_ORACLE(name);
 
-    const rendered = renderDecision(sampleView(), request, renderContext(oracle));
-    expect(rendered).toContain('## Card Reference');
-    expect(rendered).toContain('Menace');
-    expect(rendered).toContain('except by two or more creatures');
-    // And the blocker on offer is named, so a two-creature block is expressible.
-    expect(rendered).toContain('Respond: blocks=<blocker>:<attacker>');
+    it('refuses one blocker on an attacker that needs two', () => {
+      expect(() => schemaFor(menaced).read({ blocks: 'card:21:card:13', reasoning: '' })).toThrow(
+        /needs 2 blockers at once or none; 1 was named/u,
+      );
+    });
+
+    it('takes two, which is the legal way to do it', () => {
+      expect(
+        schemaFor(menaced).read({ blocks: 'card:21:card:13,card:22:card:13', reasoning: '' }),
+      ).toEqual({
+        kind: 'declareBlockers',
+        blocks: [
+          { blocker: 'card:21', attacker: 'card:13' },
+          { blocker: 'card:22', attacker: 'card:13' },
+        ],
+      });
+    });
+
+    it('takes none, which is the other legal way', () => {
+      expect(schemaFor(menaced).read({ blocks: '', reasoning: '' })).toEqual({
+        kind: 'declareBlockers',
+        blocks: [],
+      });
+    });
+
+    it('still puts the keyword in front of the pilot, so it can see why', () => {
+      const menacer: OracleEntry = {
+        name: 'Savannah Lions',
+        manaCost: '{W}',
+        typeLine: 'Creature — Cat',
+        power: '2',
+        toughness: '1',
+        oracleText: 'Menace (This creature can’t be blocked except by two or more creatures.)',
+      };
+      const oracle = (name: string): OracleEntry | undefined =>
+        name === 'Savannah Lions' ? menacer : SAMPLE_ORACLE(name);
+
+      const rendered = renderDecision(sampleView(), request, renderContext(oracle));
+      expect(rendered).toContain('## Card Reference');
+      expect(rendered).toContain('except by two or more creatures');
+      expect(rendered).toContain('Respond: blocks=<blocker>:<attacker>');
+    });
   });
 });
 
@@ -217,34 +266,71 @@ describe('damage assignment is arithmetic the pilot can get wrong', () => {
   const twoBlockers: DecisionRequest = {
     kind: 'assignCombatDamage',
     player: NORTH,
-    attacker: { id: 13, zcc: 1 },
+    attacker: { id: 'card:13', text: 'Grizzly Bears 2/2' },
     amount: 2,
     blockers: [
-      { id: 21, zcc: 1 },
-      { id: 22, zcc: 1 },
+      { object: { id: 'card:21', text: 'Wall of Wood 0/3' }, lethal: 3 },
+      { object: { id: 'card:22', text: 'Llanowar Elves 1/1' }, lethal: 1 },
     ],
+    trampleTo: null,
   };
 
   it('orders the assignments the way the request listed the blockers', () => {
-    expect(schemaFor(twoBlockers).read({ amounts: '22:1,21:1', reasoning: '' })).toEqual({
+    expect(schemaFor(twoBlockers).read({ amounts: 'card:22:1,card:21:1', reasoning: '' })).toEqual({
       kind: 'assignCombatDamage',
       assignments: [
-        { object: '21', amount: 1 },
-        { object: '22', amount: 1 },
+        { object: 'card:21', amount: 1 },
+        { object: 'card:22', amount: 1 },
       ],
     });
   });
 
   it('refuses a total that is not the damage on offer', () => {
-    expect(() => schemaFor(twoBlockers).read({ amounts: '21:2,22:1', reasoning: '' })).toThrow(
-      /must sum to 2, not 3/u,
+    expect(() =>
+      schemaFor(twoBlockers).read({ amounts: 'card:21:2,card:22:1', reasoning: '' }),
+    ).toThrow(/must sum to 2, not 3/u);
+  });
+
+  it('gives a blocker nothing rather than demanding an explicit zero', () => {
+    expect(schemaFor(twoBlockers).read({ amounts: 'card:21:2', reasoning: '' })).toEqual({
+      kind: 'assignCombatDamage',
+      assignments: [
+        { object: 'card:21', amount: 2 },
+        { object: 'card:22', amount: 0 },
+      ],
+    });
+  });
+
+  it('refuses an id the request never offered', () => {
+    expect(() => schemaFor(twoBlockers).read({ amounts: 'card:99:2', reasoning: '' })).toThrow(
+      /does not start with one of the ids on offer/u,
     );
   });
 
-  it('refuses an answer that leaves a blocker out', () => {
-    expect(() => schemaFor(twoBlockers).read({ amounts: '21:2', reasoning: '' })).toThrow(
-      /22 is missing/u,
-    );
+  describe('trample', () => {
+    const trampler: DecisionRequest = {
+      ...twoBlockers,
+      amount: 5,
+      blockers: [{ object: { id: 'card:21', text: 'Wall of Wood 0/3' }, lethal: 3 }],
+      trampleTo: { id: 'player:1', text: 'South' },
+    };
+
+    it('lets the excess go to the player the request named', () => {
+      expect(schemaFor(trampler).read({ amounts: 'card:21:3,player:1:2', reasoning: '' })).toEqual({
+        kind: 'assignCombatDamage',
+        assignments: [
+          { object: 'card:21', amount: 3 },
+          { object: 'player:1', amount: 2 },
+        ],
+      });
+    });
+
+    it('leaves the player out of the answer when nothing spills over', () => {
+      expect(schemaFor(trampler).read({ amounts: 'card:21:5', reasoning: '' })).toEqual({
+        kind: 'assignCombatDamage',
+        assignments: [{ object: 'card:21', amount: 5 }],
+      });
+    });
   });
 });
 
@@ -318,6 +404,7 @@ describe('the board line is where power and toughness come from', () => {
       token: false,
       toughness: '5',
       typeLine: 'Creature — Wall',
+      types: ['creature'],
     };
     const view: PlayerView = sampleView();
     const grownView: PlayerView = {
