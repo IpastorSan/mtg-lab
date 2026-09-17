@@ -30,3 +30,7 @@ apps/web/next-env.d.ts
 # which is itself ignored above. Formatting a copy would only make the next
 # sync a fake diff — and `next build` compares the two byte for byte.
 apps/web/src/app/tokens.css
+# Committed copy of what `mtg-engine schema --vocabulary` prints, inlined into the
+# compiler prompt. Reformatting it would make its next regeneration a fake diff, and
+# `prompt.test.ts` compares it against the binary byte for byte.
+packages/cards/src/compile/prompts/vocabulary.md
