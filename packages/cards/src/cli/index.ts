@@ -9,10 +9,11 @@
  */
 
 import { buildCommand } from './build.js';
+import { compileCommand } from './compile.js';
 import { statsCommand } from './stats.js';
 import type { CliCommand } from './command.js';
 
-const COMMANDS: readonly CliCommand[] = [buildCommand, statsCommand];
+const COMMANDS: readonly CliCommand[] = [buildCommand, statsCommand, compileCommand];
 
 function usage(): string {
   const width = Math.max(...COMMANDS.map((command) => command.name.length));
