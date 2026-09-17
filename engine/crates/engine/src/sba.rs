@@ -81,14 +81,14 @@ pub fn run(
     if state.is_over() {
         return Ok(false);
     }
-    let mut acted = losses(state, events);
+    let mut acted = losses(cards, state, events);
     if state.is_over() {
         return Ok(true);
     }
     acted |= creatures(cards, state, events)?;
     acted |= attachments(cards, state, events)?;
     acted |= legend_rule(cards, state, events)?;
-    acted |= vanished_tokens(state, events);
+    acted |= vanished_tokens(cards, state, events);
     forget_deathtouch(state);
     Ok(acted)
 }
@@ -107,7 +107,7 @@ fn forget_deathtouch(state: &mut GameState) {
 }
 
 /// 704.5a-c and 104.4b: who has lost, and what that makes the game.
-fn losses(state: &mut GameState, events: &mut Vec<GameEvent>) -> bool {
+fn losses(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>) -> bool {
     let losers: Vec<(PlayerId, LossReason)> = state
         .players
         .iter()
@@ -131,7 +131,12 @@ fn losses(state: &mut GameState, events: &mut Vec<GameEvent>) -> bool {
     for (player, reason) in &losers {
         state.player_mut(*player).has_lost = true;
         state.player_mut(*player).loss_reason = Some(*reason);
-        events::emit(state, events, GameEvent::PlayerLost { player: *player, reason: *reason });
+        events::emit(
+            cards,
+            state,
+            events,
+            GameEvent::PlayerLost { player: *player, reason: *reason },
+        );
     }
     let standing: Vec<PlayerId> =
         state.players.iter().filter(|it| !it.has_lost).map(|it| it.id).collect();
@@ -146,7 +151,7 @@ fn losses(state: &mut GameState, events: &mut Vec<GameEvent>) -> bool {
     };
     if let Some(result) = result {
         state.result = Some(result.clone());
-        events::emit(state, events, GameEvent::GameEnded { result });
+        events::emit(cards, state, events, GameEvent::GameEnded { result });
     }
     true
 }
@@ -176,7 +181,7 @@ fn creatures(
     for id in &no_toughness {
         // 704.5f is not destruction: indestructible does not save it, and
         // nothing "destroys" it on the way to the graveyard.
-        die(state, events, *id);
+        die(cards, state, events, *id);
     }
     for id in &lethal {
         destroy(cards, state, events, *id)?;
@@ -201,7 +206,7 @@ fn attachments(
         }
     }
     for id in &falling {
-        die(state, events, *id);
+        die(cards, state, events, *id);
     }
     Ok(!falling.is_empty())
 }
@@ -262,13 +267,13 @@ fn legend_rule(
         }
     }
     for id in &doomed {
-        die(state, events, *id);
+        die(cards, state, events, *id);
     }
     Ok(!doomed.is_empty())
 }
 
 /// 704.5e: a token that is no longer on the battlefield stops existing.
-fn vanished_tokens(state: &mut GameState, events: &mut Vec<GameEvent>) -> bool {
+fn vanished_tokens(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>) -> bool {
     let gone: Vec<ObjectId> = state
         .objects
         .iter()
@@ -276,7 +281,7 @@ fn vanished_tokens(state: &mut GameState, events: &mut Vec<GameEvent>) -> bool {
         .map(|it| it.id)
         .collect();
     for id in &gone {
-        events::cease_to_exist(state, events, *id);
+        events::cease_to_exist(cards, state, events, *id);
     }
     !gone.is_empty()
 }
@@ -302,8 +307,8 @@ pub(crate) fn destroy(
         return Ok(());
     }
     let object = state.object(id).reference();
-    events::emit(state, events, GameEvent::Destroyed { object });
-    die(state, events, id);
+    events::emit(cards, state, events, GameEvent::Destroyed { object });
+    die(cards, state, events, id);
     Ok(())
 }
 
@@ -312,30 +317,35 @@ pub(crate) fn destroy(
 /// `Died` is emitted as well as the zone change, because "dies" means exactly
 /// "went from the battlefield to a graveyard" (CR 700.4) and that is the shape
 /// M2's triggers listen for.
-pub(crate) fn die(state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId) {
+pub(crate) fn die(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    id: ObjectId,
+) {
     if state.object(id).zone != Zone::Battlefield {
         return;
     }
-    detach(state, events, id);
-    let object = events::move_zone(state, events, id, Zone::Graveyard);
-    events::emit(state, events, GameEvent::Died { object });
+    detach(cards, state, events, id);
+    let object = events::move_zone(cards, state, events, id, Zone::Graveyard);
+    events::emit(cards, state, events, GameEvent::Died { object });
 }
 
 /// Take a permanent off whatever it was attached to, and off whatever is
 /// attached to it.
-fn detach(state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId) {
+fn detach(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId) {
     if let Some(host) =
         state.object(id).attached_to.and_then(|it| state.resolve(it)).map(|it| it.id)
     {
         let leaving = state.object(id).reference();
         state.object_mut(host).attachments.retain(|it| it.id != id);
         state.object_mut(id).attached_to = None;
-        events::emit(state, events, GameEvent::Unattached { object: leaving });
+        events::emit(cards, state, events, GameEvent::Unattached { object: leaving });
     }
     for attached in std::mem::take(&mut state.object_mut(id).attachments) {
         if let Some(other) = state.resolve(attached).map(|it| it.id) {
             state.object_mut(other).attached_to = None;
-            events::emit(state, events, GameEvent::Unattached { object: attached });
+            events::emit(cards, state, events, GameEvent::Unattached { object: attached });
         }
     }
 }

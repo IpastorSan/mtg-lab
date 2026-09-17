@@ -2,8 +2,8 @@
 //!
 //! Every change to a [`GameState`] is announced as a [`GameEvent`], and
 //! [`advance`](crate::advance::advance) hands the caller the list produced by
-//! that step. Events are what a renderer prints, what a replay diffs and what a
-//! blunder annotator reads — and, from M2, what triggers listen to.
+//! that step. Events are what a renderer prints, what a replay diffs, what a
+//! blunder annotator reads — and what triggers listen to.
 //!
 //! # Why one funnel
 //!
@@ -13,26 +13,48 @@
 //!
 //! ```text
 //! proposed event
-//!   → replacement / prevention pass (CR 616)   ← M2 hook
+//!   → replacement / prevention pass (CR 616)   ← the mutating funnels below
 //!   → the concrete event, applied
-//!   → trigger scan, with look-back (CR 603.10) ← M2 hook
+//!   → trigger scan, with look-back (CR 603.10) ← [`emit`]
 //!   → version bump
 //! ```
 //!
-//! Only the last step is implemented in this milestone, and only one kind of
-//! mutation has moved inside the funnel so far — `move_zone`, because a card
-//! changing zones is what most replacement effects are about. The two hooks are
-//! marked in [`emit`]; a mutation that stays at its call site has to move in
-//! here before a replacement effect can touch it.
+//! The replacement pass cannot live *inside* [`emit`], because by the time an
+//! event is announced the change it describes has already happened. It lives in
+//! [`crate::replacements`] instead, consulted by each of the mutating funnels
+//! this module owns ([`move_zone`], [`set_tapped`]) and by the handful in
+//! [`crate::interpreter`] that change life, damage and counters. The trigger
+//! scan *is* in [`emit`], because a trigger watches something that already
+//! happened.
 //!
-//! The variants below are declared in full even though this milestone emits a
-//! dozen of them. A `match` over `GameEvent` in the renderer, the trigger scan
-//! and the replay reader has to be exhaustive, so knowing the whole vocabulary
-//! now is what keeps those from being written twice.
+//! # Why [`emit`] takes the card index
+//!
+//! A trigger is printed on a card, so the scan has to be able to read one. That
+//! is the whole reason every mutation in this engine threads a `&CardIndex`
+//! through to here: an event nobody could match triggers against would be an
+//! event that silently does not trigger anything.
+//!
+//! # The look-back (CR 603.10)
+//!
+//! "Whenever this creature dies" has to be checked against the game as it was
+//! *before* the creature left, or the creature is not there to match the
+//! selector. [`emit_after`] therefore takes a snapshot of the state from before
+//! the mutation, which the two funnels that can move something off the
+//! battlefield ([`move_zone`] and [`crate::sba::die`]) hand it. It is a whole
+//! `GameState` clone rather than a clever diff because a board is a few dozen
+//! small objects and a leave-the-battlefield event is rare — and because a
+//! partial snapshot is exactly where a look-back bug would hide.
+//!
+//! The variants below are declared in full even though a given milestone emits
+//! a subset. A `match` over `GameEvent` in the renderer, the trigger scan and
+//! the replay reader has to be exhaustive, so knowing the whole vocabulary is
+//! what keeps those from being written twice.
 
 use serde::{Deserialize, Serialize};
 
-use crate::state::{GameResult, GameState, LossReason, ObjectId, ObjectRef, PlayerId, Step, Zone};
+use crate::state::{
+    CardIndex, GameResult, GameState, LossReason, ObjectId, ObjectRef, PlayerId, Step, Zone,
+};
 
 /// One thing that happened.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -163,12 +185,24 @@ pub enum GameEvent {
         /// Which of its abilities.
         index: usize,
     },
-    /// An ability triggered (M2).
+    /// An ability triggered and was put on the stack (CR 603.3).
     AbilityTriggered {
         /// The source.
         source: ObjectRef,
         /// Which of its abilities.
         index: usize,
+    },
+    /// Something on the stack chose a permanent as one of its targets.
+    ///
+    /// Announced as the choice is made (CR 601.2c), which is what "becomes the
+    /// target of" means: ward and its cousins trigger then, not on resolution.
+    BecameTarget {
+        /// The permanent that was chosen.
+        object: ObjectRef,
+        /// The spell or ability that chose it.
+        source: ObjectRef,
+        /// Who controls that spell or ability.
+        player: PlayerId,
     },
     /// Something on the stack resolved (MTG-16).
     Resolved {
@@ -359,40 +393,81 @@ pub enum GameEvent {
 
 /// Announce that something happened.
 ///
-/// The one funnel every mutation ends with: see the module docs for the pipeline
-/// this will grow into. Today it bumps [`GameState::version`] — the memo key
-/// everything derived from the state is cached on — and appends to the list the
-/// current [`advance`](crate::advance::advance) call will return.
-pub fn emit(state: &mut GameState, events: &mut Vec<GameEvent>, event: GameEvent) {
-    // M2 hook: the replacement and prevention pass (CR 616) belongs here, above
-    // the mutation, and may turn this one proposed event into another, into
-    // several, or into none at all.
+/// The one funnel every mutation ends with: it bumps [`GameState::version`] —
+/// the memo key everything derived from the state is cached on — runs the
+/// trigger scan, and appends to the list the current
+/// [`advance`](crate::advance::advance) call will return.
+pub fn emit(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    event: GameEvent,
+) {
+    emit_after(cards, state, events, event, None);
+}
+
+/// The same, with the game as it was before the change this announces.
+///
+/// Only the two funnels that can take something off the battlefield pass a
+/// snapshot; see the module docs for why CR 603.10 needs one.
+pub(crate) fn emit_after(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    event: GameEvent,
+    before: Option<&GameState>,
+) {
     state.version += 1;
-    // M2 hook: the trigger scan (CR 603.10, with look-back for
-    // leaves-the-battlefield triggers) belongs here, below the mutation, and
-    // appends to `state.trigger_queue` for the next priority check to drain.
+    crate::triggers::scan(cards, state, &event, before);
     events.push(event);
 }
 
 /// Move a card to another zone and announce it.
 ///
 /// The one way anything changes zones. It exists so that no call site can move a
-/// card and forget the event — and so that when M2 adds the replacement pass
-/// ("if it would go to a graveyard, exile it instead") there is a single place
-/// that decides where a card actually ends up.
+/// card and forget the event — and so that the replacement pass ("if it would
+/// go to a graveyard, exile it instead") has a single place to decide where a
+/// card actually ends up.
 ///
 /// Returns the object as it is *after* the move, whose [`ObjectRef`] is the only
 /// one that still resolves (CR 400.7).
 pub(crate) fn move_zone(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     id: ObjectId,
     to: Zone,
 ) -> ObjectRef {
+    let before = leaving_snapshot(state, id);
+    move_zone_after(cards, state, events, id, to, before.as_ref())
+}
+
+/// The same, with a look-back snapshot the caller already took.
+///
+/// [`crate::sba::die`] takes one before it detaches the permanent's auras, and
+/// has to hand the *same* snapshot to the zone change and to the `Died` event
+/// that follows it — two clones would be two different moments.
+pub(crate) fn move_zone_after(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    id: ObjectId,
+    to: Zone,
+    before: Option<&GameState>,
+) -> ObjectRef {
     let from = state.move_object(id, to);
     let object = state.object(id).reference();
-    emit(state, events, GameEvent::ZoneChanged { object, from, to });
+    emit_after(cards, state, events, GameEvent::ZoneChanged { object, from, to }, before);
     object
+}
+
+/// A snapshot of the game, if this move is one a leave-trigger could watch.
+///
+/// `None` for everything else: a card going from a library to a hand has nothing
+/// to look back at, and cloning the game for every draw would be a real cost for
+/// no rule.
+pub(crate) fn leaving_snapshot(state: &GameState, id: ObjectId) -> Option<GameState> {
+    (state.object(id).zone == Zone::Battlefield).then(|| state.clone())
 }
 
 /// Tap or untap a permanent, and announce it.
@@ -403,6 +478,7 @@ pub(crate) fn move_zone(
 /// that will need a single place to hook (CR 701.20a). A permanent that is
 /// already the way it is asked to be is not announced twice.
 pub(crate) fn set_tapped(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     id: ObjectId,
@@ -414,7 +490,7 @@ pub(crate) fn set_tapped(
     state.object_mut(id).tapped = tapped;
     let object = state.object(id).reference();
     let event = if tapped { GameEvent::Tapped { object } } else { GameEvent::Untapped { object } };
-    emit(state, events, event);
+    emit(cards, state, events, event);
 }
 
 /// Take an object out of the game entirely.
@@ -426,7 +502,13 @@ pub(crate) fn set_tapped(
 /// [`ObjectRef`] to it stops resolving, and nothing that reads the game through
 /// its zones can see it again. The [`crate::state::GameObject`] itself stays in
 /// `objects` because ids are indexes there and are never reused.
-pub(crate) fn cease_to_exist(state: &mut GameState, events: &mut Vec<GameEvent>, id: ObjectId) {
+pub(crate) fn cease_to_exist(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    id: ObjectId,
+) {
+    let before = leaving_snapshot(state, id);
     let (from, object) = state.remove_object(id);
-    emit(state, events, GameEvent::CeasedToExist { object, from });
+    emit_after(cards, state, events, GameEvent::CeasedToExist { object, from }, before.as_ref());
 }

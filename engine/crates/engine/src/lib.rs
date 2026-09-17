@@ -51,6 +51,7 @@ pub mod rng;
 pub mod sba;
 pub mod state;
 pub mod testing;
+pub mod triggers;
 pub mod view;
 
 pub use crate::advance::{DeckConfig, GameConfig, StepResult, advance, legality_of, new_game};

@@ -492,7 +492,7 @@ pub fn begin(
     let object = match action.ability {
         // CR 601.2a: the card goes on the stack, where it *is* the spell.
         None => {
-            events::move_zone(state, events, action.object, Zone::Stack);
+            events::move_zone(cards, state, events, action.object, Zone::Stack);
             state.object_mut(action.object).controller = player;
             action.object
         }
@@ -564,7 +564,7 @@ pub fn advance_casting(
                     return Ok(());
                 };
                 pay(cards, state, events, &casting, &cost, &plan)?;
-                finish(state, events, &casting);
+                finish(cards, state, events, &casting);
             }
         }
     }
@@ -729,7 +729,7 @@ pub fn resume(
             let cost = mana_cost_of(&card, casting.ability)?;
             let plan = plan_from_ids(cards, state, &casting, request, &answer.ids, &cost)?;
             pay(cards, state, events, &casting, &cost, &plan)?;
-            finish(state, events, &casting);
+            finish(cards, state, events, &casting);
         }
         _ => {
             return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
@@ -825,12 +825,12 @@ fn pay(
     plan: &ManaPlan,
 ) -> Result<(), EngineError> {
     for tap in &plan.taps {
-        events::set_tapped(state, events, tap.source, true);
+        events::set_tapped(cards, state, events, tap.source, true);
         for produced in &tap.produces {
             state.player_mut(casting.player).mana_pool.add(*produced, 1);
         }
         let mana = symbols(&tap.produces);
-        events::emit(state, events, GameEvent::ManaAdded { player: casting.player, mana });
+        events::emit(cards, state, events, GameEvent::ManaAdded { player: casting.player, mana });
     }
     let pool = state.player(casting.player).mana_pool;
     let left = spend(pool, cost, casting.x).ok_or_else(|| EngineError::IllegalDecision {
@@ -840,7 +840,7 @@ fn pay(
     state.player_mut(casting.player).mana_pool = left;
     let player = casting.player;
     let mana = cost.to_symbols();
-    events::emit(state, events, GameEvent::ManaSpent { player, mana });
+    events::emit(cards, state, events, GameEvent::ManaSpent { player, mana });
     if let Some(index) = casting.ability {
         pay_other_costs(cards, state, events, casting, index)?;
     }
@@ -859,11 +859,11 @@ fn pay_other_costs(
     let card = state.card_of(cards, source)?.clone();
     for cost in costs_of(&card, index) {
         match cost {
-            Cost::Tap => events::set_tapped(state, events, source, true),
+            Cost::Tap => events::set_tapped(cards, state, events, source, true),
             Cost::Sacrifice(_) => {
                 let object = state.object(source).reference();
-                events::emit(state, events, GameEvent::Sacrificed { object });
-                sba::die(state, events, source);
+                events::emit(cards, state, events, GameEvent::Sacrificed { object });
+                sba::die(cards, state, events, source);
             }
             Cost::PayLife(it) => {
                 let scope = Scope { source: Some(source), controller: casting.player };
@@ -871,7 +871,12 @@ fn pay_other_costs(
                     crate::frames::eval_amount(cards, state, scope, &Env::new(), &it.amount)?;
                 state.player_mut(casting.player).life -= amount;
                 let amount = u32::try_from(amount.max(0)).unwrap_or(0);
-                events::emit(state, events, GameEvent::LifeLost { player: casting.player, amount });
+                events::emit(
+                    cards,
+                    state,
+                    events,
+                    GameEvent::LifeLost { player: casting.player, amount },
+                );
             }
             // Mana was paid by the plan; the costs `can_pay_costs` refuses
             // never reach here, because an ability carrying one is never
@@ -888,7 +893,12 @@ fn pay_other_costs(
 }
 
 /// The last step of CR 601: the spell is cast, and its caster keeps priority.
-fn finish(state: &mut GameState, events: &mut Vec<GameEvent>, casting: &Casting) {
+fn finish(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    casting: &Casting,
+) {
     let object = state.object(casting.object).reference();
     let event = match casting.ability {
         None => GameEvent::SpellCast { player: casting.player, object },
@@ -897,7 +907,7 @@ fn finish(state: &mut GameState, events: &mut Vec<GameEvent>, casting: &Casting)
             GameEvent::AbilityActivated { player: casting.player, source, index }
         }
     };
-    events::emit(state, events, event);
+    events::emit(cards, state, events, event);
     state.casting = None;
     // CR 117.3c: whoever took the action keeps priority, and the round of passes
     // starts over.
@@ -926,7 +936,7 @@ pub fn resolve_top(
     // is removed from the stack without doing anything at all.
     if !specs.is_empty() && !any_target_legal(cards, state, id, controller, &specs, &env)? {
         let object = state.object(id).reference();
-        events::emit(state, events, GameEvent::Fizzled { object });
+        events::emit(cards, state, events, GameEvent::Fizzled { object });
         state.resolving = Some(id);
         return Ok(());
     }
@@ -942,7 +952,7 @@ pub fn resolve_top(
             let real_source = source_ref(state, id).unwrap_or(source);
             state.frames.push(Frame::for_source(effects, controller, Some(real_source), env));
         }
-        None if is_permanent(&card) => enter_battlefield(state, events, id, &card, &env),
+        None if is_permanent(&card) => enter_battlefield(cards, state, events, id, &card, &env),
         None => {
             let effects = card
                 .abilities
@@ -953,7 +963,7 @@ pub fn resolve_top(
             state.frames.push(Frame::for_source(effects, controller, Some(source), env));
         }
     }
-    events::emit(state, events, GameEvent::Resolved { object: source });
+    events::emit(cards, state, events, GameEvent::Resolved { object: source });
     Ok(())
 }
 
@@ -989,6 +999,7 @@ fn any_target_legal(
 
 /// A permanent spell resolves: it becomes a permanent (CR 608.3).
 fn enter_battlefield(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     id: ObjectId,
@@ -1004,9 +1015,9 @@ fn enter_battlefield(
             _ => None,
         })
         .flatten();
-    events::move_zone(state, events, id, Zone::Battlefield);
+    events::move_zone(cards, state, events, id, Zone::Battlefield);
     if let Some(host) = host {
-        attach(state, events, id, host);
+        attach(cards, state, events, id, host);
     }
 }
 
@@ -1017,6 +1028,7 @@ fn enter_battlefield(
 /// forgot the `Attached` event is a board where nothing hung off attachment
 /// applies — the exact class of bug a scenario exists to catch.
 pub(crate) fn attach(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     id: ObjectId,
@@ -1026,21 +1038,21 @@ pub(crate) fn attach(
     let object = state.object(id).reference();
     state.object_mut(id).attached_to = Some(to);
     state.object_mut(host).attachments.push(object);
-    events::emit(state, events, GameEvent::Attached { object, to });
+    events::emit(cards, state, events, GameEvent::Attached { object, to });
 }
 
 /// The last part of a resolution: the spell leaves the stack (CR 608.2m).
 ///
 /// Called once the frame a resolution pushed has run out, so that an effect that
 /// reads "this" still finds the spell where it was.
-pub fn finish_resolution(state: &mut GameState, events: &mut Vec<GameEvent>) {
+pub fn finish_resolution(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>) {
     let Some(id) = state.resolving.take() else { return };
     if state.zones.stack.contains(&id) {
         if state.object(id).ability.is_some() {
             // CR 608.2m: an ability that has resolved ceases to exist.
-            events::cease_to_exist(state, events, id);
+            events::cease_to_exist(cards, state, events, id);
         } else {
-            events::move_zone(state, events, id, Zone::Graveyard);
+            events::move_zone(cards, state, events, id, Zone::Graveyard);
         }
     }
     // CR 117.3b: the active player gets priority after something resolves.

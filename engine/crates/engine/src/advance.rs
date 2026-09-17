@@ -343,16 +343,16 @@ fn apply(
     match action {
         Action::Priority(PriorityAction::Pass) => pass_priority(cards, state, events, player)?,
         Action::Priority(PriorityAction::PlayLand(land)) => {
-            play_land(state, events, player, land);
+            play_land(cards, state, events, player, land);
         }
         Action::Priority(PriorityAction::Cast(action)) => {
             cast::begin(cards, state, events, player, action)?;
         }
         Action::Combat(action) => combat::apply(cards, state, events, player, &action)?,
-        Action::Mulligan { keep } => resolve_mulligan(state, events, player, keep),
-        Action::BottomCards(chosen) => bottom_cards(state, events, player, &chosen),
+        Action::Mulligan { keep } => resolve_mulligan(cards, state, events, player, keep),
+        Action::BottomCards(chosen) => bottom_cards(cards, state, events, player, &chosen),
         Action::Discard(chosen) => {
-            discard_cards(state, events, player, &chosen);
+            discard_cards(cards, state, events, player, &chosen);
             wear_off(state);
         }
         // A cast asked this, or a frame did; whichever it was takes the answer.
@@ -390,7 +390,7 @@ fn run(
             continue;
         }
         if state.resolving.is_some() {
-            cast::finish_resolution(state, events);
+            cast::finish_resolution(cards, state, events);
             continue;
         }
         if let Some(player) = state.turn.priority {
@@ -416,7 +416,7 @@ fn mulligan_step(cards: &CardIndex, state: &mut GameState, events: &mut Vec<Game
     let Some(mulligan) = state.mulligan else { return };
     let next = match mulligan.stage {
         MulliganStage::Opening => {
-            open_hands(state, events);
+            open_hands(cards, state, events);
             MulliganState { stage: MulliganStage::Deciding, seat: 0 }
         }
         MulliganStage::Deciding => match seat_at(state, mulligan.seat) {
@@ -444,13 +444,13 @@ fn mulligan_step(cards: &CardIndex, state: &mut GameState, events: &mut Vec<Game
 }
 
 /// Announce the game and deal everybody an opening hand.
-fn open_hands(state: &mut GameState, events: &mut Vec<GameEvent>) {
+fn open_hands(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>) {
     let seed = state.rng.seed().to_owned();
     let starting_player = state.starting_player;
-    events::emit(state, events, GameEvent::GameStarted { starting_player, seed });
+    events::emit(cards, state, events, GameEvent::GameStarted { starting_player, seed });
     for player in state.seats_from(state.starting_player) {
-        events::emit(state, events, GameEvent::LibraryShuffled { player });
-        deal_hand(state, events, player);
+        events::emit(cards, state, events, GameEvent::LibraryShuffled { player });
+        deal_hand(cards, state, events, player);
     }
 }
 
@@ -460,12 +460,17 @@ fn seat_at(state: &GameState, seat: u8) -> Option<PlayerId> {
 }
 
 /// Deal a fresh opening hand.
-fn deal_hand(state: &mut GameState, events: &mut Vec<GameEvent>, player: PlayerId) {
+fn deal_hand(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player: PlayerId,
+) {
     let count = state.rules.starting_hand_size;
     for _ in 0..count {
-        frames::draw_card(state, events, player);
+        frames::draw_card(cards, state, events, player);
     }
-    events::emit(state, events, GameEvent::HandDealt { player, count });
+    events::emit(cards, state, events, GameEvent::HandDealt { player, count });
 }
 
 /// Ask a player whether to keep.
@@ -493,6 +498,7 @@ fn mulligan_choice(request: &MulliganRequest, option: &str) -> Result<bool, Engi
 
 /// Keep, or shuffle back and draw a fresh seven.
 fn resolve_mulligan(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
@@ -503,21 +509,21 @@ fn resolve_mulligan(
         // you have mulliganed.
         let to_bottom = state.player(player).mulligans;
         state.player_mut(player).cards_to_bottom = to_bottom;
-        events::emit(state, events, GameEvent::HandKept { player, to_bottom });
+        events::emit(cards, state, events, GameEvent::HandKept { player, to_bottom });
         state.mulligan = state.mulligan.map(MulliganState::next_seat);
         return;
     }
     for card in std::mem::take(&mut state.player_mut(player).hand) {
-        events::move_zone(state, events, card, Zone::Library);
+        events::move_zone(cards, state, events, card, Zone::Library);
     }
     let mut library = std::mem::take(&mut state.player_mut(player).library);
     state.rng.shuffle(&mut library);
     state.player_mut(player).library = library;
-    events::emit(state, events, GameEvent::LibraryShuffled { player });
+    events::emit(cards, state, events, GameEvent::LibraryShuffled { player });
     let taken = state.player(player).mulligans + 1;
     state.player_mut(player).mulligans = taken;
-    events::emit(state, events, GameEvent::MulliganTaken { player, taken });
-    deal_hand(state, events, player);
+    events::emit(cards, state, events, GameEvent::MulliganTaken { player, taken });
+    deal_hand(cards, state, events, player);
 }
 
 /// Ask a player which cards go back on the bottom.
@@ -537,6 +543,7 @@ fn bottom_choice(
 
 /// Put the chosen cards on the bottom of the library, first one deepest.
 fn bottom_cards(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
@@ -545,11 +552,11 @@ fn bottom_cards(
     for card in chosen {
         // A zone list is appended to, and a library is stored top-first, so
         // appending is exactly "put it on the bottom".
-        events::move_zone(state, events, *card, Zone::Library);
+        events::move_zone(cards, state, events, *card, Zone::Library);
     }
     let count = u32::try_from(chosen.len()).unwrap_or(u32::MAX);
     state.player_mut(player).cards_to_bottom = 0;
-    events::emit(state, events, GameEvent::CardsBottomed { player, count });
+    events::emit(cards, state, events, GameEvent::CardsBottomed { player, count });
     state.mulligan = state.mulligan.map(MulliganState::next_seat);
 }
 
@@ -663,7 +670,7 @@ fn pass_priority(
     events: &mut Vec<GameEvent>,
     player: PlayerId,
 ) -> Result<(), EngineError> {
-    events::emit(state, events, GameEvent::PriorityPassed { player });
+    events::emit(cards, state, events, GameEvent::PriorityPassed { player });
     state.turn.consecutive_passes += 1;
     let everybody_passed =
         state.turn.consecutive_passes >= u32::try_from(state.players.len()).unwrap_or(2);
@@ -682,10 +689,16 @@ fn pass_priority(
 }
 
 /// Play a land: a special action, no stack, once per turn (CR 116.2a, 305.1).
-fn play_land(state: &mut GameState, events: &mut Vec<GameEvent>, player: PlayerId, land: ObjectId) {
-    let object = events::move_zone(state, events, land, Zone::Battlefield);
+fn play_land(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player: PlayerId,
+    land: ObjectId,
+) {
+    let object = events::move_zone(cards, state, events, land, Zone::Battlefield);
     state.object_mut(land).controller = player;
-    events::emit(state, events, GameEvent::LandPlayed { player, object });
+    events::emit(cards, state, events, GameEvent::LandPlayed { player, object });
     state.turn.lands_played += 1;
     // CR 117.3c: the player who took the action keeps priority, and the round of
     // passes starts over.
@@ -706,7 +719,7 @@ fn step_forward(
     events: &mut Vec<GameEvent>,
 ) -> Result<(), EngineError> {
     let ending = state.turn.step;
-    events::emit(state, events, GameEvent::StepEnded { step: ending });
+    events::emit(cards, state, events, GameEvent::StepEnded { step: ending });
     end_step(state, ending);
     let next = match ending {
         // CR 506.5: nothing attacked, so there is nothing to block and no combat
@@ -759,7 +772,7 @@ fn begin_turn(
     if state.rules.turn_limit.is_some_and(|limit| number > limit) {
         let result = GameResult::Draw { reason: crate::state::GameEndReason::TurnLimit };
         state.result = Some(result.clone());
-        events::emit(state, events, GameEvent::GameEnded { result });
+        events::emit(cards, state, events, GameEvent::GameEnded { result });
         return Ok(());
     }
     // Turn one goes to whoever won the coin flip; after that the seats alternate.
@@ -776,7 +789,7 @@ fn begin_turn(
         consecutive_passes: 0,
         lands_played: 0,
     };
-    events::emit(state, events, GameEvent::TurnBegan { number, active });
+    events::emit(cards, state, events, GameEvent::TurnBegan { number, active });
     begin_step(cards, state, events, Step::Untap)
 }
 
@@ -794,11 +807,11 @@ fn begin_step(
     state.turn.step = step;
     state.turn.consecutive_passes = 0;
     let active = state.turn.active;
-    events::emit(state, events, GameEvent::StepBegan { step, active });
-    empty_mana_pools(state, events);
+    events::emit(cards, state, events, GameEvent::StepBegan { step, active });
+    empty_mana_pools(cards, state, events);
 
     match step {
-        Step::Untap => untap_step(state, events),
+        Step::Untap => untap_step(cards, state, events),
         Step::Draw => draw_step(state),
         Step::Cleanup => cleanup_step(cards, state),
         // The combat turn-based actions (CR 506-510); the rules themselves are
@@ -850,18 +863,18 @@ fn grant_priority(
 }
 
 /// Empty every mana pool (CR 500.4).
-fn empty_mana_pools(state: &mut GameState, events: &mut Vec<GameEvent>) {
+fn empty_mana_pools(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>) {
     for seat in 0..state.players.len() {
         let player = state.players[seat].id;
         if !state.player(player).mana_pool.is_empty() {
             state.player_mut(player).mana_pool = ManaPool::default();
-            events::emit(state, events, GameEvent::ManaPoolEmptied { player });
+            events::emit(cards, state, events, GameEvent::ManaPoolEmptied { player });
         }
     }
 }
 
 /// Untap everything the active player controls (CR 502.2).
-fn untap_step(state: &mut GameState, events: &mut Vec<GameEvent>) {
+fn untap_step(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEvent>) {
     let active = state.turn.active;
     let tapped: Vec<ObjectId> = state
         .zones
@@ -874,7 +887,7 @@ fn untap_step(state: &mut GameState, events: &mut Vec<GameEvent>) {
         })
         .collect();
     for id in tapped {
-        events::set_tapped(state, events, id, false);
+        events::set_tapped(cards, state, events, id, false);
     }
 }
 
@@ -931,14 +944,15 @@ fn wear_off(state: &mut GameState) {
 
 /// Put the chosen cards into their owner's graveyard (CR 701.8).
 fn discard_cards(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
     chosen: &[ObjectId],
 ) {
     for card in chosen {
-        let object = events::move_zone(state, events, *card, Zone::Graveyard);
-        events::emit(state, events, GameEvent::CardDiscarded { player, object });
+        let object = events::move_zone(cards, state, events, *card, Zone::Graveyard);
+        events::emit(cards, state, events, GameEvent::CardDiscarded { player, object });
     }
 }
 

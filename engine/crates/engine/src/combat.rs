@@ -122,7 +122,7 @@ pub(crate) fn apply(
     match action {
         CombatAction::Attack(attacks) => declare_attackers(cards, state, events, player, attacks),
         CombatAction::Block(blocks) => {
-            declare_blockers(state, events, player, blocks);
+            declare_blockers(cards, state, events, player, blocks);
             Ok(())
         }
         CombatAction::AssignDamage(assignment) => assign_damage(cards, state, events, assignment),
@@ -295,7 +295,7 @@ fn declare_attackers(
     for (attacker, _) in attacks {
         // CR 702.20b: vigilance is exactly "attacking doesn't cause it to tap".
         if !layers::characteristics(cards, state, *attacker)?.has(&Keyword::Vigilance) {
-            events::set_tapped(state, events, *attacker, true);
+            events::set_tapped(cards, state, events, *attacker, true);
         }
     }
     let declared: Vec<ObjectRef> =
@@ -309,7 +309,12 @@ fn declare_attackers(
             });
         }
     }
-    events::emit(state, events, GameEvent::AttackersDeclared { player, attackers: declared });
+    events::emit(
+        cards,
+        state,
+        events,
+        GameEvent::AttackersDeclared { player, attackers: declared },
+    );
     Ok(())
 }
 
@@ -439,6 +444,7 @@ fn read_blockers(
 /// CR 509.1h: the blocks are on, and every attacker that was blocked stays
 /// blocked for the rest of combat.
 fn declare_blockers(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
@@ -466,9 +472,9 @@ fn declare_blockers(
         }
     }
     let blockers = references.iter().map(|(blocker, _)| *blocker).collect();
-    events::emit(state, events, GameEvent::BlockersDeclared { player, blockers });
+    events::emit(cards, state, events, GameEvent::BlockersDeclared { player, blockers });
     for attacker in newly_blocked {
-        events::emit(state, events, GameEvent::BecameBlocked { object: attacker });
+        events::emit(cards, state, events, GameEvent::BecameBlocked { object: attacker });
     }
 }
 
@@ -755,15 +761,16 @@ fn deal(
         let mut dealt = 0;
         for portion in &entry.to_creatures {
             let Some(target) = on_battlefield(state, portion.object) else { continue };
-            dealt += frames::damage_object(state, events, target, portion.amount, &source);
+            dealt += frames::damage_object(cards, state, events, target, portion.amount, &source);
         }
         if let Some(defender) = defender_of(state, id) {
-            dealt += frames::damage_player(state, events, defender, entry.to_player, &source);
+            dealt +=
+                frames::damage_player(cards, state, events, defender, entry.to_player, &source);
         }
         lifelinked.push((source, dealt));
     }
     for (source, dealt) in lifelinked {
-        frames::gain_lifelink(state, events, &source, dealt);
+        frames::gain_lifelink(cards, state, events, &source, dealt);
     }
     Ok(())
 }

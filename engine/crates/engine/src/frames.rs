@@ -260,7 +260,7 @@ fn run_effect(
             let amount = eval_amount(cards, state, scope, env, &it.amount)?;
             for player in players_of(state, scope, env, &it.player)? {
                 for _ in 0..amount.max(0) {
-                    draw_card(state, events, player);
+                    draw_card(cards, state, events, player);
                 }
             }
         }
@@ -270,11 +270,13 @@ fn run_effect(
             let mut dealt = 0;
             for hit in hits_of(state, scope, env, &it.target)? {
                 dealt += match hit {
-                    Hit::Object(id) => damage_object(state, events, id, amount, &source),
-                    Hit::Player(player) => damage_player(state, events, player, amount, &source),
+                    Hit::Object(id) => damage_object(cards, state, events, id, amount, &source),
+                    Hit::Player(player) => {
+                        damage_player(cards, state, events, player, amount, &source)
+                    }
                 };
             }
-            gain_lifelink(state, events, &source, dealt);
+            gain_lifelink(cards, state, events, &source, dealt);
         }
         Effect::Destroy(it) => {
             for object in objects_of(state, scope, env, &it.target)? {
@@ -293,17 +295,17 @@ fn run_effect(
         Effect::GainLife(it) => {
             let amount = eval_count(cards, state, scope, env, &it.amount)?;
             for player in players_of(state, scope, env, &it.player)? {
-                change_life(state, events, player, amount, true);
+                change_life(cards, state, events, player, amount, true);
             }
         }
         Effect::LoseLife(it) => {
             let amount = eval_count(cards, state, scope, env, &it.amount)?;
             for player in players_of(state, scope, env, &it.player)? {
-                change_life(state, events, player, amount, false);
+                change_life(cards, state, events, player, amount, false);
             }
         }
-        Effect::Tap(it) => tap_targets(state, events, scope, env, &it.target, true)?,
-        Effect::Untap(it) => tap_targets(state, events, scope, env, &it.target, false)?,
+        Effect::Tap(it) => tap_targets(cards, state, events, scope, env, &it.target, true)?,
+        Effect::Untap(it) => tap_targets(cards, state, events, scope, env, &it.target, false)?,
         Effect::CreateToken(it) => {
             let count = eval_count(cards, state, scope, env, &it.count)?;
             for player in players_of(state, scope, env, &it.controller)? {
@@ -433,18 +435,20 @@ impl DamageSource {
 /// deals damage from one source ends with this rather than putting something on
 /// the stack.
 pub(crate) fn gain_lifelink(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     source: &DamageSource,
     dealt: u32,
 ) {
     if source.lifelink && dealt > 0 {
-        change_life(state, events, source.controller, dealt, true);
+        change_life(cards, state, events, source.controller, dealt, true);
     }
 }
 
 /// A gain or a loss of life, which differ only in the sign and the event.
 pub(crate) fn change_life(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
@@ -459,13 +463,14 @@ pub(crate) fn change_life(
     } else {
         GameEvent::LifeLost { player, amount }
     };
-    events::emit(state, events, event);
+    events::emit(cards, state, events, event);
 }
 
 /// Mark damage on a permanent (CR 120.3); lethal damage is an SBA's business.
 ///
 /// Returns how much was actually dealt, which is what lifelink is owed.
 pub(crate) fn damage_object(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     id: ObjectId,
@@ -479,7 +484,12 @@ pub(crate) fn damage_object(
     object.damage += amount;
     object.deathtouch_damaged |= source.deathtouch;
     let object = state.object(id).reference();
-    events::emit(state, events, GameEvent::ObjectDamaged { object, amount, source: source.object });
+    events::emit(
+        cards,
+        state,
+        events,
+        GameEvent::ObjectDamaged { object, amount, source: source.object },
+    );
     amount
 }
 
@@ -487,6 +497,7 @@ pub(crate) fn damage_object(
 ///
 /// Returns how much was actually dealt, as [`damage_object`] does.
 pub(crate) fn damage_player(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     player: PlayerId,
@@ -497,7 +508,12 @@ pub(crate) fn damage_player(
         return 0;
     }
     state.player_mut(player).life -= i32::try_from(amount).unwrap_or(i32::MAX);
-    events::emit(state, events, GameEvent::PlayerDamaged { player, amount, source: source.object });
+    events::emit(
+        cards,
+        state,
+        events,
+        GameEvent::PlayerDamaged { player, amount, source: source.object },
+    );
     amount
 }
 
@@ -537,6 +553,7 @@ fn const_amount(value: i32) -> Amount {
 
 /// Tap or untap every permanent a reference names.
 fn tap_targets(
+    cards: &CardIndex,
     state: &mut GameState,
     events: &mut Vec<GameEvent>,
     scope: Scope,
@@ -546,7 +563,7 @@ fn tap_targets(
 ) -> Result<(), EngineError> {
     for id in objects_of(state, scope, env, reference)? {
         if state.object(id).zone == Zone::Battlefield {
-            events::set_tapped(state, events, id, tapped);
+            events::set_tapped(cards, state, events, id, tapped);
         }
     }
     Ok(())
@@ -565,7 +582,7 @@ fn create_token(
     }
     let id = state.add_object(key.to_owned(), controller, Zone::Battlefield, true);
     let object = state.object(id).reference();
-    events::emit(state, events, GameEvent::TokenCreated { object, controller });
+    events::emit(cards, state, events, GameEvent::TokenCreated { object, controller });
     Ok(())
 }
 
@@ -578,14 +595,19 @@ fn create_token(
 /// Drawing from an empty library does **not** end the game here. CR 704.5b says
 /// the player loses the next time state-based actions are checked, so this only
 /// raises the flag; [`crate::sba`] is what reads it.
-pub(crate) fn draw_card(state: &mut GameState, events: &mut Vec<GameEvent>, player: PlayerId) {
+pub(crate) fn draw_card(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player: PlayerId,
+) {
     let Some(&card) = state.player(player).library.first() else {
         state.player_mut(player).drew_from_empty_library = true;
-        events::emit(state, events, GameEvent::DrewFromEmptyLibrary { player });
+        events::emit(cards, state, events, GameEvent::DrewFromEmptyLibrary { player });
         return;
     };
-    let object = events::move_zone(state, events, card, Zone::Hand);
-    events::emit(state, events, GameEvent::CardDrawn { player, object });
+    let object = events::move_zone(cards, state, events, card, Zone::Hand);
+    events::emit(cards, state, events, GameEvent::CardDrawn { player, object });
 }
 
 /// Which players a `Ref` names, from the point of view of the scope.
