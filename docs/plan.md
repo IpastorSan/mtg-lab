@@ -95,12 +95,19 @@ JSON-RPC 2.0 over stdin/stdout, one message per line, LF-only framing (split on 
 RPC doc explains why generic line readers break). One process hosts many games keyed by `game_id`.
 
 Methods: `schema()` → JSON Schema of CardDef/View/DecisionRequest; `load_cards(paths|dir)`;
+`cards_hash()` → the fingerprint of the loaded set and how many definitions that is;
 `validate_card(def)`; `new_game({decks, seed, starting_player?})` → `game_id`;
 `advance(game_id, decision?)` → `{pending, events, game_over?}`; `view(game_id, player)` → redacted
 `PlayerView`; `state(game_id)` (full, for the UI/replay); `legality(game_id, decision)`;
 `run_scenario(scenario)` → assertions result; `replay({cards_hash, seed, decks, decisions})` →
 final state hash; `close(game_id)`. Errors: `illegal_decision`, `unknown_game`, `invalid_card`,
 `unsupported_card`, each with a message the pilot can read (mage-bench lesson: errors are data).
+
+`cards_hash` exists for one caller: the TS arena writes a game file that is *also* a replay request,
+and a replay request carries the hash of the cards its decisions were recorded against. That hash is
+over `carddsl::to_canonical_json` of every definition, which only the engine writes — a client that
+computed its own would be guessing — so the orchestrator asks for it and writes it down. The wrong
+hash is refused by `replay` rather than silently replaying into a different game.
 
 CLI (no bridge): `mtg-engine run-match --deck-a --deck-b --pilot random|greedy --games N --seed`
 (rayon), `fuzz --seeds N`, `replay file.json`, `test-cards data/cards/tests`, `schema > schema.json`,
@@ -148,6 +155,13 @@ generator's own board or target, never a reason to recompile).
 `cards test` runs the same loop over already-compiled cards, `cards coverage --deck|--standard`,
 `cards gaps` (dedupes `Unsupported.proposal` into `data/cards/gaps/`), `cards eval` (hand-verified
 cards, exact-match and test-pass rate per prompt version).
+
+The package's subpaths are its contract with the other TypeScript: `.` for the pool, `./options` for
+the browser-safe half, `./support` (`data/cards/support.json` as `SupportIndex`) and `./decks` (a
+decklist read back into entries) for the deck builder and the arena, and `./starters` for the
+Standard-legal starter list. A consumer importing a subpath is the reason each of these has one
+implementation: the arena resolves a decklist with the parser `cards compile --deck` uses, and asks
+the same file who is playable.
 
 ## Package: deckbuilder (RAG + pi extension, TS)
 
@@ -206,13 +220,36 @@ description, action_taken, better_line}`. Label source for Phase 5.
 ## Package: arena (TS orchestrator) + `engine/crates/arena` (native)
 
 TS `runMatch({deckA, deckB, agentA, agentB, games, seed, parallelism, outDir})`: spawns one bridge
-process per worker, per-game seed `hash(seed,i)`, play/draw and seats alternate, LLM concurrency
-bounded by an API semaphore. Output `game-<i>.json` `{seed, decks, agents, result{winner, reason,
-turns, finalLife}, decisions (replayable), events, pilotLog[{render, response, model, tokens,
-costUsd, latencyMs}]}`, `summary.json`, `support-report.json` (unsupported cards → refused unless
-`--allow-partial`). Rust `mtg-engine run-match --pilot random|greedy` does the same for non-LLM
-pilots at thousands of games; both write the same JSON so the viewer and analysis are shared.
-Formats stay compatible with mage-bench's deck JSON and export shape.
+process per worker, per-game seed `hash(seed,i)`, seats alternate, LLM concurrency bounded by an API
+semaphore. Output `game-<i>.json` `{seed, decks, agents, result{winner, reason, turns, finalLife},
+decisions (replayable), events, pilotLog[{render, response, model, tokens, costUsd, latencyMs}]}`,
+`summary.json`, `support-report.json` (unsupported cards → refused unless `--allow-partial`). Rust
+`mtg-engine run-match --pilot random|greedy` does the same for non-LLM pilots at thousands of games;
+both write the same JSON so the viewer and analysis are shared. Formats stay compatible with
+mage-bench's deck JSON and export shape.
+
+As built (MTG-26), and the four decisions worth knowing before reading the code:
+
+- **A game file is also a replay request.** Every field of `arena::ReplayRequest` — `cardsHash`,
+  `seed`, `decks`, `decisions`, `turnLimit` — is written into `game-<i>.json` beside the Rust
+  runner's `result` and `events`, so `mtg-engine replay game-0.json --cards data/cards/compiled`
+  and the bridge's `replay` method both take a file the run just wrote, with no converter between
+  them. `pnpm arena verify <dir>` is that check over a whole run, and it is the only claim about a
+  benchmark that can be checked without re-running it.
+- **Seats alternate; play/draw is the engine's coin flip.** The subject deck takes seat zero for two
+  games and seat one for the next two, and nobody passes `startingPlayer` — a replay request has no
+  room for one, so a game that forced the die could not be played back. Who took the turn is in the
+  file (`gameStarted` names the player and the seed), so a reader can check the split rather than
+  assume it.
+- **`greedy` in the TS arena is a placeholder.** The real one is the Rust pilot in MTG-35; here it
+  means a trivial legal-choice policy (take any action on offer, attack with everything, block
+  everything blockable, spend the maximum), which is enough to run a benchmark with no API key and
+  should be replaced by the Rust pilot the moment there is a Rust match runner to put it in.
+- **A deck that is not whole is refused.** `support.json` is the verdict and only `supported` counts
+  (`SupportStatus::is_playable`), so a starter with forty uncompiled cards is not a benchmark
+  opponent until those cards are compiled; `--allow-partial` runs anyway, drops what the engine
+  cannot play, and writes `runnable: false` into the support report and a warning under the table.
+  `data/benchmarks/` holds the runs: the summary is committed, the game files are ignored.
 
 ---
 
@@ -349,8 +386,11 @@ TypeScript (`pnpm run typecheck && lint && test`):
    `cards eval` on prompt changes.
 8. Deck builder: scripted `pi -p` session with the extension builds and exports a legal mono-red
    aggro deck from a two-line brief; the export re-imports and passes `deck_validate`.
-9. Arena: `pnpm arena run --deck data/decks/built/x.json --vs starters --games 20 --seed 1` writes
-   results; `mtg-engine run-match --pilot random --games 1000` finishes with zero engine errors.
+9. Arena: `pnpm arena run --deck <file> --vs starters --games 20 --seed 1` writes `game-<i>.json`,
+   `summary.json` and `support-report.json` per opponent and prints the win-rate table with what the
+   run cost; `pnpm arena verify <dir>` replays every file it wrote and every one has to come out the
+   same game. A deck that is not whole stops the run before a game unless `--allow-partial`.
+   `mtg-engine run-match --pilot random --games 1000` finishes with zero engine errors.
 
 ---
 
