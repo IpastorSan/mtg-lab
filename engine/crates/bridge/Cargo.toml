@@ -12,6 +12,7 @@ name = "mtg-engine"
 path = "src/main.rs"
 
 [dependencies]
+arena.workspace = true
 carddsl.workspace = true
 clap.workspace = true
 engine.workspace = true

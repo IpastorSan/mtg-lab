@@ -87,12 +87,13 @@ impl Session {
             "state" => self.state(&parse(method, params)?),
             "legality" => self.legality(&parse(method, params)?),
             "close" => self.close(&parse(method, params)?),
+            "replay" => self.replay(&parse(method, params)?),
             // Named by `docs/plan.md` but not built yet, which JSON-RPC has one
             // answer for: there is no such method here, and the message says
             // when there will be.
-            "run_scenario" | "replay" => Err(BridgeError::new(
+            "run_scenario" => Err(BridgeError::new(
                 ErrorCode::MethodNotFound,
-                format!("`{method}` arrives with the scenario runner in M2 (MTG-18)"),
+                format!("`{method}` arrives with the scenario DSL in MTG-20"),
             )),
             _ => Err(BridgeError::new(
                 ErrorCode::MethodNotFound,
@@ -212,6 +213,28 @@ impl Session {
 
     /// Forget a game. An id that was never a game is an error, so a client that
     /// closes twice hears about it.
+    /// Re-run a recorded decision list and say what it came to.
+    ///
+    /// The same `arena::replay` the CLI calls, against the cards *this session*
+    /// has loaded — which is why the request carries a `cardsHash`: replaying a
+    /// recording against a different card set would either fail confusingly or,
+    /// worse, succeed. No game is opened and none is closed; a replay is a pure
+    /// function of the request and the index.
+    fn replay(&self, params: &ReplayParams) -> Result<Value, BridgeError> {
+        match arena::replay(&self.cards, &params.request) {
+            Ok(result) => to_value(result),
+            Err(arena::replay::ReplayError::WrongCards { .. }) => Err(BridgeError::new(
+                ErrorCode::InvalidCard,
+                arena::replay::ReplayError::WrongCards {
+                    expected: params.request.cards_hash.clone(),
+                    loaded: arena::cards::cards_hash(&self.cards),
+                }
+                .to_string(),
+            )),
+            Err(error) => Err(BridgeError::new(ErrorCode::IllegalDecision, error.to_string())),
+        }
+    }
+
     fn close(&mut self, params: &GameParams) -> Result<Value, BridgeError> {
         match self.games.remove(&params.game_id) {
             Some(_) => Ok(json!({ "closed": true })),
@@ -449,6 +472,18 @@ struct ViewParams {
     game_id: GameId,
     /// Whose seat to look from.
     player: PlayerId,
+}
+
+/// The params of `replay`.
+///
+/// The request itself is the params — `{ cardsHash, seed, decks, decisions }` —
+/// so the JSON a `mtg-engine replay` file holds is the JSON this method takes,
+/// and a recording can be moved between the two without a converter.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(transparent)]
+struct ReplayParams {
+    /// The recording to play again.
+    request: arena::ReplayRequest,
 }
 
 /// The params of `legality`.
@@ -756,11 +791,55 @@ mod tests {
     #[test]
     fn the_unimplemented_methods_say_which_milestone_they_arrive_in() {
         let mut session = Session::new();
-        for method in ["run_scenario", "replay"] {
-            let error = session.handle(method, json!({})).expect_err("not this milestone");
-            assert_eq!(error.code, ErrorCode::MethodNotFound);
-            assert!(error.message.contains("M2"), "{}", error.message);
-        }
+        let error = session.handle("run_scenario", json!({})).expect_err("not this milestone");
+        assert_eq!(error.code, ErrorCode::MethodNotFound);
+        assert!(error.message.contains("MTG-20"), "{}", error.message);
+    }
+
+    #[test]
+    fn a_replay_over_the_wire_answers_what_the_cli_would_print() {
+        // The golden recording the arena crate commits, played through the
+        // bridge: the two doors into `arena::replay` have to agree, or a
+        // benchmark run and a `mtg-engine replay` of the same file could report
+        // different games.
+        // The engine's own fixture cards, not this crate's one-card set: the
+        // golden recording was played with those and says so in its hash.
+        let mut session = Session::new();
+        session
+            .handle("load_cards", json!({ "dir": arena::cards::fixture_dir() }))
+            .expect("the engine's fixture cards load");
+        let recording = std::fs::read_to_string(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../arena/tests/golden/replay.json"),
+        )
+        .expect("the golden replay is committed");
+        let request: Value = serde_json::from_str(&recording).expect("it is JSON");
+
+        let answer = session.handle("replay", request.clone()).expect("the recording replays");
+        assert_eq!(answer["eventCount"], 1156);
+        assert_eq!(answer["result"]["turns"], 20);
+        assert!(answer["finalStateHash"].as_str().is_some_and(|it| it.len() == 16));
+
+        let again = session.handle("replay", request).expect("and replays again");
+        assert_eq!(answer, again, "a replay over the bridge is not reproducible");
+    }
+
+    #[test]
+    fn a_replay_recorded_against_other_cards_says_so() {
+        let mut session = loaded();
+
+        let error = session
+            .handle(
+                "replay",
+                json!({
+                    "cardsHash": "0000000000000000",
+                    "seed": "nope",
+                    "decks": [],
+                    "decisions": [],
+                }),
+            )
+            .expect_err("the card set does not match");
+        assert_eq!(error.code, ErrorCode::InvalidCard);
+        assert!(error.message.contains("0000000000000000"), "{}", error.message);
     }
 
     #[test]

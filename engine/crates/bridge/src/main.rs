@@ -8,7 +8,7 @@
 //! read (`illegal_decision`, `unknown_game`, `invalid_card`, `unsupported_card`),
 //! never as a panic or a dropped connection.
 //!
-//! Three subcommands work today. `serve` is the bridge itself ([`server`]).
+//! Five subcommands work today. `serve` is the bridge itself ([`server`]).
 //! `schema` prints the JSON Schema bundle ([`schema`]) that generates the
 //! TypeScript types and steers the compiler's structured output — the same
 //! bundle the bridge's `schema` method returns, so an offline pipeline and a
@@ -17,7 +17,10 @@
 //! it; it is the offline form of the bridge's `validate_card` method, because
 //! the compile loop will call that one over a running `serve`, thousands of
 //! times, rather than paying for a process per card. Both go through
-//! `carddsl::validate`, so they cannot drift.
+//! `carddsl::validate`, so they cannot drift. `fuzz` and `replay` ([`offline`])
+//! play games: the first hunts for panics and broken invariants over thousands
+//! of seeded random-pilot games, the second re-runs one recorded game and prints
+//! the hash it came to. `run-match` and `test-cards` are still stubs.
 //!
 //! # Rust idiom this crate leans on: parse, don't validate
 //!
@@ -30,6 +33,7 @@
 //! `deny_unknown_fields`, so a misspelled field is a readable refusal rather
 //! than a silently ignored argument.
 
+mod offline;
 mod rpc;
 mod schema;
 mod server;
@@ -64,9 +68,31 @@ enum Command {
     /// Play games between two decks with native pilots.
     RunMatch,
     /// Play seeded random-pilot games, looking for panics and rule violations.
-    Fuzz,
+    Fuzz {
+        /// How many games to play.
+        #[arg(long, default_value_t = 100)]
+        seeds: usize,
+        /// Which decks to play them with.
+        #[arg(long, value_enum, default_value_t = offline::DeckSource::Fixtures)]
+        decks: offline::DeckSource,
+        /// A directory of compiled card files; the engine's fixtures otherwise.
+        #[arg(long)]
+        cards: Option<PathBuf>,
+        /// Where the starter decklists are, for `--decks starters`.
+        #[arg(long, default_value_os_t = offline::default_decks_dir())]
+        decks_dir: PathBuf,
+        /// How many threads to play on; every core when absent, 1 to reproduce.
+        #[arg(long)]
+        threads: Option<usize>,
+    },
     /// Re-run a recorded decision list and compare the final state hash.
-    Replay,
+    Replay {
+        /// The replay request JSON: `{ cardsHash, seed, decks, decisions }`.
+        path: PathBuf,
+        /// A directory of compiled card files; the engine's fixtures otherwise.
+        #[arg(long)]
+        cards: Option<PathBuf>,
+    },
     /// Run the per-card scenario tests under a directory.
     TestCards,
 }
@@ -79,8 +105,8 @@ impl Command {
             Self::Schema => "schema",
             Self::ValidateCard { .. } => "validate-card",
             Self::RunMatch => "run-match",
-            Self::Fuzz => "fuzz",
-            Self::Replay => "replay",
+            Self::Fuzz { .. } => "fuzz",
+            Self::Replay { .. } => "replay",
             Self::TestCards => "test-cards",
         }
     }
@@ -92,11 +118,25 @@ fn main() -> ExitCode {
         Command::Serve => serve(),
         Command::Schema => print_schema(),
         Command::ValidateCard { path } => validate_card(path),
-        Command::RunMatch | Command::Fuzz | Command::Replay | Command::TestCards => {
-            eprintln!("mtg-engine {}: not implemented", command.name());
-            ExitCode::from(EXIT_NOT_IMPLEMENTED)
+        Command::Fuzz { seeds, decks, cards, decks_dir, threads } => {
+            offline::fuzz(*seeds, *decks, cards.as_deref(), decks_dir, *threads)
         }
+        Command::Replay { path, cards } => offline::replay_file(path, cards.as_deref()),
+        // The two that are still scaffolding. Each says which issue it waits
+        // on, because "not implemented" on its own sends the reader to the
+        // source to find out whether anybody ever intends to write it.
+        Command::RunMatch => not_yet(
+            &command,
+            "the native match runner is MTG-35; `mtg-engine fuzz` plays random-pilot games today",
+        ),
+        Command::TestCards => not_yet(&command, "the scenario runner is MTG-20"),
     }
+}
+
+/// Say which issue a scaffolded subcommand is waiting on.
+fn not_yet(command: &Command, waiting_on: &str) -> ExitCode {
+    eprintln!("mtg-engine {}: {waiting_on}", command.name());
+    ExitCode::from(EXIT_NOT_IMPLEMENTED)
 }
 
 /// Answer JSON-RPC on stdin until it ends.
