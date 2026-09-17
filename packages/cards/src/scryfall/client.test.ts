@@ -172,7 +172,9 @@ describe('searchAll', () => {
     const startedAt = Date.now();
     await Promise.all([paced.searchAll('one'), paced.searchAll('two')]);
 
-    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(40);
+    // libuv rounds timers to whole milliseconds, so a 40 ms setTimeout can wake
+    // after 39.x ms of wall clock; allow that without letting a missing delay pass.
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(38);
   });
 });
 
