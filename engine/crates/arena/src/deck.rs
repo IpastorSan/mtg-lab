@@ -27,7 +27,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use engine::advance::DeckConfig;
 use engine::state::{CardIndex, CardKey};
@@ -79,6 +79,17 @@ impl LoadedDeck {
     #[must_use]
     pub fn stripped_count(&self) -> u32 {
         self.stripped.iter().map(|it| it.count).sum()
+    }
+
+    /// Whether this deck is the deck on its decklist.
+    ///
+    /// Nothing stripped, and enough cards left to play at all. The gate a
+    /// benchmark result has to pass — the same one `isRunnable` is in
+    /// `packages/arena/src/deck.ts` — because a win rate over a deck that
+    /// quietly lost twenty cards describes a deck nobody built.
+    #[must_use]
+    pub fn is_whole(&self) -> bool {
+        self.stripped.is_empty() && self.deck.cards.len() >= MIN_DECK
     }
 }
 
@@ -145,6 +156,80 @@ pub fn starters(dir: &Path, cards: &CardIndex) -> Result<Vec<LoadedDeck>, PathEr
         ));
     }
     Ok(decks)
+}
+
+/// Read one decklist, restricted to what the index holds.
+///
+/// The single-deck form of [`starters`], for `mtg-engine run-match --deck-a`: a
+/// match is about *one* deck, and which one is a path the caller typed rather
+/// than whatever a directory happened to contain. A deck that strips down to
+/// nothing comes back as a [`LoadedDeck`] with everything in `stripped` rather
+/// than as an error — whether that is fatal is [`LoadedDeck::is_whole`]'s
+/// question, and `--allow-partial` is how a caller answers it.
+///
+/// # Errors
+///
+/// [`PathError`] if the file cannot be read or is not a decklist.
+pub fn load(path: &Path, cards: &CardIndex) -> Result<LoadedDeck, PathError> {
+    let source =
+        fs::read_to_string(path).map_err(|error| cards::problem(path, &error.to_string()))?;
+    let list: StarterDeck =
+        serde_json::from_str(&source).map_err(|error| cards::problem(path, &error.to_string()))?;
+    Ok(restrict(&list, &names_in(cards)))
+}
+
+/// The starter decks the benchmark calls Standard-legal, as files.
+///
+/// Read out of `data/decks/starters/README.md` rather than listed here, exactly
+/// as `packages/cards/src/cli/starters.ts` reads it: the table is written by
+/// `scripts/scrape-starters.ts` and says which decks are all-Standard and free
+/// of Universes Beyond, and a second copy of the list in Rust would be right
+/// once and then quietly wrong. A row is
+/// `| Deck | Colors | Resolved | Standard-legal | Universes Beyond | tier |`,
+/// the tier is the last cell, and the name slugs to the file it came from.
+///
+/// # Errors
+///
+/// [`PathError`] if the README cannot be read or names no Standard deck.
+pub fn standard_starters(dir: &Path) -> Result<Vec<PathBuf>, PathError> {
+    let readme = dir.join("README.md");
+    let source =
+        fs::read_to_string(&readme).map_err(|error| cards::problem(&readme, &error.to_string()))?;
+    let mut files = Vec::new();
+    for line in source.lines() {
+        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+        // Split on `|` gives an empty cell at each end, so a six-column row is
+        // eight cells and the tier is the second from the back.
+        if cells.len() < 8 || cells[cells.len() - 2] != "standard" {
+            continue;
+        }
+        let name = cells[1];
+        if name.is_empty() || name == "Deck" || name.starts_with("---") {
+            continue;
+        }
+        files.push(dir.join(format!("{}.json", slug(name))));
+    }
+    if files.is_empty() {
+        return Err(cards::problem(&readme, "no deck in the table is on the Standard tier"));
+    }
+    Ok(files)
+}
+
+/// A name as a path segment: `"Cat Attack"` is `cat-attack`.
+///
+/// The same rule as `slugify` in `packages/cards`, so a Rust run and a
+/// TypeScript run put the same match in the same directory name.
+#[must_use]
+pub fn slug(name: &str) -> String {
+    let mut slugged = String::with_capacity(name.len());
+    for character in name.chars() {
+        if character.is_ascii_alphanumeric() {
+            slugged.push(character.to_ascii_lowercase());
+        } else if !slugged.ends_with('-') {
+            slugged.push('-');
+        }
+    }
+    slugged.trim_matches('-').to_owned()
 }
 
 /// Take a decklist line apart: `"4 [M21:85] Wall of Runes"`.
@@ -376,6 +461,29 @@ mod tests {
         let loaded = restrict(&list, &BTreeMap::new());
         assert!(loaded.deck.cards.is_empty());
         assert_eq!(loaded.stripped_count(), 25);
+    }
+
+    #[test]
+    fn a_deck_name_slugs_to_the_file_the_scraper_wrote() {
+        assert_eq!(super::slug("Cat Attack"), "cat-attack");
+        assert_eq!(super::slug("Goblins Everywhere!"), "goblins-everywhere");
+        assert_eq!(super::slug("Learn from the Land"), "learn-from-the-land");
+    }
+
+    #[test]
+    fn the_standard_tier_is_read_off_the_starters_readme() {
+        let dir = std::path::PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../data/decks/starters"
+        ));
+        let files = super::standard_starters(&dir).expect("the README lists the tiers");
+        assert_eq!(files.len(), 10, "the table says ten decks are Standard: {files:?}");
+        assert!(files.iter().all(|it| it.exists()), "a listed deck has no file: {files:?}");
+        assert!(files.iter().any(|it| it.ends_with("cat-attack.json")));
+        assert!(
+            !files.iter().any(|it| it.ends_with("keep-the-peace.json")),
+            "an all-starters deck is on the Standard list"
+        );
     }
 
     #[test]

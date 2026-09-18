@@ -18,6 +18,9 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 schemars = "1.2.2"
 rand_xoshiro = { version = "0.8.1", features = ["serde"] }
+# The match runner's fan-out over games. One game is sequential by the rules of
+# Magic, so the only parallelism in this workspace is across whole games.
+rayon = "1.12.0"
 thiserror = "2.0.20"
 # Test-only, and only the arena's: the fuzzer's property strategies and the
 # golden replay's snapshot. Pinned here with everything else so one file says
