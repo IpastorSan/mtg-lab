@@ -20,9 +20,12 @@
  */
 export { ENGINE_BINARY_ENV, buildEngineBinary, repoRoot, resolveEngineBinary } from './binary.js';
 export {
+  SCHEMA_NAMES,
   cardDefViolations,
+  compileSchema,
   decisionRequestViolations,
   decisionViolations,
+  gameEventViolations,
   isCardDef,
   playerViewViolations,
   schemaBundle,

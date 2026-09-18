@@ -132,10 +132,10 @@ pub fn schema() -> serde_json::Value {
 /// The JSON Schema of one exported type, built the one way this repo builds them.
 ///
 /// The bridge exports the view and decision types the same way this crate
-/// exports [`CardDef`] (`mtg-engine schema` prints all four), and they go to the
+/// exports [`CardDef`] (`mtg-engine schema` prints all five), and they go to the
 /// same consumers, so they have to come out of the same settings — see
-/// [`drop_numeric_format`] and [`title_definitions`] for what each of those
-/// consumers would otherwise do with them.
+/// [`drop_format`] and [`title_definitions`] for what each of those consumers
+/// would otherwise do with them.
 ///
 /// `RemoveRefSiblings` is the third: a `#[serde(tag = "kind")]` variant comes out
 /// as a `$ref` to the struct it wraps *plus* the `kind` that discriminates it,
@@ -147,7 +147,7 @@ pub fn schema() -> serde_json::Value {
 #[must_use]
 pub fn root_schema_for<T: schemars::JsonSchema>() -> serde_json::Value {
     let generator = schemars::generate::SchemaSettings::default()
-        .with_transform(schemars::transform::RecursiveTransform(drop_numeric_format))
+        .with_transform(schemars::transform::RecursiveTransform(drop_format))
         // `default()` rather than the unit value: the type is `#[non_exhaustive]`,
         // so only its own crate may name it directly.
         .with_transform(schemars::transform::RemoveRefSiblings::default())
@@ -179,35 +179,25 @@ fn title_definitions(schema: &mut serde_json::Value) {
     }
 }
 
-/// Drop the `"format": "uint32"` hint schemars puts on an integer field.
+/// Drop every `format` keyword, such as the `"uint32"` schemars puts on a `u32`.
 ///
-/// It is not a JSON Schema format, and both consumers of this schema refuse what
-/// they do not recognise: `ajv` in strict mode will not compile a schema
-/// carrying an unknown format, and a model's structured-output mode rejects
-/// keywords outside the subset it implements. What it describes — that a number
-/// fits in 32 bits — is not a fact about Magic anybody needs, and `minimum: 0`
-/// survives, so nothing is lost.
+/// Both consumers of this schema refuse a format they do not recognise: `ajv` in
+/// strict mode will not compile a schema carrying one, and a model's
+/// structured-output mode rejects keywords outside the subset it implements. So
+/// the invariant this repo wants is the one its gate asserts — *no* format
+/// survives — and it is not really about numbers. `schema.rs`'s bundle test is
+/// what holds it, over all five schemas.
+///
+/// It used to be about numbers, and matched a `type` of `"integer"`; the first
+/// `Option<u32>` came out as `["integer", "null"]` and slipped past. Rather than
+/// enumerate the shapes `type` can take, this removes the keyword wherever it
+/// appears: what a format describes here — that a number fits in 32 bits — is
+/// never a fact about Magic anybody needs, and `minimum: 0` survives.
 ///
 /// Applied through schemars' own `Transform` hook, which walks every subschema
 /// it generated, rather than by re-walking the finished JSON ourselves.
-///
-/// `type` is a string for a plain field and a *list* for an optional one —
-/// `Option<u32>` comes out as `["integer", "null"]` — and both spellings carry
-/// the same format hint, so both are checked. Reading only the string arm let
-/// the first optional number through, and what caught it was the gate that says
-/// the whole bundle has a format keyword in it somewhere.
-fn drop_numeric_format(schema: &mut schemars::Schema) {
-    let Some(kind) = schema.get("type") else { return };
-    let is_number =
-        is_number_name(kind) || kind.as_array().is_some_and(|it| it.iter().any(is_number_name));
-    if is_number {
-        schema.remove("format");
-    }
-}
-
-/// Whether a `type` value, or one entry of a `type` list, names a number.
-fn is_number_name(value: &serde_json::Value) -> bool {
-    matches!(value.as_str(), Some("integer" | "number"))
+fn drop_format(schema: &mut schemars::Schema) {
+    schema.remove("format");
 }
 
 /// Render a card the one way every card file on disk is written.

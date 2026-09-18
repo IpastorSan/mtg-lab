@@ -216,12 +216,13 @@ export function autoAnswer(
         : undefined;
 
     case 'payMana':
-      // Still through to the agent, and deliberately: the engine auto-taps and
-      // only asks when the auto-tapper was *declined*, so the pilot asked for
-      // this question and answering it here would take it back. One ability on
-      // the board is the exception every rule in this file is — there is nothing
-      // else it could name.
-      return single(request.options, (id) => ({ kind: 'payMana', ids: [id] }));
+      // One mana ability on the board is one answer, and it is the engine's:
+      // `payable` is what its solver would tap, which is the same discipline
+      // every other rule here follows — answer what cannot be got wrong, and
+      // never a set this pilot worked out for itself. Anything richer goes
+      // through, because declining the auto-tapper is something the agent asked
+      // for and taking it back here would be answering a different question.
+      return single(request.options, () => ({ kind: 'payMana', ids: [...request.payable] }));
 
     case 'arrangeCards':
       return request.cards.length <= 1

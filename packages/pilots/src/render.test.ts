@@ -123,7 +123,7 @@ describe('mana', () => {
     const view = mainPhase();
     const rendered = render(sampleRequest('priority'), {
       ...view,
-      turn: { ...view.turn, landsPlayed: 0, landDropsRemaining: 1 },
+      turn: { ...view.turn, landDropsRemaining: 1 },
     });
     expect(line(rendered, 'Untapped lands:')).toContain('Land drops remaining: 1');
   });

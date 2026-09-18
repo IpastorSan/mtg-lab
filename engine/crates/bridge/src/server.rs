@@ -163,7 +163,7 @@ impl Session {
             seed: params.seed,
             decks: params.decks,
             starting_player: params.starting_player,
-            rules: params.rules.unwrap_or_default(),
+            rules: params.rules,
         };
         let state = new_game(&self.cards, config);
 
@@ -442,8 +442,12 @@ struct NewGameParams {
     starting_player: Option<PlayerId>,
     /// The dials of the game; the engine's own defaults when absent, and for
     /// every dial the caller left out of the ones it did send.
+    ///
+    /// Not an `Option`: `GameRules` defaults field by field, so "no `rules` at
+    /// all" and "`rules: {}`" are the same game and there is nothing for a
+    /// `None` to mean.
     #[serde(default)]
-    rules: Option<engine::state::GameRules>,
+    rules: engine::state::GameRules,
 }
 
 /// The params of `advance`.

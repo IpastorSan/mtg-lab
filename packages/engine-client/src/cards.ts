@@ -26,8 +26,15 @@ import type { SchemaBundle, Violation } from './types.js';
 /** Where the committed bundle sits, relative to the repository root. */
 const SCHEMA_PATH = 'packages/engine-client/src/generated/schema.json';
 
-/** Which of the bundle's schemas to check against. */
-type SchemaName = 'cardDef' | 'playerView' | 'decisionRequest' | 'decision';
+/**
+ * Which of the bundle's schemas to check against.
+ *
+ * Read off {@link SchemaBundle} rather than listed again, so a schema the engine
+ * starts exporting is one edit away from being checkable here instead of two —
+ * and `cards.test.ts` compiles every one of them under `ajv` strict, which is
+ * what catches a keyword the exported schema should not carry.
+ */
+type SchemaName = Exclude<keyof SchemaBundle, '$id' | 'schemaVersion'>;
 
 /** The bundle, read once. */
 let bundle: SchemaBundle | undefined;
@@ -82,6 +89,31 @@ export function decisionViolations(decision: unknown): Violation[] {
 /** Everything wrong with a view of the game; empty means it is one. */
 export function playerViewViolations(view: unknown): Violation[] {
   return violations('playerView', view);
+}
+
+/** Everything wrong with something the engine says happened. */
+export function gameEventViolations(event: unknown): Violation[] {
+  return violations('gameEvent', event);
+}
+
+/** Every schema in the bundle, for a caller that wants to check them all. */
+export const SCHEMA_NAMES = [
+  'cardDef',
+  'playerView',
+  'decisionRequest',
+  'decision',
+  'gameEvent',
+] as const satisfies readonly SchemaName[];
+
+/**
+ * Compile one of the bundle's schemas, so a caller can find out that it does.
+ *
+ * `ajv` in strict mode refuses a keyword it does not know, so "it compiles" is
+ * the real assertion about an exported schema — the one thing a title check
+ * cannot make.
+ */
+export function compileSchema(schema: SchemaName): void {
+  validatorFor(schema);
 }
 
 /** Whatever `ajv` finds wrong with `value` against one of the five schemas. */

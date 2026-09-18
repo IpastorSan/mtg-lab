@@ -145,7 +145,7 @@ export function choiceSchema(request: DecisionRequest): ChoiceSchema | undefined
         (ids) => ({ kind: 'payMana', ids }),
         request.payable.length === 0
           ? `nothing the engine found pays ${request.remaining}; name a set that does`
-          : `${request.payable.join(',')} pays ${request.remaining}${floating(request.pool)}`,
+          : `${request.payable.join(',')} pays ${request.remaining}`,
       );
 
     case 'orderTriggers':
@@ -250,11 +250,6 @@ function idList(
     },
     (output) => decide(distinct(output.ids)),
   );
-}
-
-/** ` (you already hold {G})`, or nothing when the pool is empty. */
-function floating(pool: string): string {
-  return pool === '' ? '' : ` (you already hold ${pool})`;
 }
 
 /** Every card in exactly one of two lists. */

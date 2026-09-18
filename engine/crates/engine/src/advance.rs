@@ -521,12 +521,11 @@ fn ask_for_mulligan(cards: &CardIndex, state: &mut GameState, player: PlayerId) 
     let taken = state.player(player).mulligans;
     let hand = hand_choices(cards, state, player);
     let mut options = vec![Choice { id: KEEP.to_owned(), text: "Keep this hand".to_owned() }];
-    // CR 103.5: a hand may be mulliganed down to nothing, and no further. The
-    // same condition decides both what is offered and what `down_to` says,
-    // because they are the same fact said twice — a `downTo` next to no
-    // `mulligan` option would be a number nobody can reach.
-    let down_to = (taken < state.rules.starting_hand_size)
-        .then(|| state.rules.starting_hand_size - (taken + 1));
+    // CR 103.5: a hand may be mulliganed down to nothing, and no further — which
+    // is what `checked_sub` says here. The one subtraction decides both the size
+    // and whether the option is offered at all, because they are the same fact:
+    // a `downTo` next to no `mulligan` option would be a number nobody can reach.
+    let down_to = state.rules.starting_hand_size.checked_sub(taken + 1);
     if down_to.is_some() {
         options.push(Choice { id: MULLIGAN.to_owned(), text: "Mulligan".to_owned() });
     }
