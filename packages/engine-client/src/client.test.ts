@@ -210,7 +210,10 @@ describe('validate_card over the wire', () => {
 describe('the card set fingerprint', () => {
   it('is the hash a replay of these cards has to carry', async () => {
     const { cardsHash, loaded } = await engine.cardsHash();
-    expect(loaded).toBe(1);
+    // The one fixture card this suite loaded, on top of the token catalogue
+    // every session starts with: a card that makes a Food has to find
+    // `token:food` without the client knowing to ask for it.
+    expect(loaded).toBeGreaterThan(1);
     expect(cardsHash).toMatch(/^[0-9a-f]{16}$/u);
     // The same cards twice: a fingerprint that moved between two calls would
     // make every recording unverifiable for a reason nobody could reproduce.

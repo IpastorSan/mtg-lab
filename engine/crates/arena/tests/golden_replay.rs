@@ -24,7 +24,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use arena::cards::{cards_hash, fixtures};
+use arena::cards::{cards_hash, playable};
 use arena::deck::fixture_decks;
 use arena::fuzz::TURN_LIMIT;
 use arena::pilot::random_pilots;
@@ -47,7 +47,7 @@ fn golden() -> ReplayRequest {
 
 /// Play the golden game again from its seed.
 fn play_golden() -> GameRecord {
-    let cards = fixtures().expect("the fixtures load");
+    let cards = playable(None).expect("the tokens and fixtures load");
     let decks = fixture_decks(&cards);
     run_game(
         &cards,
@@ -61,7 +61,7 @@ fn play_golden() -> GameRecord {
 
 #[test]
 fn the_golden_replay_still_comes_out_the_same() {
-    let cards = fixtures().expect("the fixtures load");
+    let cards = playable(None).expect("the tokens and fixtures load");
     let request = golden();
     let result = replay(&cards, &request).expect("the golden recording replays");
 
@@ -70,7 +70,7 @@ fn the_golden_replay_still_comes_out_the_same() {
 
 #[test]
 fn the_golden_hash_is_the_same_twice() {
-    let cards = fixtures().expect("the fixtures load");
+    let cards = playable(None).expect("the tokens and fixtures load");
     let request = golden();
     let first = replay(&cards, &request).expect("the golden recording replays");
     let second = replay(&cards, &request).expect("and replays again");
@@ -79,7 +79,7 @@ fn the_golden_hash_is_the_same_twice() {
 
 #[test]
 fn the_seed_still_produces_the_recorded_decisions() {
-    let cards = fixtures().expect("the fixtures load");
+    let cards = playable(None).expect("the tokens and fixtures load");
     let record = play_golden();
     let request = golden();
 
@@ -96,7 +96,7 @@ fn the_seed_still_produces_the_recorded_decisions() {
 #[test]
 #[ignore = "regenerates the committed golden replay"]
 fn regenerate() {
-    let cards = fixtures().expect("the fixtures load");
+    let cards = playable(None).expect("the tokens and fixtures load");
     let record = play_golden();
     let request = ReplayRequest::of(&record, &cards, TURN_LIMIT);
     let json = serde_json::to_string_pretty(&request).expect("the request serialises");

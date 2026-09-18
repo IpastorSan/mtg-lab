@@ -101,25 +101,27 @@ pub fn replay_file(path: &Path, cards_dir: Option<&Path>) -> ExitCode {
     }
 }
 
-/// The card index a subcommand plays with.
+/// The card index a subcommand plays with: the token catalogue, plus whatever
+/// `--cards` points at (the engine's fixtures when it points nowhere).
+///
+/// The tokens come along every time, for every subcommand, because a card that
+/// says `create a Food token` looks `token:food` up like any other definition.
+/// Loading them only for `test-cards` was how `fuzz --cards data/cards/compiled`
+/// came to abort one game in nine with "no card definition for `token:food`"
+/// the first time a compiled card made one — a report that read as a rules bug
+/// and was a missing flag.
 fn load_cards(dir: Option<&Path>) -> Result<CardIndex, PathError> {
-    match dir {
-        Some(dir) => cards::load_dir(dir),
-        None => cards::fixtures(),
-    }
+    cards::playable(dir)
 }
 
 /// Run every scenario file under a directory, and say how each one went.
 ///
 /// The cards a scenario needs are whatever `--cards` points at, plus the token
-/// catalogue every time: a scenario for a card that makes a Food has to be able
-/// to look `token:food` up, and forgetting the flag would report that as the
-/// card being broken.
+/// catalogue [`load_cards`] adds every time: a scenario for a card that makes a
+/// Food has to be able to look `token:food` up, and forgetting the flag would
+/// report that as the card being broken.
 pub fn test_cards(dir: &Path, card_dirs: &[PathBuf]) -> ExitCode {
-    let mut index = match cards::tokens() {
-        Ok(tokens) => tokens,
-        Err(error) => return fail(&error.to_string()),
-    };
+    let mut index = CardIndex::default();
     // `None` is the engine's fixtures, exactly as `fuzz` and `replay` read the
     // same flag; the only difference here is that the flag may be repeated.
     let sources: Vec<Option<&Path>> = if card_dirs.is_empty() {

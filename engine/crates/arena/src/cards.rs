@@ -103,6 +103,27 @@ pub fn tokens() -> Result<CardIndex, PathError> {
     Ok(index)
 }
 
+/// Everything a game can look up: the token catalogue plus the cards in `dir`,
+/// or plus the engine's fixtures when there is no directory.
+///
+/// This is the one definition of "the loaded set" that the offline subcommands,
+/// the bridge and the golden replay share, and [`cards_hash`] is taken over all
+/// of it — tokens included, because a Food that resolves differently is a
+/// different game. Loading tokens on only some doors was how `fuzz --cards`
+/// aborted on `token:food` while `test-cards` on the same cards passed.
+///
+/// # Errors
+///
+/// As [`tokens`] and [`load_dir`].
+pub fn playable(dir: Option<&Path>) -> Result<CardIndex, PathError> {
+    let mut index = tokens()?;
+    index.extend(match dir {
+        Some(dir) => load_dir(dir)?,
+        None => fixtures()?,
+    });
+    Ok(index)
+}
+
 /// Where the token catalogue lives in this checkout.
 #[must_use]
 pub fn token_dir() -> PathBuf {

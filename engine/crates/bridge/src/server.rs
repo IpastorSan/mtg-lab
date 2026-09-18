@@ -62,10 +62,24 @@ pub struct Session {
 }
 
 impl Session {
-    /// A session with no cards loaded and no games open.
+    /// A session with the token catalogue loaded, no other cards, and no games
+    /// open.
+    ///
+    /// The tokens are there from the start because a client cannot know it
+    /// needs them: `load_cards` on a compiled directory brings in Bake into a
+    /// Pie, and the first time it resolves the engine asks for `token:food`.
+    /// Making the caller pass `data/tokens` as a second directory is the flag
+    /// that gets forgotten — the offline subcommands learned that the hard way.
+    /// A checkout without the catalogue still gets a working session; it just
+    /// cannot play a card that makes a token, and says so then.
     #[must_use]
     pub fn new() -> Self {
-        Self::default()
+        let mut session = Self::default();
+        match arena::cards::tokens() {
+            Ok(tokens) => session.cards = tokens,
+            Err(error) => eprintln!("mtg-engine: token catalogue not loaded: {error}"),
+        }
+        session
     }
 
     /// Answer one call.
@@ -632,15 +646,17 @@ mod tests {
     fn the_cards_hash_is_what_a_replay_would_have_to_match() {
         // The bridge is the only side that can answer this: the hash is over
         // the canonical form of every definition, which only `carddsl` writes.
-        // A session with nothing loaded has a hash all the same — an empty set
-        // is a set — so the check is that it moves when the cards do.
-        let mut empty = Session::new();
-        let none = empty.handle("cards_hash", json!({})).expect("an empty index has a hash");
-        assert_eq!(none["loaded"], 0);
+        // A fresh session holds the token catalogue and nothing else, and that
+        // is a set with a hash too — so the check is that it moves when the
+        // cards do.
+        let tokens = arena::cards::tokens().expect("the token catalogue loads").len();
+        let mut fresh = Session::new();
+        let none = fresh.handle("cards_hash", json!({})).expect("the tokens alone have a hash");
+        assert_eq!(none["loaded"], tokens);
 
         let mut session = loaded();
         let one = session.handle("cards_hash", json!({})).expect("the fixture cards hash");
-        assert_eq!(one["loaded"], 1);
+        assert_eq!(one["loaded"], tokens + 1);
         assert_ne!(one["cardsHash"], none["cardsHash"], "a card is a different set");
 
         let hash = one["cardsHash"].as_str().expect("a fingerprint").to_owned();
