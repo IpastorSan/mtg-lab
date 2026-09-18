@@ -1,10 +1,12 @@
 //! The subcommands that play games instead of answering JSON-RPC.
 //!
-//! `mtg-engine fuzz` and `mtg-engine replay` are the shell's way into
-//! [`arena`]: one hunts for bugs, the other proves a recorded game still comes
-//! out the same. Both are thin — they read a flag, call one function in `arena`
-//! and print what it gave back — because the rules and the invariants belong in
-//! a library the bridge's `replay` method can call too, not in a `main`.
+//! `mtg-engine fuzz`, `mtg-engine run-match` and `mtg-engine replay` are the
+//! shell's way into [`arena`]: the first hunts for bugs, the second plays a deck
+//! against its opponents and writes the benchmark directory down, the third
+//! proves a recorded game still comes out the same. All three are thin — they
+//! read a flag, call one function in `arena` and print what it gave back —
+//! because the rules and the invariants belong in a library the bridge's
+//! `replay` method can call too, not in a `main`.
 //!
 //! # Rust idiom this module leans on: printing is the only side effect
 //!
@@ -23,6 +25,7 @@ use arena::cards::{self, PathError};
 use arena::deck::{self, LoadedDeck};
 use arena::fuzz::{self, FuzzReport};
 use arena::replay::{ReplayRequest, replay};
+use arena::run::{MatchDeck, MatchOptions, MatchSummary, PilotKind};
 use carddsl::Scenario;
 use engine::advance::DeckConfig;
 use engine::state::CardIndex;
@@ -73,6 +76,238 @@ pub fn fuzz(
     print_report(&report, started.elapsed().as_secs_f64());
 
     if report.failures.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
+/// Which native pilot flies a seat, as `--pilot` spells it.
+///
+/// A `ValueEnum` of its own rather than `arena::PilotKind` with a derive on it:
+/// `clap` is the bridge's dependency and the arena is a library that must not
+/// grow one. The mapping is one `match`, and it is here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum PilotName {
+    /// Picks uniformly out of what it was offered. The fuzzer's pilot.
+    Random,
+    /// Curves out, attacks when it is safe, blocks to kill.
+    Greedy,
+}
+
+impl PilotName {
+    /// The arena's own name for this pilot.
+    const fn kind(self) -> PilotKind {
+        match self {
+            Self::Random => PilotKind::Random,
+            Self::Greedy => PilotKind::Greedy,
+        }
+    }
+}
+
+/// Every dial `mtg-engine run-match` takes.
+///
+/// A `clap::Args` struct rather than a dozen parameters: the subcommand's shape
+/// is the flags, and putting them in one value means `main.rs` stays a
+/// dispatcher and this module owns what a match run *is*.
+#[derive(Debug, clap::Args)]
+pub struct MatchArgs {
+    /// The decklist the match is about.
+    #[arg(long)]
+    pub deck_a: PathBuf,
+    /// The opponent: a decklist, or `starters` for the Standard starter decks.
+    #[arg(long)]
+    pub deck_b: String,
+    /// Who flies `--deck-a`.
+    #[arg(long, value_enum, default_value_t = PilotName::Greedy)]
+    pub pilot: PilotName,
+    /// Who flies the opponent; the same as `--pilot` when absent.
+    #[arg(long, value_enum)]
+    pub opponent_pilot: Option<PilotName>,
+    /// How many games to play against each opponent.
+    #[arg(long, default_value_t = 20)]
+    pub games: usize,
+    /// The match seed; every game seed follows from it.
+    #[arg(long, default_value = "benchmark")]
+    pub seed: String,
+    /// How many games to play at once; every core when absent.
+    #[arg(long)]
+    pub threads: Option<usize>,
+    /// A directory of compiled card files; the engine's fixtures otherwise.
+    #[arg(long)]
+    pub cards: Option<PathBuf>,
+    /// Where the game files and the summaries go.
+    #[arg(long)]
+    pub out: PathBuf,
+    /// The turn a game is called a draw on.
+    #[arg(long, default_value_t = arena::run::MATCH_TURN_LIMIT)]
+    pub turn_limit: u32,
+    /// Where the starter decklists are, for `--deck-b starters`.
+    #[arg(long, default_value_os_t = default_decks_dir())]
+    pub decks_dir: PathBuf,
+    /// Play even with decks the engine cannot play whole, and say so.
+    #[arg(long)]
+    pub allow_partial: bool,
+}
+
+/// Play a deck against one opponent or against the Standard starters.
+///
+/// One match per opponent, each in its own directory under `--out` named after
+/// the opponent — the layout `packages/arena` writes, so `pnpm arena verify`
+/// can be pointed at the top of it either way.
+pub fn run_match(args: &MatchArgs) -> ExitCode {
+    let cards = match load_cards(args.cards.as_deref()) {
+        Ok(cards) => cards,
+        Err(error) => return fail(&error.to_string()),
+    };
+    let subject = match load_side(&args.deck_a, &cards) {
+        Ok(deck) => deck,
+        Err(error) => return fail(&error.to_string()),
+    };
+    let opponents = match opponents_of(args) {
+        Ok(paths) => paths,
+        Err(error) => return fail(&error.to_string()),
+    };
+    let threads = args.threads.unwrap_or_else(default_threads);
+
+    println!(
+        "{} ({}) as {:?} vs {} opponent(s) as {:?}",
+        subject.loaded.deck.name,
+        describe(&subject.loaded),
+        args.pilot,
+        opponents.len(),
+        args.opponent_pilot.unwrap_or(args.pilot)
+    );
+    println!(
+        "{} game(s) each, seed {}, turn limit {}, on {threads} thread(s)",
+        args.games, args.seed, args.turn_limit
+    );
+    report_stripped(&subject);
+
+    let started = Instant::now();
+    let mut summaries = Vec::new();
+    for path in &opponents {
+        let opponent = match load_side(path, &cards) {
+            Ok(deck) => deck,
+            Err(error) => return fail(&error.to_string()),
+        };
+        report_stripped(&opponent);
+        let slug = deck::slug(&opponent.loaded.deck.name);
+        let options = MatchOptions {
+            deck_a: &subject,
+            deck_b: &opponent,
+            pilot_a: args.pilot.kind(),
+            pilot_b: args.opponent_pilot.unwrap_or(args.pilot).kind(),
+            games: args.games,
+            seed: &format!("{}-{slug}", args.seed),
+            threads,
+            turn_limit: args.turn_limit,
+            allow_partial: args.allow_partial,
+            out_dir: &args.out.join(&slug),
+        };
+        match arena::run::run_match(&cards, &options) {
+            Ok(summary) => summaries.push(summary),
+            Err(error) => return fail(&error.to_string()),
+        }
+    }
+
+    print_match_table(&summaries, args, started.elapsed().as_secs_f64());
+    println!("written to {}", args.out.display());
+    if summaries.iter().all(|it| it.failures.is_empty()) {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// The decklists the opponent flag names.
+fn opponents_of(args: &MatchArgs) -> Result<Vec<PathBuf>, PathError> {
+    if args.deck_b == STARTERS {
+        return deck::standard_starters(&args.decks_dir);
+    }
+    Ok(vec![PathBuf::from(&args.deck_b)])
+}
+
+/// What `--deck-b` is spelled to mean "every Standard starter deck".
+const STARTERS: &str = "starters";
+
+/// Read one decklist as a side of a match, keeping the path for the report.
+fn load_side(path: &Path, cards: &CardIndex) -> Result<MatchDeck, PathError> {
+    Ok(MatchDeck { path: path.display().to_string(), loaded: deck::load(path, cards)? })
+}
+
+/// How much of one deck the engine can play, for the line above its games.
+fn describe(loaded: &LoadedDeck) -> String {
+    let kept = loaded.deck.cards.len();
+    if loaded.stripped.is_empty() {
+        return format!("{kept} cards");
+    }
+    format!("{kept} cards, {} dropped as unplayable", loaded.stripped_count())
+}
+
+/// Say out loud what the card index took out of one deck.
+///
+/// Loudly on purpose, and with the names: a benchmark number from a deck that
+/// quietly lost half its cards is worse than no number, and the names are the
+/// list of cards somebody has to compile to make the run mean something.
+fn report_stripped(side: &MatchDeck) {
+    if side.loaded.stripped.is_empty() {
+        return;
+    }
+    let names: Vec<String> =
+        side.loaded.stripped.iter().map(|it| format!("{} ×{}", it.name, it.count)).collect();
+    println!(
+        "  {}: {} card(s) stripped, {} left — {}",
+        side.loaded.deck.name,
+        side.loaded.stripped_count(),
+        side.loaded.deck.cards.len(),
+        names.join(", ")
+    );
+}
+
+/// One line per opponent and a total, the way `arena run` prints a run.
+fn print_match_table(summaries: &[MatchSummary], args: &MatchArgs, seconds: f64) {
+    let total = format!("all ({} opponents)", summaries.len());
+    let width = summaries
+        .iter()
+        .map(|it| it.opponent.len())
+        .chain([total.len(), "Opponent".len()])
+        .max()
+        .unwrap_or_default();
+    println!("\n{:width$}  W-L-D       Win rate  Turns", "Opponent");
+    let mut games = 0;
+    let mut wins = 0;
+    let mut losses = 0;
+    let mut draws = 0;
+    for summary in summaries {
+        println!(
+            "{:width$}  {:<10}  {:>7.1}%  {:>5.1}",
+            summary.opponent,
+            format!("{}-{}-{}", summary.wins, summary.losses, summary.draws),
+            summary.win_rate * 100.0,
+            summary.turns.mean
+        );
+        games += summary.games;
+        wins += summary.wins;
+        losses += summary.losses;
+        draws += summary.draws;
+    }
+    let overall = if games == 0 {
+        0.0
+    } else {
+        #[expect(clippy::cast_precision_loss, reason = "a run is thousands of games, not 2^53")]
+        {
+            wins as f64 / games as f64 * 100.0
+        }
+    };
+    println!("{total:width$}  {:<10}  {overall:>7.1}%", format!("{wins}-{losses}-{draws}"));
+    println!("\n{games} game(s) in {seconds:.1}s");
+    if args.allow_partial {
+        println!(
+            "PARTIAL DECKS: cards the engine cannot play were dropped, \
+             so these are not benchmark results"
+        );
+    }
+    let failed: usize = summaries.iter().map(|it| it.failed).sum();
+    if failed > 0 {
+        eprintln!("{failed} game(s) did not finish — see summary.json");
+    }
 }
 
 /// Re-run a recorded decision list and print the hash it came to.

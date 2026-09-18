@@ -8,7 +8,7 @@
 //! read (`illegal_decision`, `unknown_game`, `invalid_card`, `unsupported_card`),
 //! never as a panic or a dropped connection.
 //!
-//! Six subcommands work today. `serve` is the bridge itself ([`server`]).
+//! Seven subcommands work today. `serve` is the bridge itself ([`server`]).
 //! `schema` prints the JSON Schema bundle ([`schema`]) that generates the
 //! TypeScript types and steers the compiler's structured output — the same
 //! bundle the bridge's `schema` method returns, so an offline pipeline and a
@@ -25,7 +25,9 @@
 //! game and prints the hash it came to, and the third runs every `*.test.json`
 //! scenario under a directory and exits 1 if one of them does not hold — the
 //! offline form of the bridge's `run_scenario`, and the same function behind
-//! both. `run-match` is still a stub.
+//! both. `run-match` plays a deck against one opponent or against every Standard
+//! starter with the native pilots, writing the benchmark directory `pnpm arena
+//! verify` reads.
 //!
 //! # Rust idiom this crate leans on: parse, don't validate
 //!
@@ -50,9 +52,6 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-/// Exit code for a subcommand that is scaffolded but not implemented yet.
-const EXIT_NOT_IMPLEMENTED: u8 = 2;
-
 #[derive(Debug, Parser)]
 #[command(name = "mtg-engine", version, about, long_about = None)]
 struct Cli {
@@ -75,8 +74,8 @@ enum Command {
         /// The card JSON to check.
         path: PathBuf,
     },
-    /// Play games between two decks with native pilots.
-    RunMatch,
+    /// Play games between two decks with native pilots, and write them down.
+    RunMatch(offline::MatchArgs),
     /// Play seeded random-pilot games, looking for panics and rule violations.
     Fuzz {
         /// How many games to play.
@@ -114,21 +113,6 @@ enum Command {
     },
 }
 
-impl Command {
-    /// The name this subcommand is invoked by, for diagnostics.
-    const fn name(&self) -> &'static str {
-        match self {
-            Self::Serve => "serve",
-            Self::Schema { .. } => "schema",
-            Self::ValidateCard { .. } => "validate-card",
-            Self::RunMatch => "run-match",
-            Self::Fuzz { .. } => "fuzz",
-            Self::Replay { .. } => "replay",
-            Self::TestCards { .. } => "test-cards",
-        }
-    }
-}
-
 fn main() -> ExitCode {
     let command = Cli::parse().command;
     match &command {
@@ -140,20 +124,8 @@ fn main() -> ExitCode {
         }
         Command::Replay { path, cards } => offline::replay_file(path, cards.as_deref()),
         Command::TestCards { dir, cards } => offline::test_cards(dir, cards),
-        // The one that is still scaffolding. It says which issue it waits on,
-        // because "not implemented" on its own sends the reader to the source
-        // to find out whether anybody ever intends to write it.
-        Command::RunMatch => not_yet(
-            &command,
-            "the native match runner is MTG-35; `mtg-engine fuzz` plays random-pilot games today",
-        ),
+        Command::RunMatch(args) => offline::run_match(args),
     }
-}
-
-/// Say which issue a scaffolded subcommand is waiting on.
-fn not_yet(command: &Command, waiting_on: &str) -> ExitCode {
-    eprintln!("mtg-engine {}: {waiting_on}", command.name());
-    ExitCode::from(EXIT_NOT_IMPLEMENTED)
 }
 
 /// Answer JSON-RPC on stdin until it ends.
@@ -221,7 +193,7 @@ pub(crate) fn fail(message: &str) -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cli, Command};
+    use super::{Cli, Command, offline};
     use clap::{CommandFactory, Parser};
 
     #[test]
@@ -231,9 +203,26 @@ mod tests {
 
     #[test]
     fn subcommands_use_kebab_case() {
-        let cli = Cli::try_parse_from(["mtg-engine", "run-match"]).expect("run-match parses");
-        assert!(matches!(cli.command, Command::RunMatch));
-        assert_eq!(cli.command.name(), "run-match");
+        let cli = Cli::try_parse_from([
+            "mtg-engine",
+            "run-match",
+            "--deck-a",
+            "deck.json",
+            "--deck-b",
+            "starters",
+            "--out",
+            "/tmp/run",
+        ])
+        .expect("run-match parses");
+        let Command::RunMatch(args) = cli.command else { panic!("wrong subcommand") };
+        assert_eq!(args.deck_b, "starters");
+        assert_eq!(args.pilot, offline::PilotName::Greedy, "the default pilot is the greedy one");
+        assert_eq!(args.opponent_pilot, None, "an absent opponent pilot mirrors --pilot");
+    }
+
+    #[test]
+    fn a_match_needs_a_deck_an_opponent_and_somewhere_to_write() {
+        Cli::try_parse_from(["mtg-engine", "run-match"]).expect_err("the three are required");
     }
 
     #[test]
