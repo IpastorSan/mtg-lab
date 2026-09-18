@@ -39,11 +39,11 @@ use engine::decision::{Decision, DecisionRequest};
 use engine::rng::RngState;
 use engine::state::{CardIndex, GameEndReason, GameResult, GameRules, GameState, PlayerId};
 use engine::{EngineError, GameEvent, view_for};
-use rayon::prelude::{IntoParallelRefIterator, ParallelIterator};
+use rayon::prelude::{IntoParallelIterator, ParallelIterator};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::deck::{LoadedDeck, Stripped};
+use crate::deck::{MatchDeck, not_whole, support_report};
 use crate::pilot::{Pilot, for_seat};
 
 /// How many calls to `advance` one game may take before it is called stuck.
@@ -378,26 +378,14 @@ impl PilotKind {
     }
 
     /// What it is called in a result file and on the command line.
+    ///
+    /// Asked of the pilot itself rather than spelled again here, so that
+    /// `agents[].name` in a game file and `pilot` in the summary cannot come to
+    /// disagree with `Pilot::name`.
     #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Random => "random",
-            Self::Greedy => "greedy",
-        }
+    pub fn name(self) -> &'static str {
+        self.build().name()
     }
-}
-
-/// One side of a match: a deck, and the file it was read from.
-///
-/// The path is here because `support-report.json` names it — a report that says
-/// a deck lost twenty cards is only actionable if it says *which file* to
-/// compile the cards for.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MatchDeck {
-    /// The file the decklist was read from, as the caller spelled it.
-    pub path: String,
-    /// The deck, and what the card index took out of it.
-    pub loaded: LoadedDeck,
 }
 
 /// How the games of one match are set up.
@@ -497,36 +485,6 @@ pub struct MatchFailure {
     pub reason: String,
 }
 
-/// What a run had to drop to play, written as `support-report.json`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SupportReport {
-    /// How many games were played.
-    pub games: usize,
-    /// Whether the run was allowed to play with incomplete decks.
-    pub allow_partial: bool,
-    /// Whether *both* decks are whole.
-    pub runnable: bool,
-    /// One entry per deck, in seat order.
-    pub decks: Vec<DeckSupport>,
-}
-
-/// What one deck had to lose.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DeckSupport {
-    /// The deck's name.
-    pub deck: String,
-    /// The file it was read from.
-    pub path: String,
-    /// How many cards the engine was actually handed.
-    pub cards: usize,
-    /// Whether this deck is whole.
-    pub runnable: bool,
-    /// Every entry that did not make it, and why.
-    pub stripped: Vec<Stripped>,
-}
-
 /// One game as a benchmark directory holds it: `game-<i>.json`.
 ///
 /// A [`GameRecord`] plus the four fields a *file* needs and a record does not:
@@ -601,6 +559,9 @@ pub enum MatchError {
         /// Why not.
         reason: String,
     },
+    /// Rayon would not build the thread pool the games were to be played on.
+    #[error("the games could not be spread over threads: {0}")]
+    Threads(String),
 }
 
 /// Which seat the subject deck takes in game `index`.
@@ -660,31 +621,26 @@ pub fn run_match(
         path: options.out_dir.display().to_string(),
         reason: error.to_string(),
     })?;
-    write_json(&options.out_dir.join("support-report.json"), &support_report(options, &decks))?;
+    let report = support_report(&decks, options.games, options.allow_partial);
+    write_json(&options.out_dir.join("support-report.json"), &report)?;
 
     let started = Instant::now();
     let cards_hash = crate::cards::cards_hash(cards);
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(options.threads.max(1))
         .build()
-        .map_err(|error| MatchError::Write {
-            path: options.out_dir.display().to_string(),
-            reason: error.to_string(),
-        })?;
-    // `collect` over an indexed parallel iterator keeps the index order, so the
-    // summary is folded in game order however the work was spread.
-    let indices: Vec<usize> = (0..options.games).collect();
-    let played: Vec<Result<GameOutline, MatchError>> = pool.install(|| {
-        indices
-            .par_iter()
-            .map(|index| play_and_write(cards, options, *index, &cards_hash))
-            .collect()
-    });
-
-    let mut outlines = Vec::new();
-    for game in played {
-        outlines.push(game?);
-    }
+        .map_err(|error| MatchError::Threads(error.to_string()))?;
+    // A `Range` is an *indexed* parallel iterator, so collecting keeps the games
+    // in index order and the summary is folded in game order however the work
+    // was spread. Collecting into a `Result` stops at the first game that could
+    // not be written down, which is a broken output directory rather than a
+    // game the engine refused.
+    let outlines: Vec<GameOutline> = pool.install(|| {
+        (0..options.games)
+            .into_par_iter()
+            .map(|index| play_and_write(cards, options, index, &cards_hash))
+            .collect::<Result<Vec<_>, _>>()
+    })?;
     let summary = summarise(options, &cards_hash, &outlines, started.elapsed().as_secs_f64());
     write_json(&options.out_dir.join("summary.json"), &summary)?;
     Ok(summary)
@@ -698,12 +654,10 @@ pub fn run_match(
 struct GameOutline {
     /// Which seat the subject deck sat in.
     seat_a: PlayerId,
-    /// How it ended, when it did.
-    result: Option<GameOutcome>,
+    /// How it ended, or why it did not: a game is one or the other, never both.
+    outcome: Result<GameOutcome, String>,
     /// How many decisions both seats answered between them.
     decisions: usize,
-    /// Why it did not, when it did not.
-    failure: Option<String>,
 }
 
 /// Play game `index` and write its file.
@@ -714,61 +668,46 @@ fn play_and_write(
     cards_hash: &str,
 ) -> Result<GameOutline, MatchError> {
     let seat_a = seat_of(index);
-    let subject_first = seat_a == PlayerId(0);
     let seed =
         format!("{:016x}", crate::game_seed(engine::rng::hash_seed(options.seed), index as u64));
-    let (first, second) = if subject_first {
-        (options.deck_a, options.deck_b)
-    } else {
-        (options.deck_b, options.deck_a)
-    };
-    let (first_pilot, second_pilot) = if subject_first {
-        (options.pilot_a, options.pilot_b)
-    } else {
-        (options.pilot_b, options.pilot_a)
-    };
+    // Seat order, once: who sits where decides which deck is played *and* which
+    // pilot flies it, and two separate `if`s could disagree about that.
+    let mut sides = [(options.deck_a, options.pilot_a), (options.deck_b, options.pilot_b)];
+    if seat_a != PlayerId(0) {
+        sides.swap(0, 1);
+    }
+    let [(first, first_pilot), (second, second_pilot)] = sides;
     let mut pilots = vec![first_pilot.build(), second_pilot.build()];
 
-    let played = run_game(
+    let record = match run_game(
         cards,
         vec![first.loaded.deck.clone(), second.loaded.deck.clone()],
         &seed,
         &mut pilots,
         arena_rules(options.turn_limit),
-    );
-    let record = match played {
+    ) {
         Ok(record) => record,
         Err(error) => {
-            return Ok(GameOutline {
-                seat_a,
-                result: None,
-                decisions: 0,
-                failure: Some(error.to_string()),
-            });
+            return Ok(GameOutline { seat_a, outcome: Err(error.to_string()), decisions: 0 });
         }
     };
 
+    // The outline first, because the record is handed over whole below: an
+    // event log is most of what a game weighs, and copying one per game to write
+    // it out would be the most expensive thing a match does.
     let outline = GameOutline {
         seat_a,
-        result: Some(record.result.clone()),
+        outcome: Ok(record.result.clone()),
         decisions: record.decisions.len(),
-        failure: None,
     };
     let names = [first_pilot.name(), second_pilot.name()];
-    write_json(
-        &options.out_dir.join(format!("game-{index}.json")),
-        &game_file(&record, cards_hash, options.turn_limit, names),
-    )?;
+    let file = game_file(record, cards_hash, options.turn_limit, names);
+    write_json(&options.out_dir.join(format!("game-{index}.json")), &file)?;
     Ok(outline)
 }
 
 /// One finished game, in the shape a benchmark directory holds.
-fn game_file(
-    record: &GameRecord,
-    cards_hash: &str,
-    turn_limit: u32,
-    pilots: [&str; 2],
-) -> GameFile {
+fn game_file(record: GameRecord, cards_hash: &str, turn_limit: u32, pilots: [&str; 2]) -> GameFile {
     let agents = pilots
         .iter()
         .enumerate()
@@ -785,14 +724,14 @@ fn game_file(
         })
         .collect();
     GameFile {
-        seed: record.seed.clone(),
+        seed: record.seed,
         cards_hash: cards_hash.to_owned(),
         turn_limit,
-        decks: record.decks.clone(),
+        decks: record.decks,
         agents,
-        result: record.result.clone(),
-        decisions: record.decisions.clone(),
-        events: record.events.clone(),
+        result: record.result,
+        decisions: record.decisions,
+        events: record.events,
         pilot_log: Vec::new(),
     }
 }
@@ -809,27 +748,23 @@ fn summarise(
     outlines: &[GameOutline],
     seconds: f64,
 ) -> MatchSummary {
-    let finished: Vec<&GameOutline> = outlines.iter().filter(|it| it.result.is_some()).collect();
-    let wins = finished
-        .iter()
-        .filter(|it| it.result.as_ref().and_then(|it| it.winner) == Some(it.seat_a))
-        .count();
+    let finished: Vec<(&GameOutcome, PlayerId)> =
+        outlines.iter().filter_map(|it| Some((it.outcome.as_ref().ok()?, it.seat_a))).collect();
+    let wins = finished.iter().filter(|(result, seat)| result.winner == Some(*seat)).count();
     let losses = finished
         .iter()
-        .filter(|it| {
-            it.result
-                .as_ref()
-                .and_then(|result| result.winner)
-                .is_some_and(|winner| winner != it.seat_a)
-        })
+        .filter(|(result, seat)| result.winner.is_some_and(|winner| winner != *seat))
         .count();
-    let turns: Vec<u32> =
-        finished.iter().filter_map(|it| it.result.as_ref().map(|result| result.turns)).collect();
+    let turns: Vec<u32> = finished.iter().map(|(result, _)| result.turns).collect();
     let failures: Vec<MatchFailure> = outlines
         .iter()
         .enumerate()
         .filter_map(|(game, outline)| {
-            outline.failure.as_ref().map(|reason| MatchFailure { game, reason: reason.clone() })
+            outline
+                .outcome
+                .as_ref()
+                .err()
+                .map(|reason| MatchFailure { game, reason: reason.clone() })
         })
         .collect();
 
@@ -868,56 +803,19 @@ fn ratio(part: usize, whole: usize) -> f64 {
     if whole == 0 { 0.0 } else { part as f64 / whole as f64 }
 }
 
-/// What the decks had to lose, for the file written beside the games.
-fn support_report(options: &MatchOptions<'_>, decks: &[&MatchDeck; 2]) -> SupportReport {
-    SupportReport {
-        games: options.games,
-        allow_partial: options.allow_partial,
-        runnable: decks.iter().all(|it| it.loaded.is_whole()),
-        decks: decks
-            .iter()
-            .map(|it| DeckSupport {
-                deck: it.loaded.deck.name.clone(),
-                path: it.path.clone(),
-                cards: it.loaded.deck.cards.len(),
-                runnable: it.loaded.is_whole(),
-                stripped: it.loaded.stripped.clone(),
-            })
-            .collect(),
-    }
-}
-
-/// The decks that are not whole, listed, or `None` when both are.
-fn not_whole(decks: &[&MatchDeck; 2]) -> Option<String> {
-    let lines: Vec<String> = decks
-        .iter()
-        .filter(|it| !it.loaded.is_whole())
-        .map(|it| {
-            let dropped: Vec<String> = it
-                .loaded
-                .stripped
-                .iter()
-                .map(|entry| format!("{} ×{} ({:?})", entry.name, entry.count, entry.reason))
-                .collect();
-            format!(
-                "  {}: {} cards, lost {}",
-                it.loaded.deck.name,
-                it.loaded.deck.cards.len(),
-                dropped.join(", ")
-            )
-        })
-        .collect();
-    if lines.is_empty() { None } else { Some(lines.join("\n")) }
-}
-
 /// Write one value as the two-space JSON the rest of `data/` is written in.
 ///
 /// The same bytes `packages/arena`'s `writeJson` produces, trailing newline
 /// included, so a directory written by either runner diffs against the other.
 fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), MatchError> {
     let problem = |reason: String| MatchError::Write { path: path.display().to_string(), reason };
-    let json = serde_json::to_string_pretty(value).map_err(|error| problem(error.to_string()))?;
-    fs::write(path, json + "\n").map_err(|error| problem(error.to_string()))
+    // Straight out through a buffer: a game file with its whole event log in it
+    // is hundreds of kilobytes, and every worker would otherwise hold one as a
+    // `String` before handing it to the operating system.
+    let file = fs::File::create(path).map_err(|error| problem(error.to_string()))?;
+    let mut out = std::io::BufWriter::new(file);
+    serde_json::to_writer_pretty(&mut out, value).map_err(|error| problem(error.to_string()))?;
+    std::io::Write::write_all(&mut out, b"\n").map_err(|error| problem(error.to_string()))
 }
 
 #[cfg(test)]

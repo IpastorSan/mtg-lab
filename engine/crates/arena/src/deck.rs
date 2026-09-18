@@ -17,6 +17,13 @@
 //! shape a combat fuzzer must not be limited to. These three have lands, a curve
 //! and every combat keyword the fixtures carry.
 //!
+//! [`load`] is the single-deck form, for `run-match --deck-a`, and what it hands
+//! back is what `support-report.json` is written from: [`support_report`] and
+//! [`not_whole`] live here too, beside [`LoadedDeck::is_whole`], for the same
+//! reason `packages/arena/src/deck.ts` keeps them in one file — "which cards
+//! did this deck lose, and may a run still call itself a benchmark?" is one
+//! question.
+//!
 //! # Rust idiom this module leans on: parse, don't validate
 //!
 //! A line becomes a [`DeckLine`] or it becomes `None`; after
@@ -133,11 +140,7 @@ pub fn starters(dir: &Path, cards: &CardIndex) -> Result<Vec<LoadedDeck>, PathEr
     let mut decks = Vec::new();
     let mut too_thin = Vec::new();
     for path in cards::json_files_in(dir)? {
-        let source =
-            fs::read_to_string(&path).map_err(|error| cards::problem(&path, &error.to_string()))?;
-        let list: StarterDeck = serde_json::from_str(&source)
-            .map_err(|error| cards::problem(&path, &error.to_string()))?;
-        let loaded = restrict(&list, &by_name);
+        let loaded = restrict(&read_list(&path)?, &by_name);
         if loaded.deck.cards.len() < MIN_DECK {
             too_thin.push(loaded.deck.name);
         } else {
@@ -158,6 +161,108 @@ pub fn starters(dir: &Path, cards: &CardIndex) -> Result<Vec<LoadedDeck>, PathEr
     Ok(decks)
 }
 
+/// What a run had to drop to play, written as `support-report.json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SupportReport {
+    /// How many games were played.
+    pub games: usize,
+    /// Whether the run was allowed to play with incomplete decks.
+    pub allow_partial: bool,
+    /// Whether *both* decks are whole.
+    pub runnable: bool,
+    /// One entry per deck, in seat order.
+    pub decks: Vec<DeckSupport>,
+}
+
+/// What one deck had to lose.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckSupport {
+    /// The deck's name.
+    pub deck: String,
+    /// The file it was read from.
+    pub path: String,
+    /// How many cards the engine was actually handed.
+    pub cards: usize,
+    /// Whether this deck is whole.
+    pub runnable: bool,
+    /// Every entry that did not make it, and why.
+    pub stripped: Vec<Stripped>,
+}
+
+/// One side of a match: a deck, and the file it was read from.
+///
+/// The path is here because `support-report.json` names it — a report that says
+/// a deck lost twenty cards is only actionable if it says *which file* to
+/// compile the cards for. `packages/arena`'s `LoadedDeck` carries the same three
+/// facts in one type; here the path stays out of [`LoadedDeck`] so that the
+/// decks a fuzz run builds, which come from no file, need not invent one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MatchDeck {
+    /// The file the decklist was read from, as the caller spelled it.
+    pub path: String,
+    /// The deck, and what the card index took out of it.
+    pub loaded: LoadedDeck,
+}
+
+impl MatchDeck {
+    /// Read one decklist as a side of a match.
+    ///
+    /// # Errors
+    ///
+    /// As [`load`].
+    pub fn read(path: &Path, cards: &CardIndex) -> Result<Self, PathError> {
+        Ok(Self { path: path.display().to_string(), loaded: load(path, cards)? })
+    }
+}
+
+/// What the decks had to lose, for the file written beside the games.
+///
+/// `supportReport` in `packages/arena/src/deck.ts`, field for field.
+#[must_use]
+pub fn support_report(decks: &[&MatchDeck], games: usize, allow_partial: bool) -> SupportReport {
+    SupportReport {
+        games,
+        allow_partial,
+        runnable: decks.iter().all(|it| it.loaded.is_whole()),
+        decks: decks
+            .iter()
+            .map(|it| DeckSupport {
+                deck: it.loaded.deck.name.clone(),
+                path: it.path.clone(),
+                cards: it.loaded.deck.cards.len(),
+                runnable: it.loaded.is_whole(),
+                stripped: it.loaded.stripped.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// The decks that are not whole, listed, or `None` when both are.
+#[must_use]
+pub fn not_whole(decks: &[&MatchDeck]) -> Option<String> {
+    let lines: Vec<String> = decks
+        .iter()
+        .filter(|it| !it.loaded.is_whole())
+        .map(|it| {
+            let dropped: Vec<String> = it
+                .loaded
+                .stripped
+                .iter()
+                .map(|entry| format!("{} ×{} ({:?})", entry.name, entry.count, entry.reason))
+                .collect();
+            format!(
+                "  {}: {} cards, lost {}",
+                it.loaded.deck.name,
+                it.loaded.deck.cards.len(),
+                dropped.join(", ")
+            )
+        })
+        .collect();
+    if lines.is_empty() { None } else { Some(lines.join("\n")) }
+}
+
 /// Read one decklist, restricted to what the index holds.
 ///
 /// The single-deck form of [`starters`], for `mtg-engine run-match --deck-a`: a
@@ -171,11 +276,22 @@ pub fn starters(dir: &Path, cards: &CardIndex) -> Result<Vec<LoadedDeck>, PathEr
 ///
 /// [`PathError`] if the file cannot be read or is not a decklist.
 pub fn load(path: &Path, cards: &CardIndex) -> Result<LoadedDeck, PathError> {
+    Ok(restrict(&read_list(path)?, &names_in(cards)))
+}
+
+/// Read one decklist file, or say what is wrong with it.
+///
+/// The one place a `*.json` decklist becomes a value, so [`load`] and
+/// [`starters`] cannot come to different conclusions about a file — or report
+/// the same bad one two ways.
+///
+/// # Errors
+///
+/// [`PathError`] if the file cannot be read or is not a decklist.
+fn read_list(path: &Path) -> Result<StarterDeck, PathError> {
     let source =
         fs::read_to_string(path).map_err(|error| cards::problem(path, &error.to_string()))?;
-    let list: StarterDeck =
-        serde_json::from_str(&source).map_err(|error| cards::problem(path, &error.to_string()))?;
-    Ok(restrict(&list, &names_in(cards)))
+    serde_json::from_str(&source).map_err(|error| cards::problem(path, &error.to_string()))
 }
 
 /// The starter decks the benchmark calls Standard-legal, as files.

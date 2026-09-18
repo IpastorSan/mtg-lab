@@ -22,10 +22,10 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use arena::cards::{self, PathError};
-use arena::deck::{self, LoadedDeck};
+use arena::deck::{self, LoadedDeck, MatchDeck};
 use arena::fuzz::{self, FuzzReport};
 use arena::replay::{ReplayRequest, replay};
-use arena::run::{MatchDeck, MatchOptions, MatchSummary, PilotKind};
+use arena::run::{MatchOptions, MatchSummary, PilotKind};
 use carddsl::Scenario;
 use engine::advance::DeckConfig;
 use engine::state::CardIndex;
@@ -156,7 +156,7 @@ pub fn run_match(args: &MatchArgs) -> ExitCode {
         Ok(cards) => cards,
         Err(error) => return fail(&error.to_string()),
     };
-    let subject = match load_side(&args.deck_a, &cards) {
+    let subject = match MatchDeck::read(&args.deck_a, &cards) {
         Ok(deck) => deck,
         Err(error) => return fail(&error.to_string()),
     };
@@ -166,34 +166,36 @@ pub fn run_match(args: &MatchArgs) -> ExitCode {
     };
     let threads = args.threads.unwrap_or_else(default_threads);
 
+    let pilot = args.pilot.kind();
+    let opponent_pilot = args.opponent_pilot.unwrap_or(args.pilot).kind();
     println!(
-        "{} ({}) as {:?} vs {} opponent(s) as {:?}",
+        "{} ({}) as {} vs {} opponent(s) as {}",
         subject.loaded.deck.name,
         describe(&subject.loaded),
-        args.pilot,
+        pilot.name(),
         opponents.len(),
-        args.opponent_pilot.unwrap_or(args.pilot)
+        opponent_pilot.name()
     );
     println!(
         "{} game(s) each, seed {}, turn limit {}, on {threads} thread(s)",
         args.games, args.seed, args.turn_limit
     );
-    report_stripped(&subject);
+    report_stripping(&subject.loaded);
 
     let started = Instant::now();
     let mut summaries = Vec::new();
     for path in &opponents {
-        let opponent = match load_side(path, &cards) {
+        let opponent = match MatchDeck::read(path, &cards) {
             Ok(deck) => deck,
             Err(error) => return fail(&error.to_string()),
         };
-        report_stripped(&opponent);
+        report_stripping(&opponent.loaded);
         let slug = deck::slug(&opponent.loaded.deck.name);
         let options = MatchOptions {
             deck_a: &subject,
             deck_b: &opponent,
-            pilot_a: args.pilot.kind(),
-            pilot_b: args.opponent_pilot.unwrap_or(args.pilot).kind(),
+            pilot_a: pilot,
+            pilot_b: opponent_pilot,
             games: args.games,
             seed: &format!("{}-{slug}", args.seed),
             threads,
@@ -227,11 +229,6 @@ fn opponents_of(args: &MatchArgs) -> Result<Vec<PathBuf>, PathError> {
 /// What `--deck-b` is spelled to mean "every Standard starter deck".
 const STARTERS: &str = "starters";
 
-/// Read one decklist as a side of a match, keeping the path for the report.
-fn load_side(path: &Path, cards: &CardIndex) -> Result<MatchDeck, PathError> {
-    Ok(MatchDeck { path: path.display().to_string(), loaded: deck::load(path, cards)? })
-}
-
 /// How much of one deck the engine can play, for the line above its games.
 fn describe(loaded: &LoadedDeck) -> String {
     let kept = loaded.deck.cards.len();
@@ -239,26 +236,6 @@ fn describe(loaded: &LoadedDeck) -> String {
         return format!("{kept} cards");
     }
     format!("{kept} cards, {} dropped as unplayable", loaded.stripped_count())
-}
-
-/// Say out loud what the card index took out of one deck.
-///
-/// Loudly on purpose, and with the names: a benchmark number from a deck that
-/// quietly lost half its cards is worse than no number, and the names are the
-/// list of cards somebody has to compile to make the run mean something.
-fn report_stripped(side: &MatchDeck) {
-    if side.loaded.stripped.is_empty() {
-        return;
-    }
-    let names: Vec<String> =
-        side.loaded.stripped.iter().map(|it| format!("{} ×{}", it.name, it.count)).collect();
-    println!(
-        "  {}: {} card(s) stripped, {} left — {}",
-        side.loaded.deck.name,
-        side.loaded.stripped_count(),
-        side.loaded.deck.cards.len(),
-        names.join(", ")
-    );
 }
 
 /// One line per opponent and a total, the way `arena run` prints a run.
@@ -271,10 +248,6 @@ fn print_match_table(summaries: &[MatchSummary], args: &MatchArgs, seconds: f64)
         .max()
         .unwrap_or_default();
     println!("\n{:width$}  W-L-D       Win rate  Turns", "Opponent");
-    let mut games = 0;
-    let mut wins = 0;
-    let mut losses = 0;
-    let mut draws = 0;
     for summary in summaries {
         println!(
             "{:width$}  {:<10}  {:>7.1}%  {:>5.1}",
@@ -283,11 +256,12 @@ fn print_match_table(summaries: &[MatchSummary], args: &MatchArgs, seconds: f64)
             summary.win_rate * 100.0,
             summary.turns.mean
         );
-        games += summary.games;
-        wins += summary.wins;
-        losses += summary.losses;
-        draws += summary.draws;
     }
+    let total_of = |pick: fn(&MatchSummary) -> usize| summaries.iter().map(pick).sum::<usize>();
+    let games = total_of(|it| it.games);
+    let wins = total_of(|it| it.wins);
+    let losses = total_of(|it| it.losses);
+    let draws = total_of(|it| it.draws);
     let overall = if games == 0 {
         0.0
     } else {
@@ -304,7 +278,7 @@ fn print_match_table(summaries: &[MatchSummary], args: &MatchArgs, seconds: f64)
              so these are not benchmark results"
         );
     }
-    let failed: usize = summaries.iter().map(|it| it.failed).sum();
+    let failed = total_of(|it| it.failed);
     if failed > 0 {
         eprintln!("{failed} game(s) did not finish — see summary.json");
     }
@@ -455,35 +429,34 @@ fn decks_for(
         }
         DeckSource::Starters => {
             let loaded = deck::starters(decks_dir, cards).map_err(|error| error.to_string())?;
-            report_stripping(&loaded);
+            for deck in &loaded {
+                report_stripping(deck);
+            }
             Ok(loaded.into_iter().map(|it| it.deck).collect())
         }
     }
 }
 
-/// Say out loud what the card index took out of each starter.
+/// Say out loud what the card index took out of one deck.
 ///
-/// Loudly on purpose: a benchmark number from a deck that quietly lost half its
-/// cards is worse than no number, and this is the one place anybody sees it.
-fn report_stripping(decks: &[LoadedDeck]) {
-    for loaded in decks {
-        let stripped = loaded.stripped_count();
-        if stripped == 0 {
-            continue;
-        }
-        println!(
-            "  {}: {stripped} card(s) stripped, {} left — e.g. {}",
-            loaded.deck.name,
-            loaded.deck.cards.len(),
-            loaded
-                .stripped
-                .iter()
-                .take(3)
-                .map(|it| it.name.as_str())
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
+/// Loudly on purpose, and with the names: a benchmark number from a deck that
+/// quietly lost half its cards is worse than no number, and the names are the
+/// list somebody has to compile to make the run mean something. The one such
+/// sentence in the binary, so `fuzz --decks starters` and `run-match` cannot
+/// report the same condition two ways.
+fn report_stripping(loaded: &LoadedDeck) {
+    let stripped = loaded.stripped_count();
+    if stripped == 0 {
+        return;
     }
+    let names: Vec<String> =
+        loaded.stripped.iter().map(|it| format!("{} ×{}", it.name, it.count)).collect();
+    println!(
+        "  {}: {stripped} card(s) stripped, {} left — {}",
+        loaded.deck.name,
+        loaded.deck.cards.len(),
+        names.join(", ")
+    );
 }
 
 /// Print what a fuzz run found, failures last so they are what is left on screen.

@@ -125,19 +125,26 @@ pub fn greedy_pilots(seats: usize) -> Vec<Box<dyn Pilot>> {
 /// ([`engine::cast::options`]), so "affordable" needs no arithmetic here —
 /// being on the list *is* affordable.
 fn priority(request: &PriorityRequest, view: &PlayerView) -> Decision {
-    if let Some(land) = best(request.options.iter().filter(|it| it.kind == ActionKind::Land), |_| 0)
-    {
+    let lands = request.options.iter().filter(|it| it.kind == ActionKind::Land);
+    if let Some(land) = lands.min_by_key(|it| it.id.as_str()) {
         return Decision::priority(&land.id);
     }
-    let hand = hand_of(view);
-    let castable = request
+    let castable: Vec<&ActionOption> = request
         .options
         .iter()
         // `cast:17:manual` is the same spell with the auto-tapper declined. A
         // pilot that cannot plan its mana has nothing to say the auto-tapper
         // does not, and taking both would cast the same spell twice as often.
-        .filter(|it| it.kind == ActionKind::Cast && !it.id.ends_with(CHOOSE_MANUALLY));
-    match best(castable, |option| spell_rank(option, &hand)) {
+        .filter(|it| it.kind == ActionKind::Cast && !it.id.ends_with(CHOOSE_MANUALLY))
+        .collect();
+    if castable.is_empty() {
+        return Decision::priority(engine::decision::PASS);
+    }
+    // The hand is read only to tell a creature from a spell, so it is built
+    // only when there is something to sort — most priority requests in a game
+    // are answered `pass` on the line above.
+    let hand = hand_of(view);
+    match best(castable.into_iter(), |option| spell_rank(option, &hand)) {
         Some(spell) => Decision::priority(&spell.id),
         None => Decision::priority(engine::decision::PASS),
     }
@@ -150,30 +157,20 @@ fn priority(request: &PriorityRequest, view: &PlayerView) -> Decision {
 /// is the best proxy for the strongest play, and it is what makes the pilot
 /// curve out instead of dumping one-drops.
 fn spell_rank(option: &ActionOption, hand: &BTreeMap<ObjectId, &CardView>) -> (u8, u32) {
-    let creature = option
-        .object
-        .and_then(|id| hand.get(&id))
-        .is_some_and(|card| card.types.contains(&CardType::Creature));
+    let creature = option.object.and_then(|id| hand.get(&id)).is_some_and(|card| is_creature(card));
     (u8::from(creature), mana_value(option.cost.as_deref()))
 }
 
 /// The mana value of a printed cost, e.g. `{2}{G}` is 3.
 ///
-/// Symbol by symbol, because that is what the string is: a number counts for
-/// itself, `{X}` for nothing (CR 202.3b outside the stack), and anything else —
-/// a colour, a hybrid, a Phyrexian symbol — for one. A cost the engine could not
-/// parse would never have been offered, so an unreadable symbol here means a
-/// card with no cost at all, which is zero.
+/// [`engine::ManaCost`] does the reading, because mana notation is parsed in
+/// exactly one place in this repository and a second parser here would be the
+/// one that forgets `{2/W}` is worth two. `{X}` counts for nothing outside the
+/// stack (CR 202.3b), which is what `mana_value(0)` says. A cost the engine
+/// could not parse would never have been offered, so an unreadable one here is a
+/// card with no cost at all: zero.
 fn mana_value(cost: Option<&str>) -> u32 {
-    let Some(cost) = cost else { return 0 };
-    cost.split('}')
-        .filter_map(|part| part.split_once('{').map(|(_, symbol)| symbol))
-        .map(|symbol| match symbol.parse::<u32>() {
-            Ok(generic) => generic,
-            Err(_) if symbol.eq_ignore_ascii_case("x") => 0,
-            Err(_) => 1,
-        })
-        .sum()
+    cost.and_then(|it| engine::ManaCost::parse(it).ok()).map_or(0, |it| it.mana_value(0))
 }
 
 // --- combat -------------------------------------------------------------------
@@ -202,7 +199,7 @@ fn declare_attackers(request: &DeclareAttackersRequest, view: &PlayerView) -> De
         ) else {
             continue;
         };
-        let body = board.get(&attacker).map(|card| Body::of(card)).unwrap_or_default();
+        let body = body_in(&board, attacker);
         // CR 508.1d: a creature that must attack is declared whatever the board
         // looks like, because the alternative is an illegal declaration.
         if candidate.must_attack || !blockers.iter().any(|it| it.beats(body)) {
@@ -235,35 +232,37 @@ fn declare_blockers(request: &DeclareBlockersRequest, view: &PlayerView) -> Deci
     let mut blocks: Vec<(ObjectId, ObjectId)> = Vec::new();
     for option in &request.attackers {
         let Some(attacker) = object_in_id(&option.attacker.id, CARD) else { continue };
-        let attacking = board.get(&attacker).map(|card| Body::of(card)).unwrap_or_default();
+        let attacking = body_in(&board, attacker);
 
-        let mut free: Vec<(BlockRank, ObjectId)> = option
+        let mut free: Vec<(BlockRank, Body, ObjectId)> = option
             .blockers
             .iter()
             .filter_map(|it| object_in_id(&it.id, CARD))
             .filter(|it| !taken.contains(it))
             .map(|id| {
-                let body = board.get(&id).map(|card| Body::of(card)).unwrap_or_default();
-                (rank_block(attacking, body), id)
+                let body = body_in(&board, id);
+                (rank_block(attacking, body), body, id)
             })
             .collect();
         // Best first, and the id breaks every tie so two equal blockers are
         // always picked in the same order.
-        free.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.cmp(&right.1)));
+        free.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.2.cmp(&right.2)));
 
         let needed = option.min_blockers.max(1) as usize;
         if free.len() < needed {
             continue;
         }
-        let group: Vec<&(BlockRank, ObjectId)> = free.iter().take(needed).collect();
-        let kills: i32 = group.iter().map(|(_, id)| body_in(&board, *id).power).sum::<i32>();
-        let all_survive = group.iter().all(|(rank, _)| rank.survives);
+        // In bounds by the guard above — which is also what makes a menace
+        // attacker blocked by `min_blockers` creatures or by nobody.
+        let group = &free[..needed];
+        let kills: i32 = group.iter().map(|(_, body, _)| body.power).sum();
+        let all_survive = group.iter().all(|(rank, _, _)| rank.survives);
         if !(facing_lethal || all_survive || kills >= attacking.toughness) {
             continue;
         }
-        for (_, blocker) in group {
-            taken.insert(*blocker);
-            blocks.push((*blocker, attacker));
+        for &(_, _, blocker) in group {
+            taken.insert(blocker);
+            blocks.push((blocker, attacker));
         }
     }
     Decision::declare_blockers(&blocks)
@@ -346,8 +345,9 @@ fn bottom_cards(request: &BottomCardsRequest) -> Decision {
 /// spell, which it will happily waste on the opponent's creature. A pilot that
 /// knows the difference is a pilot that reads the card.
 fn choose_targets(request: &ChooseTargetsRequest, view: &PlayerView) -> Decision {
+    let board = battlefield(view);
     let mut legal: Vec<(u8, &Choice)> =
-        request.legal.iter().map(|it| (hostility(it, view), it)).collect();
+        request.legal.iter().map(|it| (hostility(it, view, &board), it)).collect();
     legal.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.id.cmp(&right.1.id)));
     let ids = legal
         .into_iter()
@@ -358,12 +358,12 @@ fn choose_targets(request: &ChooseTargetsRequest, view: &PlayerView) -> Decision
 }
 
 /// How much a choice belongs to the other side: 2 the opponent, 1 their cards.
-fn hostility(choice: &Choice, view: &PlayerView) -> u8 {
+fn hostility(choice: &Choice, view: &PlayerView, board: &BTreeMap<ObjectId, &CardView>) -> u8 {
     if let Some(player) = player_in_id(&choice.id) {
         return u8::from(player != view.viewer) * 2;
     }
     let theirs = object_in_id(&choice.id, CARD)
-        .and_then(|id| battlefield(view).get(&id).map(|card| card.controller != view.viewer))
+        .and_then(|id| board.get(&id).map(|card| card.controller != view.viewer))
         .unwrap_or(false);
     u8::from(theirs)
 }
@@ -474,16 +474,12 @@ fn life_of(view: &PlayerView) -> i32 {
     view.players.iter().find(|it| it.id == view.viewer).map_or(i32::MAX, |it| it.life)
 }
 
-/// The highest-ranking option, ties broken by id so the answer is stable.
-fn best<'a, I, K>(options: I, rank: impl Fn(&ActionOption) -> K) -> Option<&'a ActionOption>
-where
-    I: Iterator<Item = &'a ActionOption>,
-    K: Ord,
-{
-    options.reduce(|left, right| {
-        let better = rank(right).cmp(&rank(left)).then_with(|| left.id.cmp(&right.id)).is_gt();
-        if better { right } else { left }
-    })
+/// The highest-ranking option, ties broken by the smaller id so it is stable.
+fn best<'a, K: Ord>(
+    options: impl Iterator<Item = &'a ActionOption>,
+    rank: impl Fn(&ActionOption) -> K,
+) -> Option<&'a ActionOption> {
+    options.max_by(|left, right| rank(left).cmp(&rank(right)).then_with(|| right.id.cmp(&left.id)))
 }
 
 /// The first `count` ids of a list of choices.
@@ -575,10 +571,16 @@ mod tests {
         [before_combat(), in_combat(), while_resolving()].concat()
     }
 
+    /// The three cards every request below offers, and their ids.
+    fn offered() -> (Vec<Choice>, Vec<String>) {
+        let choices = vec![card(10), card(11), card(12)];
+        let ids = choices.iter().map(|it| it.id.clone()).collect();
+        (choices, ids)
+    }
+
     /// The questions asked before a spell is cast: the hand and the library.
     fn before_combat() -> Vec<(DecisionRequest, Vec<String>)> {
-        let choices = vec![card(10), card(11), card(12)];
-        let all: Vec<String> = choices.iter().map(|it| it.id.clone()).collect();
+        let (choices, all) = offered();
         vec![
             (
                 DecisionRequest::Mulligan(MulliganRequest {
@@ -605,8 +607,7 @@ mod tests {
 
     /// The combat three, minus the attack, which wants a board to read.
     fn in_combat() -> Vec<(DecisionRequest, Vec<String>)> {
-        let choices = vec![card(10), card(11), card(12)];
-        let all: Vec<String> = choices.iter().map(|it| it.id.clone()).collect();
+        let (choices, all) = offered();
         vec![
             (
                 DecisionRequest::DeclareBlockers(DeclareBlockersRequest {
@@ -637,8 +638,7 @@ mod tests {
 
     /// Everything a spell asks on its way to resolving.
     fn while_resolving() -> Vec<(DecisionRequest, Vec<String>)> {
-        let choices = vec![card(10), card(11), card(12)];
-        let all: Vec<String> = choices.iter().map(|it| it.id.clone()).collect();
+        let (choices, all) = offered();
         vec![
             (
                 DecisionRequest::ChooseTargets(ChooseTargetsRequest {
@@ -789,7 +789,11 @@ mod tests {
         assert_eq!(mana_value(Some("{G}{G}")), 2);
         assert_eq!(mana_value(Some("{X}{R}")), 1);
         assert_eq!(mana_value(Some("{10}")), 10);
+        // The engine's parser is the one that knows a mono-hybrid symbol is
+        // worth its generic half (CR 202.3) and a hybrid one is worth one.
+        assert_eq!(mana_value(Some("{2/W}{W/U}")), 3);
         assert_eq!(mana_value(None), 0);
+        assert_eq!(mana_value(Some("not a cost")), 0);
     }
 
     #[test]
