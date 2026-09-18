@@ -25,6 +25,17 @@
 //! early `exit`, no `unwrap` on input and no error that can escape without
 //! becoming a reply, which is what makes "the server never dies" a property of
 //! the types rather than a promise in a comment.
+//!
+//! # A result is serialised twice, and that is fine
+//!
+//! A method builds a [`Value`] and this module turns it into a string, so every
+//! reply is walked twice; `serde_json::value::RawValue` would make it once.
+//! Measured before believing it (MTG-42): one whole fixture game is 512
+//! `advance` calls and 234 kB of JSON, of which the string pass is 0.37 ms —
+//! 0.7 µs a call, and 16% of the bridge's own 2.3 ms. `RawValue` could take
+//! about half of that, off a path whose other end is a language model answering
+//! in seconds. Not worth the `Value` going away from every method signature, so
+//! it has not been done.
 
 use std::io::{self, BufRead, Write};
 
