@@ -14,12 +14,13 @@
 //! | [`cards`] | where a native run gets its card definitions, and their hash |
 //! | [`deck`] | decklists into sixty cards the engine can play |
 //! | [`pilot`] | the `Pilot` trait, and one that answers at random |
+//! | [`greedy`] | the pilot that plays the obvious line, for free opponents |
 //! | [`run`] | one game, from the shuffle to the last state-based action |
 //! | [`fuzz`] | the invariants, and thousands of games to check them against |
 //! | [`replay`] | a recorded game, played again, and proved identical |
 //!
-//! The rayon fan-out over many games and a greedy pilot are MTG-35; this crate
-//! is built so that neither needs anything here to change.
+//! One game is [`run::run_game`]; a whole match of them, over rayon and written
+//! down in the shape the TypeScript arena writes, is [`run::run_match`].
 //!
 //! # Rust idiom this crate leans on: fearless parallelism
 //!
@@ -31,10 +32,12 @@
 pub mod cards;
 pub mod deck;
 pub mod fuzz;
+pub mod greedy;
 pub mod pilot;
 pub mod replay;
 pub mod run;
 
+pub use crate::greedy::{GreedyPilot, greedy_pilots};
 pub use crate::pilot::{Pilot, RandomPilot, random_pilots};
 pub use crate::replay::{ReplayRequest, ReplayResult, replay};
 pub use crate::run::{GameOutcome, GameRecord, RunError, arena_rules, run_game};
