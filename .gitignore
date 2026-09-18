@@ -24,6 +24,12 @@ data/embeddings/
 # Claude Code agent worktrees
 .claude/
 
+# Hermes agent worktrees
+.worktrees/
+
+# Ralph loop recovery script (local, regenerable)
+.ralph-loop.sh
+
 # Symlink to a scratch install of @fal-ai/client used by design/scripts (one-off art
 # generation); the repo itself has no fal dependency.
 design/scripts/node_modules
