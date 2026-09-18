@@ -709,8 +709,23 @@ pub enum GameEndReason {
 /// In the state rather than in the call, because a replay has to reproduce a
 /// game from the serialised state alone, and "20 turns then a draw" is part of
 /// what that game was.
+///
+/// # Every dial is optional on the way in
+///
+/// `#[serde(default)]` fills a missing field from [`GameRules::default`], so a
+/// caller asking for a twenty-turn limit writes `{ "turnLimit": 20 }` and does
+/// not restate the starting life, the hand size and the land drops — three more
+/// chances to typo a rule it did not mean to change. `deny_unknown_fields` is
+/// what keeps that from swallowing a misspelling: `{ "turnLimits": 20 }` is a
+/// refusal naming the field, not a game silently played without a limit.
+///
+/// The cost is on the way *out*, and it is the replay guarantee: a state
+/// serialised by an older engine that had no `landDropsPerTurn` now loads with
+/// today's value for it rather than failing, so a replay can disagree with the
+/// game it recorded without saying so. `docs/engine-design.md` records the
+/// trade; what closes it is a version on the recording, not a stricter struct.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct GameRules {
     /// Life each player starts with.
     pub starting_life: i32,

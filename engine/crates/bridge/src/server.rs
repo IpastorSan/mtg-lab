@@ -163,7 +163,7 @@ impl Session {
             seed: params.seed,
             decks: params.decks,
             starting_player: params.starting_player,
-            rules: params.rules.unwrap_or_default().into_rules(),
+            rules: params.rules.unwrap_or_default(),
         };
         let state = new_game(&self.cards, config);
 
@@ -440,53 +440,10 @@ struct NewGameParams {
     /// Who goes first; a coin flip when absent.
     #[serde(default)]
     starting_player: Option<PlayerId>,
-    /// The dials of the game; the defaults when absent.
+    /// The dials of the game; the engine's own defaults when absent, and for
+    /// every dial the caller left out of the ones it did send.
     #[serde(default)]
-    rules: Option<RulesParams>,
-}
-
-/// The dials a caller may turn, each one optional.
-///
-/// Not `GameRules` itself: serde asks for every one of its fields, so requesting
-/// a twenty-turn limit would mean restating the starting life, the hand size and
-/// the land drops as well — four chances to typo a rule you did not mean to
-/// change. Here, what is absent is what the engine already thinks.
-///
-/// The deeper fix is `#[serde(default)]` on `GameRules` in the engine crate,
-/// which would delete this struct. That crate belongs to another milestone this
-/// week, so the seam holds the adapter for now.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct RulesParams {
-    /// Life each player starts with.
-    #[serde(default)]
-    starting_life: Option<i32>,
-    /// Cards in an opening hand.
-    #[serde(default)]
-    starting_hand_size: Option<u32>,
-    /// Maximum hand size at cleanup.
-    #[serde(default)]
-    max_hand_size: Option<u32>,
-    /// Lands the active player may play per turn.
-    #[serde(default)]
-    land_drops_per_turn: Option<u32>,
-    /// Turn after which the game is a draw; absent for no limit.
-    #[serde(default)]
-    turn_limit: Option<u32>,
-}
-
-impl RulesParams {
-    /// The engine's dials, with the ones that were asked for turned.
-    fn into_rules(self) -> engine::state::GameRules {
-        let defaults = engine::state::GameRules::default();
-        engine::state::GameRules {
-            starting_life: self.starting_life.unwrap_or(defaults.starting_life),
-            starting_hand_size: self.starting_hand_size.unwrap_or(defaults.starting_hand_size),
-            max_hand_size: self.max_hand_size.unwrap_or(defaults.max_hand_size),
-            land_drops_per_turn: self.land_drops_per_turn.unwrap_or(defaults.land_drops_per_turn),
-            turn_limit: self.turn_limit.or(defaults.turn_limit),
-        }
-    }
+    rules: Option<engine::state::GameRules>,
 }
 
 /// The params of `advance`.
@@ -783,6 +740,23 @@ mod tests {
         let state = session.handle("state", json!({ "gameId": id })).expect("the state");
         assert_eq!(state["rules"]["turnLimit"], 3);
         assert_eq!(state["rules"]["startingLife"], 20, "the dials nobody touched are the defaults");
+    }
+
+    #[test]
+    fn a_dial_that_is_not_one_is_refused_rather_than_ignored() {
+        let mut session = loaded();
+        let error = session
+            .handle(
+                "new_game",
+                json!({
+                    "decks": [deck("A", 4), deck("B", 4)],
+                    "seed": "s",
+                    "rules": { "turnLimits": 3 },
+                }),
+            )
+            .expect_err("a misspelled dial is not a game quietly played without a limit");
+        assert_eq!(error.code, ErrorCode::InvalidParams);
+        assert!(error.message.contains("turnLimits"), "{}", error.message);
     }
 
     #[test]
