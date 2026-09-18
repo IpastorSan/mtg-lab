@@ -10,18 +10,12 @@
 //!
 //! Every request carries its own legal answers — the option ids of a priority
 //! request, the candidates of a declare-attackers request, what may block what,
-//! what counts as lethal on each blocker. So the pilot never consults the game
-//! state at all: it picks out of the lists it was handed. That is the point of
-//! the decision protocol, and a fuzzer built on it has a useful property — if
-//! the engine ever refuses one of these answers, the engine offered something it
-//! would not accept, and *that is the bug*, reported as such rather than
-//! shrugged off as a bad pilot.
-//!
-//! [`DecisionRequest::PayMana`] used to be the exception — which mana abilities
-//! pay a cost is arithmetic, and the request only listed the abilities — so the
-//! pilot tapped one on every source and let the overpay float away. The request
-//! now carries `payable`, the solver's own plan, and the exception is gone: this
-//! pilot reads a list here like it reads one everywhere else.
+//! what counts as lethal on each blocker, which mana abilities pay a cost. So
+//! the pilot never consults the game state at all: it picks out of the lists it
+//! was handed. That is the point of the decision protocol, and a fuzzer built on
+//! it has a useful property — if the engine ever refuses one of these answers,
+//! the engine offered something it would not accept, and *that is the bug*,
+//! reported as such rather than shrugged off as a bad pilot.
 //!
 //! # Rust idiom this module leans on: trait objects at the seam
 //!
@@ -110,11 +104,9 @@ impl Pilot for RandomPilot {
 
 /// Pay a cost with the set of abilities the request says pays it.
 ///
-/// Not a choice: `payable` is the engine's own solver run over the same lands,
-/// and a random pilot has no opinion about *which* Forest a `{G}` comes from.
-/// An empty list means the solver found no payment, and answering with it is
-/// the right thing — the engine refuses it, the fuzzer reports that the engine
-/// asked a question it had no answer for, and that is the bug.
+/// A list to read like any other here; [`engine::decision::PayManaRequest`] has
+/// the whole story, including why an empty `payable` is answered with rather
+/// than worked around.
 fn pay_mana(request: &PayManaRequest) -> Decision {
     Decision::pay_mana(&request.payable)
 }
@@ -380,11 +372,11 @@ mod tests {
             remaining: "{1}{G}".to_owned(),
             pool: String::new(),
             options: vec![
-                Choice { id: "activate:10:0".to_owned(), text: "{G}".to_owned() },
-                Choice { id: "activate:10:1".to_owned(), text: "{W}".to_owned() },
-                Choice { id: "activate:11:0".to_owned(), text: "{G}".to_owned() },
+                Choice { id: "activate:10:0:G".to_owned(), text: "{G}".to_owned() },
+                Choice { id: "activate:10:1:W".to_owned(), text: "{W}".to_owned() },
+                Choice { id: "activate:11:0:G".to_owned(), text: "{G}".to_owned() },
             ],
-            payable: vec!["activate:10:0".to_owned(), "activate:11:0".to_owned()],
+            payable: vec!["activate:10:0:G".to_owned(), "activate:11:0:G".to_owned()],
         });
         let mut rng = RngState::from_seed("mana");
         let Decision::PayMana(answer) = RandomPilot.decide(&request, &view(), &mut rng) else {
@@ -392,7 +384,7 @@ mod tests {
         };
         // The third ability was offered and is not in the answer: nothing is
         // tapped that the payment does not need.
-        assert_eq!(answer.ids, ["activate:10:0", "activate:11:0"]);
+        assert_eq!(answer.ids, ["activate:10:0:G", "activate:11:0:G"]);
     }
 
     #[test]

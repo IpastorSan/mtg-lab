@@ -268,6 +268,16 @@ fn symbol_text(symbol: ManaSymbol) -> String {
     }
 }
 
+/// A run of mana as bare letters, e.g. `"GG"`.
+///
+/// What [`symbols`] is for a reader, this is for an id: `"{G}{G}"` reads well in
+/// a prompt and `"GG"` survives being the last segment of
+/// [`crate::decision::mana_ability_id`], where a brace would be noise.
+#[must_use]
+pub fn letters(mana: &[Mana]) -> String {
+    mana.iter().map(|it| it.letter()).collect()
+}
+
 /// A run of mana in Scryfall notation, e.g. `"{G}{G}"`.
 #[must_use]
 pub fn symbols(mana: &[Mana]) -> String {
@@ -316,18 +326,16 @@ impl ManaPool {
     /// The other half of [`symbols`], for the pool rather than for a run of
     /// mana: what is floating is stated to a pilot in the notation it already
     /// reads costs in, so "you hold `{G}`, you owe `{1}{G}`" is one vocabulary
-    /// and not two.
+    /// and not two. The pool is spread back into a run and handed to [`symbols`]
+    /// rather than written out again here — one place decides what a mana looks
+    /// like on the wire.
     #[must_use]
     pub fn to_symbols(self) -> String {
-        let mut text = String::new();
-        for mana in Mana::ALL {
-            for _ in 0..self.get(mana) {
-                text.push('{');
-                text.push(mana.letter());
-                text.push('}');
-            }
-        }
-        text
+        let run: Vec<Mana> = Mana::ALL
+            .into_iter()
+            .flat_map(|mana| std::iter::repeat_n(mana, self.get(mana) as usize))
+            .collect();
+        symbols(&run)
     }
 
     /// Take mana out of the pool; `false` and no change if it is not there.

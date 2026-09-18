@@ -1,6 +1,6 @@
 //! Paying for things: the auto-tapper, and paying by hand when it is declined.
 
-use engine::decision::{CHOOSE_MANUALLY, DecisionRequest, activate_id, cast_id};
+use engine::decision::{CHOOSE_MANUALLY, DecisionRequest, cast_id, mana_ability_id};
 use engine::state::{ObjectId, Zone};
 
 use crate::support::{Table, YOU};
@@ -55,8 +55,8 @@ fn a_player_who_declines_the_auto_tapper_is_asked_which_lands_to_use() {
     assert_eq!(request.options.len(), 4, "every mana ability they could activate");
     assert_eq!(request.pool, "", "and nothing floating towards it");
 
-    let lands = table.state.zones.battlefield.clone();
-    let chosen: Vec<String> = lands.iter().take(3).map(|it| activate_id(*it, 0)).collect();
+    // Named the way the request spells them, which is the only way it accepts.
+    let chosen: Vec<String> = request.options.iter().take(3).map(|it| it.id.clone()).collect();
     table.answer(&engine::Decision::pay_mana(&chosen));
 
     assert_eq!(table.zone(captain), Some(Zone::Stack));
@@ -73,7 +73,11 @@ fn a_manual_payment_that_does_not_cover_the_cost_is_refused() {
     table.act(&format!("{}:{CHOOSE_MANUALLY}", cast_id(captain)));
     let lands = table.state.zones.battlefield.clone();
     // The two Forests and one Plains: three mana, one white pip short.
-    let chosen = vec![activate_id(lands[0], 0), activate_id(lands[2], 0), activate_id(lands[3], 0)];
+    let chosen = vec![
+        mana_ability_id(lands[0], 0, "W"),
+        mana_ability_id(lands[2], 0, "G"),
+        mana_ability_id(lands[3], 0, "G"),
+    ];
 
     let refused = engine::advance(
         &table.cards,
@@ -103,8 +107,14 @@ fn a_pay_mana_request_carries_a_set_that_pays_it() {
     // Three of the four abilities, not all four: the subset is what pays
     // {1}{W}{W}, and both Plains are in it because nothing else makes white.
     assert_eq!(payable.len(), 3, "{payable:?}");
-    let plains: Vec<String> =
-        table.state.zones.battlefield.iter().take(2).map(|it| activate_id(*it, 0)).collect();
+    let plains: Vec<String> = table
+        .state
+        .zones
+        .battlefield
+        .iter()
+        .take(2)
+        .map(|it| mana_ability_id(*it, 0, "W"))
+        .collect();
     for white in &plains {
         assert!(payable.contains(white), "{white} makes the white this cost needs: {payable:?}");
     }
@@ -113,6 +123,35 @@ fn a_pay_mana_request_carries_a_set_that_pays_it() {
     table.answer(&engine::Decision::pay_mana(&payable));
     assert_eq!(table.zone(captain), Some(Zone::Stack));
     assert_eq!(tapped(&table).len(), 3, "exactly the three the request named");
+}
+
+#[test]
+fn one_source_cannot_be_tapped_twice_in_one_payment() {
+    let mut table = Table::new();
+    let captain = table.hand(YOU, CAPTAIN);
+    table.lands(YOU, PLAINS, 2);
+    table.lands(YOU, FOREST, 2);
+
+    table.act(&format!("{}:{CHOOSE_MANUALLY}", cast_id(captain)));
+    let lands = table.state.zones.battlefield.clone();
+    // One Plains named twice and a Forest: three ids, but only two sources, so
+    // one `{T}` would have to make two mana.
+    let chosen = vec![
+        mana_ability_id(lands[0], 0, "W"),
+        mana_ability_id(lands[0], 0, "W"),
+        mana_ability_id(lands[2], 0, "G"),
+    ];
+
+    let refused = engine::advance(
+        &table.cards,
+        table.state.clone(),
+        Some(engine::Decision::pay_mana(&chosen)),
+    );
+
+    assert!(
+        matches!(refused, Err(engine::EngineError::IllegalDecision { .. })),
+        "a land taps once, whatever a pilot names"
+    );
 }
 
 /// Every tapped permanent on the battlefield.

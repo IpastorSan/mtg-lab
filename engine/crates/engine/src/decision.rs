@@ -791,6 +791,32 @@ pub fn activate_id(object: ObjectId, ability: usize) -> String {
     format!("{ACTIVATE}:{}:{ability}", object.0)
 }
 
+/// The option id for tapping a mana ability that makes this mana.
+///
+/// `activate:11:0:G`, with a fourth segment [`activate_id`] does not have,
+/// because one printed ability can be several offers: "add one mana of any
+/// color" is five, and `mana_abilities` returns five entries that all say
+/// `index: 0`. An id naming only the ability would therefore mean five things
+/// at once — the engine would offer a payment in red and read the answer back
+/// as white, then refuse it as not paying the cost. The mana is in the id so
+/// that one id resolves to one thing in both directions.
+#[must_use]
+pub fn mana_ability_id(object: ObjectId, ability: usize, produces: &str) -> String {
+    format!("{ACTIVATE}:{}:{ability}:{produces}", object.0)
+}
+
+/// Read an id [`mana_ability_id`] wrote: the object, the ability, the mana.
+///
+/// `None` for anything else, which is the caller's cue to raise
+/// [`crate::EngineError::IllegalDecision`].
+#[must_use]
+pub fn mana_ability_in_id(id: &str) -> Option<(ObjectId, usize, &str)> {
+    let rest = id.strip_prefix(ACTIVATE)?.strip_prefix(':')?;
+    let (object, rest) = rest.split_once(':')?;
+    let (ability, produces) = rest.split_once(':')?;
+    Some((ObjectId(object.parse().ok()?), ability.parse().ok()?, produces))
+}
+
 /// The option id of a player, as a target list spells it.
 #[must_use]
 pub fn player_choice_id(player: PlayerId) -> String {

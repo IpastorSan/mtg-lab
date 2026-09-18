@@ -57,7 +57,8 @@ use serde::{Deserialize, Serialize};
 use crate::decision::{
     ACTIVATE, ActionKind, ActionOption, CAST, CHOOSE_MANUALLY, Choice, ChooseTargetsRequest,
     ChooseXRequest, Decision, DecisionRequest, PayAdditionalRequest, PayManaRequest, Timing,
-    activate_id, card_id, cast_id, choice_for, object_in_id, player_choice_id, player_in_id,
+    activate_id, card_id, cast_id, choice_for, mana_ability_id, mana_ability_in_id, object_in_id,
+    player_choice_id, player_in_id,
 };
 use crate::error::EngineError;
 use crate::events::{self, GameEvent};
@@ -65,11 +66,11 @@ use crate::frames::{Env, EnvValue, Frame, KICKED_KEY, Scope, X_KEY, target_key};
 use crate::interpreter::{eval_condition, is_permanent};
 use crate::keywords::abilities_of;
 use crate::mana::{
-    ManaCost, ManaPlan, ManaSource, ManaSymbol, ManaTap, auto_tap, mana_abilities, mana_sources,
-    pay_with, plan_for, spend, symbols,
+    ManaCost, ManaPlan, ManaSource, ManaSymbol, ManaTap, auto_tap, letters, mana_abilities,
+    mana_sources, pay_with, plan_for, spend, symbols,
 };
 use crate::state::{
-    CardIndex, GameState, ObjectId, ObjectRef, Pending, PlayerId, QueuedTrigger, Zone,
+    CardIndex, GameState, ManaPool, ObjectId, ObjectRef, Pending, PlayerId, QueuedTrigger, Zone,
 };
 use crate::{layers, sba};
 
@@ -697,16 +698,18 @@ pub fn advance_casting(
                 finish(cards, state, events, &casting);
             }
             CastStage::Pay => {
-                let plan = if casting.manual {
-                    None
-                } else {
-                    auto_tap(cards, state, casting.player, &cost, casting.x)?
-                };
-                let Some(plan) = plan else {
-                    ask_for_mana(cards, state, &casting, &cost)?;
+                // One walk of the battlefield and one solve, whichever way this
+                // goes: the plan is what an automatic payment spends, and what a
+                // manual request hands over as its `payable` answer.
+                let sources = mana_sources(cards, state, casting.player)?;
+                let pool = state.player(casting.player).mana_pool;
+                let found = plan_for(pool, &sources, &cost, casting.x);
+                let automatic = if casting.manual { None } else { found.as_ref() };
+                let Some(plan) = automatic else {
+                    ask_for_mana(state, &casting, &cost, sources, pool, found.as_ref());
                     return Ok(());
                 };
-                pay(cards, state, events, &casting, &cost, &plan)?;
+                pay(cards, state, events, &casting, &cost, plan)?;
                 finish(cards, state, events, &casting);
             }
         }
@@ -811,27 +814,30 @@ fn ask_for_targets(
 
 /// Ask the player to tap for mana themselves.
 ///
-/// The solver runs here even though the player has taken the wheel: its plan is
-/// what [`PayManaRequest::payable`] carries, so the request goes out with a
-/// working answer in it rather than with a list of parts and good luck. Running
-/// it is the same walk of the battlefield the options are built from, so it
-/// costs one `plan_for` over sources already in hand.
+/// Takes the sources and the plan the [`CastStage::Pay`] arm already worked out
+/// rather than asking for them again: the same battlefield answered both
+/// questions a moment ago. `found` is what [`PayManaRequest::payable`] becomes —
+/// `None` there means the solver could not pay the cost, and the request says so
+/// by carrying no answer rather than by pretending to.
 fn ask_for_mana(
-    cards: &CardIndex,
     state: &mut GameState,
     casting: &Casting,
     cost: &ManaCost,
-) -> Result<(), EngineError> {
-    let sources = mana_sources(cards, state, casting.player)?;
-    let pool = state.player(casting.player).mana_pool;
-    let payable = plan_for(pool, &sources, cost, casting.x).map_or_else(Vec::new, |plan| {
-        plan.taps.iter().map(|tap| activate_id(tap.source, tap.ability)).collect()
+    sources: Vec<ManaSource>,
+    pool: ManaPool,
+    found: Option<&ManaPlan>,
+) {
+    let payable = found.map_or_else(Vec::new, |plan| {
+        plan.taps
+            .iter()
+            .map(|tap| mana_ability_id(tap.source, tap.ability, &letters(&tap.produces)))
+            .collect()
     });
     let options = sources
         .into_iter()
         .flat_map(|source| {
             source.abilities.into_iter().map(move |ability| Choice {
-                id: activate_id(source.object, ability.index),
+                id: mana_ability_id(source.object, ability.index, &letters(&ability.produces)),
                 text: symbols(&ability.produces),
             })
         })
@@ -845,7 +851,6 @@ fn ask_for_mana(
         options,
         payable,
     }));
-    Ok(())
 }
 
 /// A line describing a target, for a renderer and for a model to read.
@@ -1008,6 +1013,7 @@ fn plan_from_ids(
 ) -> Result<ManaPlan, EngineError> {
     let mut plan = ManaPlan::default();
     let mut pool = state.player(casting.player).mana_pool;
+    let mut tapped: std::collections::BTreeSet<ObjectId> = std::collections::BTreeSet::new();
     for id in ids {
         if !request.options.iter().any(|it| it.id == *id) {
             return Err(EngineError::IllegalDecision {
@@ -1015,24 +1021,36 @@ fn plan_from_ids(
                 reason: "that mana ability was not on offer".to_owned(),
             });
         }
-        let action = action_in_id(id).ok_or_else(|| EngineError::IllegalDecision {
-            id: id.clone(),
-            reason: "not an ability id".to_owned(),
-        })?;
-        let index = action.ability.unwrap_or_default();
-        let card = state.card_of(cards, action.object)?;
-        let ability =
-            mana_abilities(card)?.into_iter().find(|it| it.index == index).ok_or_else(|| {
-                EngineError::IllegalDecision {
-                    id: id.clone(),
-                    reason: "not a mana ability".to_owned(),
-                }
+        let (object, index, produces) =
+            mana_ability_in_id(id).ok_or_else(|| EngineError::IllegalDecision {
+                id: id.clone(),
+                reason: "not a mana ability id".to_owned(),
+            })?;
+        if !tapped.insert(object) {
+            // One `{T}` cost, one activation: naming two abilities of a land
+            // would tap it once and take its mana twice, which is the rule the
+            // pilots used to be trusted with and the engine now holds.
+            return Err(EngineError::IllegalDecision {
+                id: id.clone(),
+                reason: "that source is already being tapped".to_owned(),
+            });
+        }
+        let card = state.card_of(cards, object)?;
+        // By index *and* by what it makes: one printed ability can be several
+        // offers, and an id that named only the index would resolve to the
+        // first of them whichever one was chosen.
+        let ability = mana_abilities(card)?
+            .into_iter()
+            .find(|it| it.index == index && letters(&it.produces) == produces)
+            .ok_or_else(|| EngineError::IllegalDecision {
+                id: id.clone(),
+                reason: "not a mana ability".to_owned(),
             })?;
         for mana in &ability.produces {
             pool.add(*mana, 1);
         }
         plan.taps.push(ManaTap {
-            source: action.object,
+            source: object,
             ability: index,
             produces: ability.produces,
             taps: ability.taps,

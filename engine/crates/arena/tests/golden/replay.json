@@ -1423,8 +1423,8 @@
       "decision": {
         "kind": "payMana",
         "ids": [
-          "activate:64:0",
-          "activate:70:0"
+          "activate:64:0:R",
+          "activate:70:0:R"
         ]
       }
     },
@@ -2063,9 +2063,9 @@
       "decision": {
         "kind": "payMana",
         "ids": [
-          "activate:64:0",
-          "activate:70:0",
-          "activate:77:0"
+          "activate:64:0:R",
+          "activate:70:0:R",
+          "activate:77:0:B"
         ]
       }
     },
@@ -2860,8 +2860,8 @@
       "decision": {
         "kind": "payMana",
         "ids": [
-          "activate:0:0",
-          "activate:17:0"
+          "activate:0:0:G",
+          "activate:17:0:W"
         ]
       }
     },
@@ -3674,8 +3674,8 @@
       "decision": {
         "kind": "payMana",
         "ids": [
-          "activate:72:0",
-          "activate:64:0"
+          "activate:72:0:B",
+          "activate:64:0:R"
         ]
       }
     },
