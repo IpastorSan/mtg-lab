@@ -1424,8 +1424,7 @@
         "kind": "payMana",
         "ids": [
           "activate:64:0",
-          "activate:70:0",
-          "activate:82:0"
+          "activate:70:0"
         ]
       }
     },
@@ -1503,14 +1502,7 @@
       "player": 0,
       "decision": {
         "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
+        "option": "land:19"
       }
     },
     {
@@ -1538,65 +1530,7 @@
       "player": 1,
       "decision": {
         "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "chooseCards",
-        "ids": [
-          "card:24"
-        ]
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "cast:109:manual"
+        "option": "cast:109"
       }
     },
     {
@@ -1611,12 +1545,36 @@
     {
       "player": 1,
       "decision": {
-        "kind": "payMana",
-        "ids": [
-          "activate:64:0",
-          "activate:70:0",
-          "activate:82:0"
-        ]
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
       }
     },
     {
@@ -1645,6 +1603,62 @@
       "decision": {
         "kind": "priority",
         "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:90"
       }
     },
     {
@@ -1666,291 +1680,6 @@
       "decision": {
         "kind": "priority",
         "option": "land:77"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "land:17"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "cast:56"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "cast:90:manual"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "payMana",
-        "ids": [
-          "activate:64:0",
-          "activate:70:0",
-          "activate:77:0",
-          "activate:82:0"
-        ]
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
       }
     },
     {
@@ -2117,8 +1846,379 @@
     {
       "player": 0,
       "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:56"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
         "kind": "declareAttackers",
-        "attackers": []
+        "attackers": [
+          {
+            "attacker": "card:103",
+            "defender": "player:0"
+          }
+        ]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "declareBlockers",
+        "blocks": []
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:93:manual"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "payMana",
+        "ids": [
+          "activate:64:0",
+          "activate:70:0",
+          "activate:77:0"
+        ]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "land:17"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "declareAttackers",
+        "attackers": [
+          {
+            "attacker": "card:56",
+            "defender": "player:1"
+          }
+        ]
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "declareBlockers",
+        "blocks": []
       }
     },
     {
@@ -2178,6 +2278,20 @@
       }
     },
     {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
       "player": 1,
       "decision": {
         "kind": "priority",
@@ -2195,7 +2309,21 @@
       "player": 1,
       "decision": {
         "kind": "priority",
-        "option": "cast:117:manual"
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:117"
       }
     },
     {
@@ -2210,34 +2338,8 @@
       "decision": {
         "kind": "chooseTargets",
         "ids": [
-          "card:90"
+          "card:103"
         ]
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "payMana",
-        "ids": [
-          "activate:64:0",
-          "activate:70:0",
-          "activate:77:0",
-          "activate:82:0"
-        ]
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
       }
     },
     {
@@ -2410,7 +2512,35 @@
       "player": 0,
       "decision": {
         "kind": "priority",
-        "option": "land:19"
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "declareAttackers",
+        "attackers": []
       }
     },
     {
@@ -2443,24 +2573,131 @@
     },
     {
       "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "chooseCards",
+        "ids": [
+          "card:28"
+        ]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:99"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
       "decision": {
         "kind": "declareAttackers",
         "attackers": [
           {
-            "attacker": "card:56",
-            "defender": "player:1"
+            "attacker": "card:90",
+            "defender": "player:0"
           }
         ]
       }
     },
     {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
       "player": 1,
       "decision": {
         "kind": "priority",
@@ -2475,32 +2712,22 @@
       }
     },
     {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
+      "player": 0,
       "decision": {
         "kind": "declareBlockers",
         "blocks": [
           {
-            "blocker": "card:103",
-            "attacker": "card:56"
+            "blocker": "card:121",
+            "attacker": "card:90"
+          },
+          {
+            "blocker": "card:56",
+            "attacker": "card:90"
           }
         ]
       }
     },
     {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
       "player": 1,
       "decision": {
         "kind": "priority",
@@ -2517,134 +2744,17 @@
     {
       "player": 1,
       "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "cast:93"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "declareAttackers",
-        "attackers": []
+        "kind": "assignCombatDamage",
+        "assignments": [
+          {
+            "object": "card:121",
+            "amount": 1
+          },
+          {
+            "object": "card:56",
+            "amount": 2
+          }
+        ]
       }
     },
     {
@@ -2742,426 +2852,17 @@
       "player": 0,
       "decision": {
         "kind": "priority",
-        "option": "cast:47"
+        "option": "cast:52:manual"
       }
     },
     {
       "player": 0,
-      "decision": {
-        "kind": "chooseTargets",
-        "ids": [
-          "card:93"
-        ]
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "declareAttackers",
-        "attackers": [
-          {
-            "attacker": "card:121",
-            "defender": "player:1"
-          }
-        ]
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "declareBlockers",
-        "blocks": [
-          {
-            "blocker": "card:90",
-            "attacker": "card:121"
-          },
-          {
-            "blocker": "card:93",
-            "attacker": "card:121"
-          }
-        ]
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "land:72"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "cast:99:manual"
-      }
-    },
-    {
-      "player": 1,
       "decision": {
         "kind": "payMana",
         "ids": [
-          "activate:64:0",
-          "activate:70:0",
-          "activate:72:0",
-          "activate:77:0",
-          "activate:82:0"
+          "activate:0:0",
+          "activate:17:0"
         ]
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "declareAttackers",
-        "attackers": [
-          {
-            "attacker": "card:93",
-            "defender": "player:0"
-          }
-        ]
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "cast:32"
       }
     },
     {
@@ -3315,7 +3016,7 @@
       "player": 1,
       "decision": {
         "kind": "priority",
-        "option": "land:73"
+        "option": "land:72"
       }
     },
     {
@@ -3382,7 +3083,7 @@
         "kind": "declareBlockers",
         "blocks": [
           {
-            "blocker": "card:32",
+            "blocker": "card:52",
             "attacker": "card:93"
           }
         ]
@@ -3476,7 +3177,7 @@
       "player": 0,
       "decision": {
         "kind": "priority",
-        "option": "cast:48"
+        "option": "cast:47"
       }
     },
     {
@@ -3646,6 +3347,13 @@
       "player": 1,
       "decision": {
         "kind": "priority",
+        "option": "land:73"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
         "option": "pass"
       }
     },
@@ -3676,7 +3384,7 @@
         "kind": "declareAttackers",
         "attackers": [
           {
-            "attacker": "card:90",
+            "attacker": "card:93",
             "defender": "player:0"
           },
           {
@@ -3760,13 +3468,6 @@
       "player": 1,
       "decision": {
         "kind": "priority",
-        "option": "cast:110"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
         "option": "pass"
       }
     },
@@ -3792,52 +3493,19 @@
       }
     },
     {
-      "player": 1,
+      "player": 0,
       "decision": {
         "kind": "priority",
-        "option": "pass"
+        "option": "cast:48"
       }
     },
     {
       "player": 0,
       "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 1,
-      "decision": {
-        "kind": "priority",
-        "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "priority",
-        "option": "cast:28"
+        "kind": "chooseTargets",
+        "ids": [
+          "card:93"
+        ]
       }
     },
     {
@@ -3939,6 +3607,34 @@
       }
     },
     {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
       "player": 1,
       "decision": {
         "kind": "priority",
@@ -3970,7 +3666,31 @@
       "player": 1,
       "decision": {
         "kind": "priority",
-        "option": "land:78"
+        "option": "cast:110:manual"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "payMana",
+        "ids": [
+          "activate:72:0",
+          "activate:64:0"
+        ]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
       }
     },
     {
@@ -4007,11 +3727,11 @@
         "kind": "declareAttackers",
         "attackers": [
           {
-            "attacker": "card:95",
+            "attacker": "card:99",
             "defender": "player:0"
           },
           {
-            "attacker": "card:110",
+            "attacker": "card:95",
             "defender": "player:0"
           }
         ]
@@ -4029,13 +3749,6 @@
       "decision": {
         "kind": "priority",
         "option": "pass"
-      }
-    },
-    {
-      "player": 0,
-      "decision": {
-        "kind": "declareBlockers",
-        "blocks": []
       }
     },
     {

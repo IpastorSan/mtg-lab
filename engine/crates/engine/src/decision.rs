@@ -333,6 +333,20 @@ pub struct PayAdditionalRequest {
 }
 
 /// Pay a mana cost by hand (MTG-16).
+///
+/// The request carries the answer, like every other one: `payable` is a subset
+/// of `options` that does pay `remaining`, worked out by the same solver the
+/// auto-tapper uses ([`crate::mana::plan_for`]). Which mana abilities cover a
+/// cost is arithmetic, and it used to be the one thing the protocol left to the
+/// pilot — so a pilot with nothing to say tapped *everything* it was offered and
+/// let the overpay float away. Now it answers `payable`, and a pilot that wants
+/// different lands still has the whole `options` list to choose from, which is
+/// the only reason this question is ever asked by hand.
+///
+/// `payable` is empty exactly when the solver could find no payment at all. The
+/// engine asks anyway then, because its solver is a greedy that is allowed to
+/// refuse a cost it could in principle pay, and a pilot that can see further is
+/// the escape hatch — but it is no longer promising an answer it does not have.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PayManaRequest {
@@ -342,8 +356,19 @@ pub struct PayManaRequest {
     pub source: ObjectRef,
     /// What is left to pay, in Scryfall symbol notation.
     pub remaining: String,
+    /// The mana already floating in this player's pool, in the same notation.
+    ///
+    /// It pays first and needs no answer, so the abilities named below only have
+    /// to cover what `remaining` asks for beyond it. Nothing else shows a pilot
+    /// its own pool — a [`crate::view::PlayerView`] does not carry one — so an
+    /// answer worked out without this would be guessing at the arithmetic.
+    pub pool: String,
     /// The mana abilities they could activate.
     pub options: Vec<Choice>,
+    /// The ids, out of `options`, of one set of abilities that pays the cost.
+    ///
+    /// Empty only when the solver found no payment; see the type's own docs.
+    pub payable: Vec<String>,
 }
 
 /// Why a player is being asked to pick cards.

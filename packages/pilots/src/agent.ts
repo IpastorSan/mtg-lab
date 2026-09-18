@@ -164,12 +164,10 @@ export class RandomAgent implements PlayerAgent {
         return { kind: 'payAdditional', ids: ids(this.#subset(request.options)) };
 
       case 'payMana':
-        // One mana ability at a time: the engine asks again with whatever is left
-        // to pay, so a random agent never has to plan a whole payment.
-        return {
-          kind: 'payMana',
-          ids: request.options.length === 0 ? [] : [this.#pick(request.options).id],
-        };
+        // Not a random pick: a payment is one answer that either covers the cost
+        // or is refused, and `payable` is the set the engine's own solver found.
+        // A random agent has no opinion about which Forest a {G} comes from.
+        return { kind: 'payMana', ids: [...request.payable] };
 
       case 'chooseCards':
         return { kind: 'chooseCards', ids: this.#between(ids(request.choices), request) };
@@ -328,7 +326,7 @@ export function autoPass(request: DecisionRequest): Decision {
       return { kind: 'payAdditional', ids: [] };
 
     case 'payMana':
-      return { kind: 'payMana', ids: request.options.slice(0, 1).map((it) => it.id) };
+      return { kind: 'payMana', ids: [...request.payable] };
 
     case 'arrangeCards':
       return { kind: 'arrangeCards', top: request.cards.map((it) => it.id), rest: [] };

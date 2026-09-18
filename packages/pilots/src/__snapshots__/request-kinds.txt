@@ -109,8 +109,9 @@ Turn 4 declareBlockers - North (seat 0)
   Stack: [Lightning Bolt]
   Untapped lands: 1
   Message: Pay {1}{G} for Lightning Bolt
+    The engine would tap: activate:11:0, activate:22:0
   Choices (2): Forest: {T}: Add {G}. [id=activate:11:0], Llanowar Elves: {T}: Add {G}. [id=activate:22:0]
-  Respond: ids=<id>,... — mana abilities to activate, {1}{G} still to pay
+  Respond: ids=<id>,... — mana abilities to activate, together paying {1}{G}
 
 ### chooseCards
 

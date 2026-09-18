@@ -334,8 +334,18 @@ function requestSections(request: DecisionRequest, board: Board): RequestSection
     case 'payMana':
       return {
         message: `Pay ${request.remaining} for ${board.name(request.source)}`,
+        // Two facts a pilot cannot get anywhere else: a view carries no mana
+        // pool, and which abilities cover the cost is the engine's arithmetic.
+        // Both are printed rather than derived, which is the whole point of the
+        // request carrying them.
+        extra: [
+          ...(request.pool === '' ? [] : [`  Floating: ${request.pool}`]),
+          ...(request.payable.length === 0
+            ? []
+            : [`  The engine would tap: ${request.payable.join(', ')}`]),
+        ],
         choices: request.options.map(choice),
-        respond: `ids=<id>,... — mana abilities to activate, ${request.remaining} still to pay`,
+        respond: `ids=<id>,... — mana abilities to activate, together paying ${request.remaining}`,
       };
 
     case 'chooseCards':

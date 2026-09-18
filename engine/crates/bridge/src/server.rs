@@ -910,8 +910,8 @@ mod tests {
         let answer = session.handle("replay", request.clone()).expect("the recording replays");
         // The two numbers the arena crate's `insta` snapshot also holds: this
         // is the one place they are asserted from the other side of the wire.
-        assert_eq!(answer["eventCount"], 1501);
-        assert_eq!(answer["result"]["turns"], 26);
+        assert_eq!(answer["eventCount"], 1369);
+        assert_eq!(answer["result"]["turns"], 24);
         assert!(answer["finalStateHash"].as_str().is_some_and(|it| it.len() == 16));
 
         let again = session.handle("replay", request).expect("and replays again");

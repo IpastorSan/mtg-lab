@@ -518,30 +518,6 @@ pub struct CastAction {
     pub manual: bool,
 }
 
-/// One mana ability per source, out of the ones a `payMana` request offered.
-///
-/// The answer to "which of these pay the cost" that is not a preference:
-/// tapping one ability on every source pays whatever the auto-tapper could have
-/// paid, and naming two abilities of one land would tap it once and take mana
-/// twice. It lives next to [`action_in_id`] because that is the grammar it
-/// reads, and both the random pilot and the scenario runner need the rule.
-///
-/// A `BTreeMap` so the answer comes out in object order whatever order the
-/// request offered them in: a replay is a list of ids, and one that depended on
-/// how the options happened to be built would stop matching the day they are
-/// built differently.
-#[must_use]
-pub fn one_ability_per_source(request: &crate::decision::PayManaRequest) -> Vec<String> {
-    let mut per_source: std::collections::BTreeMap<ObjectId, &str> =
-        std::collections::BTreeMap::new();
-    for option in &request.options {
-        if let Some(action) = action_in_id(&option.id) {
-            per_source.entry(action.object).or_insert(&option.id);
-        }
-    }
-    per_source.into_values().map(ToOwned::to_owned).collect()
-}
-
 /// Read a `cast:<id>`, `cast:<id>:manual` or `activate:<id>:<n>` option id.
 #[must_use]
 pub fn action_in_id(id: &str) -> Option<CastAction> {
@@ -834,13 +810,24 @@ fn ask_for_targets(
 }
 
 /// Ask the player to tap for mana themselves.
+///
+/// The solver runs here even though the player has taken the wheel: its plan is
+/// what [`PayManaRequest::payable`] carries, so the request goes out with a
+/// working answer in it rather than with a list of parts and good luck. Running
+/// it is the same walk of the battlefield the options are built from, so it
+/// costs one `plan_for` over sources already in hand.
 fn ask_for_mana(
     cards: &CardIndex,
     state: &mut GameState,
     casting: &Casting,
     cost: &ManaCost,
 ) -> Result<(), EngineError> {
-    let options = mana_sources(cards, state, casting.player)?
+    let sources = mana_sources(cards, state, casting.player)?;
+    let pool = state.player(casting.player).mana_pool;
+    let payable = plan_for(pool, &sources, cost, casting.x).map_or_else(Vec::new, |plan| {
+        plan.taps.iter().map(|tap| activate_id(tap.source, tap.ability)).collect()
+    });
+    let options = sources
         .into_iter()
         .flat_map(|source| {
             source.abilities.into_iter().map(move |ability| Choice {
@@ -854,7 +841,9 @@ fn ask_for_mana(
         player: casting.player,
         source,
         remaining: cost.to_symbols(),
+        pool: pool.to_symbols(),
         options,
+        payable,
     }));
     Ok(())
 }

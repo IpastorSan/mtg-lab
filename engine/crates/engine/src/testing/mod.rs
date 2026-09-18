@@ -55,13 +55,11 @@ pub fn auto_answer(request: &DecisionRequest) -> Option<Decision> {
                 it.min as usize,
             )))
         }
-        // Which mana abilities pay a cost is arithmetic, not a preference:
-        // tapping one ability on every source offered pays whatever the
-        // auto-tapper could have paid, and floating mana empties at the end of
-        // the step (CR 500.4).
-        DecisionRequest::PayMana(it) => {
-            Some(Decision::pay_mana(&crate::cast::one_ability_per_source(it)))
-        }
+        // Which mana abilities pay a cost is arithmetic, not a preference, and
+        // the request carries the arithmetic already done: `payable` is the
+        // solver's own plan. A test that wants a *different* set of lands tapped
+        // says so with a `decide` step.
+        DecisionRequest::PayMana(it) => Some(Decision::pay_mana(&it.payable)),
         // A target slot with exactly one legal choice is not a choice: every
         // answer a test could have meant is that one. A trigger that targets
         // "an opponent" in a two-player game is the case this is for, and a

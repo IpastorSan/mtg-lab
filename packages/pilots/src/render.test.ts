@@ -170,7 +170,7 @@ describe('the respond hint', () => {
   it('carries the number an answer has to satisfy', () => {
     expect(line(render(sampleRequest('bottomCards')), 'Respond:')).toContain('exactly 1 of them');
     expect(line(render(sampleRequest('assignCombatDamage')), 'Respond:')).toContain('summing to 2');
-    expect(line(render(sampleRequest('payMana')), 'Respond:')).toContain('{1}{G} still to pay');
+    expect(line(render(sampleRequest('payMana')), 'Respond:')).toContain('together paying {1}{G}');
   });
 });
 

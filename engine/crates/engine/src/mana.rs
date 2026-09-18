@@ -311,6 +311,25 @@ impl ManaPool {
         *self.slot_mut(mana) += amount;
     }
 
+    /// The pool in Scryfall notation, e.g. `"{G}{G}{C}"`.
+    ///
+    /// The other half of [`symbols`], for the pool rather than for a run of
+    /// mana: what is floating is stated to a pilot in the notation it already
+    /// reads costs in, so "you hold `{G}`, you owe `{1}{G}`" is one vocabulary
+    /// and not two.
+    #[must_use]
+    pub fn to_symbols(self) -> String {
+        let mut text = String::new();
+        for mana in Mana::ALL {
+            for _ in 0..self.get(mana) {
+                text.push('{');
+                text.push(mana.letter());
+                text.push('}');
+            }
+        }
+        text
+    }
+
     /// Take mana out of the pool; `false` and no change if it is not there.
     pub const fn take(&mut self, mana: Mana, amount: u32) -> bool {
         let slot = self.slot_mut(mana);

@@ -17,11 +17,11 @@
 //! would not accept, and *that is the bug*, reported as such rather than
 //! shrugged off as a bad pilot.
 //!
-//! The one place where the request alone is not enough is
-//! [`DecisionRequest::PayMana`]: which mana abilities pay a cost is arithmetic
-//! the request does not do for you. The pilot taps one ability on every source
-//! it was offered, which pays whatever the auto-tapper could have paid — see
-//! [`RandomPilot::pay_mana`].
+//! [`DecisionRequest::PayMana`] used to be the exception — which mana abilities
+//! pay a cost is arithmetic, and the request only listed the abilities — so the
+//! pilot tapped one on every source and let the overpay float away. The request
+//! now carries `payable`, the solver's own plan, and the exception is gone: this
+//! pilot reads a list here like it reads one everywhere else.
 //!
 //! # Rust idiom this module leans on: trait objects at the seam
 //!
@@ -95,7 +95,7 @@ impl Pilot for RandomPilot {
             DecisionRequest::ChooseMode(it) => choose_mode(it, rng),
             DecisionRequest::ChooseX(it) => choose_x(it, rng),
             DecisionRequest::PayAdditional(it) => pay_additional(it, rng),
-            DecisionRequest::PayMana(it) => Self::pay_mana(it),
+            DecisionRequest::PayMana(it) => pay_mana(it),
             DecisionRequest::ChooseCards(it) => choose_cards(it, rng),
             DecisionRequest::ArrangeCards(it) => arrange_cards(it, rng),
             DecisionRequest::YesNo(_) => yes_no(rng),
@@ -108,18 +108,15 @@ impl Pilot for RandomPilot {
     }
 }
 
-impl RandomPilot {
-    /// Pay a cost by hand, by tapping everything that was offered.
-    ///
-    /// The one answer that is not a pick from a list: the request says which
-    /// mana abilities exist, not which subset pays `{1}{G}`. Tapping one ability
-    /// on **every** source pays whatever the auto-tapper could have paid, and
-    /// overpaying is legal (the leftover floats until the step ends and CR 500.4
-    /// empties the pool). `engine::cast` owns both the `activate:<object>:<n>`
-    /// grammar and that rule, so this asks it rather than reading ids here.
-    fn pay_mana(request: &PayManaRequest) -> Decision {
-        Decision::pay_mana(&engine::cast::one_ability_per_source(request))
-    }
+/// Pay a cost with the set of abilities the request says pays it.
+///
+/// Not a choice: `payable` is the engine's own solver run over the same lands,
+/// and a random pilot has no opinion about *which* Forest a `{G}` comes from.
+/// An empty list means the solver found no payment, and answering with it is
+/// the right thing — the engine refuses it, the fuzzer reports that the engine
+/// asked a question it had no answer for, and that is the bug.
+fn pay_mana(request: &PayManaRequest) -> Decision {
+    Decision::pay_mana(&request.payable)
 }
 
 /// Take one of the actions on offer, `pass` among them.
@@ -376,21 +373,25 @@ mod tests {
     }
 
     #[test]
-    fn one_source_is_tapped_once_however_many_abilities_it_offers() {
+    fn a_cost_is_paid_with_what_the_request_says_pays_it() {
         let request = DecisionRequest::PayMana(engine::decision::PayManaRequest {
             player: PlayerId(0),
             source: engine::state::ObjectRef { id: engine::state::ObjectId(1), zcc: 0 },
             remaining: "{1}{G}".to_owned(),
+            pool: String::new(),
             options: vec![
                 Choice { id: "activate:10:0".to_owned(), text: "{G}".to_owned() },
                 Choice { id: "activate:10:1".to_owned(), text: "{W}".to_owned() },
                 Choice { id: "activate:11:0".to_owned(), text: "{G}".to_owned() },
             ],
+            payable: vec!["activate:10:0".to_owned(), "activate:11:0".to_owned()],
         });
         let mut rng = RngState::from_seed("mana");
         let Decision::PayMana(answer) = RandomPilot.decide(&request, &view(), &mut rng) else {
             panic!("a mana request gets a mana answer");
         };
+        // The third ability was offered and is not in the answer: nothing is
+        // tapped that the payment does not need.
         assert_eq!(answer.ids, ["activate:10:0", "activate:11:0"]);
     }
 

@@ -53,6 +53,7 @@ fn a_player_who_declines_the_auto_tapper_is_asked_which_lands_to_use() {
     };
     assert_eq!(request.remaining, "{1}{W}{W}");
     assert_eq!(request.options.len(), 4, "every mana ability they could activate");
+    assert_eq!(request.pool, "", "and nothing floating towards it");
 
     let lands = table.state.zones.battlefield.clone();
     let chosen: Vec<String> = lands.iter().take(3).map(|it| activate_id(*it, 0)).collect();
@@ -84,6 +85,34 @@ fn a_manual_payment_that_does_not_cover_the_cost_is_refused() {
         matches!(refused, Err(engine::EngineError::IllegalDecision { .. })),
         "the engine checks a hand-made plan the same way it checks its own"
     );
+}
+
+#[test]
+fn a_pay_mana_request_carries_a_set_that_pays_it() {
+    let mut table = Table::new();
+    let captain = table.hand(YOU, CAPTAIN);
+    table.lands(YOU, PLAINS, 2);
+    table.lands(YOU, FOREST, 2);
+
+    table.act(&format!("{}:{CHOOSE_MANUALLY}", cast_id(captain)));
+    let DecisionRequest::PayMana(request) = table.request() else {
+        panic!("declining the auto-tapper asks for the mana");
+    };
+    let payable = request.payable.clone();
+
+    // Three of the four abilities, not all four: the subset is what pays
+    // {1}{W}{W}, and both Plains are in it because nothing else makes white.
+    assert_eq!(payable.len(), 3, "{payable:?}");
+    let plains: Vec<String> =
+        table.state.zones.battlefield.iter().take(2).map(|it| activate_id(*it, 0)).collect();
+    for white in &plains {
+        assert!(payable.contains(white), "{white} makes the white this cost needs: {payable:?}");
+    }
+
+    // And it is an answer, not a suggestion: the engine takes it.
+    table.answer(&engine::Decision::pay_mana(&payable));
+    assert_eq!(table.zone(captain), Some(Zone::Stack));
+    assert_eq!(tapped(&table).len(), 3, "exactly the three the request named");
 }
 
 /// Every tapped permanent on the battlefield.

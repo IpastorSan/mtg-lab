@@ -341,10 +341,12 @@ export const SAMPLE_REQUESTS: readonly DecisionRequest[] = [
     player: NORTH,
     source: BOLT_ON_STACK.object,
     remaining: '{1}{G}',
+    pool: '',
     options: [
       { id: 'activate:11:0', text: 'Forest: {T}: Add {G}.' },
       { id: 'activate:22:0', text: 'Llanowar Elves: {T}: Add {G}.' },
     ],
+    payable: ['activate:11:0', 'activate:22:0'],
   },
   {
     kind: 'chooseCards',

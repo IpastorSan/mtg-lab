@@ -3,15 +3,15 @@ source: engine/crates/arena/tests/golden_replay.rs
 expression: result
 ---
 {
-  "finalStateHash": "ff6e5ae168f60310",
-  "eventCount": 1501,
+  "finalStateHash": "76a674a52256fc42",
+  "eventCount": 1369,
   "result": {
     "winner": 1,
     "reason": "opponentLost",
-    "turns": 26,
+    "turns": 24,
     "finalLife": [
-      -3,
-      15
+      -2,
+      13
     ]
   }
 }

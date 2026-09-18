@@ -6745,12 +6745,19 @@
         "type": "object"
       },
       "PayManaRequest": {
-        "description": "Pay a mana cost by hand (MTG-16).",
+        "description": "Pay a mana cost by hand (MTG-16).\n\nThe request carries the answer, like every other one: `payable` is a subset\nof `options` that does pay `remaining`, worked out by the same solver the\nauto-tapper uses ([`crate::mana::plan_for`]). Which mana abilities cover a\ncost is arithmetic, and it used to be the one thing the protocol left to the\npilot — so a pilot with nothing to say tapped *everything* it was offered and\nlet the overpay float away. Now it answers `payable`, and a pilot that wants\ndifferent lands still has the whole `options` list to choose from, which is\nthe only reason this question is ever asked by hand.\n\n`payable` is empty exactly when the solver could find no payment at all. The\nengine asks anyway then, because its solver is a greedy that is allowed to\nrefuse a cost it could in principle pay, and a pilot that can see further is\nthe escape hatch — but it is no longer promising an answer it does not have.",
         "properties": {
           "options": {
             "description": "The mana abilities they could activate.",
             "items": {
               "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "payable": {
+            "description": "The ids, out of `options`, of one set of abilities that pays the cost.\n\nEmpty only when the solver found no payment; see the type's own docs.",
+            "items": {
+              "type": "string"
             },
             "type": "array"
           },
@@ -6761,6 +6768,10 @@
               }
             ],
             "description": "Who is being asked."
+          },
+          "pool": {
+            "description": "The mana already floating in this player's pool, in the same notation.\n\nIt pays first and needs no answer, so the abilities named below only have\nto cover what `remaining` asks for beyond it. Nothing else shows a pilot\nits own pool — a [`crate::view::PlayerView`] does not carry one — so an\nanswer worked out without this would be guessing at the arithmetic.",
+            "type": "string"
           },
           "remaining": {
             "description": "What is left to pay, in Scryfall symbol notation.",
@@ -6779,7 +6790,9 @@
           "player",
           "source",
           "remaining",
-          "options"
+          "pool",
+          "options",
+          "payable"
         ],
         "title": "PayManaRequest",
         "type": "object"
@@ -10133,12 +10146,19 @@
         "type": "object"
       },
       "PayManaRequest": {
-        "description": "Pay a mana cost by hand (MTG-16).",
+        "description": "Pay a mana cost by hand (MTG-16).\n\nThe request carries the answer, like every other one: `payable` is a subset\nof `options` that does pay `remaining`, worked out by the same solver the\nauto-tapper uses ([`crate::mana::plan_for`]). Which mana abilities cover a\ncost is arithmetic, and it used to be the one thing the protocol left to the\npilot — so a pilot with nothing to say tapped *everything* it was offered and\nlet the overpay float away. Now it answers `payable`, and a pilot that wants\ndifferent lands still has the whole `options` list to choose from, which is\nthe only reason this question is ever asked by hand.\n\n`payable` is empty exactly when the solver could find no payment at all. The\nengine asks anyway then, because its solver is a greedy that is allowed to\nrefuse a cost it could in principle pay, and a pilot that can see further is\nthe escape hatch — but it is no longer promising an answer it does not have.",
         "properties": {
           "options": {
             "description": "The mana abilities they could activate.",
             "items": {
               "$ref": "#/$defs/Choice"
+            },
+            "type": "array"
+          },
+          "payable": {
+            "description": "The ids, out of `options`, of one set of abilities that pays the cost.\n\nEmpty only when the solver found no payment; see the type's own docs.",
+            "items": {
+              "type": "string"
             },
             "type": "array"
           },
@@ -10149,6 +10169,10 @@
               }
             ],
             "description": "Who is being asked."
+          },
+          "pool": {
+            "description": "The mana already floating in this player's pool, in the same notation.\n\nIt pays first and needs no answer, so the abilities named below only have\nto cover what `remaining` asks for beyond it. Nothing else shows a pilot\nits own pool — a [`crate::view::PlayerView`] does not carry one — so an\nanswer worked out without this would be guessing at the arithmetic.",
+            "type": "string"
           },
           "remaining": {
             "description": "What is left to pay, in Scryfall symbol notation.",
@@ -10167,7 +10191,9 @@
           "player",
           "source",
           "remaining",
-          "options"
+          "pool",
+          "options",
+          "payable"
         ],
         "title": "PayManaRequest",
         "type": "object"

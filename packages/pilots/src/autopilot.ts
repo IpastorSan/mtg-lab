@@ -216,10 +216,11 @@ export function autoAnswer(
         : undefined;
 
     case 'payMana':
-      // The mana plan the autopilot is supposed to make: the engine auto-taps
-      // today and only asks when auto-tapping was declined or failed, so there is
-      // nothing here to plan until MTG-16 lands. One ability is still not a
-      // choice, and the engine will ask again for whatever is left.
+      // Still through to the agent, and deliberately: the engine auto-taps and
+      // only asks when the auto-tapper was *declined*, so the pilot asked for
+      // this question and answering it here would take it back. One ability on
+      // the board is the exception every rule in this file is — there is nothing
+      // else it could name.
       return single(request.options, (id) => ({ kind: 'payMana', ids: [id] }));
 
     case 'arrangeCards':

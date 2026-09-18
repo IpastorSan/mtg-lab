@@ -25,7 +25,10 @@
  * Nothing here knows any Magic. Everything checked below is a bound the request
  * itself carries — which ids were offered and, for combat, which *pairs* of them
  * were, since MTG-17 gives every attacker its own defenders and every attacker
- * its own blockers. `minBlockers` is the same kind of fact: the engine says two
+ * its own blockers. `payMana` is the same discipline one step further: which set
+ * of mana abilities covers a cost is arithmetic this file will not do, so the
+ * request carries the set the *engine* worked out (`payable`) and the schema
+ * quotes it. `minBlockers` is the same kind of fact: the engine says two
  * for menace and one otherwise, so refusing a lone blocker on a menace attacker
  * is reading a number off the request, not knowing what menace is. Which
  * creature has evasion, what counts as lethal, whether trample may spill over —
@@ -128,10 +131,22 @@ export function choiceSchema(request: DecisionRequest): ChoiceSchema | undefined
       }));
 
     case 'payMana':
-      return idList(request.options, 1, request.options.length, (ids) => ({
-        kind: 'payMana',
-        ids,
-      }));
+      // A payment is all-or-nothing — the engine takes the whole list as one
+      // plan and refuses a set that does not cover the cost — so the one thing
+      // the grammar can do about it is put the answer in front of the model:
+      // `payable` is the engine's own solver over these same lands, and the
+      // description names it. The enum stays the full `options` list, because
+      // wanting *different* lands is the only reason this question is asked by
+      // hand at all; a model with no such reason copies `payable` and is right.
+      return idList(
+        request.options,
+        1,
+        request.options.length,
+        (ids) => ({ kind: 'payMana', ids }),
+        request.payable.length === 0
+          ? `nothing the engine found pays ${request.remaining}; name a set that does`
+          : `${request.payable.join(',')} pays ${request.remaining}${floating(request.pool)}`,
+      );
 
     case 'orderTriggers':
       return idList(request.triggers, request.triggers.length, request.triggers.length, (ids) => ({
@@ -207,25 +222,39 @@ function option(
   );
 }
 
-/** Some of the ids a request offered, in the order they were chosen. */
+/**
+ * Some of the ids a request offered, in the order they were chosen.
+ *
+ * `hint` is appended to the field's description when the request carries
+ * something the count alone does not say — which set of mana abilities pays a
+ * cost, say. It is guidance, not a bound: what the grammar *refuses* is still
+ * only what the request refuses.
+ */
 function idList(
   choices: readonly Choice[],
   min: number,
   max: number,
   decide: (ids: string[]) => Decision,
+  hint?: string,
 ): ChoiceSchema | undefined {
   const ids = choices.map((it) => it.id);
   if (ids.length === 0) return undefined;
+  const what = `${howMany(min, max)} ids, in the order they were chosen`;
   return build(
     {
       ids: z
         .array(enumOf(ids, 'an id from the Choices line'))
         .min(min)
         .max(max)
-        .describe(`${howMany(min, max)} ids, in the order they were chosen`),
+        .describe(hint === undefined ? what : `${what} — ${hint}`),
     },
     (output) => decide(distinct(output.ids)),
   );
+}
+
+/** ` (you already hold {G})`, or nothing when the pool is empty. */
+function floating(pool: string): string {
+  return pool === '' ? '' : ` (you already hold ${pool})`;
 }
 
 /** Every card in exactly one of two lists. */
