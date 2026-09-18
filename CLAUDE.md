@@ -117,7 +117,7 @@ only thing that knocks on it:
 mise exec -- cargo build --bin mtg-engine            # what the client spawns
 mise exec -- pnpm -C packages/engine-client test     # framing, the validator, and a whole game
 mise exec -- pnpm engine-client gen-types            # rebuild src/generated/ from the schema
-mise exec -- ./target/debug/mtg-engine schema        # the four schemas, as JSON
+mise exec -- ./target/debug/mtg-engine schema        # the five schemas, as JSON
 mise exec -- ./target/debug/mtg-engine schema --vocabulary   # the same DSL as prose
 ```
 

@@ -2,14 +2,14 @@
  * `pnpm engine-client gen-types` — the TypeScript half of the contract.
  *
  * Runs `mtg-engine schema`, writes the bundle out as `generated/schema.json`
- * (what `ajv` validates cards against at runtime) and turns each of its four
+ * (what `ajv` validates cards against at runtime) and turns each of its five
  * schemas into a `.ts` file of interfaces. Everything under `generated/` is
  * committed: a clone should typecheck without a Rust toolchain, and a diff in
  * there is the only visible sign that the protocol moved, which is exactly the
  * review you want.
  *
- * Run it whenever a card DSL type, a decision or a view changes on the Rust
- * side. Nothing regenerates on the fly — a build that quietly rewrites its own
+ * Run it whenever a card DSL type, a decision, a view or an event changes on
+ * the Rust side. Nothing regenerates on the fly — a build that quietly rewrites its own
  * contract cannot fail a review.
  */
 import { execFileSync } from 'node:child_process';
@@ -34,12 +34,13 @@ interface Target {
   readonly file: string;
 }
 
-/** The four schemas, in the order the generated files read best. */
+/** The five schemas, in the order the generated files read best. */
 const TARGETS: readonly Target[] = [
   { key: 'cardDef', name: 'CardDef', file: 'card-def.ts' },
   { key: 'playerView', name: 'PlayerView', file: 'player-view.ts' },
   { key: 'decisionRequest', name: 'DecisionRequest', file: 'decision-request.ts' },
   { key: 'decision', name: 'Decision', file: 'decision.ts' },
+  { key: 'gameEvent', name: 'GameEvent', file: 'game-event.ts' },
 ];
 
 const root = repoRoot();

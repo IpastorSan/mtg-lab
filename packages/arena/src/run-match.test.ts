@@ -147,14 +147,13 @@ describe('a match of four games on two workers', () => {
         expect(record.decks[0]?.name).toBe(
           index < 2 ? 'Orchestrator Subject' : 'Orchestrator Opponent',
         );
-        const started = record.events[0] as {
-          kind: string;
-          seed?: string;
-          starting_player?: number;
-        };
-        expect(started.kind).toBe('gameStarted');
+        const started = record.events[0];
+        expect(started?.kind).toBe('gameStarted');
+        // The narrowing is the schema's, not a cast: `gameStarted` is a variant
+        // of the generated `GameEvent` union and carries these two fields.
+        if (started?.kind !== 'gameStarted') throw new Error('the first event is the start');
         expect(started.seed).toBe(record.seed);
-        expect([0, 1]).toContain(started.starting_player);
+        expect([0, 1]).toContain(started.startingPlayer);
       }
 
       // Four games, counted once each, and the win rate is a fraction of them.

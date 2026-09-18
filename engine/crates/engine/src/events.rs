@@ -50,6 +50,7 @@
 //! the replay reader has to be exhaustive, so knowing the whole vocabulary is
 //! what keeps those from being written twice.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::state::{
@@ -57,8 +58,19 @@ use crate::state::{
 };
 
 /// One thing that happened.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+///
+/// `rename_all_fields` as well as `rename_all`: the variant names have always
+/// been camelCase on the wire, and without the second attribute their *fields*
+/// were not — an event read `starting_player` where every other engine type
+/// reads `startingPlayer`, and a TypeScript pilot had to remember which half of
+/// a message it was holding. One vocabulary, everywhere.
+///
+/// The `JsonSchema` derive is the other half of that: `mtg-engine schema`
+/// exports this enum as `gameEvent`, so `@mtg-lab/engine-client` generates a
+/// discriminated union from it instead of hand-writing `{ kind, ...unknown }`
+/// and hoping.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum GameEvent {
     /// The game began.
     GameStarted {

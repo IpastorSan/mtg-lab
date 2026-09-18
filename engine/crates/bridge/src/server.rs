@@ -24,12 +24,12 @@
 //! Methods are `snake_case` as `docs/plan.md` spells them (`new_game`,
 //! `load_cards`); every field this module names is `camelCase`, because the
 //! engine's own types serialise that way and a pilot should not have to remember
-//! which half of a message it is looking at. One thing does not follow the rule
-//! yet: [`engine::GameEvent`] renames its variants but not their fields, so an
-//! event reads `starting_player` where everything else reads `startingPlayer`.
-//! That is the engine's to fix — the bridge deliberately renames nothing on its
-//! way past, because a bridge that "helpfully" rewrote the engine's vocabulary
-//! is how a replay stops matching the state it came from.
+//! which half of a message it is looking at. [`engine::GameEvent`] was the one
+//! exception — it renamed its variants but not their fields — and it is not any
+//! more. The bridge deliberately renames nothing on its way past, because a
+//! bridge that "helpfully" rewrote the engine's vocabulary is how a replay stops
+//! matching the state it came from; the fix belonged in the engine and happened
+//! there.
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::{self, BufRead, Write};

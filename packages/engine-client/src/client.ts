@@ -140,7 +140,7 @@ export class EngineClient {
     return (await result) as T;
   }
 
-  /** The four schemas the TypeScript types are generated from. */
+  /** The five schemas the TypeScript types are generated from. */
   async schema(): Promise<SchemaBundle> {
     return this.request<SchemaBundle>('schema');
   }

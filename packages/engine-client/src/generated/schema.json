@@ -7144,6 +7144,1660 @@
     ],
     "title": "DecisionRequest"
   },
+  "gameEvent": {
+    "$defs": {
+      "CounterKind": {
+        "description": "The kinds of counter the v0 engine knows about.\n\nThe names are the ones printed on cards, so the compiler can copy them\nstraight out of the oracle text.",
+        "oneOf": [
+          {
+            "const": "+1/+1",
+            "description": "A `+1/+1` counter.",
+            "type": "string"
+          },
+          {
+            "const": "-1/-1",
+            "description": "A `-1/-1` counter.",
+            "type": "string"
+          },
+          {
+            "const": "loyalty",
+            "description": "A loyalty counter on a planeswalker.",
+            "type": "string"
+          },
+          {
+            "const": "charge",
+            "description": "A charge counter.",
+            "type": "string"
+          },
+          {
+            "const": "stun",
+            "description": "A stun counter.",
+            "type": "string"
+          },
+          {
+            "const": "shield",
+            "description": "A shield counter.",
+            "type": "string"
+          }
+        ],
+        "title": "CounterKind"
+      },
+      "GameEndReason": {
+        "description": "Why a game ended.",
+        "oneOf": [
+          {
+            "const": "opponentLost",
+            "description": "An opponent lost the game.",
+            "type": "string"
+          },
+          {
+            "const": "simultaneousLoss",
+            "description": "Every remaining player lost at once (CR 104.4b).",
+            "type": "string"
+          },
+          {
+            "const": "turnLimit",
+            "description": "The benchmark's turn limit ran out; nobody won.",
+            "type": "string"
+          },
+          {
+            "const": "effect",
+            "description": "An effect ended the game.",
+            "type": "string"
+          }
+        ],
+        "title": "GameEndReason"
+      },
+      "GameResult": {
+        "description": "How the game ended.",
+        "oneOf": [
+          {
+            "description": "Somebody won.",
+            "properties": {
+              "kind": {
+                "const": "winner",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/PlayerId"
+                  }
+                ],
+                "description": "The winner."
+              },
+              "reason": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/GameEndReason"
+                  }
+                ],
+                "description": "Why."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "reason"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Nobody did.",
+            "properties": {
+              "kind": {
+                "const": "draw",
+                "type": "string"
+              },
+              "reason": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/GameEndReason"
+                  }
+                ],
+                "description": "Why."
+              }
+            },
+            "required": [
+              "kind",
+              "reason"
+            ],
+            "type": "object"
+          }
+        ],
+        "title": "GameResult"
+      },
+      "LossReason": {
+        "description": "Why a player lost.",
+        "oneOf": [
+          {
+            "const": "lifeTotal",
+            "description": "Life total zero or less (CR 704.5a).",
+            "type": "string"
+          },
+          {
+            "const": "emptyLibrary",
+            "description": "Tried to draw from an empty library (CR 704.5b).",
+            "type": "string"
+          },
+          {
+            "const": "poison",
+            "description": "Ten or more poison counters (CR 704.5c).",
+            "type": "string"
+          },
+          {
+            "const": "concession",
+            "description": "They conceded (CR 104.3a).",
+            "type": "string"
+          },
+          {
+            "const": "effect",
+            "description": "An effect said so.",
+            "type": "string"
+          }
+        ],
+        "title": "LossReason"
+      },
+      "ObjectId": {
+        "description": "The identity of one card, token, spell or ability in the game.\n\nAlso its index into [`GameState::objects`].",
+        "minimum": 0,
+        "title": "ObjectId",
+        "type": "integer"
+      },
+      "ObjectRef": {
+        "description": "A reference to an object *as it was*, per CR 400.7.\n\nHolding one of these and finding [`GameState::resolve`] return `None` is the\nnormal way a spell learns its target left the battlefield.",
+        "properties": {
+          "id": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectId"
+              }
+            ],
+            "description": "Which object."
+          },
+          "zcc": {
+            "description": "The zone-change counter it had when this reference was taken.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "zcc"
+        ],
+        "title": "ObjectRef",
+        "type": "object"
+      },
+      "PlayerId": {
+        "description": "A seat at the table.",
+        "maximum": 255,
+        "minimum": 0,
+        "title": "PlayerId",
+        "type": "integer"
+      },
+      "Step": {
+        "description": "The steps of a turn, in the order they happen (CR 500s).",
+        "oneOf": [
+          {
+            "const": "untap",
+            "description": "Untap step: no priority (CR 502.3).",
+            "type": "string"
+          },
+          {
+            "const": "upkeep",
+            "description": "Upkeep step.",
+            "type": "string"
+          },
+          {
+            "const": "draw",
+            "description": "Draw step.",
+            "type": "string"
+          },
+          {
+            "const": "precombatMain",
+            "description": "The first main phase, which is its own single step.",
+            "type": "string"
+          },
+          {
+            "const": "beginningOfCombat",
+            "description": "Beginning of combat step.",
+            "type": "string"
+          },
+          {
+            "const": "declareAttackers",
+            "description": "Declare attackers step.",
+            "type": "string"
+          },
+          {
+            "const": "declareBlockers",
+            "description": "Declare blockers step.",
+            "type": "string"
+          },
+          {
+            "const": "firstStrikeDamage",
+            "description": "First-strike combat damage step: only entered when something in combat\nhas first or double strike (CR 510.4).",
+            "type": "string"
+          },
+          {
+            "const": "combatDamage",
+            "description": "Combat damage step.",
+            "type": "string"
+          },
+          {
+            "const": "endOfCombat",
+            "description": "End of combat step.",
+            "type": "string"
+          },
+          {
+            "const": "postcombatMain",
+            "description": "The second main phase.",
+            "type": "string"
+          },
+          {
+            "const": "endStep",
+            "description": "End step.",
+            "type": "string"
+          },
+          {
+            "const": "cleanup",
+            "description": "Cleanup step: normally no priority (CR 514.3).",
+            "type": "string"
+          }
+        ],
+        "title": "Step"
+      },
+      "Zone": {
+        "description": "The zones of a game of Magic.",
+        "oneOf": [
+          {
+            "const": "battlefield",
+            "description": "The battlefield.",
+            "type": "string"
+          },
+          {
+            "const": "hand",
+            "description": "A player's hand.",
+            "type": "string"
+          },
+          {
+            "const": "graveyard",
+            "description": "A player's graveyard.",
+            "type": "string"
+          },
+          {
+            "const": "library",
+            "description": "A player's library.",
+            "type": "string"
+          },
+          {
+            "const": "exile",
+            "description": "The shared exile zone.",
+            "type": "string"
+          },
+          {
+            "const": "stack",
+            "description": "The stack.",
+            "type": "string"
+          }
+        ],
+        "title": "Zone"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One thing that happened.\n\n`rename_all_fields` as well as `rename_all`: the variant names have always\nbeen camelCase on the wire, and without the second attribute their *fields*\nwere not — an event read `starting_player` where every other engine type\nreads `startingPlayer`, and a TypeScript pilot had to remember which half of\na message it was holding. One vocabulary, everywhere.\n\nThe `JsonSchema` derive is the other half of that: `mtg-engine schema`\nexports this enum as `gameEvent`, so `@mtg-lab/engine-client` generates a\ndiscriminated union from it instead of hand-writing `{ kind, ...unknown }`\nand hoping.",
+    "oneOf": [
+      {
+        "description": "The game began.",
+        "properties": {
+          "kind": {
+            "const": "gameStarted",
+            "type": "string"
+          },
+          "seed": {
+            "description": "The seed everything random in this game follows from.",
+            "type": "string"
+          },
+          "startingPlayer": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who takes the first turn."
+          }
+        },
+        "required": [
+          "kind",
+          "startingPlayer",
+          "seed"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A library was shuffled.",
+        "properties": {
+          "kind": {
+            "const": "libraryShuffled",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Whose."
+          }
+        },
+        "required": [
+          "kind",
+          "player"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "An opening hand was dealt.",
+        "properties": {
+          "count": {
+            "description": "How many cards.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "handDealt",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "To whom."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "count"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player took a mulligan.",
+        "properties": {
+          "kind": {
+            "const": "mulliganTaken",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          },
+          "taken": {
+            "description": "Their nth, counting from 1.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "taken"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player kept their hand.",
+        "properties": {
+          "kind": {
+            "const": "handKept",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          },
+          "toBottom": {
+            "description": "How many cards they must put on the bottom.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "toBottom"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Cards went from a hand to the bottom of a library.",
+        "properties": {
+          "count": {
+            "description": "How many.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "cardsBottomed",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Whose."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "count"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A turn began.",
+        "properties": {
+          "active": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Whose."
+          },
+          "kind": {
+            "const": "turnBegan",
+            "type": "string"
+          },
+          "number": {
+            "description": "Which.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "number",
+          "active"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A step began.",
+        "properties": {
+          "active": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Whose turn it is."
+          },
+          "kind": {
+            "const": "stepBegan",
+            "type": "string"
+          },
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Step"
+              }
+            ],
+            "description": "Which."
+          }
+        },
+        "required": [
+          "kind",
+          "step",
+          "active"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A step ended.",
+        "properties": {
+          "kind": {
+            "const": "stepEnded",
+            "type": "string"
+          },
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Step"
+              }
+            ],
+            "description": "Which."
+          }
+        },
+        "required": [
+          "kind",
+          "step"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player passed priority.",
+        "properties": {
+          "kind": {
+            "const": "priorityPassed",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          }
+        },
+        "required": [
+          "kind",
+          "player"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A mana pool was emptied between steps (CR 500.4).",
+        "properties": {
+          "kind": {
+            "const": "manaPoolEmptied",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Whose."
+          }
+        },
+        "required": [
+          "kind",
+          "player"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A card moved from one zone to another; per CR 400.7 the object that\narrives is a new one, with a bumped `zcc`.",
+        "properties": {
+          "from": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Zone"
+              }
+            ],
+            "description": "Where it came from."
+          },
+          "kind": {
+            "const": "zoneChanged",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What moved, as it is now it has arrived."
+          },
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Zone"
+              }
+            ],
+            "description": "Where it went."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "An object stopped existing: a resolved ability, or a token that left the\nbattlefield.",
+        "properties": {
+          "from": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Zone"
+              }
+            ],
+            "description": "The zone it was in."
+          },
+          "kind": {
+            "const": "ceasedToExist",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What, as it last was."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "from"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A card was drawn.",
+        "properties": {
+          "kind": {
+            "const": "cardDrawn",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The card, in its new life in the hand."
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who drew it."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player tried to draw from an empty library (CR 704.5b).\n\nNot a loss in itself: the state-based action that reads the flag this\nsets is what ends the game, and that arrives in MTG-16.",
+        "properties": {
+          "kind": {
+            "const": "drewFromEmptyLibrary",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          }
+        },
+        "required": [
+          "kind",
+          "player"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A land was played (CR 305.1). Not a spell, never on the stack.",
+        "properties": {
+          "kind": {
+            "const": "landPlayed",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The land, now on the battlefield."
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who played it."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A spell was cast (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "spellCast",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The spell on the stack."
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who cast it."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "An ability was activated (MTG-16).",
+        "properties": {
+          "index": {
+            "description": "Which of its abilities.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "abilityActivated",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who activated it."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The source."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "source",
+          "index"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "An ability triggered and was put on the stack (CR 603.3).",
+        "properties": {
+          "index": {
+            "description": "Which of its abilities.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "abilityTriggered",
+            "type": "string"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The source."
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "index"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Something on the stack chose a permanent as one of its targets.\n\nAnnounced as the choice is made (CR 601.2c), which is what \"becomes the\ntarget of\" means: ward and its cousins trigger then, not on resolution.",
+        "properties": {
+          "kind": {
+            "const": "becameTarget",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The permanent that was chosen."
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who controls that spell or ability."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The spell or ability that chose it."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "source",
+          "player"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Something on the stack resolved (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "resolved",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A spell was countered (M2).",
+        "properties": {
+          "kind": {
+            "const": "countered",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A spell or ability was removed from the stack for having no legal targets\n(CR 608.2b).",
+        "properties": {
+          "kind": {
+            "const": "fizzled",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A permanent was tapped.",
+        "properties": {
+          "kind": {
+            "const": "tapped",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A permanent was untapped.",
+        "properties": {
+          "kind": {
+            "const": "untapped",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Mana was added to a pool (MTG-16).",
+        "properties": {
+          "kind": {
+            "const": "manaAdded",
+            "type": "string"
+          },
+          "mana": {
+            "description": "How much, in Scryfall symbol notation.",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Whose pool."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "mana"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Mana was taken out of a pool to pay for something (MTG-16).\n\nWithout this, a pool rebuilt from the event stream alone would only ever\ngrow — and a renderer that cannot say where the mana went is a renderer\nthat disagrees with the game.",
+        "properties": {
+          "kind": {
+            "const": "manaSpent",
+            "type": "string"
+          },
+          "mana": {
+            "description": "How much, in Scryfall symbol notation.",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Whose pool."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "mana"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Damage was dealt to a player.",
+        "properties": {
+          "amount": {
+            "description": "How much.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "playerDamaged",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who took it."
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What dealt it."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "amount"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Damage was marked on a permanent.",
+        "properties": {
+          "amount": {
+            "description": "How much.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "objectDamaged",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What took it."
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What dealt it."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "amount"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player gained life.",
+        "properties": {
+          "amount": {
+            "description": "How much.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "lifeGained",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "amount"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player lost life.",
+        "properties": {
+          "amount": {
+            "description": "How much.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "const": "lifeLost",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "amount"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player discarded a card.",
+        "properties": {
+          "kind": {
+            "const": "cardDiscarded",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "Which card, in the graveyard."
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player milled a card.",
+        "properties": {
+          "kind": {
+            "const": "cardMilled",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "Which card, in the graveyard."
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Counters were put on an object.",
+        "properties": {
+          "count": {
+            "description": "How many.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "counter": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/CounterKind"
+              }
+            ],
+            "description": "Which kind, as the DSL spells it."
+          },
+          "kind": {
+            "const": "countersAdded",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "On what."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "counter",
+          "count"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Counters were taken off an object.",
+        "properties": {
+          "count": {
+            "description": "How many.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "counter": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/CounterKind"
+              }
+            ],
+            "description": "Which kind."
+          },
+          "kind": {
+            "const": "countersRemoved",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "From what."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "counter",
+          "count"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A token was created.",
+        "properties": {
+          "controller": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who controls it."
+          },
+          "kind": {
+            "const": "tokenCreated",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "The token."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "controller"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A permanent was destroyed.",
+        "properties": {
+          "kind": {
+            "const": "destroyed",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A permanent was sacrificed.",
+        "properties": {
+          "kind": {
+            "const": "sacrificed",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A creature died: it went from the battlefield to a graveyard.",
+        "properties": {
+          "kind": {
+            "const": "died",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A permanent was exiled.",
+        "properties": {
+          "kind": {
+            "const": "exiled",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "An Aura or Equipment was attached to something.",
+        "properties": {
+          "kind": {
+            "const": "attached",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What was attached."
+          },
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "To what."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "to"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "An Aura or Equipment came off.",
+        "properties": {
+          "kind": {
+            "const": "unattached",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What came off."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Control of a permanent changed.",
+        "properties": {
+          "controller": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who controls it now."
+          },
+          "kind": {
+            "const": "controlChanged",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object",
+          "controller"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Attackers were declared (MTG-17).",
+        "properties": {
+          "attackers": {
+            "description": "With what.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "const": "attackersDeclared",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who attacked."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "attackers"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Blockers were declared (MTG-17).",
+        "properties": {
+          "blockers": {
+            "description": "With what.",
+            "items": {
+              "$ref": "#/$defs/ObjectRef"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "const": "blockersDeclared",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who blocked."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "blockers"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A creature became blocked (MTG-17).",
+        "properties": {
+          "kind": {
+            "const": "becameBlocked",
+            "type": "string"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ObjectRef"
+              }
+            ],
+            "description": "What."
+          }
+        },
+        "required": [
+          "kind",
+          "object"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A player lost the game.",
+        "properties": {
+          "kind": {
+            "const": "playerLost",
+            "type": "string"
+          },
+          "player": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PlayerId"
+              }
+            ],
+            "description": "Who."
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/LossReason"
+              }
+            ],
+            "description": "Why."
+          }
+        },
+        "required": [
+          "kind",
+          "player",
+          "reason"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "The game ended.",
+        "properties": {
+          "kind": {
+            "const": "gameEnded",
+            "type": "string"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/GameResult"
+              }
+            ],
+            "description": "How."
+          }
+        },
+        "required": [
+          "kind",
+          "result"
+        ],
+        "type": "object"
+      }
+    ],
+    "title": "GameEvent"
+  },
   "playerView": {
     "$defs": {
       "ActionKind": {

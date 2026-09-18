@@ -13,11 +13,11 @@ function forest(): Record<string, unknown> {
 }
 
 describe('schemaBundle', () => {
-  it('carries the four schemas the types are generated from', () => {
+  it('carries the five schemas the types are generated from', () => {
     const bundle = schemaBundle();
     expect(bundle.schemaVersion).toBeGreaterThan(0);
     expect(Object.keys(bundle)).toEqual(
-      expect.arrayContaining(['cardDef', 'playerView', 'decisionRequest', 'decision']),
+      expect.arrayContaining(['cardDef', 'playerView', 'decisionRequest', 'decision', 'gameEvent']),
     );
   });
 });

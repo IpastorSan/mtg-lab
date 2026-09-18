@@ -270,7 +270,7 @@ impl ManaPool {
 }
 
 /// Why a player lost.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum LossReason {
     /// Life total zero or less (CR 704.5a).

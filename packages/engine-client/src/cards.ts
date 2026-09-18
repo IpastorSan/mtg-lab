@@ -84,7 +84,7 @@ export function playerViewViolations(view: unknown): Violation[] {
   return violations('playerView', view);
 }
 
-/** Whatever `ajv` finds wrong with `value` against one of the four schemas. */
+/** Whatever `ajv` finds wrong with `value` against one of the five schemas. */
 function violations(schema: SchemaName, value: unknown): Violation[] {
   const validate = validatorFor(schema);
   if (validate(value)) return [];
@@ -94,8 +94,8 @@ function violations(schema: SchemaName, value: unknown): Violation[] {
 /**
  * One schema's validator, compiled on first use.
  *
- * An `Ajv` instance each: the four schemas are separate documents that reuse
- * `$id`s between them, and one instance holding all four would reject the second
+ * An `Ajv` instance each: the five schemas are separate documents that reuse
+ * `$id`s between them, and one instance holding them all would reject the second
  * as a duplicate.
  */
 function validatorFor(schema: SchemaName): ValidateFunction {

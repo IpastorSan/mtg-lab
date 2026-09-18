@@ -1,14 +1,15 @@
 /**
  * The protocol, as TypeScript sees it.
  *
- * The payload types — `CardDef`, `PlayerView`, `DecisionRequest`, `Decision` —
- * are **generated** from the schema the engine exports and live in
+ * The payload types — `CardDef`, `PlayerView`, `DecisionRequest`, `Decision`,
+ * `GameEvent` — are **generated** from the schema the engine exports and live in
  * `generated/`. What is hand-written here is only the envelope around them: the
  * params and results of each method, and the error a failure arrives as. If you
  * find yourself hand-writing a payload type, the schema is missing it.
  */
 import type { CardDef, Supertype } from './generated/card-def.js';
 import type { Decision } from './generated/decision.js';
+import type { GameEvent } from './generated/game-event.js';
 import type {
   AttackerOption,
   BlockerOption,
@@ -89,21 +90,6 @@ export class BridgeError extends Error {
   is(code: BridgeErrorCode): boolean {
     return this.code === code;
   }
-}
-
-/**
- * One thing that happened, from `advance`.
- *
- * Deliberately open: events are the one part of the protocol the engine does not
- * yet export a schema for, so a pilot reads `kind` and whatever fields it knows
- * that kind carries. It tightens into a generated union the moment
- * `mtg-engine schema` grows a fifth entry.
- */
-export interface GameEvent {
-  /** Which kind of event, e.g. `"cardDrawn"`, `"turnBegan"`. */
-  readonly kind: string;
-  /** Everything else the kind carries. */
-  readonly [field: string]: unknown;
 }
 
 /** One player's deck, as `new_game` takes it. */
@@ -206,7 +192,7 @@ export interface LegalityResult {
   readonly reason?: string;
 }
 
-/** The four schemas `mtg-engine schema` prints. */
+/** The five schemas `mtg-engine schema` prints. */
 export interface SchemaBundle {
   /** The bundle's own identity, versioned with the DSL. */
   readonly $id: string;
@@ -220,6 +206,8 @@ export interface SchemaBundle {
   readonly decisionRequest: object;
   /** The JSON Schema of every answer it accepts. */
   readonly decision: object;
+  /** The JSON Schema of everything that can happen in a game. */
+  readonly gameEvent: object;
 }
 
 export type {
@@ -233,6 +221,7 @@ export type {
   DamageOption,
   Decision,
   DecisionRequest,
+  GameEvent,
   GameResult,
   ObjectRef,
   PlayerId,

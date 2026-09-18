@@ -1,19 +1,20 @@
-//! The four schemas that are the contract with TypeScript.
+//! The five schemas that are the contract with TypeScript.
 //!
 //! `mtg-engine schema` and the bridge's `schema` method print the same bundle,
 //! and `pnpm engine-client gen-types` turns it into the types in
-//! `packages/engine-client/src/generated/`. One command, four schemas, because
+//! `packages/engine-client/src/generated/`. One command, five schemas, because
 //! they are one contract: a `Decision` a pilot sends has to fit the
-//! `DecisionRequest` it answers, and a `CardDef` the compiler writes has to be
-//! what a `PlayerView` later names.
+//! `DecisionRequest` it answers, a `CardDef` the compiler writes has to be what
+//! a `PlayerView` later names, and a `GameEvent` has to describe what happened
+//! between the two.
 //!
 //! Each entry is a **standalone** JSON Schema with its own `$defs`, rather than
-//! one document with four roots. That is what `json-schema-to-typescript` and
+//! one document with five roots. That is what `json-schema-to-typescript` and
 //! `ajv` each want handed to them, and the duplication costs a few kilobytes of
 //! a generated file nobody reads.
 
 use carddsl::root_schema_for;
-use engine::{Decision, DecisionRequest, PlayerView};
+use engine::{Decision, DecisionRequest, GameEvent, PlayerView};
 use serde_json::{Value, json};
 
 /// The `$id` of the bundle, versioned alongside the DSL it carries.
@@ -29,6 +30,7 @@ pub fn bundle() -> Value {
         "playerView": root_schema_for::<PlayerView>(),
         "decisionRequest": root_schema_for::<DecisionRequest>(),
         "decision": root_schema_for::<Decision>(),
+        "gameEvent": root_schema_for::<GameEvent>(),
     })
 }
 
@@ -37,7 +39,7 @@ mod tests {
     use super::bundle;
 
     #[test]
-    fn the_bundle_holds_a_standalone_schema_for_each_half_of_the_protocol() {
+    fn the_bundle_holds_a_standalone_schema_for_each_part_of_the_protocol() {
         let bundle = bundle();
         assert_eq!(
             bundle["$id"],
@@ -48,6 +50,7 @@ mod tests {
             ("playerView", "PlayerView"),
             ("decisionRequest", "DecisionRequest"),
             ("decision", "Decision"),
+            ("gameEvent", "GameEvent"),
         ] {
             assert_eq!(bundle[key]["title"], title, "{key} is not the schema of {title}");
         }
