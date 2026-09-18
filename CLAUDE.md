@@ -171,9 +171,10 @@ one. It is a `CardDef` like any other; `carddsl::TokenDef` is the checked form.
 
 ## The native arena
 
-`engine/crates/arena` plays games without an LLM: a random pilot, one game loop, the fuzzer and
-replay verification. Two subcommands are the way in, and both want a release build — the round-trip
-invariant serialises the whole game state twice per decision, and a debug build is ten times slower:
+`engine/crates/arena` plays games without an LLM: two pilots, one game loop, the match runner, the
+fuzzer and replay verification. Three subcommands are the way in, and all of them want a release
+build — the round-trip invariant serialises the whole game state twice per decision, and a debug
+build is ten times slower:
 
 ```bash
 mise exec -- cargo build --release --bin mtg-engine
@@ -181,6 +182,10 @@ mise exec -- cargo build --release --bin mtg-engine
 ./target/release/mtg-engine fuzz --seeds 1000 --threads 1   # ~72 s, the same report
 ./target/release/mtg-engine fuzz --seeds 100 --decks starters
 ./target/release/mtg-engine replay engine/crates/arena/tests/golden/replay.json
+./target/release/mtg-engine run-match --deck-a data/benchmarks/2026-09-17-green-stompy/deck.json \
+  --deck-b starters --pilot greedy --games 100 --cards data/cards/compiled \
+  --allow-partial --out /tmp/bench            # 1000 games in ~2 s on 16 cores
+mise exec -- pnpm arena verify /tmp/bench --cards data/cards/compiled --quiet
 ```
 
 `fuzz` plays seeded random-pilot games and checks nine invariants after **every** `advance` — the
@@ -193,6 +198,27 @@ failure the default run found.
 `--decks starters` reads `data/decks/starters/`, strips every card the loaded index has never heard
 of and says how many went — today that leaves the basic lands, because `data/cards/compiled/` is
 empty until the compiler lands. `--cards <dir>` reads a real card directory instead of the fixtures.
+
+`run-match` plays a deck against an opponent with the native pilots and writes the directory a
+benchmark _is_: `game-<i>.json` per game, `summary.json` over them and `support-report.json` saying
+what the decks had to lose — the same shapes `packages/arena` writes, down to the two-space JSON, so
+`pnpm arena verify` reads a Rust run and the viewer will never learn two formats. A game file is
+also a replay request, which is what makes that check a check of the file the run just wrote.
+
+`--pilot random|greedy` (and `--opponent-pilot`, which mirrors `--pilot` when absent) picks who
+flies. `greedy` is `arena/src/greedy.rs`: play a land, cast the most expensive creature, attack with
+everything no blocker beats, block to kill or to survive, and read every other answer off the
+request. It never activates an ability — a free one would be taken for ever by a pilot that always
+acts — and it never touches the generator, so the same request always gets the same answer. That is
+what makes the output independent of `--threads`: the per-game seed comes from the game's index
+rather than being drawn, so `--threads 1` writes the same bytes as sixteen do, `seconds` aside.
+
+`--deck-b starters` means the ten Standard-tier decks of `data/decks/starters/README.md`, read out
+of that table exactly as `@mtg-lab/cards/starters` reads it, one match each in its own directory.
+Seats alternate in pairs (games 0–1, then 2–3 …) so neither deck lives in seat zero; who is _on the
+play_ stays the engine's own coin flip, because a `startingPlayer` is not part of a replay request.
+A deck that is not whole is refused with the list of cards to compile, and `--allow-partial` runs it
+anyway and says under the table that the numbers are a smoke test rather than a benchmark.
 
 `engine/crates/arena/tests/golden/replay.json` is one whole game — seed, decks and every decision —
 committed next to an `insta` snapshot of the hash it replays to; the bridge's `replay` method
