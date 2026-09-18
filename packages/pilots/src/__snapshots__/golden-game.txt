@@ -5,7 +5,7 @@
 Turn 0 cleanup - pilot-2-1 (seat 1)
   Board: pilot-1-0: 20hp hand=7 lib=53 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53
   Untapped lands: 0
-  Message: Keep this hand of 7, or mulligan? (0 taken)
+  Message: Keep this hand of 7, or mulligan down to 6? (0 taken)
   Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
   Respond: choice=keep or choice=mulligan
 
@@ -13,7 +13,7 @@ Turn 0 cleanup - pilot-2-1 (seat 1)
 Turn 0 cleanup - pilot-2-1 (seat 1)
   Board: pilot-1-0: 20hp hand=7 lib=53 | pilot-2-1: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53
   Untapped lands: 0
-  Message: Keep this hand of 7, or mulligan? (1 taken)
+  Message: Keep this hand of 7, or mulligan down to 5? (1 taken)
   Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
   Respond: choice=keep or choice=mulligan
 
@@ -24,7 +24,7 @@ Turn 0 cleanup - pilot-2-1 (seat 1)
 Turn 0 cleanup - pilot-1-0 (seat 0)
   Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53 | pilot-2-1: 20hp hand=7 lib=53
   Untapped lands: 0
-  Message: Keep this hand of 7, or mulligan? (0 taken)
+  Message: Keep this hand of 7, or mulligan down to 6? (0 taken)
   Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
   Respond: choice=keep or choice=mulligan
 
@@ -32,7 +32,7 @@ Turn 0 cleanup - pilot-1-0 (seat 0)
 Turn 0 cleanup - pilot-1-0 (seat 0)
   Board: pilot-1-0: 20hp hand=[Forest, Forest, Forest, Forest, Forest, Forest, Forest] lib=53 | pilot-2-1: 20hp hand=7 lib=53
   Untapped lands: 0
-  Message: Keep this hand of 7, or mulligan? (1 taken)
+  Message: Keep this hand of 7, or mulligan down to 5? (1 taken)
   Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
   Respond: choice=keep or choice=mulligan
 

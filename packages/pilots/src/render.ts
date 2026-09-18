@@ -377,13 +377,15 @@ function requestSections(request: DecisionRequest, board: Board): RequestSection
       };
 
     case 'mulligan':
-      // Facts only: how big the hand is, and how many mulligans have been taken.
-      // What it would go "down to" is the London rule, and the rules live in
-      // Rust — working them out here is how a prompt ends up describing a
-      // different game from the one the engine is running. The `bottomCards`
-      // request that follows a keep says exactly how many go back.
+      // Facts only, and `downTo` is now one of them: the London rule draws a
+      // fresh seven and taxes the keep, so what a mulligan costs is a number the
+      // engine states rather than one this file derives from `taken` and a
+      // hard-coded seven. Absent means there is no mulligan left to take.
       return {
-        message: `Keep this hand of ${String(request.hand.length)}, or mulligan? (${String(request.taken)} taken)`,
+        message:
+          request.downTo == null
+            ? `Keep this hand of ${String(request.hand.length)}? (${String(request.taken)} taken, no mulligan left)`
+            : `Keep this hand of ${String(request.hand.length)}, or mulligan down to ${String(request.downTo)}? (${String(request.taken)} taken)`,
         choices: request.options.map(choice),
         respond: 'choice=keep or choice=mulligan',
       };
@@ -462,11 +464,11 @@ function manaLine(view: PlayerView, request: DecisionRequest): string {
   const parts = [`Untapped lands: ${String(untapped)}`];
   // Only where a land could actually be played: a land drop is a sorcery-speed
   // action, so saying anything about it during a mulligan or in combat is noise
-  // in a prompt that is paid for by the token. How many a player gets per turn is
-  // the one rule this file states on its own — `TurnView` is where it belongs,
-  // and one is what every format but Un-sets uses until it lands there.
+  // in a prompt that is paid for by the token. How many are left is read off the
+  // view rather than worked out from `landsPlayed` and a hard-coded one — the
+  // rule is a dial, and an effect can grant an extra drop.
   if (sorcerySpeed(view, request.player)) {
-    parts.push(`Land drops remaining: ${String(Math.max(0, 1 - view.turn.landsPlayed))}`);
+    parts.push(`Land drops remaining: ${String(view.turn.landDropsRemaining)}`);
   }
   return parts.join(', ');
 }

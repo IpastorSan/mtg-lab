@@ -386,8 +386,9 @@ export const SAMPLE_REQUESTS: readonly DecisionRequest[] = [
     kind: 'mulligan',
     player: NORTH,
     taken: 1,
-    // A whole opening hand: London always draws seven, and what a mulligan goes
-    // "down to" is read off its size.
+    // London always draws seven and taxes the keep, so one mulligan already
+    // taken and another would leave five.
+    downTo: 5,
     hand: [
       { id: 'card:30', text: 'Lightning Bolt' },
       { id: 'card:31', text: 'Forest' },

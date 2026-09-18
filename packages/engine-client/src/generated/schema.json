@@ -6616,6 +6616,14 @@
       "MulliganRequest": {
         "description": "Keep this opening hand or take a mulligan.",
         "properties": {
+          "downTo": {
+            "description": "How many cards they would end up keeping if they mulligan now; `None`\nwhen there is no mulligan left to take.\n\nThe London mulligan draws a fresh seven every time and taxes the *keep*\n(CR 103.5), so \"how many have I taken\" and \"how big will my hand be\" are\ntwo different numbers and only the engine knows the second one — it is\nthe starting hand size less the mulligans, and the starting hand size is\na dial ([`crate::state::GameRules`]). A renderer working it out from\n`taken` and a hard-coded seven is a prompt describing a different game\nfrom the one being played.",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "hand": {
             "description": "The hand they are looking at.",
             "items": {
@@ -10017,6 +10025,14 @@
       "MulliganRequest": {
         "description": "Keep this opening hand or take a mulligan.",
         "properties": {
+          "downTo": {
+            "description": "How many cards they would end up keeping if they mulligan now; `None`\nwhen there is no mulligan left to take.\n\nThe London mulligan draws a fresh seven every time and taxes the *keep*\n(CR 103.5), so \"how many have I taken\" and \"how big will my hand be\" are\ntwo different numbers and only the engine knows the second one — it is\nthe starting hand size less the mulligans, and the starting hand size is\na dial ([`crate::state::GameRules`]). A renderer working it out from\n`taken` and a hard-coded seven is a prompt describing a different game\nfrom the one being played.",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "hand": {
             "description": "The hand they are looking at.",
             "items": {

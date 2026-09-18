@@ -190,14 +190,24 @@ fn title_definitions(schema: &mut serde_json::Value) {
 ///
 /// Applied through schemars' own `Transform` hook, which walks every subschema
 /// it generated, rather than by re-walking the finished JSON ourselves.
+///
+/// `type` is a string for a plain field and a *list* for an optional one —
+/// `Option<u32>` comes out as `["integer", "null"]` — and both spellings carry
+/// the same format hint, so both are checked. Reading only the string arm let
+/// the first optional number through, and what caught it was the gate that says
+/// the whole bundle has a format keyword in it somewhere.
 fn drop_numeric_format(schema: &mut schemars::Schema) {
-    let is_number = matches!(
-        schema.get("type").and_then(serde_json::Value::as_str),
-        Some("integer" | "number")
-    );
+    let Some(kind) = schema.get("type") else { return };
+    let is_number =
+        is_number_name(kind) || kind.as_array().is_some_and(|it| it.iter().any(is_number_name));
     if is_number {
         schema.remove("format");
     }
+}
+
+/// Whether a `type` value, or one entry of a `type` list, names a number.
+fn is_number_name(value: &serde_json::Value) -> bool {
+    matches!(value.as_str(), Some("integer" | "number"))
 }
 
 /// Render a card the one way every card file on disk is written.

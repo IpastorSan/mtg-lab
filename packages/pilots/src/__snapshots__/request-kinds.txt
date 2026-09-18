@@ -164,7 +164,7 @@ Turn 4 declareBlockers - North (seat 0)
   Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
   Stack: [Lightning Bolt]
   Untapped lands: 1
-  Message: Keep this hand of 7, or mulligan? (1 taken)
+  Message: Keep this hand of 7, or mulligan down to 5? (1 taken)
   Choices (2): Keep this hand [id=keep], Mulligan [id=mulligan]
   Respond: choice=keep or choice=mulligan
 

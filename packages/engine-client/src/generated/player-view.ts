@@ -699,6 +699,19 @@ export interface OrderTriggersRequest {
  */
 export interface MulliganRequest {
   /**
+   * How many cards they would end up keeping if they mulligan now; `None`
+   * when there is no mulligan left to take.
+   *
+   * The London mulligan draws a fresh seven every time and taxes the *keep*
+   * (CR 103.5), so "how many have I taken" and "how big will my hand be" are
+   * two different numbers and only the engine knows the second one — it is
+   * the starting hand size less the mulligans, and the starting hand size is
+   * a dial ([`crate::state::GameRules`]). A renderer working it out from
+   * `taken` and a hard-coded seven is a prompt describing a different game
+   * from the one being played.
+   */
+  downTo?: number | null;
+  /**
    * The hand they are looking at.
    */
   hand: Choice[];
