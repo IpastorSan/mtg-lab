@@ -382,15 +382,14 @@ fn pay_additional() -> Decision {
     Decision::PayAdditional(IdsDecision { ids: Vec::new() })
 }
 
-/// Pay a cost by tapping one ability on every source that was offered.
+/// Pay a cost with the abilities the request says pay it.
 ///
-/// The same answer the random pilot gives, from the same function: which subset
-/// of a board's mana abilities pays `{1}{G}` is arithmetic the request does not
-/// do, `engine::cast` owns both the `activate:<object>:<n>` grammar and the rule
-/// that overpaying is legal (CR 500.4 empties the pool at end of step), and a
-/// second implementation here would be a second thing to keep in step.
+/// The same answer the random pilot gives: since MTG-42 a `payMana` request
+/// carries `payable`, the solver's own plan, so which subset of a board's mana
+/// abilities pays `{1}{G}` is arithmetic the engine has already done. Reading it
+/// back is the only answer that cannot be refused.
 fn pay_mana(request: &PayManaRequest) -> Decision {
-    Decision::pay_mana(&engine::cast::one_ability_per_source(request))
+    Decision::pay_mana(&request.payable)
 }
 
 /// Choose as few cards as the request allows, from the front of the list.
@@ -586,6 +585,7 @@ mod tests {
                 DecisionRequest::Mulligan(MulliganRequest {
                     player: PlayerId(0),
                     taken: 0,
+                    down_to: Some(6),
                     hand: choices.clone(),
                     options: vec![
                         Choice { id: "keep".to_owned(), text: "Keep".to_owned() },
@@ -683,12 +683,14 @@ mod tests {
                     player: PlayerId(0),
                     source: source(),
                     remaining: "{1}{G}".to_owned(),
+                    pool: String::new(),
                     options: vec![
-                        Choice { id: "activate:10:0".to_owned(), text: "{G}".to_owned() },
-                        Choice { id: "activate:11:0".to_owned(), text: "{G}".to_owned() },
+                        Choice { id: "activate:10:0:G".to_owned(), text: "{G}".to_owned() },
+                        Choice { id: "activate:11:0:G".to_owned(), text: "{G}".to_owned() },
                     ],
+                    payable: vec!["activate:10:0:G".to_owned(), "activate:11:0:G".to_owned()],
                 }),
-                vec!["activate:10:0".to_owned(), "activate:11:0".to_owned()],
+                vec!["activate:10:0:G".to_owned(), "activate:11:0:G".to_owned()],
             ),
             (
                 DecisionRequest::ChooseCards(ChooseCardsRequest {
