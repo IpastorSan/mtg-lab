@@ -84,6 +84,17 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   planeswalkers in M4 only if a starter deck has one. Unsupported cards are marked at pool build
   (layout/keyword deny-list), at compile (`Unsupported` ability → `partial`) and by failing tests
   (`needs-review`), all in `data/cards/support.json`, which the deck builder filters on.
+- `GameRules` — the dials, in the state because a replay reproduces a game from the serialised state
+  alone — is `#[serde(default, deny_unknown_fields)]`. On the way **in** that is what it should be:
+  `new_game` takes `{ "turnLimit": 20 }` without restating the starting life, the hand size and the
+  land drops, and a misspelled dial is refused by name rather than silently dropped. On the way
+  **out** it costs a piece of the replay guarantee, and this is the deliberate part: a state written
+  by an engine that had one dial fewer now loads under today's default for it instead of failing, so
+  a replay can disagree with the game it recorded and say nothing. The trade is taken because the
+  alternative was an adapter struct per caller (`bridge::server::RulesParams`) that had exactly the
+  same hole and one more place to forget a dial in. What actually closes it is a schema version on
+  the recording, checked the way a replay already checks its `cardsHash` — not a stricter struct,
+  which only moves the failure to "this file will not load" without saying which rule moved.
 
 ### carddsl (Rust enums with serde `#[serde(tag = "kind")]`, `deny_unknown_fields`, schemars)
 
