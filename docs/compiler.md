@@ -144,9 +144,10 @@ The protocol in each `README.md`, which the pool-wide compile (MTG-36) follows:
 
 What translating the first bundles by hand turned up: "When this creature enters" and "When this
 creature dies" cannot be said exactly — an `ObjectSelector` has no field for the source itself, so
-only "this creature *or another* you control" is expressible — and a spell that scries stops its
-cast scenario at an `arrangeCards` question the baseline generator does not answer, so such a card's
-only scenario is left uncommitted.
+only "this creature *or another* you control" is expressible — and a spell that scries stopped its
+cast scenario at an `arrangeCards` question the baseline generator did not answer. The generator now
+answers it (see "Testing a card" below), but the engine's scenario runner still refuses a scripted
+`arrangeCards`, so such a card's scenario is still `test-wrong` and uncommitted until it does.
 
 ## How it is wired
 
@@ -240,6 +241,30 @@ effect at — and it **refuses to write a scenario it cannot support**: a card w
 an artifact, or whose cost a scenario cannot pay, is skipped with the reason recorded rather than
 guessed at, because a scenario that fails for the generator's reasons would read as the card being
 wrong.
+
+Some questions come up while the spell or ability resolves, and `engine::testing::auto_answer`
+leaves them to the scenario on purpose. The generator answers three of them the least eventful way,
+with explicit steps rather than a wider auto-answer, and writes what it assumed into the scenario's
+**name** (the only free text a `carddsl::Scenario` has): a scry or a surveil keeps every card where
+it was (`decide arrangeCards` with no `ids`), a `may` is declined (`decide yesNo`, `yes: false`), and
+`{X}` is 1, answered by the `cast` step itself because it is asked as the spell is cast, not as it
+resolves. Since `resolveStack` cannot stop half-way and a `decide` answers only the pending question,
+such a scenario resolves with two `pass` steps — both seats passing in succession, CR 117.4 — and
+then the `decide` steps in resolution order:
+
+```json
+"name": "Storm Strike is cast for its printed cost and resolves (assuming scry keeps the order, nothing to the bottom)",
+"steps": [
+  { "kind": "cast", "card": "card", "targets": ["foe"] },
+  { "kind": "pass" }, { "kind": "pass" },
+  { "kind": "decide", "decision": "arrangeCards" },
+  { "kind": "resolveStack" }
+]
+```
+
+A question nested under an `if`, a `forEach`, a `repeat` or an `unlessPays` is asked a number of
+times only the game knows, so that scenario is skipped with the reason. A `decide` the runner cannot
+play — it met a different question, or the runner cannot script that kind — is `test-wrong`.
 
 ## The review loop
 

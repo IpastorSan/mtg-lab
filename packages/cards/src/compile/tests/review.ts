@@ -173,8 +173,9 @@ export async function runTests(
  *
  * The order matters. A broken engine explains everything after it, so it is
  * asked first. Then the ways a scenario can be *this package's* mistake: a board
- * the index cannot build, a question no step answered, a target the engine never
- * offered — all of which say "the generator is wrong", never "the card is
+ * the index cannot build, a question no step answered, a `decide` step that met
+ * a different question or one the runner cannot script, a target the engine
+ * never offered — all of which say "the generator is wrong", never "the card is
  * wrong". Only then is the card itself on the hook.
  */
 export function classify(result: ScenarioResult, engineBroken: string | null): FailureKind {
@@ -183,7 +184,7 @@ export function classify(result: ScenarioResult, engineBroken: string | null): F
   if (result.failures.some((failure) => failure.at === 'setup')) return 'test-wrong';
   if (
     messages.some((message) =>
-      /is not one of the choices on offer|has no answer for it|is not on offer|the scenario has no answer|not a legal target/i.test(
+      /is not one of the choices on offer|has no answer for it|is not on offer|the scenario has no answer|not a legal target|the step answers `|the game is asking nothing|is not scriptable/i.test(
         message,
       ),
     )

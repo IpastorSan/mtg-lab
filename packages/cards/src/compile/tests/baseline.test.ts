@@ -277,5 +277,71 @@ describe('baselineScenarios', () => {
   });
 });
 
+describe('the questions a resolution asks', () => {
+  const SELF = { kind: 'controller' } as const;
+  const ONE = { kind: 'const', value: 1 } as const;
+  function sorcery(name: string, effects: unknown[]): CardDef {
+    return card({
+      name,
+      printed: {
+        manaValue: 1,
+        typeLine: 'Sorcery',
+        types: ['sorcery'],
+        oracleText: name,
+        manaCost: '{R}',
+        colors: ['R'],
+      },
+      abilities: [{ kind: 'spell', text: name, effects } as CardDef['abilities'][number]],
+    });
+  }
+
+  it('keeps a scry in order and declines a may, and says so in the name', () => {
+    const spell = sorcery('Scry and maybe', [
+      { kind: 'scry', player: SELF, amount: ONE },
+      {
+        kind: 'may',
+        prompt: 'Gain 1 life?',
+        effects: [{ kind: 'gainLife', player: SELF, amount: ONE }],
+      },
+    ]);
+    const [cast] = baselineScenarios(spell, BOARD).scenarios;
+
+    // Both seats pass so the spell starts resolving, then each question in turn.
+    expect(cast?.steps).toEqual([
+      { kind: 'cast', card: 'card' },
+      { kind: 'pass' },
+      { kind: 'pass' },
+      { kind: 'decide', decision: 'arrangeCards' },
+      { kind: 'decide', decision: 'yesNo', yes: false },
+      { kind: 'resolveStack' },
+    ]);
+    expect(cast?.name).toBe(
+      'Scry and maybe is cast for its printed cost and resolves ' +
+        '(assuming scry keeps the order, nothing to the bottom; every "may" is declined)',
+    );
+  });
+
+  it('leaves a spell that asks nothing exactly as it was', () => {
+    const [cast] = baselineScenarios(
+      sorcery('Quiet', [{ kind: 'gainLife', player: SELF, amount: ONE }]),
+      BOARD,
+    ).scenarios;
+    expect(cast?.steps).toEqual([{ kind: 'cast', card: 'card' }, { kind: 'resolveStack' }]);
+    expect(cast?.name).toBe('Quiet is cast for its printed cost and resolves');
+  });
+
+  it('skips a question it cannot count in advance', () => {
+    const spell = sorcery('Scry twice', [
+      { kind: 'repeat', times: ONE, effects: [{ kind: 'surveil', player: SELF, amount: ONE }] },
+    ]);
+    const { scenarios, skipped } = baselineScenarios(spell, BOARD);
+    expect(scenarios).toEqual([]);
+    expect(skipped).toContainEqual({
+      what: 'cast',
+      why: 'a question is asked under `repeat`, and how often depends on the game',
+    });
+  });
+});
+
 /** The generated scenario a name matches, for the tests above. */
 export type { Scenario };

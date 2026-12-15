@@ -178,6 +178,18 @@ describe('classify', () => {
     expect(classify(wrong, null)).toBe('test-wrong');
   });
 
+  it('blames the generator for a `decide` step the runner could not play', () => {
+    for (const message of [
+      'the step answers `arrangeCards` and the game asked for `priority`',
+      'the game is asking nothing, and the step answers `yesNo`',
+      'arrangeCards is not scriptable yet; it arrives with scry in MTG-21',
+    ]) {
+      expect(classify(failed(scenario, { at: 'steps[3] (decide)', message }), null)).toBe(
+        'test-wrong',
+      );
+    }
+  });
+
   it('blames the engine when the fixtures already failed, whatever the card did', () => {
     expect(classify(failed(scenario), 'the engine failed its own fixture canary')).toBe(
       'engine-bug',

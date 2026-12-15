@@ -231,12 +231,15 @@ function castScenario(
   const targets = targetsFor(card, spell, board);
   if (typeof targets === 'string') return targets;
 
+  const answers = resolutionAnswers(spell?.kind === 'spell' ? spell.effects : []);
+  if (typeof answers === 'string') return answers;
+
   const expect: Expectation[] = [{ kind: 'stackEmpty' }];
   const zone = resolutionZone(card);
   if (zone !== null) expect.unshift({ kind: 'zone', card: CARD, zone });
 
   return {
-    name: `${card.name} is cast for its printed cost and resolves`,
+    name: assuming(`${card.name} is cast for its printed cost and resolves`, answers),
     card: card.key,
     setup: setupOf(
       {
@@ -245,7 +248,7 @@ function castScenario(
       },
       seatOne(board),
     ),
-    steps: [cast(CARD, targets, manaCost), { kind: 'resolveStack' }],
+    steps: [cast(CARD, targets, manaCost), ...resolving(answers)],
     expect,
   };
 }
@@ -325,13 +328,16 @@ function activatedScenario(
   const targets = targetsFor(card, ability, board);
   if (typeof targets === 'string') return targets;
 
+  const answers = resolutionAnswers(ability.effects);
+  if (typeof answers === 'string') return answers;
+
   const expect: Expectation[] = [{ kind: 'stackEmpty' }];
   if (costs.some((cost) => cost.kind === 'tap')) {
     expect.unshift({ kind: 'tapped', card: CARD, tapped: true });
   }
 
   return {
-    name: `${card.name} pays for its ${ordinal(index)} ability and resolves`,
+    name: assuming(`${card.name} pays for its ${ordinal(index)} ability and resolves`, answers),
     card: card.key,
     setup: setupOf(
       {
@@ -343,7 +349,7 @@ function activatedScenario(
       targets.length === 0
         ? { kind: 'activate', card: CARD, ability: index }
         : { kind: 'activate', card: CARD, ability: index, targets },
-      { kind: 'resolveStack' },
+      ...resolving(answers),
     ],
     expect,
   };
@@ -498,6 +504,94 @@ function selectorBlocker(selector: {
   return beyond
     ? 'the target has to be more than a plain creature, which this board cannot promise'
     : null;
+}
+
+/** One effect of a spell's or an activated ability's resolution. */
+type Effect = Extract<Ability, { kind: 'spell' }>['effects'][number];
+
+/** The questions a resolution asks, answered, and what each answer assumed. */
+interface Answers {
+  readonly steps: readonly Step[];
+  readonly assumed: readonly string[];
+}
+
+/**
+ * Answer the questions an ability asks as it resolves, the least eventful way.
+ *
+ * `engine::testing::auto_answer` deliberately leaves these to the scenario, so
+ * the scenario says what it assumed: a scry or a surveil keeps every card where
+ * it was, and a `may` is declined. That is a weak claim about the effect — it
+ * says the card resolves, not that its scry is right — and the assumption goes
+ * in the scenario's name so whoever reads the file knows it. (`{X}` is not here:
+ * it is asked as the spell is cast, and the `cast` step answers it.)
+ *
+ * The answers are `decide` steps in resolution order. A question nested where
+ * how often it is asked depends on the game — under an `if`, a `forEach`, a
+ * `repeat`, an `unlessPays` — cannot be scripted in advance, and comes back as
+ * the reason the scenario is skipped.
+ */
+function resolutionAnswers(effects: readonly Effect[]): Answers | string {
+  const steps: Step[] = [];
+  const assumed = new Set<string>();
+  for (const effect of effects) {
+    switch (effect.kind) {
+      case 'scry':
+      case 'surveil':
+        steps.push({ kind: 'decide', decision: 'arrangeCards' });
+        assumed.add(
+          `${effect.kind} keeps the order, nothing to the ${effect.kind === 'scry' ? 'bottom' : 'graveyard'}`,
+        );
+        break;
+      case 'may':
+        steps.push({ kind: 'decide', decision: 'yesNo', yes: false });
+        assumed.add('every "may" is declined');
+        break;
+      case 'let': {
+        const inner = resolutionAnswers(effect.effects);
+        if (typeof inner === 'string') return inner;
+        steps.push(...inner.steps);
+        for (const it of inner.assumed) assumed.add(it);
+        break;
+      }
+      case 'if':
+      case 'forEach':
+      case 'repeat':
+      case 'unlessPays': {
+        const nested =
+          effect.kind === 'if' ? [...effect.then, ...(effect.otherwise ?? [])] : effect.effects;
+        const inner = resolutionAnswers(nested);
+        if (typeof inner === 'string') return inner;
+        if (inner.steps.length > 0) {
+          return `a question is asked under \`${effect.kind}\`, and how often depends on the game`;
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return { steps, assumed: [...assumed] };
+}
+
+/** `name`, with what its answers assumed, when they assumed anything. */
+function assuming(name: string, answers: Answers): string {
+  return answers.assumed.length === 0 ? name : `${name} (assuming ${answers.assumed.join('; ')})`;
+}
+
+/**
+ * The steps that resolve what was just put on the stack, answering on the way.
+ *
+ * `resolveStack` cannot stop half-way through a resolution, and a `decide` step
+ * answers only the question already pending — so a resolution that asks
+ * something starts with both seats passing priority in succession, which is
+ * what resolves the top of the stack (CR 117.4), and then the engine waits at
+ * the first question.
+ */
+function resolving(answers: Answers): Step[] {
+  const pass: Step = { kind: 'pass' };
+  return answers.steps.length === 0
+    ? [{ kind: 'resolveStack' }]
+    : [pass, pass, ...answers.steps, { kind: 'resolveStack' }];
 }
 
 function placement(key: string, label?: string): CardPlacement {
