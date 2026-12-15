@@ -3,13 +3,16 @@
 use carddsl::ability::Ability;
 use carddsl::amount::{Amount, CountAmount};
 use carddsl::condition::Condition;
-use carddsl::effect::{DelayedTrigger, Effect, PlayerAmount};
-use carddsl::selector::{ObjectSelector, PlayerSelector, Ref, Zone};
+use carddsl::effect::{DelayedTrigger, Effect, PlayerAmount, ReturnToHand};
+use carddsl::selector::{ObjectSelector, ObjectTarget, PlayerSelector, Ref, TargetSpec, Zone};
 use carddsl::trigger::{ObjectEvent, TriggerEvent};
 use engine::decision::{Decision, DecisionRequest, IdsDecision};
+use engine::events::GameEvent;
 use engine::state::Zone as EngineZone;
 
-use crate::support::{THEM, Table, YOU, amount, selector, test_creature, test_instant, triggered};
+use crate::support::{
+    THEM, Table, YOU, amount, selector, target, test_creature, test_instant, triggered,
+};
 
 const BEARS: &str = "fixture:grizzly-bears";
 const CHARGER: &str = "fixture:eager-charger";
@@ -338,4 +341,62 @@ fn self_in_an_effect_selector_is_the_source_and_nothing_else() {
     table.cast(counter).resolve();
 
     assert_eq!(table.state.player(YOU).life, 21, "three creatures, one of them itself");
+}
+
+/// "When this creature enters, return target creature an opponent controls to
+/// its owner's hand" — Exclusion Mage, the card that found the bug.
+fn bounce_on_arrival(table: &mut Table) -> String {
+    let Ability::Triggered(arrival) = triggered(
+        TriggerEvent::EntersBattlefield(ObjectEvent {
+            object: ObjectSelector { this: Some(true), ..selector() },
+        }),
+        vec![Effect::ReturnToHand(ReturnToHand { target: target(0) })],
+    ) else {
+        unreachable!("`triggered` writes a triggered ability")
+    };
+    let theirs = ObjectSelector {
+        types: vec![carddsl::card::CardType::Creature],
+        controller: Some(PlayerSelector::Opponent),
+        ..selector()
+    };
+    table.define(test_creature(
+        "test:exclusion",
+        2,
+        2,
+        vec![Ability::Triggered(carddsl::ability::TriggeredAbility {
+            targets: vec![TargetSpec::Object(ObjectTarget { selector: theirs })],
+            ..arrival
+        })],
+    ))
+}
+
+#[test]
+fn a_trigger_with_nothing_to_target_is_removed_rather_than_asked_about() {
+    let mut table = Table::new();
+    let key = bounce_on_arrival(&mut table);
+    table.board(YOU, BEARS);
+    let mage = table.hand(YOU, &key);
+
+    table.cast(mage).resolve();
+
+    // CR 603.3d: no opponent's creature, so no `chooseTargets` with an empty
+    // list — a question nobody could answer — and nothing left on the stack.
+    assert_eq!(table.zone(mage), Some(EngineZone::Battlefield));
+    assert!(table.state.zones.stack.is_empty());
+    assert!(matches!(table.request(), DecisionRequest::Priority(_)));
+    assert!(!table.saw(|it| matches!(it, GameEvent::AbilityTriggered { .. })));
+}
+
+#[test]
+fn a_trigger_with_something_to_target_still_asks() {
+    let mut table = Table::new();
+    let key = bounce_on_arrival(&mut table);
+    let theirs = table.board(THEM, BEARS);
+    let mage = table.hand(YOU, &key);
+
+    table.cast(mage).pass().pass();
+
+    assert!(matches!(table.request(), DecisionRequest::ChooseTargets(_)));
+    table.target(theirs).resolve();
+    assert_eq!(table.zone(theirs), Some(EngineZone::Hand));
 }

@@ -686,7 +686,9 @@ pub fn advance_casting(
                 let specs = target_specs(&card, casting.ability);
                 match specs.get(index as usize) {
                     Some(spec) => {
-                        ask_for_targets(cards, state, &casting, index, spec)?;
+                        if !ask_for_targets(cards, state, &casting, index, spec)? {
+                            remove_untargeted_trigger(cards, state, events, &casting);
+                        }
                         return Ok(());
                     }
                     None => set_stage(state, CastStage::Pay),
@@ -787,15 +789,24 @@ fn ask_for_additional(
 pub const KICKER: &str = "kicker";
 
 /// Ask for one target slot.
+///
+/// `false` when a trigger has nothing it could target, and nothing was asked:
+/// a request with an empty `legal` list has no answer `one_of` would take. A
+/// spell never gets here empty-handed, because [`begin`] refuses one whose
+/// targets are not all available (CR 601.2c) — a trigger nobody chose to put
+/// on the stack has no such gate in front of it.
 fn ask_for_targets(
     cards: &CardIndex,
     state: &mut GameState,
     casting: &Casting,
     index: u32,
     spec: &TargetSpec,
-) -> Result<(), EngineError> {
+) -> Result<bool, EngineError> {
     let source = source_of(state, casting.object);
     let targets = legal_targets(cards, state, casting.player, source, spec)?;
+    if targets.is_empty() && casting.trigger {
+        return Ok(false);
+    }
     let legal = targets
         .iter()
         .map(|target| Choice { id: target.id(), text: describe(cards, state, *target) })
@@ -809,7 +820,20 @@ fn ask_for_targets(
         min: 1,
         max: 1,
     }));
-    Ok(())
+    Ok(true)
+}
+
+/// CR 603.3d: a triggered ability with no legal choice for a target is removed
+/// from the stack as it is put there — it never triggered as far as the game
+/// is concerned, so nothing announces it.
+fn remove_untargeted_trigger(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    casting: &Casting,
+) {
+    events::cease_to_exist(cards, state, events, casting.object);
+    state.casting = None;
 }
 
 /// Ask the player to tap for mana themselves.

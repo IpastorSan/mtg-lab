@@ -66,6 +66,8 @@ fn the_examples_cover_the_shapes_the_dsl_can_express() {
             "bake-into-a-pie",
             // a worked example: an optional additional cost read back as a condition
             "burst-lightning",
+            // an enters trigger with a target, which may have nothing to point at
+            "exclusion-mage",
             // a vanilla creature: no abilities at all
             "grizzly-bears",
             // an Aura: a keyword with a parameter plus two static effects

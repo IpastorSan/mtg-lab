@@ -1,0 +1,56 @@
+{
+  "name": "Exclusion Mage enters with no opposing creature, and its trigger leaves without asking for a target",
+  "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895",
+            "label": "mage"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "fixture:grizzly-bears",
+            "label": "bears"
+          },
+          {
+            "card": "fixture:island"
+          },
+          {
+            "card": "fixture:island"
+          },
+          {
+            "card": "fixture:island"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "mage"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "mage",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "zone",
+      "card": "bears",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}
