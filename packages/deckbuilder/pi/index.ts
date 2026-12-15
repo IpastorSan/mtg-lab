@@ -31,6 +31,9 @@ import { createDeck, type Deck } from '../src/deck.js';
 import { BUILT_DIR, listDeckSlugs, loadDeck, rootOf, saveDeck } from '../src/store.js';
 import {
   arenaSimulator,
+  BUNDLES_DIR,
+  cardsCliExporter,
+  compileMissingCards,
   DECK_ENTRY,
   deckAdd,
   deckExport,
@@ -46,6 +49,7 @@ import {
   latestDeck,
   latestSimulation,
   openToolContext,
+  poolDbPath,
   renamed,
   searchCardsTool,
   SIMULATION_ENTRY,
@@ -372,6 +376,31 @@ export default function deckbuilder(pi: ExtensionAPI): void {
         }
         return done;
       });
+    },
+  });
+
+  registerTool({
+    name: 'compile_missing_cards',
+    label: 'Compile missing cards',
+    description:
+      'For every card in the deck the engine cannot simulate yet: what it needs. Cards never ' +
+      'compiled, or whose translation failed review, get agent bundles exported for a Claude ' +
+      'Code session to translate (there is no API key here); cards that are partial name the ' +
+      'engine gap instead. Returns the steps to hand the user.',
+    promptSnippet: 'Export the deck’s not-yet-simulatable cards for compiling, with the steps',
+    promptGuidelines: [
+      'Use compile_missing_cards when simulate_deck or deck_validate names cards it cannot ' +
+        'simulate and the user wants them in; relay its steps to the user word for word.',
+    ],
+    parameters: Type.Object({}),
+    executionMode: 'sequential',
+    execute(_id, _params, _signal, _onUpdate, ctx) {
+      return run(ctx.cwd, (tools) =>
+        compileMissingCards(tools, deck, {
+          exporter: cardsCliExporter(poolDbPath(ctx.cwd)),
+          outRoot: join(rootOf(), BUNDLES_DIR),
+        }),
+      );
     },
   });
 

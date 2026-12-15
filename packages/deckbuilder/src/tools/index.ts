@@ -4,6 +4,7 @@
  * extension in `pi/index.ts` only wires them to pi.
  */
 export * from './card.js';
+export * from './compile.js';
 export * from './context.js';
 export * from './deck.js';
 export * from './export.js';
