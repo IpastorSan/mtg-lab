@@ -30,8 +30,10 @@
  * that asks more than thirty questions is a stuck game and comes out as a
  * thrown `AutopilotLoopError` rather than a hang.
  */
+import { type Classifier, clefFromEnv } from '@mtg-lab/cards/clef';
 import type { Decision, DecisionRequest, PlayerView } from '@mtg-lab/engine-client';
 import {
+  ClefAgent,
   LlmAgent,
   RandomAgent,
   autoPass,
@@ -49,7 +51,7 @@ import {
 import type { Limiter } from './semaphore.js';
 
 /** The pilots `arena run` knows how to build, as `--pilot` spells them. */
-export const PILOT_NAMES = ['random', 'greedy', 'haiku', 'sonnet'] as const;
+export const PILOT_NAMES = ['random', 'greedy', 'haiku', 'sonnet', 'clef'] as const;
 
 /** One of {@link PILOT_NAMES}. */
 export type PilotName = (typeof PILOT_NAMES)[number];
@@ -107,6 +109,12 @@ export interface SeatOptions {
   readonly limiter?: Limiter;
   /** Where the autopilot yields to; `endStep` is what the live LLM suite uses. */
   readonly yieldUntil?: 'endStep';
+  /**
+   * Who answers for `clef`, shared by every seat of a run so the client's
+   * pacing caps the run's rate rather than each seat's; Clef from the
+   * environment when absent.
+   */
+  readonly classifier?: Classifier;
 }
 
 /**
@@ -119,6 +127,9 @@ export interface SeatOptions {
 export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
   const oracle = options.oracle ?? (() => undefined);
   const autopilot = { yieldUntil: options.yieldUntil ?? ('endStep' as const) };
+  // Built here rather than per game, so missing credentials refuse the run
+  // before a single game is set up.
+  const classifier = pilot === 'clef' ? (options.classifier ?? clefFromEnv()) : undefined;
 
   return {
     name: pilot,
@@ -148,6 +159,21 @@ export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
               costUsd: llm.spend.costUsd,
               calls: llm.spend.calls,
               concession: llm.concession?.detail ?? null,
+            }),
+          };
+        }
+        case 'clef': {
+          const clef = new ClefAgent({ ...(classifier === undefined ? {} : { classifier }) });
+          const limited = options.limiter === undefined ? clef : withLimit(clef, options.limiter);
+          return {
+            name: pilot,
+            agent: withAutopilot(limited, autopilot),
+            render,
+            books: () => ({
+              log: clef.log,
+              costUsd: clef.spend.costUsd,
+              calls: clef.spend.calls,
+              concession: clef.concession?.detail ?? null,
             }),
           };
         }

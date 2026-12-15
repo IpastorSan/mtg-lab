@@ -19,7 +19,9 @@
  * A deck, an opponent, and two decks the engine can play. The **key** is only
  * needed if an LLM is flying: `--pilot greedy` and `--pilot random` play whole
  * games without one, which is what makes this orchestration testable on a
- * machine that has never paid Anthropic anything. The **cards** are the ones the
+ * machine that has never paid Anthropic anything. `--pilot clef` needs
+ * `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` instead (environment or the
+ * repo's `.env`), and is refused before any game without them. The **cards** are the ones the
  * compiler has committed; a deck that names a card it has not compiled is
  * refused unless `--allow-partial` says to drop it — and to have the report say
  * so, because a win rate over a deck that lost half its cards is not a result.
@@ -27,6 +29,7 @@
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { clefFromEnv } from '@mtg-lab/cards/clef';
 import { listStandardStarters } from '@mtg-lab/cards/starters';
 import { repoRoot } from '@mtg-lab/engine-client';
 import { oracleFromCards } from '@mtg-lab/pilots';
@@ -108,7 +111,10 @@ async function runCommand(argv: readonly string[]): Promise<void> {
   // how many model calls are in the air *altogether*, which is what the provider
   // rate-limits on and what arrives on the bill.
   const limiter = new Semaphore(concurrency);
-  const seatOptions = { limiter, oracle };
+  // One Clef client for both seats, for the same reason: its pacing is the
+  // run's rate limit only if there is one of it.
+  const clef = [pilot, opponentPilot].includes('clef') ? { classifier: clefFromEnv() } : {};
+  const seatOptions = { limiter, oracle, ...clef };
   const subject = seat(pilot, seatOptions);
   const opposite = seat(opponentPilot, seatOptions);
 
@@ -277,7 +283,7 @@ function usage(): string {
     ...lines,
     '',
     'run:    --deck <file> --vs <starters|deck.json> [--games N] [--seed S]',
-    '        [--pilot random|greedy|haiku|sonnet] [--opponent-pilot <pilot>]',
+    '        [--pilot random|greedy|haiku|sonnet|clef] [--opponent-pilot <pilot>]',
     '        [--parallelism N] [--concurrency N] [--turn-limit N] [--out <dir>]',
     '        [--cards <dir>] [--support <file>] [--allow-partial]',
     '',

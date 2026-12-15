@@ -13,8 +13,9 @@
  * pilot that could produce an `illegal_decision` would turn every benchmark game
  * into a coin flip on whether the harness finished.
  */
-import type { DecisionRequest } from '@mtg-lab/engine-client';
-import { describe, expect, it } from 'vitest';
+import type { Classifier } from '@mtg-lab/cards/clef';
+import type { DecisionRequest, PlayerView } from '@mtg-lab/engine-client';
+import { describe, expect, it, vi } from 'vitest';
 
 import { greedyAnswer, isPilotName, seat } from './agents.js';
 
@@ -138,5 +139,63 @@ describe('the seats a run can build', () => {
     if ((process.env['ANTHROPIC_API_KEY'] ?? '') !== '') return; // a key makes this a different test
     expect(() => seat('haiku').forGame('bbbb')).toThrow(/ANTHROPIC_API_KEY/u);
     expect(() => seat('haiku').forGame('bbbb')).toThrow(/--pilot greedy/u);
+  });
+
+  it('refuses clef before any game when the Cloudflare credentials are missing', () => {
+    vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', '');
+    vi.stubEnv('CLOUDFLARE_API_TOKEN', '');
+    try {
+      expect(() => seat('clef')).toThrow(/CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN/u);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('flies clef on the classifier it is given, and keeps its books', async () => {
+    const classifier: Classifier = {
+      classify: () =>
+        Promise.resolve({
+          answers: { yes: { type: 'noul', noul: 0.9 } },
+          usage: { inputTokens: 500, outputTokens: 0 },
+          costUsd: 0.00002,
+        }),
+    };
+    const pilot = seat('clef', { classifier }).forGame('cccc');
+    const request: DecisionRequest = { kind: 'yesNo', player: 0, question: 'Draw a card?' };
+    const player = (id: number): PlayerView['players'][number] => ({
+      id,
+      name: `P${String(id)}`,
+      life: 20,
+      poison: 0,
+      library: 40,
+      mulligans: 0,
+      hasLost: false,
+      graveyard: [],
+      hand: id === 0 ? { kind: 'cards', cards: [] } : { kind: 'hidden', count: 7 },
+    });
+    const view: PlayerView = {
+      viewer: 0,
+      version: 1,
+      battlefield: [],
+      exile: [],
+      stack: [],
+      players: [player(0), player(1)],
+      turn: {
+        number: 3,
+        active: 0,
+        step: 'precombatMain',
+        priority: 0,
+        landDropsRemaining: 1,
+        landsPlayed: 0,
+      },
+    };
+    const decision = await pilot.agent.decide(request, view, {
+      gameId: 'cccc',
+      index: 0,
+      render: pilot.render,
+    });
+    expect(decision).toEqual({ kind: 'yesNo', yes: true });
+    expect(pilot.books?.()).toMatchObject({ calls: 1, costUsd: 0.00002, concession: null });
+    expect(pilot.books?.().log).toHaveLength(1);
   });
 });
