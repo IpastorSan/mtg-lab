@@ -46,17 +46,30 @@ const TWO_IMAGE_LAYOUTS: ReadonlySet<string> = new Set([
 export interface CardFilter {
   /** Free text, run through FTS5 over name, type line, oracle text and keywords. */
   readonly text?: string;
-  /** Colour identity. A card matches when it shares *any* selected colour. */
+  /** Colour identity, matched as `colorMatch` says. `C` stands for "no colour identity". */
   readonly colors?: readonly CardColor[];
+  /**
+   * `any` (the default, the catalogue's): a card matches when it shares *any*
+   * selected colour. `subset`, the deck builder's: every colour of its identity
+   * is selected, so it fits a deck of those colours; colourless cards fit only
+   * when `C` is selected too.
+   */
+  readonly colorMatch?: 'any' | 'subset';
   readonly manaValueMin?: number;
   readonly manaValueMax?: number;
   /** Matched against the whole type line, so a card matches on any of its faces. */
   readonly types?: readonly string[];
+  /** Any of these subtypes (`Elf`, `Aura`…), case-insensitively. */
+  readonly subtypes?: readonly string[];
+  /** Any of these keywords (`Flying`, `Ward`…), case-insensitively. */
+  readonly keywords?: readonly string[];
   readonly rarities?: readonly string[];
   /** Only cards at least one printing of which is in the collection. */
   readonly ownedOnly?: boolean;
   /** Only cards that are Standard-legal right now. */
   readonly standardOnly?: boolean;
+  /** Leave out Universes Beyond cards, which the benchmark does not play. */
+  readonly excludeUb?: boolean;
   /**
    * Restrict to these oracle ids. The catalogue passes the cards the engine can
    * actually simulate (`data/cards/support.json`); nothing here knows that.
@@ -147,7 +160,8 @@ export interface FacetCounts {
   readonly types: readonly FacetCount<CardType>[];
 }
 
-type Param = string | number;
+/** A value bound to one `?` of a filter's SQL. */
+export type Param = string | number;
 
 /** One `COUNT(*) AS n` query, which is most of what a facet is. */
 function count(db: DatabaseSync, sql: string, ...params: readonly Param[]): number {
@@ -176,24 +190,19 @@ export function toFtsQuery(text: string): string {
  * Shocks whether they came from M19 or Foundations, so every printing's count
  * adds up into the one number the catalogue shows.
  */
-const OWNED_BY_CARD = `
-  LEFT JOIN (
-    SELECT p.oracle_id AS oracle_id, SUM(w.count) AS copies
-    FROM printings p JOIN owned w ON w.grp_id = p.grp_id
-    GROUP BY p.oracle_id
-  ) o ON o.oracle_id = c.oracle_id`;
+const OWNED_BY_CARD = 'LEFT JOIN owned_by_oracle o ON o.oracle_id = c.oracle_id';
 
 const SUMMARY_COLUMNS = `
   c.oracle_id, c.name, c.mana_cost, c.mana_value, c.type_line, c.oracle_text,
   c.color_identity, c.rarity_best, c.legal_standard, c.layout, c.image_normal,
-  c.scryfall_id, COALESCE(o.copies, 0) AS owned`;
+  c.scryfall_id, COALESCE(o.owned_total, 0) AS owned`;
 
 /** `?, ?, ?` for a list of bound values. */
 function placeholders(count: number): string {
   return new Array(count).fill('?').join(', ');
 }
 
-interface Conditions {
+export interface Conditions {
   readonly clauses: readonly string[];
   readonly params: readonly Param[];
 }
@@ -203,8 +212,12 @@ interface Conditions {
  * Clause and parameter are pushed together — the two lists agreeing is the whole
  * contract, and splitting a clause from its value across two functions is how
  * that quietly stops being true.
+ *
+ * Every clause reads `cards` as `c` and nothing else, except the `match` one,
+ * which needs `cards_fts` joined — so the catalogue, `cards search` and the deck
+ * builder put the same filter on whatever query they wrap around it.
  */
-function conditions(filter: CardFilter, match: string): Conditions {
+export function filterConditions(filter: CardFilter, match = ''): Conditions {
   const clauses: string[] = [];
   const params: Param[] = [];
 
@@ -214,7 +227,15 @@ function conditions(filter: CardFilter, match: string): Conditions {
   }
 
   const colors = filter.colors ?? [];
-  if (colors.length > 0) {
+  if (colors.length > 0 && filter.colorMatch === 'subset') {
+    const named = colors.filter((color) => color !== 'C');
+    clauses.push(
+      `NOT EXISTS (SELECT 1 FROM json_each(c.color_identity)
+                   WHERE json_each.value NOT IN (${placeholders(named.length)}))`,
+    );
+    params.push(...named);
+    if (!colors.includes('C')) clauses.push('json_array_length(c.color_identity) > 0');
+  } else if (colors.length > 0) {
     const named = colors.filter((color) => color !== 'C');
     const alternatives: string[] = [];
     if (named.length > 0) {
@@ -243,14 +264,29 @@ function conditions(filter: CardFilter, match: string): Conditions {
     params.push(...types.map((type) => `%${type}%`));
   }
 
+  for (const [column, wanted] of [
+    ['subtypes', filter.subtypes ?? []],
+    ['keywords', filter.keywords ?? []],
+  ] as const) {
+    if (wanted.length === 0) continue;
+    clauses.push(
+      `EXISTS (SELECT 1 FROM json_each(c.${column})
+               WHERE lower(json_each.value) IN (${placeholders(wanted.length)}))`,
+    );
+    params.push(...wanted.map((value) => value.toLowerCase()));
+  }
+
   const rarities = filter.rarities ?? [];
   if (rarities.length > 0) {
     clauses.push(`c.rarity_best IN (${placeholders(rarities.length)})`);
     params.push(...rarities);
   }
 
-  if (filter.ownedOnly === true) clauses.push('COALESCE(o.copies, 0) > 0');
+  if (filter.ownedOnly === true) {
+    clauses.push('c.oracle_id IN (SELECT oracle_id FROM owned_by_oracle WHERE owned_total > 0)');
+  }
   if (filter.standardOnly === true) clauses.push('c.legal_standard = 1');
+  if (filter.excludeUb === true) clauses.push('c.is_ub = 0');
 
   const oracleIds = filter.oracleIds;
   if (oracleIds !== undefined) {
@@ -290,7 +326,7 @@ function orderBy(sort: CardSortKey, direction: SortDirection): string {
     case 'rarity':
       return `${RARITY_RANK} ${dir}, ${byName}`;
     case 'owned':
-      return `COALESCE(o.copies, 0) ${dir}, ${byName}`;
+      return `COALESCE(o.owned_total, 0) ${dir}, ${byName}`;
     case 'name':
       return `c.name COLLATE NOCASE ${dir}`;
   }
@@ -328,7 +364,7 @@ export function listCards(db: DatabaseSync, options: ListCardsOptions = {}): Car
   const pageSize = Math.max(1, Math.trunc(options.pageSize ?? DEFAULT_PAGE_SIZE));
   const requestedPage = Math.max(1, Math.trunc(options.page ?? 1));
 
-  const { clauses, params: bound } = conditions(filter, match);
+  const { clauses, params: bound } = filterConditions(filter, match);
   const from = `FROM cards c ${searching ? 'JOIN cards_fts ON cards_fts.rowid = c.rowid' : ''} ${OWNED_BY_CARD}`;
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
 
@@ -345,6 +381,30 @@ export function listCards(db: DatabaseSync, options: ListCardsOptions = {}): Car
     .all(...bound, pageSize, (page - 1) * pageSize);
 
   return { cards: rows.map(toSummary), total, page, pageSize, pageCount };
+}
+
+/**
+ * The summaries of the given cards, keyed by oracle id, for a caller that has
+ * already decided which cards and in what order — search ranks ids first and
+ * reads the rows only for the ones it returns. Unknown ids are left out.
+ */
+export function cardSummaries(
+  db: DatabaseSync,
+  oracleIds: readonly string[],
+): Map<string, CardSummary> {
+  if (oracleIds.length === 0) return new Map();
+  return new Map(
+    db
+      .prepare(
+        `SELECT ${SUMMARY_COLUMNS} FROM cards c ${OWNED_BY_CARD}
+         WHERE c.oracle_id IN (${placeholders(oracleIds.length)})`,
+      )
+      .all(...oracleIds)
+      .map((row) => {
+        const summary = toSummary(row);
+        return [summary.oracleId, summary] as const;
+      }),
+  );
 }
 
 /**

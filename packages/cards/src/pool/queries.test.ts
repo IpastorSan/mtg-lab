@@ -13,6 +13,7 @@ import {
   listCards,
   toFtsQuery,
 } from './queries.js';
+import type { CardColor } from './queries.js';
 
 function printing(grpId: number, over: Partial<PoolPrinting> = {}): PoolPrinting {
   return {
@@ -147,6 +148,33 @@ describe('listCards', () => {
       'Murder',
       'Plains',
     ]);
+  });
+
+  it('matches a subset of the selected colours, colourless only when C is selected', () => {
+    const subset = (colors: CardColor[]) => names({ filter: { colors, colorMatch: 'subset' } });
+    expect(subset(['R'])).toEqual([
+      'Fable of the Mirror-Breaker // Reflection of Kiki-Jiki',
+      'Shock',
+    ]);
+    expect(subset(['B', 'R', 'C'])).toEqual([
+      'Ancient Relic',
+      'Fable of the Mirror-Breaker // Reflection of Kiki-Jiki',
+      'Murder',
+      'Plains',
+      'Shock',
+    ]);
+    expect(subset(['C'])).toEqual(['Ancient Relic', 'Plains']);
+  });
+
+  it('matches subtypes and keywords case-insensitively, and leaves out Universes Beyond', () => {
+    db.prepare(
+      `UPDATE cards SET subtypes = '["Goblin","Shaman"]', keywords = '["Haste"]', is_ub = 1
+       WHERE name LIKE 'Fable%'`,
+    ).run();
+    const fableName = 'Fable of the Mirror-Breaker // Reflection of Kiki-Jiki';
+    expect(names({ filter: { subtypes: ['goblin'] } })).toEqual([fableName]);
+    expect(names({ filter: { keywords: ['HASTE', 'Flying'] } })).toEqual([fableName]);
+    expect(names({ filter: { excludeUb: true } })).not.toContain(fableName);
   });
 
   it('filters by mana value range', () => {
