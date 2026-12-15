@@ -27,6 +27,8 @@ Three more, after only, for the surfaces a grid shot cannot show:
 | 414px, Plains — the land switcher wrapped, one column, no sideways scroll | `screenshots/after-mobile-plains.png` |
 | The art view, Plains — five columns of uncropped card, identity as a stripe beside each (MTG-43) | `screenshots/after-art-plains.png` |
 | The art view, Swamp — the same wall by the darkest light, images at full fidelity, undimmed | `screenshots/after-art-swamp.png` |
+| The deck panel, Plains — § 5.2 at panel width beside the grid: name, `n/60`, curve, pips against sources, the list in three sections (MTG-41) | `screenshots/after-deck-panel-plains.png` |
+| The deck panel, Swamp — the same deck by the darkest light; the identity bar is the wash at deck scale | `screenshots/after-deck-panel-swamp.png` |
 
 The five preview screenshots from MTG-38 (`screenshots/{plains,island,…}.png`) are the
 design's own, not the app's, and are left alone.
@@ -215,7 +217,9 @@ that went grey at dusk would be a different identity.
 
 ## Checks
 
-- `pnpm web e2e` — 13 passed: the four MTG-37 smoke tests, unchanged and still green, one
+- `pnpm web e2e` — 16 passed since MTG-41 added three on the deck panel (a legal sixty built by
+  clicking, saved, exported and re-read through `fromArenaText`; a starter read-only and its
+  duplicate editable; the panel folded at 400px with no sideways scroll). Before that, 13 passed: the four MTG-37 smoke tests, unchanged and still green, one
   contrast test per land, and MTG-43's four on the art view (it draws Scryfall images, it
   round-trips through the URL, it is remembered before the first paint, and the text view
   still asks that CDN for nothing).
