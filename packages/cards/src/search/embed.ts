@@ -21,7 +21,7 @@ import { splitJoinedFaces } from '../pool/build.js';
 export const DEFAULT_EMBED_MODEL = 'Xenova/bge-small-en-v1.5';
 
 /** Where downloaded model weights are cached. */
-export const MODEL_CACHE_DIR = join(homedir(), '.cache', 'mtg-lab', 'models');
+const MODEL_CACHE_DIR = join(homedir(), '.cache', 'mtg-lab', 'models');
 
 /** Anything that turns texts into vectors, one per text and in order. */
 export interface Embedder {
@@ -70,7 +70,7 @@ export async function createEmbedder(model: string = DEFAULT_EMBED_MODEL): Promi
       const output = await extract([...texts], { pooling: 'mean', normalize: true });
       const width = output.dims[1] ?? 0;
       const data = output.data as Float32Array;
-      return texts.map((_, row) => data.slice(row * width, (row + 1) * width));
+      return texts.map((_, row) => data.subarray(row * width, (row + 1) * width));
     },
   };
 }

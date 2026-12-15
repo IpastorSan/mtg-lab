@@ -16,6 +16,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import { getLoadablePath } from 'sqlite-vec';
 
+import { num, str } from '../db/rows.js';
 import { migrate, openPoolDb, type OpenPoolDbOptions } from '../db/schema.js';
 
 /** The width of every vector in `cards_vec`, fixed by the embedding model. */
@@ -72,26 +73,34 @@ export function vectorBlob(vector: Float32Array): Uint8Array {
 }
 
 /**
- * Insert or replace one card's vector. `vec0` takes no `ON CONFLICT`, so an
- * update is a delete and an insert; callers batch them in a transaction.
+ * Writes to `cards_vec`, with its statements prepared once per connection
+ * rather than once per card. Callers batch the writes in a transaction.
  */
-export function writeVector(db: DatabaseSync, oracleId: string, vector: Float32Array): void {
-  if (vector.length !== EMBEDDING_DIMENSIONS) {
-    throw new Error(
-      `${oracleId}: vector has ${String(vector.length)} dimensions, ` +
-        `cards_vec holds ${String(EMBEDDING_DIMENSIONS)}`,
-    );
-  }
-  deleteVector(db, oracleId);
-  db.prepare('INSERT INTO cards_vec (oracle_id, embedding) VALUES (?, ?)').run(
-    oracleId,
-    vectorBlob(vector),
-  );
-}
+export class VecWriter {
+  readonly #insert;
+  readonly #delete;
 
-/** Remove one card's vector, if it has one. */
-export function deleteVector(db: DatabaseSync, oracleId: string): void {
-  db.prepare('DELETE FROM cards_vec WHERE oracle_id = ?').run(oracleId);
+  constructor(db: DatabaseSync) {
+    this.#insert = db.prepare('INSERT INTO cards_vec (oracle_id, embedding) VALUES (?, ?)');
+    this.#delete = db.prepare('DELETE FROM cards_vec WHERE oracle_id = ?');
+  }
+
+  /** Insert or replace one card's vector: `vec0` takes no `ON CONFLICT`. */
+  write(oracleId: string, vector: Float32Array): void {
+    if (vector.length !== EMBEDDING_DIMENSIONS) {
+      throw new Error(
+        `${oracleId}: vector has ${String(vector.length)} dimensions, ` +
+          `cards_vec holds ${String(EMBEDDING_DIMENSIONS)}`,
+      );
+    }
+    this.remove(oracleId);
+    this.#insert.run(oracleId, vectorBlob(vector));
+  }
+
+  /** Remove one card's vector, if it has one. */
+  remove(oracleId: string): void {
+    this.#delete.run(oracleId);
+  }
 }
 
 /** The `k` cards whose vectors are nearest `query`, nearest first. */
@@ -101,5 +110,5 @@ export function nearestCards(db: DatabaseSync, query: Float32Array, k: number): 
       'SELECT oracle_id, distance FROM cards_vec WHERE embedding MATCH ? ORDER BY distance LIMIT ?',
     )
     .all(vectorBlob(query), k)
-    .map((row) => ({ oracleId: String(row['oracle_id']), distance: Number(row['distance']) }));
+    .map((row) => ({ oracleId: str(row, 'oracle_id'), distance: num(row, 'distance') }));
 }

@@ -16,10 +16,10 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import { str } from '../db/rows.js';
 import { cardDocument, createEmbedder, DEFAULT_EMBED_MODEL, type Embedder } from './embed.js';
-import { deleteVector, writeVector } from './vec.js';
+import { VecWriter } from './vec.js';
 
 /** Documents per call to the embedder, and per transaction. */
-export const EMBED_BATCH_SIZE = 32;
+const EMBED_BATCH_SIZE = 32;
 
 export interface EmbedPoolOptions {
   /** The model id recorded next to each vector. */
@@ -65,8 +65,12 @@ export async function embedPool(
     db
       .prepare('SELECT oracle_id, model, text_hash FROM card_embed_meta')
       .all()
-      .map((row) => [str(row, 'oracle_id'), `${str(row, 'model')}\n${str(row, 'text_hash')}`]),
+      .map((row) => [
+        str(row, 'oracle_id'),
+        { model: str(row, 'model'), textHash: str(row, 'text_hash') },
+      ]),
   );
+  const vecWriter = new VecWriter(db);
 
   const pending: PendingCard[] = [];
   let unchanged = 0;
@@ -81,7 +85,8 @@ export async function embedPool(
       oracleText: str(row, 'oracle_text'),
     });
     const textHash = createHash('sha1').update(document).digest('hex');
-    const current = stored.get(oracleId) === `${model}\n${textHash}`;
+    const previous = stored.get(oracleId);
+    const current = previous?.model === model && previous.textHash === textHash;
     stored.delete(oracleId);
     if (current && options.force !== true) unchanged += 1;
     else pending.push({ oracleId, document, textHash });
@@ -93,7 +98,7 @@ export async function embedPool(
     inTransaction(db, () => {
       const deleteMeta = db.prepare('DELETE FROM card_embed_meta WHERE oracle_id = ?');
       for (const oracleId of stored.keys()) {
-        deleteVector(db, oracleId);
+        vecWriter.remove(oracleId);
         deleteMeta.run(oracleId);
       }
     });
@@ -102,6 +107,9 @@ export async function embedPool(
   if (pending.length > 0) {
     log(`Embedding ${String(pending.length)} cards with ${model}`);
     const embedder = options.embedder ?? (await createEmbedder(model));
+    // A batch is padded to its longest document, so batching similar lengths
+    // together keeps a basic land from paying for a saga's tokens.
+    pending.sort((a, b) => a.document.length - b.document.length);
     const upsertMeta = db.prepare(
       `INSERT INTO card_embed_meta (oracle_id, model, text_hash) VALUES (?, ?, ?)
        ON CONFLICT(oracle_id) DO UPDATE SET model = excluded.model, text_hash = excluded.text_hash`,
@@ -114,7 +122,7 @@ export async function embedPool(
         batch.forEach((card, index) => {
           const vector = vectors[index];
           if (vector === undefined) throw new Error(`no vector came back for ${card.oracleId}`);
-          writeVector(db, card.oracleId, vector);
+          vecWriter.write(card.oracleId, vector);
           upsertMeta.run(card.oracleId, model, card.textHash);
         });
       });
