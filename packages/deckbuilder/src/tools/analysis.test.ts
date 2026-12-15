@@ -70,7 +70,7 @@ describe('suggestLandCount', () => {
 describe('deck_stats on a fixture deck', () => {
   it('counts the curve, pips against sources, types and roles', () => {
     const deck = build('Boros', BOROS);
-    // Murder and the Dreadmaw are tagged; the Plains' "ramp" is a land's, so it is not counted.
+    // A land counts only as a utility land, a basic as nothing, and a speed is not a role.
     const insert = ctx.db.prepare(
       "INSERT INTO card_tags (oracle_id, tag, source, confidence) VALUES (?, ?, 'clef', 0.9)",
     );
@@ -79,6 +79,9 @@ describe('deck_stats on a fixture deck', () => {
     insert.run(ref('Colossal Dreadmaw').oracleId, 'threat');
     insert.run(ref('Colossal Dreadmaw').oracleId, 'speed:slow');
     insert.run(ref('Plains').oracleId, 'ramp');
+    insert.run(ref('Plains').oracleId, 'utility-land');
+    insert.run(ref('Blossoming Sands').oracleId, 'ramp');
+    insert.run(ref('Blossoming Sands').oracleId, 'utility-land');
     const result = deckStatsTool(ctx, deck);
     const stats = result.details;
     // Manual count — mana value 1: Shock 4 + Recruit 4 + Hawk 4; 3: Fable 2 + Murder 2;
@@ -106,6 +109,7 @@ describe('deck_stats on a fixture deck', () => {
     expect(stats?.roles).toEqual([
       { role: 'removal-creature', count: 6, cards: ['4 Shock', '2 Murder'] },
       { role: 'threat', count: 2, cards: ['2 Colossal Dreadmaw'] },
+      { role: 'utility-land', count: 2, cards: ['2 Blossoming Sands'] },
     ]);
     expect(result.text).toBe(
       [
@@ -126,6 +130,7 @@ describe('deck_stats on a fixture deck', () => {
         'Roles (from card tags)',
         '  removal-creature 6: 4 Shock, 2 Murder',
         '  threat 2: 2 Colossal Dreadmaw',
+        '  utility-land 2: 2 Blossoming Sands',
         'Lands: 6 in the deck; 23 suggested for sixty cards at average mana value 2.50',
       ].join('\n'),
     );

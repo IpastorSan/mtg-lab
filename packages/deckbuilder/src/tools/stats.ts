@@ -13,13 +13,14 @@ import {
   colorSources,
   COLORS,
   curve,
+  isBasicLand,
   isLand,
   landCount,
   totalCards,
   type Color,
   type Deck,
 } from '../deck.js';
-import type { CardPool } from '../pool.js';
+import type { CardFacts, CardPool } from '../pool.js';
 import type { ToolContext } from './context.js';
 import { failure, ok, type ToolOutput } from './result.js';
 import { curveLines, deckView } from './view.js';
@@ -93,10 +94,12 @@ export interface DeckStats {
 /**
  * Which of a card's tags count as roles. Speed and archetype tags
  * (`speed:fast`, `archetype:aggro`) are not roles. A land counts only for
- * `utility-land`: the tagger calls basics "ramp", and a land that taps for
- * mana is not what a builder means by ramp.
+ * `utility-land`, and a basic land for nothing: the tagger calls basics
+ * "ramp" and "utility-land", and a land that taps for mana is neither.
  */
-function roleTags(tags: readonly string[], land: boolean): string[] {
+function roleTags(tags: readonly string[], card: CardFacts): string[] {
+  if (isBasicLand(card)) return [];
+  const land = isLand(card);
   return tags.filter((tag) => !tag.includes(':') && (!land || tag === 'utility-land'));
 }
 
@@ -109,7 +112,7 @@ function countRoles(
   for (const entry of deck.main) {
     const card = entry.oracleId === null ? undefined : pool.byId(entry.oracleId);
     if (card === undefined) continue;
-    for (const role of roleTags(tags.get(card.oracleId) ?? [], isLand(card))) {
+    for (const role of roleTags(tags.get(card.oracleId) ?? [], card)) {
       const seen = roles.get(role) ?? { count: 0, cards: [] };
       seen.count += entry.count;
       seen.cards.push(`${String(entry.count)} ${card.name}`);
