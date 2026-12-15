@@ -273,6 +273,13 @@ importers:
         version: 5.0.1(@types/node@26.6.1)(vite@8.3.0(@types/node@26.6.1)(jiti@2.7.0))
 
   packages/deckbuilder:
+    dependencies:
+      '@mtg-lab/cards':
+        specifier: workspace:*
+        version: link:../cards
+      '@mtg-lab/engine-client':
+        specifier: workspace:*
+        version: link:../engine-client
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

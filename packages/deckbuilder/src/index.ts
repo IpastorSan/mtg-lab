@@ -1,16 +1,10 @@
 /**
- * Placeholder surface for `@mtg-lab/deckbuilder`. Real code lands in Phase 2;
- * until then this keeps the package typechecked, linted and tested.
+ * `@mtg-lab/deckbuilder`: the deck model, its validation against the Standard
+ * pool, Arena and list-form import/export, and the store under
+ * `data/decks/built/`. Retrieval and the pi extension build on these.
  */
-export interface PackageInfo {
-  readonly name: `@mtg-lab/${string}`;
-  readonly phase: string;
-  readonly summary: string;
-}
-
-export const packageInfo: PackageInfo = {
-  name: '@mtg-lab/deckbuilder',
-  phase: 'Phase 2',
-  summary:
-    'RAG retrieval over the Standard pool, the deck model, the pi extension and Arena export.',
-};
+export * from './deck.js';
+export * from './formats.js';
+export * from './pool.js';
+export * from './store.js';
+export * from './validate.js';

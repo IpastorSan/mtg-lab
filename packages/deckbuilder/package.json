@@ -17,6 +17,10 @@
     "lint": "eslint .",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@mtg-lab/cards": "workspace:*",
+    "@mtg-lab/engine-client": "workspace:*"
+  },
   "devDependencies": {
     "@types/node": "catalog:",
     "eslint": "catalog:",
