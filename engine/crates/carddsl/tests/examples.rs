@@ -70,6 +70,8 @@ fn the_examples_cover_the_shapes_the_dsl_can_express() {
             "grizzly-bears",
             // an Aura: a keyword with a parameter plus two static effects
             "pacifism",
+            // a trigger about the card itself: `self: true` on the event's selector
+            "pulse-tracker",
             // keywords only, the compiler's fast path
             "serra-angel",
             // damage to any target

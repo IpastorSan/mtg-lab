@@ -59,6 +59,13 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
    subtypes say so; on anything else, say which object you mean with a selector.
 10. **Say how long an effect lasts.** Anything floating — `pumpPt`, `gainKeyword`, `setPt` — carries
     the `duration` that says how long, and "until end of turn" is `endOfTurn`.
+11. **"This creature" in a trigger is `self: true`.** "When this creature enters", "whenever this
+    creature attacks" and "when this creature dies" watch the card itself: the event's selector is
+    `{"self": true}` and nothing else, never an empty selector, which would watch every creature.
+    `other: true` is its opposite and never goes beside it. "This creature or another creature you
+    control" is neither: drop both and filter on the controller, as Vengeful Bloodwitch does. What
+    the effect does to the card itself is still `{"kind": "self"}`. Pulse Tracker below is the
+    shape.
 
 ## Worked examples
 

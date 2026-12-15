@@ -1,0 +1,54 @@
+{
+  "key": "f916f689-a314-4952-8107-41c4c2f2e811",
+  "name": "Pulse Tracker",
+  "printed": {
+    "manaCost": "{B}",
+    "manaValue": 1,
+    "typeLine": "Creature — Vampire Rogue",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Vampire",
+      "Rogue"
+    ],
+    "colors": [
+      "B"
+    ],
+    "power": "1",
+    "toughness": "1",
+    "oracleText": "Whenever this creature attacks, each opponent loses 1 life."
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature attacks, each opponent loses 1 life.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "loseLife",
+          "player": {
+            "kind": "eachOpponent"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

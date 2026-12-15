@@ -6,7 +6,7 @@
  * or saves:
  *
  * - The **system block** is `prompts/compiler.md` with the DSL vocabulary and
- *   five hand-written worked examples rendered into it. It is forty thousand
+ *   six hand-written worked examples rendered into it. It is forty thousand
  *   characters, it is identical for every card in a run, and it carries
  *   `cache_control`. Everything in it is read off disk from committed files, so
  *   there is no clock, no id and no set iteration order in it that could quietly
@@ -40,7 +40,7 @@ import type { CompileInput } from './source.js';
  * An edit you forget to bump for is still caught — the hash below moves — so
  * this is for the humans reading a diff of `data/cards/compiled/`.
  */
-export const PROMPT_REVISION = 1;
+export const PROMPT_REVISION = 2;
 
 /** How much of the hash the version carries; enough to tell revisions apart. */
 const HASH_LENGTH = 8;
@@ -59,8 +59,9 @@ export const PROMPT_DIR = join(import.meta.dirname, '..', '..', 'prompts');
  *
  * Read from the engine's own example directory rather than pasted into the
  * Markdown, so an example cannot drift from a card the engine actually loads.
- * Five, covering one shape each: a keyword creature, a targeted spell, an Aura's
- * statics, a spell that makes a token, and a dies-trigger.
+ * Six, covering one shape each: a keyword creature, a targeted spell, an Aura's
+ * statics, a spell that makes a token, a dies-trigger, and a trigger about the
+ * card itself (`self: true`, the "this creature" most creatures print).
  */
 const EXAMPLE_CARDS = [
   'serra-angel',
@@ -68,6 +69,7 @@ const EXAMPLE_CARDS = [
   'pacifism',
   'bake-into-a-pie',
   'vengeful-bloodwitch',
+  'pulse-tracker',
 ] as const;
 
 /**

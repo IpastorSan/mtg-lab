@@ -96,7 +96,7 @@ writes, for every card it would have asked the model about:
 | --- | --- | --- |
 | `<slug>--<id8>/bundle.md` | card | the API turn's own facts (`cardFacts`: printed facts, numbered oracle lines, MTGA's per-line classification), the oracle text verbatim, the faces, the lines that kept it off the fast path, the rules section of `prompts/compiler.md` verbatim plus the agent's own rules, up to five neighbours picked and rendered exactly as the API turn does, and the `card.json` skeleton to fill in — `key`, `name`, `printed` and `meta` already written, `abilities` empty |
 | `VOCABULARY.md` | batch | `prompts/vocabulary.md`, which `prompt.test.ts` gates against `mtg-engine schema --vocabulary` |
-| `EXAMPLES.md` | batch | the five hand-written cards the API's system block shows as worked examples |
+| `EXAMPLES.md` | batch | the six hand-written cards the API's system block shows as worked examples |
 | `TOKENS.md` | batch | the token catalogue `createToken` names, one row per token |
 | `README.md` | batch | the protocol below, and the list of card directories |
 
@@ -177,7 +177,7 @@ Two attempts, and no more: a card that still does not validate is a card for a p
 *after* it validates — whether the card does what its text says — is the review loop below.
 
 **The prompt is split so it caches.** `packages/cards/prompts/compiler.md` plus
-`packages/cards/prompts/vocabulary.md` plus five worked examples read from
+`packages/cards/prompts/vocabulary.md` plus six worked examples read from
 `engine/crates/carddsl/examples/` make one system block — about 12,000
 tokens, byte-identical for every card in a run, marked `cache_control` — and the per-card facts and
 its few-shot neighbours ride in the user turn. The neighbours are there rather than in the system
