@@ -38,10 +38,17 @@ import { listStandardStarters } from '@mtg-lab/cards/starters';
 import { repoRoot } from '@mtg-lab/engine-client';
 import { oracleFromCards } from '@mtg-lab/pilots';
 
-import { PILOT_NAMES, type PilotName, isPilotName, seat } from './agents.js';
-import { type DeckSource, type LoadedDeck, deckSource, loadDeck, readCompiled } from './deck.js';
+import { PILOT_NAMES, type PilotName, type SeatOptions, isPilotName, seat } from './agents.js';
+import {
+  type CompiledSet,
+  type DeckSource,
+  type LoadedDeck,
+  deckSource,
+  loadDeck,
+  readCompiled,
+} from './deck.js';
 import { runComparison } from './compare.js';
-import { benchmarkDir, gameFilesIn, isoDate, slug, writeJson } from './paths.js';
+import { benchmarkDir, gameFilesIn, slug, writeJson } from './paths.js';
 import { openCards, verifyReplays } from './replay.js';
 import { DEFAULT_TURN_LIMIT, runMatch } from './run-match.js';
 import { Semaphore } from './semaphore.js';
@@ -57,15 +64,9 @@ interface CliCommand {
   run(argv: readonly string[]): void | Promise<void>;
 }
 
-/** What `arena run` takes. */
-const RUN_OPTIONS = {
-  deck: { type: 'string' },
-  vs: { type: 'string', multiple: true },
-  games: { type: 'string', default: '20' },
+/** The dials `arena run` and `arena compare` share. */
+const BENCHMARK_OPTIONS = {
   seed: { type: 'string', default: 'benchmark' },
-  pilot: { type: 'string', default: 'greedy' },
-  'opponent-pilot': { type: 'string' },
-  parallelism: { type: 'string', default: '4' },
   concurrency: { type: 'string' },
   'turn-limit': { type: 'string', default: String(DEFAULT_TURN_LIMIT) },
   out: { type: 'string' },
@@ -74,21 +75,74 @@ const RUN_OPTIONS = {
   'allow-partial': { type: 'boolean', default: false },
 } as const;
 
+/** What `arena run` takes. */
+const RUN_OPTIONS = {
+  ...BENCHMARK_OPTIONS,
+  deck: { type: 'string' },
+  vs: { type: 'string', multiple: true },
+  games: { type: 'string', default: '20' },
+  pilot: { type: 'string', default: 'greedy' },
+  'opponent-pilot': { type: 'string' },
+  parallelism: { type: 'string', default: '4' },
+} as const;
+
 /** What `arena compare` takes. */
 const COMPARE_OPTIONS = {
+  ...BENCHMARK_OPTIONS,
   decks: { type: 'string', default: 'starters' },
   pilots: { type: 'string', default: 'greedy,random' },
   games: { type: 'string', default: '10' },
   'paid-games': { type: 'string' },
-  seed: { type: 'string', default: 'benchmark' },
   parallelism: { type: 'string', default: '8' },
-  concurrency: { type: 'string' },
-  'turn-limit': { type: 'string', default: String(DEFAULT_TURN_LIMIT) },
-  out: { type: 'string' },
-  cards: { type: 'string' },
-  support: { type: 'string' },
-  'allow-partial': { type: 'boolean', default: false },
 } as const;
+
+/** The parsed flags {@link benchmark} reads. */
+interface BenchmarkValues {
+  readonly cards?: string | undefined;
+  readonly support?: string | undefined;
+  readonly parallelism: string;
+  readonly concurrency?: string | undefined;
+  readonly 'turn-limit': string;
+}
+
+/** What both benchmark commands build before the first game. */
+interface Benchmark {
+  readonly source: DeckSource;
+  readonly compiled: CompiledSet;
+  readonly parallelism: number;
+  readonly concurrency: number;
+  readonly turnLimit: number;
+  readonly seatOptions: SeatOptions;
+}
+
+/** Read the cards and build what every seat of a run shares. */
+function benchmark(values: BenchmarkValues, pilots: readonly PilotName[]): Benchmark {
+  const defaults = deckSource();
+  const source: DeckSource = {
+    cardsDir: values.cards ?? defaults.cardsDir,
+    supportPath: values.support ?? defaults.supportPath,
+  };
+  const compiled = readCompiled(source);
+  const parallelism = count(values.parallelism, '--parallelism');
+  const concurrency =
+    values.concurrency === undefined ? parallelism : count(values.concurrency, '--concurrency');
+
+  // One semaphore for the whole run, shared by every seat: the dial it bounds is
+  // how many model calls are in the air *altogether*, which is what the provider
+  // rate-limits on and what arrives on the bill.
+  const limiter = new Semaphore(concurrency);
+  // One Clef client for every seat, for the same reason: its pacing is the
+  // run's rate limit only if there is one of it.
+  const clef = pilots.includes('clef') ? { classifier: clefFromEnv() } : {};
+  return {
+    source,
+    compiled,
+    parallelism,
+    concurrency,
+    turnLimit: count(values['turn-limit'], '--turn-limit'),
+    seatOptions: { limiter, oracle: oracleFromCards(compiled.cards), ...clef },
+  };
+}
 
 /** What `arena verify` takes. */
 const VERIFY_OPTIONS = {
@@ -107,35 +161,19 @@ async function runCommand(argv: readonly string[]): Promise<void> {
     );
   }
 
-  const defaults = deckSource();
-  const source: DeckSource = {
-    cardsDir: values.cards ?? defaults.cardsDir,
-    supportPath: values.support ?? defaults.supportPath,
-  };
-  const compiled = readCompiled(source);
-  const oracle = oracleFromCards(compiled.cards);
-
   const pilot = pilotName(values.pilot, '--pilot');
   const opponentPilot = pilotName(values['opponent-pilot'] ?? pilot, '--opponent-pilot');
   const games = count(values.games, '--games');
-  const parallelism = count(values.parallelism, '--parallelism');
-  const concurrency =
-    values.concurrency === undefined ? parallelism : count(values.concurrency, '--concurrency');
-  const turnLimit = count(values['turn-limit'], '--turn-limit');
+  const { source, compiled, parallelism, concurrency, turnLimit, seatOptions } = benchmark(values, [
+    pilot,
+    opponentPilot,
+  ]);
   const allowPartial = values['allow-partial'];
 
   const deck = loadDeck(deckPath, source, compiled);
   const opponents = opponentsOf(values.vs ?? []);
   const outDir = values.out ?? benchmarkDir(repoRoot(), deck.deck.name);
 
-  // One semaphore for the whole run, shared by both seats: the dial it bounds is
-  // how many model calls are in the air *altogether*, which is what the provider
-  // rate-limits on and what arrives on the bill.
-  const limiter = new Semaphore(concurrency);
-  // One Clef client for both seats, for the same reason: its pacing is the
-  // run's rate limit only if there is one of it.
-  const clef = [pilot, opponentPilot].includes('clef') ? { classifier: clefFromEnv() } : {};
-  const seatOptions = { limiter, oracle, ...clef };
   const subject = seat(pilot, seatOptions);
   const opposite = seat(opponentPilot, seatOptions);
 
@@ -204,32 +242,16 @@ async function runCommand(argv: readonly string[]): Promise<void> {
 async function compareCommand(argv: readonly string[]): Promise<void> {
   const { values } = parseArgs({ args: [...argv], options: COMPARE_OPTIONS });
 
-  const defaults = deckSource();
-  const source: DeckSource = {
-    cardsDir: values.cards ?? defaults.cardsDir,
-    supportPath: values.support ?? defaults.supportPath,
-  };
-  const compiled = readCompiled(source);
   const pilots = values.pilots.split(',').map((name) => pilotName(name.trim(), '--pilots'));
   const games = count(values.games, '--games');
   const paidGames =
     values['paid-games'] === undefined ? games : count(values['paid-games'], '--paid-games');
-  const parallelism = count(values.parallelism, '--parallelism');
-  const concurrency =
-    values.concurrency === undefined ? parallelism : count(values.concurrency, '--concurrency');
-  const turnLimit = count(values['turn-limit'], '--turn-limit');
+  const { source, compiled, parallelism, turnLimit, seatOptions } = benchmark(values, pilots);
   const allowPartial = values['allow-partial'];
   const decks = opponentsOf(values.decks.split(',').map((it) => it.trim())).map((path) =>
     loadDeck(path, source, compiled),
   );
-  const outDir = values.out ?? join(repoRoot(), 'data/benchmarks', `${isoDate()}-pilots`);
-
-  const clef = pilots.includes('clef') ? { classifier: clefFromEnv() } : {};
-  const seatOptions = {
-    limiter: new Semaphore(concurrency),
-    oracle: oracleFromCards(compiled.cards),
-    ...clef,
-  };
+  const outDir = values.out ?? benchmarkDir(repoRoot(), 'pilots');
 
   console.log(
     `${String(decks.length)} decks, pilots ${pilots.join(', ')}: ${String(games)} games per ` +
@@ -254,7 +276,7 @@ async function compareCommand(argv: readonly string[]): Promise<void> {
     onMatch: (match) => {
       spent += match.costUsd;
       console.log(
-        `  ${match.pilots.join(' vs ')}: ${match.deck} vs ${match.opponent} ` +
+        `  ${match.pilot} vs ${match.opponentPilot}: ${match.deck} vs ${match.opponent} ` +
           `${String(match.wins)}-${String(match.losses)}-${String(match.draws)} ` +
           `(${dollars(match.costUsd)}, ${dollars(spent)} so far)`,
       );

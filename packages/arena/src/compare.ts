@@ -33,16 +33,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type PilotName, type Seat } from './agents.js';
-import type { LoadedDeck } from './deck.js';
+import { type PilotName, type Seat, isPaidPilot } from './agents.js';
+import { type LoadedDeck, strippedCount } from './deck.js';
 import { slug, writeJson } from './paths.js';
 import type { GameRecord } from './record.js';
 import { DEFAULT_TURN_LIMIT, runMatch } from './run-match.js';
 import { Semaphore } from './semaphore.js';
 import { dollars, percent } from './summary.js';
-
-/** The pilots that cost money per decision, and so play {@link CompareOptions.paidGames}. */
-export const PAID_PILOTS: readonly PilotName[] = ['haiku', 'sonnet', 'clef'];
 
 /** Two pilots that play each other; the first flies the first deck of every match. */
 export type PilotPair = readonly [PilotName, PilotName];
@@ -68,7 +65,7 @@ export function matchSeed(seed: string, deck: string, opponent: string): string 
 
 /** How many games a pilot pair plays per deck pair. */
 export function gamesFor(pair: PilotPair, games: number, paidGames: number): number {
-  return pair.some((pilot) => PAID_PILOTS.includes(pilot)) ? paidGames : games;
+  return pair.some(isPaidPilot) ? paidGames : games;
 }
 
 /** How a comparison is set up. */
@@ -94,18 +91,7 @@ export interface CompareOptions {
   /** Run even with cards the engine cannot play, and say so in the report. */
   readonly allowPartial?: boolean;
   /** Called as each match finishes, for a progress line. */
-  readonly onMatch?: (progress: MatchProgress) => void;
-}
-
-/** One match of the comparison, as it finished. */
-export interface MatchProgress {
-  readonly pilots: PilotPair;
-  readonly deck: string;
-  readonly opponent: string;
-  readonly wins: number;
-  readonly losses: number;
-  readonly draws: number;
-  readonly costUsd: number;
+  readonly onMatch?: (match: MatchRow) => void;
 }
 
 /** One pilot pair, over every deck pair. Counts are from the first pilot's side. */
@@ -177,23 +163,20 @@ export interface ComparisonReport {
   readonly matches: readonly MatchRow[];
 }
 
-/** Everything the report is counted from, filled in game by game. */
+/**
+ * Everything the report is counted from.
+ *
+ * A pair's wins, losses and turns are the sums of its matches' own summaries,
+ * so a game is won or lost by exactly one rule (`summariseMatch`'s); the game
+ * records are read only for what a match summary does not split by pilot.
+ */
 export class ComparisonTally {
-  readonly #pairs = new Map<string, MutablePair>();
-  readonly #pilots = new Map<string, MutablePilot>();
-  readonly #matches: MatchRow[] = [];
+  readonly #pairs = new Map<string, PairTally>();
+  readonly #pilots = new Map<string, PilotTally>();
 
-  /** Count one finished game of a pair. */
+  /** Count one finished game of a pair: the turn limit, and each pilot's books. */
   addGame(pair: PilotPair, record: GameRecord): void {
-    const tally = this.#pair(pair);
-    tally.finished += 1;
-    tally.turns += record.result.turns;
-    if (record.result.reason === 'turnLimit') tally.turnLimitGames += 1;
-    const winner = record.agents.find((agent) => agent.player === record.result.winner);
-    if (winner === undefined) tally.draws += 1;
-    else if (winner.name === pair[0]) tally.wins += 1;
-    else tally.losses += 1;
-
+    if (record.result.reason === 'turnLimit') this.#pair(pair).turnLimitGames += 1;
     for (const agent of record.agents) {
       const pilot = this.#pilot(agent.name);
       pilot.games += 1;
@@ -214,31 +197,34 @@ export class ComparisonTally {
     }
   }
 
-  /** Count one match as a whole: its games that threw, and its line. */
-  addMatch(pair: PilotPair, games: number, row: MatchRow): void {
-    const tally = this.#pair(pair);
-    tally.gamesPerDeckPair = games;
-    tally.failed += row.failed;
-    this.#matches.push(row);
+  /** Count one match as a whole, from its summary line. */
+  addMatch(pair: PilotPair, row: MatchRow): void {
+    this.#pair(pair).rows.push(row);
   }
 
   /** The report, with the run's own facts around the counts. */
   report(
     context: Omit<ComparisonReport, 'pairs' | 'pilotResults' | 'matches' | 'totalCostUsd'>,
   ): ComparisonReport {
-    const pairs = [...this.#pairs.values()].map((pair): PairResult => {
-      const games = pair.finished + pair.failed;
+    const pairs = [...this.#pairs.values()].map(({ pilots, rows, turnLimitGames }): PairResult => {
+      const total = (pick: (row: MatchRow) => number): number =>
+        rows.reduce((sum, row) => sum + pick(row), 0);
+      const games = total((row) => row.games);
+      const wins = total((row) => row.wins);
+      const failed = total((row) => row.failed);
+      const finished = games - failed;
       return {
-        pilots: pair.pilots,
-        gamesPerDeckPair: pair.gamesPerDeckPair,
+        pilots,
+        gamesPerDeckPair: rows.length === 0 ? 0 : games / rows.length,
         games,
-        wins: pair.wins,
-        losses: pair.losses,
-        draws: pair.draws,
-        failed: pair.failed,
-        winRate: games === 0 ? 0 : pair.wins / games,
-        meanTurns: pair.finished === 0 ? 0 : pair.turns / pair.finished,
-        turnLimitGames: pair.turnLimitGames,
+        wins,
+        losses: total((row) => row.losses),
+        draws: total((row) => row.draws),
+        failed,
+        winRate: games === 0 ? 0 : wins / games,
+        meanTurns:
+          finished === 0 ? 0 : total((row) => row.meanTurns * (row.games - row.failed)) / finished,
+        turnLimitGames,
       };
     });
     const pilotResults = context.pilots.map((name): PilotResult => {
@@ -256,41 +242,31 @@ export class ComparisonTally {
         concessions: pilot.concessions,
       };
     });
+    const key = (row: MatchRow): string =>
+      [row.pilot, row.opponentPilot, row.deck, row.opponent].join('\0');
     return {
       ...context,
       totalCostUsd: pilotResults.reduce((sum, pilot) => sum + pilot.costUsd, 0),
       pairs,
       pilotResults,
       // Matches finish in whatever order the pool lets them; the file should not.
-      matches: [...this.#matches].sort((left, right) =>
-        [left.pilot, left.opponentPilot, left.deck, left.opponent]
-          .join('\0')
-          .localeCompare([right.pilot, right.opponentPilot, right.deck, right.opponent].join('\0')),
-      ),
+      matches: [...this.#pairs.values()]
+        .flatMap((pair) => pair.rows)
+        .sort((left, right) => key(left).localeCompare(key(right))),
     };
   }
 
-  #pair(pilots: PilotPair): MutablePair {
+  #pair(pilots: PilotPair): PairTally {
     const key = pilots.join(' vs ');
     let tally = this.#pairs.get(key);
     if (tally === undefined) {
-      tally = {
-        pilots,
-        gamesPerDeckPair: 0,
-        finished: 0,
-        wins: 0,
-        losses: 0,
-        draws: 0,
-        failed: 0,
-        turns: 0,
-        turnLimitGames: 0,
-      };
+      tally = { pilots, rows: [], turnLimitGames: 0 };
       this.#pairs.set(key, tally);
     }
     return tally;
   }
 
-  #pilot(name: string): MutablePilot {
+  #pilot(name: string): PilotTally {
     let tally = this.#pilots.get(name);
     if (tally === undefined) {
       tally = {
@@ -309,25 +285,22 @@ export class ComparisonTally {
   }
 }
 
-interface MutablePair {
+/** A pair's match lines, and the one count they do not carry. */
+interface PairTally {
   readonly pilots: PilotPair;
-  gamesPerDeckPair: number;
-  finished: number;
-  wins: number;
-  losses: number;
-  draws: number;
-  failed: number;
-  turns: number;
+  readonly rows: MatchRow[];
   turnLimitGames: number;
 }
 
-interface MutablePilot {
+/** One pilot's books, summed over its games. */
+interface PilotTally {
   games: number;
   decisions: number;
   calls: number;
   costUsd: number;
   concessions: number;
   fallbacks: number;
+  /** Model decisions with a latency, the denominator of the mean. */
   timed: number;
   latencyMs: number;
 }
@@ -355,7 +328,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
 
   for (const pair of pilotPairs(pilots)) {
     const games = gamesFor(pair, options.games, options.paidGames);
-    const workers = Math.min(Math.max(options.parallelism, 1), games);
+    const workers = Math.min(options.parallelism, games);
     const pool = new Semaphore(Math.max(1, Math.floor(options.parallelism / workers)));
     const pairDir = join(options.outDir, 'games', pair.join('-vs-'));
     const [agentA, agentB] = pair.map((pilot) => seatOf.get(pilot)) as [Seat, Seat];
@@ -379,7 +352,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
           for (const file of files) {
             tally.addGame(pair, JSON.parse(readFileSync(file, 'utf8')) as GameRecord);
           }
-          tally.addMatch(pair, games, {
+          const row: MatchRow = {
             pilot: summary.pilot,
             opponentPilot: summary.opponentPilot,
             deck: summary.deck,
@@ -391,16 +364,9 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
             failed: summary.failed,
             meanTurns: summary.turns.mean,
             costUsd: summary.costUsd,
-          });
-          options.onMatch?.({
-            pilots: pair,
-            deck: summary.deck,
-            opponent: summary.opponent,
-            wins: summary.wins,
-            losses: summary.losses,
-            draws: summary.draws,
-            costUsd: summary.costUsd,
-          });
+          };
+          tally.addMatch(pair, row);
+          options.onMatch?.(row);
         }),
       ),
     );
@@ -408,7 +374,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
 
   const dropped = Object.fromEntries(
     options.decks
-      .map((deck) => [deck.deck.name, deck.stripped.reduce((sum, entry) => sum + entry.count, 0)])
+      .map((deck) => [deck.deck.name, strippedCount(deck)])
       .filter(([, count]) => count !== 0),
   ) as Record<string, number>;
 

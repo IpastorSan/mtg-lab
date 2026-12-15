@@ -62,6 +62,11 @@ export const PILOT_MODELS: Readonly<Record<'haiku' | 'sonnet', PilotModel>> = {
   sonnet: 'claude-sonnet-5',
 };
 
+/** Whether a pilot pays for its decisions: every one but `random` and `greedy`. */
+export function isPaidPilot(pilot: PilotName): boolean {
+  return pilot !== 'random' && pilot !== 'greedy';
+}
+
 /** Whether a string is a pilot name. */
 export function isPilotName(value: string): value is PilotName {
   return (PILOT_NAMES as readonly string[]).includes(value);

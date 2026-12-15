@@ -2,10 +2,10 @@
  * The comparison's arithmetic, on games written by hand.
  *
  * What matters: the round-robin covers every ordered deck pair once per pilot
- * pair, a paid pilot plays fewer games on the *same* seeds, and a game is
- * credited to the pilot that won it whichever seat that pilot sat in — the
- * seats alternate, so a tally that read "seat zero won" would credit the wrong
- * pilot half the time.
+ * pair, a paid pilot plays fewer games on the *same* seeds, a pair adds up its
+ * matches' own lines, and a pilot's books follow its name rather than its seat —
+ * the seats alternate, so a tally that read seat zero as "greedy" would mix the
+ * two pilots' numbers.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -13,6 +13,7 @@ import type { PilotDecisionEntry } from '@mtg-lab/pilots';
 
 import {
   ComparisonTally,
+  type MatchRow,
   deckPairs,
   gamesFor,
   matchSeed,
@@ -130,59 +131,64 @@ describe('the round-robin', () => {
   });
 });
 
+/** One match line between greedy and random. */
+function row(overrides: Partial<MatchRow>): MatchRow {
+  return {
+    pilot: 'greedy',
+    opponentPilot: 'random',
+    deck: 'A',
+    opponent: 'B',
+    games: 4,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    failed: 0,
+    meanTurns: 10,
+    costUsd: 0,
+    ...overrides,
+  };
+}
+
 describe('the tally', () => {
-  it('credits the pilot that won, whichever seat it sat in', () => {
+  it('sums a pair from its match lines, failures and draws in the denominator', () => {
     const tally = new ComparisonTally();
     const pair = ['greedy', 'random'] as const;
-    tally.addGame(
-      pair,
-      game({ first: 'greedy', second: 'random', firstSeat: 0, winner: 'greedy' }),
-    );
-    tally.addGame(
-      pair,
-      game({ first: 'greedy', second: 'random', firstSeat: 1, winner: 'greedy' }),
-    );
-    tally.addGame(
-      pair,
-      game({ first: 'greedy', second: 'random', firstSeat: 1, winner: 'random' }),
-    );
+    tally.addMatch(pair, row({ wins: 2, losses: 1, draws: 1, meanTurns: 12 }));
+    // One game threw: three finished, at a mean of eight turns.
+    tally.addMatch(pair, row({ opponent: 'C', wins: 1, losses: 2, failed: 1, meanTurns: 8 }));
     tally.addGame(
       pair,
       game({ first: 'greedy', second: 'random', firstSeat: 0, winner: null, turns: 30 }),
     );
-    tally.addMatch(pair, 4, {
-      pilot: 'greedy',
-      opponentPilot: 'random',
-      deck: 'A',
-      opponent: 'B',
-      games: 5,
-      wins: 2,
-      losses: 1,
-      draws: 1,
-      failed: 1,
-      meanTurns: 15,
-      costUsd: 0,
-    });
 
     const report = tally.report({ ...CONTEXT, pilots: ['greedy', 'random'] });
     expect(report.pairs).toEqual([
       {
         pilots: pair,
         gamesPerDeckPair: 4,
-        games: 5,
-        wins: 2,
-        losses: 1,
+        games: 8,
+        wins: 3,
+        losses: 3,
         draws: 1,
         failed: 1,
-        // Draws and the game that threw are in the denominator.
-        winRate: 2 / 5,
-        meanTurns: 15,
+        winRate: 3 / 8,
+        meanTurns: (4 * 12 + 3 * 8) / 7,
         turnLimitGames: 1,
       },
     ]);
+    expect(report.matches.map((it) => it.opponent)).toEqual(['B', 'C']);
+  });
+
+  it('books each pilot by name, whichever seat it sat in', () => {
+    const tally = new ComparisonTally();
+    const pair = ['greedy', 'random'] as const;
+    for (const firstSeat of [0, 1] as const) {
+      tally.addGame(pair, game({ first: 'greedy', second: 'random', firstSeat, winner: 'greedy' }));
+    }
+    const report = tally.report({ ...CONTEXT, pilots: ['greedy', 'random'] });
     expect(report.pilotResults.map((it) => [it.pilot, it.games, it.decisionsPerGame])).toEqual([
-      ['greedy', 4, 40],
-      ['random', 4, 60],
+      ['greedy', 2, 40],
+      ['random', 2, 60],
     ]);
     expect(report.pilotResults[0]?.meanLatencyMs).toBeNull();
   });
@@ -212,7 +218,6 @@ describe('the tally', () => {
       fallbacks: 1,
     });
     expect(report.totalCostUsd).toBe(0.002);
-    expect(report.pairs[0]).toMatchObject({ wins: 0, losses: 1 });
   });
 });
 
@@ -220,8 +225,9 @@ describe('the table', () => {
   it('reads the matrix from either side of a pair and says the decks were partial', () => {
     const tally = new ComparisonTally();
     const pair = ['greedy', 'random'] as const;
-    for (const winner of ['greedy', 'greedy', 'greedy', 'random']) {
-      tally.addGame(pair, game({ first: 'greedy', second: 'random', firstSeat: 0, winner }));
+    tally.addMatch(pair, row({ wins: 3, losses: 1 }));
+    for (const firstSeat of [0, 1, 0, 1] as const) {
+      tally.addGame(pair, game({ first: 'greedy', second: 'random', firstSeat, winner: 'greedy' }));
     }
     const markdown = renderComparison(tally.report({ ...CONTEXT, pilots: ['greedy', 'random'] }));
     expect(markdown).toContain('| greedy | — | 75.0% |');
