@@ -107,7 +107,12 @@ export interface SeatOptions {
   readonly oracle?: OracleSource;
   /** The bound on model calls in flight, shared by every seat of a run. */
   readonly limiter?: Limiter;
-  /** Where the autopilot yields to; `endStep` is what the live LLM suite uses. */
+  /**
+   * Where the autopilot yields to; no yield by default. A standing yield to
+   * `endStep` passes every main-phase priority, so a seat flown with one never
+   * plays a land or a sorcery-speed spell — opt in only for a pilot that should
+   * not act on its own turn.
+   */
   readonly yieldUntil?: 'endStep';
   /**
    * Who answers for `clef`, shared by every seat of a run so the client's
@@ -126,7 +131,7 @@ export interface SeatOptions {
  */
 export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
   const oracle = options.oracle ?? (() => undefined);
-  const autopilot = { yieldUntil: options.yieldUntil ?? ('endStep' as const) };
+  const autopilot = options.yieldUntil === undefined ? {} : { yieldUntil: options.yieldUntil };
   // Built here rather than per game, so missing credentials refuse the run
   // before a single game is set up.
   const classifier = pilot === 'clef' ? (options.classifier ?? clefFromEnv()) : undefined;
