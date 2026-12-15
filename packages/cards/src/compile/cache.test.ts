@@ -125,6 +125,17 @@ describe('writeSupport', () => {
     expect(readSupport(path)).toEqual(index);
   });
 
+  it('lets a card recompiled whole leave `partial` behind', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mtg-lab-support-'));
+    const path = join(dir, 'support.json');
+    writeSupport(path, [card({ support: { status: 'partial', reasons: ['a line: no verb'] } })]);
+
+    expect(writeSupport(path, [card()])[card().key]).toEqual({
+      name: 'Plains',
+      status: 'supported',
+    });
+  });
+
   it('leaves `reasons` off a card that has none', () => {
     const dir = mkdtempSync(join(tmpdir(), 'mtg-lab-support-'));
     const path = join(dir, 'support.json');

@@ -19,7 +19,7 @@
   },
   "03df6a57-37c9-46d3-83b3-4a6240100714": {
     "name": "Hero's Downfall",
-    "status": "partial"
+    "status": "supported"
   },
   "05878e49-93ad-4144-9c50-a0bb86126c2e": {
     "name": "Chart a Course",
@@ -65,7 +65,7 @@
   },
   "1734e777-d34a-4526-ae24-ef034f147cc5": {
     "name": "Raid Bombardment",
-    "status": "partial"
+    "status": "supported"
   },
   "17ce2c17-b69b-4ebf-9c3c-c64e771af101": {
     "name": "Alesha, Who Laughs at Fate",
@@ -101,7 +101,7 @@
   },
   "1f938353-9081-4dc1-b8e7-d18ece038bd4": {
     "name": "Valorous Stance",
-    "status": "partial"
+    "status": "supported"
   },
   "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67": {
     "name": "Scavenging Ooze",
@@ -109,7 +109,7 @@
   },
   "206539a6-0e60-4986-bc57-c2b89e08b9f2": {
     "name": "Siege Dragon",
-    "status": "partial"
+    "status": "supported"
   },
   "270d14b2-07bc-46bc-918f-658102265ccf": {
     "name": "Empyrean Eagle",
@@ -129,7 +129,7 @@
   },
   "2bee2508-cd5d-4c62-a205-12d8bbb3143d": {
     "name": "Felidar Savior",
-    "status": "partial"
+    "status": "supported"
   },
   "2d3e6549-6cc6-434f-a189-ba3b55e64c34": {
     "name": "Rampaging Baloths",
@@ -149,7 +149,7 @@
   },
   "30afacd9-4680-4aac-8c22-584f9418822d": {
     "name": "Circuitous Route",
-    "status": "partial"
+    "status": "supported"
   },
   "3127ae9b-a7a7-43ec-89d7-688f8445b33d": {
     "name": "Garruk's Uprising",
@@ -394,7 +394,7 @@
   },
   "6a381121-9134-489c-8c7e-44be1936b0e2": {
     "name": "Apothecary Stomper",
-    "status": "partial"
+    "status": "supported"
   },
   "6a83768e-672e-4fec-8931-853f5e96d43d": {
     "name": "Stasis Snare",
@@ -441,7 +441,7 @@
   },
   "79cd09e8-d738-47c0-9473-b6281bec6935": {
     "name": "Goblin Surprise",
-    "status": "partial"
+    "status": "supported"
   },
   "79d99305-b3dd-4687-af69-bf4b28704aae": {
     "name": "Goblin Gang Leader",
@@ -473,7 +473,7 @@
   },
   "7f2ba562-8d5e-4915-967e-54916c3c5876": {
     "name": "Eager Trufflesnout",
-    "status": "partial"
+    "status": "supported"
   },
   "84122d81-9634-4d3f-85a5-f6cf4303691a": {
     "name": "Mossborn Hydra",
@@ -733,7 +733,7 @@
   },
   "c1624d10-8838-4af8-aea1-a96c0fe6fd6b": {
     "name": "Goldvein Pick",
-    "status": "partial"
+    "status": "supported"
   },
   "c442e8b0-a0a4-4839-8049-125b91b15c99": {
     "name": "Heroic Reinforcements",
@@ -741,7 +741,7 @@
   },
   "c61374e5-a7f6-455e-a40b-a481751b536b": {
     "name": "Bushwhack",
-    "status": "partial"
+    "status": "supported"
   },
   "c834c4b5-c122-4c63-81c7-884ca4c0dc3b": {
     "name": "Ogre Battledriver",
@@ -814,7 +814,7 @@
   },
   "d9f1dc61-831e-4244-a2da-aa9da6fd5b50": {
     "name": "Niv-Mizzet, Visionary",
-    "status": "partial"
+    "status": "supported"
   },
   "db794af5-ba2e-4b10-b213-e481e8a50432": {
     "name": "Beast-Kin Ranger",
@@ -826,7 +826,7 @@
   },
   "dc5a501c-e16c-4d4b-a510-70a14272473e": {
     "name": "Tribute to Hunger",
-    "status": "partial"
+    "status": "supported"
   },
   "de1e1352-adb2-4ac1-bb2a-ee654d5c727d": {
     "name": "Leonin Vanguard",
@@ -890,7 +890,7 @@
   },
   "f28b21a6-f7ce-437a-8c5b-0423cb55cefb": {
     "name": "Banishing Light",
-    "status": "partial"
+    "status": "supported"
   },
   "f633c16d-d943-421c-ad18-af35db9ec9fc": {
     "name": "Primeval Bounty",
@@ -917,7 +917,7 @@
   },
   "f9db72dc-9a5b-48a4-a86e-7464d9a2166a": {
     "name": "Abrade",
-    "status": "partial"
+    "status": "supported"
   },
   "fa2da325-6859-45bb-b185-35526b01bcc1": {
     "name": "Golgari Guildgate",
@@ -925,11 +925,11 @@
   },
   "fa7d09aa-2ebc-4571-81da-836cd80cf554": {
     "name": "Wardens of the Cycle",
-    "status": "partial"
+    "status": "supported"
   },
   "faa01ed1-ccfa-4e58-951f-cd81f9068027": {
     "name": "Mortify",
-    "status": "partial"
+    "status": "supported"
   },
   "fade8af0-5fdb-4237-9dd6-48bfd1d62767": {
     "name": "Bulk Up",
@@ -947,7 +947,7 @@
   },
   "fbfa19ca-98bb-4c7d-a04e-920a8aafb031": {
     "name": "Felling Blow",
-    "status": "partial"
+    "status": "supported"
   },
   "fd28fe55-36cd-4242-8dd4-edb58fbb9895": {
     "name": "Exclusion Mage",

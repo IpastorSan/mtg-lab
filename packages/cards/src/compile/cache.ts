@@ -175,11 +175,12 @@ export interface SupportVerdict {
 export function applySupport(path: string, verdicts: readonly SupportVerdict[]): SupportIndex {
   const index = readSupport(path);
   for (const verdict of verdicts) {
-    const previous = index[verdict.card.key];
+    // The compiler's own call on *this* card, not the index's on an older
+    // compile of it: a card recompiled once the vocabulary grew has to be able
+    // to leave `partial` behind.
+    const compiled = verdict.card.support.status;
     const status =
-      previous?.status === 'partial' || previous?.status === 'unsupported'
-        ? previous.status
-        : verdict.status;
+      compiled === 'partial' || compiled === 'unsupported' ? compiled : verdict.status;
     const reasons = verdict.reasons ?? [];
     index[verdict.card.key] = {
       name: verdict.card.name,
