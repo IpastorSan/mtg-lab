@@ -1,0 +1,87 @@
+{
+  "key": "a4ffe297-5e82-43f9-91a4-7aa3d8dd3b4a",
+  "name": "Crow of Dark Tidings",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Zombie Bird",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhen this creature enters or dies, mill two cards. (Put the top two cards of your library into your graveyard.)",
+    "manaCost": "{2}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Zombie",
+      "Bird"
+    ],
+    "power": "2",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters or dies, mill two cards.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "mill",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters or dies, mill two cards.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "mill",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ],
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "7e4da69ca5ae0b7e94052431d1857af4f40d06bb71a869d9cf43126590af0d03"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "name": "Chart a Course is cast for its printed cost and resolves",
+  "card": "05878e49-93ad-4144-9c50-a0bb86126c2e",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "05878e49-93ad-4144-9c50-a0bb86126c2e",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+            "label": "mine"
+          },
+          {
+            "card": "52f1b5a4-62ff-44de-80da-503d4e52d312"
+          },
+          {
+            "card": "f84d1291-1f82-4b67-a26e-b79624b4ce1d"
+          },
+          {
+            "card": "c107e271-5741-4a84-bfc4-3bc322972d0d"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

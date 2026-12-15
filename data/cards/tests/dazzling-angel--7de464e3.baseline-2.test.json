@@ -1,0 +1,32 @@
+{
+  "name": "Dazzling Angel has the characteristics it prints",
+  "card": "7de464e3-fae3-44cc-8233-776fc727c00a",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "7de464e3-fae3-44cc-8233-776fc727c00a",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

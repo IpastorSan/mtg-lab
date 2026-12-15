@@ -1,0 +1,119 @@
+{
+  "key": "4de0ccab-bb5d-4c7c-827e-36aa1d00b182",
+  "name": "Drake Hatcher",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Human Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Vigilance, prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nWhenever this creature deals combat damage to a player, put that many incubation counters on it.\nRemove three incubation counters from this creature: Create a 2/2 blue Drake creature token with flying.",
+    "manaCost": "{1}{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "power": "1",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Vigilance",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "prowess",
+      "reason": "prowess is not a keyword the engine implements",
+      "proposal": {
+        "name": "prowess",
+        "description": "Keyword: whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.",
+        "exampleParams": {
+          "kind": "prowess"
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Whenever this creature deals combat damage to a player, put that many incubation counters on it.",
+      "reason": "CounterKind has no incubation counter; and dealsDamage cannot be restricted to damage dealt to a player",
+      "proposal": {
+        "name": "incubationCounter",
+        "description": "Add \"incubation\" to CounterKind so effects and costs can put and remove incubation counters.",
+        "exampleParams": {
+          "on": {
+            "kind": "dealsDamage",
+            "combatOnly": true,
+            "object": {
+              "self": true
+            },
+            "to": "player"
+          },
+          "effects": [
+            {
+              "kind": "addCounters",
+              "target": {
+                "kind": "self"
+              },
+              "counter": "incubation",
+              "amount": {
+                "kind": "triggered",
+                "var": "amount"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Remove three incubation counters from this creature: Create a 2/2 blue Drake creature token with flying.",
+      "reason": "CounterKind has no incubation counter",
+      "proposal": {
+        "name": "incubationCounter",
+        "description": "Add \"incubation\" to CounterKind so effects and costs can put and remove incubation counters.",
+        "exampleParams": {
+          "costs": [
+            {
+              "kind": "removeCounters",
+              "what": {
+                "kind": "self"
+              },
+              "counter": "incubation",
+              "amount": 3
+            }
+          ],
+          "effects": [
+            {
+              "kind": "createToken",
+              "token": "token:drake",
+              "count": 1,
+              "controller": {
+                "kind": "controller"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "prowess: prowess is not a keyword the engine implements",
+      "Whenever this creature deals combat damage to a player, put that many incubation counters on it.: CounterKind has no incubation counter; and dealsDamage cannot be restricted to damage dealt to a player",
+      "Remove three incubation counters from this creature: Create a 2/2 blue Drake creature token with flying.: CounterKind has no incubation counter"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "f4a6a1a49d410db5122e5e70808d35e363a8536596d32385656c7ae3a46190b5"
+  }
+}

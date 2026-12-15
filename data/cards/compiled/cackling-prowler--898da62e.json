@@ -1,0 +1,80 @@
+{
+  "key": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+  "name": "Cackling Prowler",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Hyena Rogue",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nMorbid — At the beginning of your end step, if a creature died this turn, put a +1/+1 counter on this creature.",
+    "manaCost": "{3}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Hyena",
+      "Rogue"
+    ],
+    "power": "4",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Ward {2}",
+      "keyword": {
+        "kind": "ward",
+        "cost": [
+          {
+            "kind": "mana",
+            "mana": "{2}"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Morbid — At the beginning of your end step, if a creature died this turn, put a +1/+1 counter on this creature.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "endStep",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "interveningIf": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "dies",
+          "object": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "target": {
+            "kind": "self"
+          },
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "01c2862ca9ec1a7a80a5ca1a9a3b9e2a53b0609d98dcb8591e539ee48ebb9888"
+  }
+}

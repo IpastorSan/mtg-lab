@@ -1,0 +1,25 @@
+{
+  "name": "Courageous Goblin has the characteristics it prints",
+  "card": "c107e271-5741-4a84-bfc4-3bc322972d0d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "c107e271-5741-4a84-bfc4-3bc322972d0d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "key": "05878e49-93ad-4144-9c50-a0bb86126c2e",
+  "name": "Chart a Course",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Draw two cards. Then discard a card unless you attacked this turn.",
+    "manaCost": "{1}{U}",
+    "colors": [
+      "U"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Draw two cards. Then discard a card unless you attacked this turn.",
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "thisTurn",
+              "event": {
+                "kind": "attacks",
+                "object": {
+                  "controller": {
+                    "kind": "you"
+                  }
+                }
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "discard",
+              "player": {
+                "kind": "controller"
+              },
+              "amount": {
+                "kind": "const",
+                "value": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "8afa133f7f853c5217920e0c160506ff9fa54879fca5aa2d1ed97489380f403c"
+  }
+}

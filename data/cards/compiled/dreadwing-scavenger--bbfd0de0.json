@@ -1,0 +1,177 @@
+{
+  "key": "bbfd0de0-3558-4833-bae4-8efae44b7fff",
+  "name": "Dreadwing Scavenger",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Nightmare Bird",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhenever this creature enters or attacks, draw a card, then discard a card.\nThreshold — This creature gets +1/+1 and has deathtouch as long as there are seven or more cards in your graveyard.",
+    "manaCost": "{1}{U}{B}",
+    "colors": [
+      "B",
+      "U"
+    ],
+    "subtypes": [
+      "Nightmare",
+      "Bird"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature enters or attacks, draw a card, then discard a card.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        },
+        {
+          "kind": "discard",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature enters or attacks, draw a card, then discard a card.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        },
+        {
+          "kind": "discard",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "static",
+      "text": "Threshold — This creature gets +1/+1 and has deathtouch as long as there are seven or more cards in your graveyard.",
+      "effect": {
+        "kind": "modifyPt",
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        },
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      },
+      "condition": {
+        "kind": "compare",
+        "left": {
+          "kind": "count",
+          "of": {
+            "zone": "graveyard",
+            "controller": {
+              "kind": "you"
+            }
+          }
+        },
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 7
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Threshold — This creature gets +1/+1 and has deathtouch as long as there are seven or more cards in your graveyard.",
+      "effect": {
+        "kind": "grantKeywords",
+        "keywords": [
+          {
+            "kind": "deathtouch"
+          }
+        ],
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      },
+      "condition": {
+        "kind": "compare",
+        "left": {
+          "kind": "count",
+          "of": {
+            "zone": "graveyard",
+            "controller": {
+              "kind": "you"
+            }
+          }
+        },
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 7
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "4afb8edc127f4c4b2aa17377b6a38684286c79d38153b3f36bc2e566a36ed34f"
+  }
+}

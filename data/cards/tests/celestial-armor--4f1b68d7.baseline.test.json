@@ -1,0 +1,26 @@
+{
+  "name": "Celestial Armor has the characteristics it prints",
+  "card": "4f1b68d7-7d16-4bb1-af5f-f1708b23ca73",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4f1b68d7-7d16-4bb1-af5f-f1708b23ca73",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flash"
+      }
+    }
+  ]
+}

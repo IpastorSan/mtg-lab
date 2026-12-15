@@ -1,0 +1,64 @@
+{
+  "name": "Dawnwing Marshal is cast for its printed cost and resolves",
+  "card": "6640c234-8863-4670-a61f-ba6f59b60d69",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "6640c234-8863-4670-a61f-ba6f59b60d69",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+            "label": "mine"
+          },
+          {
+            "card": "52f1b5a4-62ff-44de-80da-503d4e52d312"
+          },
+          {
+            "card": "f84d1291-1f82-4b67-a26e-b79624b4ce1d"
+          },
+          {
+            "card": "c107e271-5741-4a84-bfc4-3bc322972d0d"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

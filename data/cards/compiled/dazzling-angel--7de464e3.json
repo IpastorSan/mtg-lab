@@ -1,0 +1,66 @@
+{
+  "key": "7de464e3-fae3-44cc-8233-776fc727c00a",
+  "name": "Dazzling Angel",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Angel",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhenever another creature you control enters, you gain 1 life.",
+    "manaCost": "{2}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Angel"
+    ],
+    "power": "2",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever another creature you control enters, you gain 1 life.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "other": true,
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "10c8a2db6ab5dbef1fbd4ff1b30d13de2bb16a645c02ab3ff2a9bd8d652ea22b"
+  }
+}

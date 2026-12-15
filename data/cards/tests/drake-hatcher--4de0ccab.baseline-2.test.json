@@ -1,0 +1,32 @@
+{
+  "name": "Drake Hatcher has the characteristics it prints",
+  "card": "4de0ccab-bb5d-4c7c-827e-36aa1d00b182",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4de0ccab-bb5d-4c7c-827e-36aa1d00b182",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    }
+  ]
+}

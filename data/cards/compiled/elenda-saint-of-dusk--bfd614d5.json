@@ -1,0 +1,165 @@
+{
+  "key": "bfd614d5-4c7f-416b-9cb2-bb167c0893a0",
+  "name": "Elenda, Saint of Dusk",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Legendary Creature — Vampire Knight",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Lifelink, hexproof from instants\nAs long as your life total is greater than your starting life total, Elenda gets +1/+1 and has menace. Elenda gets an additional +5/+5 as long as your life total is at least 10 greater than your starting life total.",
+    "manaCost": "{2}{W}{B}",
+    "colors": [
+      "B",
+      "W"
+    ],
+    "subtypes": [
+      "Vampire",
+      "Knight"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "4",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Lifelink",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "hexproof from instants",
+      "reason": "hexproof is all-or-nothing; no \"hexproof from\" a card type",
+      "proposal": {
+        "name": "hexproofFrom",
+        "description": "Keyword or cantBeTargeted option: can't be the target of opponents' spells/abilities matching a selector.",
+        "exampleParams": {
+          "kind": "hexproofFrom",
+          "selector": {
+            "types": [
+              "instant"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "As long as your life total is greater than your starting life total, Elenda gets +1/+1 and has menace.",
+      "effect": {
+        "kind": "modifyPt",
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        },
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      },
+      "condition": {
+        "kind": "compare",
+        "left": {
+          "kind": "life",
+          "player": {
+            "kind": "controller"
+          }
+        },
+        "op": "gt",
+        "right": {
+          "kind": "const",
+          "value": 20
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "As long as your life total is greater than your starting life total, Elenda gets +1/+1 and has menace.",
+      "effect": {
+        "kind": "grantKeywords",
+        "keywords": [
+          {
+            "kind": "menace"
+          }
+        ],
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      },
+      "condition": {
+        "kind": "compare",
+        "left": {
+          "kind": "life",
+          "player": {
+            "kind": "controller"
+          }
+        },
+        "op": "gt",
+        "right": {
+          "kind": "const",
+          "value": 20
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Elenda gets an additional +5/+5 as long as your life total is at least 10 greater than your starting life total.",
+      "effect": {
+        "kind": "modifyPt",
+        "power": {
+          "kind": "const",
+          "value": 5
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 5
+        },
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      },
+      "condition": {
+        "kind": "compare",
+        "left": {
+          "kind": "life",
+          "player": {
+            "kind": "controller"
+          }
+        },
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 30
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "hexproof from instants: hexproof is all-or-nothing; no \"hexproof from\" a card type"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "54f3d0eaaa2fd88961ce08801523280ab182de6c8919af94d0eb466685303aff"
+  }
+}

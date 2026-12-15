@@ -1,0 +1,32 @@
+{
+  "name": "Dreadwing Scavenger has the characteristics it prints",
+  "card": "bbfd0de0-3558-4833-bae4-8efae44b7fff",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "bbfd0de0-3558-4833-bae4-8efae44b7fff",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

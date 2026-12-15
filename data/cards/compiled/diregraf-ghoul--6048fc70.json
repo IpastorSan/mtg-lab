@@ -1,0 +1,44 @@
+{
+  "key": "6048fc70-0dcc-4b54-977d-16e240225f82",
+  "name": "Diregraf Ghoul",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Zombie",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "This creature enters tapped.",
+    "manaCost": "{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Zombie"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "This creature enters tapped.",
+      "effect": {
+        "kind": "entersTapped",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "2ec4d025418f39fb08c36f277110a67efb2528153d201335acda327b831c4aea"
+  }
+}

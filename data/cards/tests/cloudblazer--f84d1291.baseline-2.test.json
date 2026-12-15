@@ -1,0 +1,32 @@
+{
+  "name": "Cloudblazer has the characteristics it prints",
+  "card": "f84d1291-1f82-4b67-a26e-b79624b4ce1d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "f84d1291-1f82-4b67-a26e-b79624b4ce1d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}
