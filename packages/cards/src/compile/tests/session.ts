@@ -66,6 +66,25 @@ export interface TestedCard {
   readonly report: string | null;
 }
 
+/**
+ * The verdict a tested card goes into `support.json` with.
+ *
+ * A failure that is the translation's makes it `needs-review`; otherwise the
+ * card's own status stands. That keeps a `partial` card partial when its tests
+ * pass — or fail only on the line nobody could write, which the review loop
+ * classifies as a `vocabulary-gap` — rather than letting the test verdict
+ * overwrite the record of a gap that `cards gaps` reads.
+ */
+export function supportVerdict(
+  card: CardDef,
+  review: CardReview,
+): 'supported' | 'partial' | 'needs-review' {
+  if (review.failures.some((failure) => failure.kind === 'card-compile-wrong')) {
+    return 'needs-review';
+  }
+  return card.support.status === 'partial' ? 'partial' : 'supported';
+}
+
 /** How a run is asked for. */
 export interface TestRunOptions {
   /** The repository root, absolute. */
@@ -180,7 +199,13 @@ export class TestRun {
   writeSupport(results: readonly TestedCard[]): void {
     applySupport(
       join(this.#options.root, SUPPORT_PATH),
-      results.map((result) => ({ card: result.card, status: result.review.status })),
+      results.map((result) => ({
+        card: result.card,
+        status: supportVerdict(result.card, result.review),
+        ...(result.card.support.reasons === undefined
+          ? {}
+          : { reasons: result.card.support.reasons }),
+      })),
     );
   }
 
