@@ -366,6 +366,21 @@ describe('facetCounts', () => {
     expect(facets.colors).toContainEqual({ value: 'C', cards: 2 });
     expect(facets.rarities).toContainEqual({ value: 'mythic', cards: 1 });
     expect(facets.types).toContainEqual({ value: 'Land', cards: 1 });
+    expect(facets.roles).toEqual([]);
+  });
+
+  it('counts roles, most common first, and leaves prefixed tags out', () => {
+    const tag = db.prepare('INSERT INTO card_tags (oracle_id, tag, source) VALUES (?, ?, ?)');
+    tag.run('oracle-Murder', 'removal-creature', 'clef');
+    tag.run('oracle-Murder', 'removal-creature', 'manual');
+    tag.run('oracle-Shock', 'removal-creature', 'clef');
+    tag.run('oracle-Shock', 'speed:instant', 'clef');
+    tag.run('oracle-Plains', 'ramp', 'clef');
+
+    expect(facetCounts(db).roles).toEqual([
+      { value: 'removal-creature', cards: 2 },
+      { value: 'ramp', cards: 1 },
+    ]);
   });
 });
 

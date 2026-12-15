@@ -162,6 +162,13 @@ export interface FacetCounts {
   readonly colors: readonly FacetCount<CardColor>[];
   readonly rarities: readonly FacetCount<CardRarity>[];
   readonly types: readonly FacetCount<CardType>[];
+  /**
+   * The roles `cards tag` gave the pool (`removal-creature`, `ramp`…), most
+   * common first; empty until it has run. A prefixed tag (`speed:instant`,
+   * `archetype:aggro`) says how a card plays rather than what job it does, and
+   * is left out.
+   */
+  readonly roles: readonly FacetCount[];
 }
 
 /** A value bound to one `?` of a filter's SQL. */
@@ -620,6 +627,13 @@ export function facetCounts(db: DatabaseSync): FacetCounts {
     colors: CARD_COLORS.map((color) => ({ value: color, cards: byColor.get(color) ?? 0 })),
     rarities: CARD_RARITIES.map((rarity) => ({ value: rarity, cards: byRarity.get(rarity) ?? 0 })),
     types: CARD_TYPES.map((type) => ({ value: type, cards: num(typeSums, type) })),
+    roles: db
+      .prepare(
+        `SELECT tag, COUNT(DISTINCT oracle_id) AS n FROM card_tags
+         WHERE instr(tag, ':') = 0 GROUP BY tag ORDER BY n DESC, tag`,
+      )
+      .all()
+      .map((row) => ({ value: str(row, 'tag'), cards: num(row, 'n') })),
   };
 }
 
