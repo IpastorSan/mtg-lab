@@ -98,16 +98,28 @@ export interface CompileMissingOptions {
 /** The deck's main-deck cards the engine cannot simulate, what each needs, and its entry. */
 function missingCards(ctx: ToolContext, deck: Deck): { card: MissingCard; entry: DeckEntry }[] {
   const { support } = ctx;
-  return deck.main.flatMap((entry) => {
+  // By oracle id, as deck_validate counts them: two printings are one card.
+  const byCard = new Map<string, { card: MissingCard; entry: DeckEntry }>();
+  for (const entry of deck.main) {
     const card = cardOf(entry, ctx.pool);
-    if (card === undefined) return [];
+    if (card === undefined) continue;
+    const seen = byCard.get(card.oracleId);
+    if (seen !== undefined) {
+      const count = seen.card.count + entry.count;
+      byCard.set(card.oracleId, { card: { ...seen.card, count }, entry: { ...seen.entry, count } });
+      continue;
+    }
     const status = simulatable(support, card.oracleId);
-    if (status === 'supported') return [];
+    if (status === 'supported') continue;
     const route: MissingRoute =
       status === 'not compiled yet' || status === 'needs-review' ? 'translate' : 'engine';
     const reasons = support[card.oracleId]?.reasons ?? [];
-    return [{ card: { name: card.name, count: entry.count, status, reasons, route }, entry }];
-  });
+    byCard.set(card.oracleId, {
+      card: { name: card.name, count: entry.count, status, reasons, route },
+      entry,
+    });
+  }
+  return [...byCard.values()];
 }
 
 /** A reason on one line, cut to fit a list. */
@@ -178,12 +190,10 @@ export async function compileMissingCards(
       ({ entry }) => entry.oracleId !== null && support[entry.oracleId]?.status === 'supported',
     )
     .map(({ card }) => card.name);
-  const bundles = existsSync(dir)
-    ? readdirSync(dir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && existsSync(join(dir, entry.name, 'bundle.md')))
-        .map((entry) => entry.name)
-        .sort()
-    : [];
+  const bundles = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(dir, entry.name, 'bundle.md')))
+    .map((entry) => entry.name)
+    .sort();
 
   lines.push(
     'To translate:',

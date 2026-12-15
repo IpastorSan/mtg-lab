@@ -64,9 +64,17 @@ function text(content: Message['content']): string {
 interface Candidate {
   readonly name: string;
   readonly manaValue: number;
-  /** Copies that may be added: those owned, or four when wildcards may be spent. */
-  readonly owned: number;
+  /** Copies the deck may hold: those owned, or four when wildcards may be spent. */
+  readonly copies: number;
   readonly wildcard: boolean;
+}
+
+/** The mana value of a cost: generic symbols count their number, X nothing, the rest one. */
+function manaValue(cost: string): number {
+  return (cost.match(/\{[^}]+\}/g) ?? []).reduce((total, symbol) => {
+    const inner = symbol.slice(1, -1);
+    return total + (/^\d+$/.test(inner) ? Number(inner) : inner === 'X' ? 0 : 1);
+  }, 0);
 }
 
 /**
@@ -76,14 +84,9 @@ interface Candidate {
 function redManaValue(cost: string): number | null {
   const symbols = cost.match(/\{[^}]+\}/g);
   if (symbols === null || symbols.join('') !== cost || !symbols.includes('{R}')) return null;
-  let total = 0;
-  for (const symbol of symbols) {
-    const inner = symbol.slice(1, -1);
-    if (inner === 'R') total += 1;
-    else if (/^\d+$/.test(inner)) total += Number(inner);
-    else return null;
-  }
-  return total;
+  return symbols.every((symbol) => symbol === '{R}' || /^\{\d+\}$/.test(symbol))
+    ? manaValue(cost)
+    : null;
 }
 
 /**
@@ -110,17 +113,17 @@ function candidates(results: readonly string[], wildcards = false): Candidate[] 
       const cost = cell(cells, 'cost');
       const owned = cell(cells, 'owned');
       if (name === undefined || cost === undefined || owned === undefined) continue;
-      const manaValue = redManaValue(cost);
+      const value = redManaValue(cost);
       const wildcard = wildcards && owned.startsWith('0 (');
-      const copies = wildcards ? MAX_COPIES : Number(owned);
-      if (cell(cells, 'sim') !== 'supported' || manaValue === null || !(copies > 0)) continue;
+      const copies = wildcards ? MAX_COPIES : Math.min(Number(owned), MAX_COPIES);
+      if (cell(cells, 'sim') !== 'supported' || value === null || !(copies > 0)) continue;
       if (cell(cells, 'type')?.includes('Land') === true) continue;
-      byName.set(name, { name, manaValue, owned: Math.min(copies, MAX_COPIES), wildcard });
+      byName.set(name, { name, manaValue: value, copies, wildcard });
     }
   }
   return [...byName.values()].sort(
     (a, b) =>
-      Number(a.wildcard) - Number(b.wildcard) || a.manaValue - b.manaValue || b.owned - a.owned,
+      Number(a.wildcard) - Number(b.wildcard) || a.manaValue - b.manaValue || b.copies - a.copies,
   );
 }
 
@@ -130,7 +133,7 @@ function adds(pool: readonly Candidate[], taken: ReadonlyMap<string, number>, wa
   let left = wanted;
   for (const card of pool) {
     if (left <= 0) break;
-    const count = Math.min(card.owned - (taken.get(card.name) ?? 0), left);
+    const count = Math.min(card.copies - (taken.get(card.name) ?? 0), left);
     if (count <= 0) continue;
     calls.push(['deck_add', { name: card.name, count }]);
     left -= count;
@@ -317,12 +320,12 @@ function shownCards(shown: string): ShownCard[] {
     }
     const card = /^ {2}(\d+) (.+?)(?: ((?:\{[^}]+\})+))?$/.exec(line);
     if (card === null || group === '') continue;
-    const symbols = card[3]?.match(/\{[^}]+\}/g) ?? [];
-    const manaValue = symbols.reduce((total, symbol) => {
-      const inner = symbol.slice(1, -1);
-      return total + (/^\d+$/.test(inner) ? Number(inner) : inner === 'X' ? 0 : 1);
-    }, 0);
-    cards.push({ name: card[2] ?? '', count: Number(card[1]), manaValue, land: group === 'Land' });
+    cards.push({
+      name: card[2] ?? '',
+      count: Number(card[1]),
+      manaValue: manaValue(card[3] ?? ''),
+      land: group === 'Land',
+    });
   }
   return cards;
 }

@@ -173,7 +173,7 @@ describe('simulate_deck', () => {
     );
 
     expect(result.isError).toBe(false);
-    expect(seats).toEqual(['greedy', 'greedy']);
+    expect(seats).toEqual(['greedy']);
     expect(played.map((match) => [match.deckB.deck.name, match.games, match.seed])).toEqual([
       ['Aerial Domination', 4, 'deckbuilder-aerial-domination'],
       ['Cat Attack', 4, 'deckbuilder-cat-attack'],
@@ -202,7 +202,11 @@ describe('simulate_deck', () => {
       turnLimit: 1,
     });
     // One loss each: the lower win rate is the worse matchup.
-    expect(sim?.mostLost).toEqual(['Cat Attack', 'Goblins Everywhere!', 'Aerial Domination']);
+    expect(sim?.mostLost.map((m) => m.opponent)).toEqual([
+      'Cat Attack',
+      'Goblins Everywhere!',
+      'Aerial Domination',
+    ]);
     expect(sim?.at).toBe(now.toISOString());
     expect(result.text).toBe(
       [
@@ -235,8 +239,11 @@ describe('simulate_deck', () => {
       'Cat Attack',
       'Goblins Everywhere!',
     ]);
-    expect(named.seats).toEqual(['clef', 'clef']);
-    expect(result.details?.mostLost).toEqual(['Cat Attack', 'Goblins Everywhere!']);
+    expect(named.seats).toEqual(['clef']);
+    expect(result.details?.mostLost.map((m) => m.opponent)).toEqual([
+      'Cat Attack',
+      'Goblins Everywhere!',
+    ]);
   });
 
   it('names the cards the deck played without, and what the starters lost', async () => {

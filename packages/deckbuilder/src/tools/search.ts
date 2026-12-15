@@ -214,6 +214,7 @@ export async function searchCardsTool(
     ...(ctx.cacheRoot === undefined ? {} : { cacheRoot: ctx.cacheRoot }),
     ...(params.rerank === undefined ? {} : { rerank: params.rerank }),
   });
+  const { support } = ctx;
   const details: SearchDetails = {
     query: params.query,
     mode: result.mode,
@@ -231,7 +232,7 @@ export async function searchCardsTool(
       oracleText: card.oracleText,
       owned,
       wildcard: owned > 0 ? null : card.rarityBest,
-      simulatable: simulatable(ctx.support, card.oracleId),
+      simulatable: simulatable(support, card.oracleId),
       explain: explain ?? null,
     })),
   };

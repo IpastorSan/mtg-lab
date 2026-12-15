@@ -66,7 +66,7 @@ export function liveSupport(path: string | null): () => SupportIndex {
   let read: { at: number; index: SupportIndex } | null = null;
   return () => {
     if (path === null) return {};
-    const at = existsSync(path) ? statSync(path).mtimeMs : -1;
+    const at = statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? -1;
     if (read?.at !== at) read = { at, index: at < 0 ? {} : readSupport(path) };
     return read.index;
   };

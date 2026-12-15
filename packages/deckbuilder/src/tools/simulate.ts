@@ -28,6 +28,7 @@ import {
   runMatch,
   seat,
   slug,
+  strippedCount,
   writeJson,
   type GameProgress,
   type LoadedDeck,
@@ -69,31 +70,25 @@ export interface ArenaSimulatorOptions {
 }
 
 /**
- * The arena itself: the compiled cards read once per simulation — a compile
- * between two runs is in the second — and one seat per pilot name.
+ * The arena itself: the compiled cards read once per simulation, so a compile
+ * between two runs is in the second.
  */
 export function arenaSimulator(options: ArenaSimulatorOptions = {}): Simulator {
   const source = deckSource(options.root ?? repoRoot());
   const compiled = readCompiled(source);
   const oracle = oracleFromCards(compiled.cards);
   const { classifier } = options;
-  const seats = new Map<PilotName, Seat>();
   return {
     starters: listStandardStarters(),
     cardsDir: source.cardsDir,
     load: (path) => loadDeck(path, source, compiled),
-    seat: (pilot) => {
-      let made = seats.get(pilot);
-      if (made === undefined) {
-        const clef =
-          pilot !== 'clef' || classifier === undefined
-            ? {}
-            : { classifier: typeof classifier === 'function' ? classifier() : classifier };
-        made = seat(pilot, { oracle, ...clef });
-        seats.set(pilot, made);
-      }
-      return made;
-    },
+    seat: (pilot) =>
+      seat(pilot, {
+        oracle,
+        ...(pilot !== 'clef' || classifier === undefined
+          ? {}
+          : { classifier: typeof classifier === 'function' ? classifier() : classifier }),
+      }),
     play: runMatch,
   };
 }
@@ -113,9 +108,8 @@ export interface SimulateParams {
   readonly starters?: number;
   /** Starter decks by name or file name, instead of the first `starters`. */
   readonly opponents?: readonly string[];
-  /** Who flies the deck — and the opponents, unless `opponentPilot` says otherwise. */
+  /** Who flies both decks. */
   readonly pilot?: string;
-  readonly opponentPilot?: string;
 }
 
 /** One opponent's games. */
@@ -141,14 +135,14 @@ export interface Simulation {
   /** The main deck it was run on, so a later `deck_show` can tell whether it still is. */
   readonly fingerprint: string;
   readonly at: string;
+  /** Who flew both decks. */
   readonly pilot: PilotName;
-  readonly opponentPilot: PilotName;
   readonly gamesPerOpponent: number;
   readonly turnLimit: number;
   readonly matchups: readonly Matchup[];
   readonly total: Omit<Matchup, 'opponent' | 'opponentDropped'>;
-  /** Up to three opponents, most losses first. */
-  readonly mostLost: readonly string[];
+  /** Up to three matchups, most losses first. */
+  readonly mostLost: readonly Matchup[];
   /** What the deck played without. */
   readonly dropped: readonly Stripped[];
   /** Where the games are. */
@@ -187,10 +181,6 @@ function wholeNumber(value: number | undefined, fallback: number, max: number, w
     : `${what} must be a whole number from 1 to ${String(max)}, not ${String(n)}`;
 }
 
-function badPilot(what: string, name: string): string {
-  return `${what} must be one of ${PILOT_NAMES.join(', ')}, not "${name}"`;
-}
-
 const fold = (name: string): string => slug(name.replace(/\.json$/, ''));
 
 /** The starter files the request names, or a sentence saying which name matched none. */
@@ -212,10 +202,6 @@ function opponentsOf(params: SimulateParams, starters: readonly string[]): strin
     chosen.push(path);
   }
   return chosen;
-}
-
-function droppedCount(loaded: LoadedDeck): number {
-  return loaded.stripped.reduce((sum, entry) => sum + entry.count, 0);
 }
 
 function strippedStatus(entry: Stripped): string {
@@ -240,9 +226,9 @@ export async function simulateDeck(
   const games = wholeNumber(params.games, DEFAULT_GAMES, MAX_GAMES, 'games');
   if (typeof games === 'string') return failure(games);
   const pilot = params.pilot ?? DEFAULT_PILOT;
-  if (!isPilotName(pilot)) return failure(badPilot('pilot', pilot));
-  const opponentPilot = params.opponentPilot ?? pilot;
-  if (!isPilotName(opponentPilot)) return failure(badPilot('opponentPilot', opponentPilot));
+  if (!isPilotName(pilot)) {
+    return failure(`pilot must be one of ${PILOT_NAMES.join(', ')}, not "${pilot}"`);
+  }
 
   const simulator =
     typeof options.simulator === 'function' ? options.simulator() : options.simulator;
@@ -263,8 +249,8 @@ export async function simulateDeck(
     );
   }
 
-  const agentA = simulator.seat(pilot);
-  const agentB = simulator.seat(opponentPilot);
+  // One seat for both decks: a seat hands out a fresh pilot per game.
+  const flown = simulator.seat(pilot);
   const matchups: Matchup[] = [];
   let stopped = false;
   for (const [index, path] of opponents.entries()) {
@@ -290,8 +276,8 @@ export async function simulateDeck(
     const { summary } = await simulator.play({
       deckA: subject,
       deckB: opponent,
-      agentA,
-      agentB,
+      agentA: flown,
+      agentB: flown,
       games,
       seed: `deckbuilder-${slug(name)}`,
       parallelism: PARALLELISM,
@@ -311,7 +297,7 @@ export async function simulateDeck(
       winRate: summary.winRate,
       meanTurns: summary.turns.mean,
       turnLimit: tally.turnLimit,
-      opponentDropped: droppedCount(opponent),
+      opponentDropped: strippedCount(opponent),
     });
   }
 
@@ -324,7 +310,6 @@ export async function simulateDeck(
     fingerprint: deckFingerprint(deck),
     at: (options.now ?? new Date()).toISOString(),
     pilot,
-    opponentPilot,
     gamesPerOpponent: games,
     turnLimit: DEFAULT_TURN_LIMIT,
     matchups,
@@ -341,8 +326,7 @@ export async function simulateDeck(
     mostLost: matchups
       .filter((m) => m.losses > 0)
       .sort((a, b) => b.losses - a.losses || a.winRate - b.winRate)
-      .slice(0, 3)
-      .map((m) => m.opponent),
+      .slice(0, 3),
     dropped: subject.stripped,
     outDir,
     stopped,
@@ -353,10 +337,6 @@ export async function simulateDeck(
 /** The simulation as the model reads it: the numbers, then what they are worth. */
 export function formatSimulation(sim: Simulation): string {
   const { total } = sim;
-  const pilots =
-    sim.pilot === sim.opponentPilot
-      ? `${sim.pilot} on both sides`
-      : `${sim.pilot} vs ${sim.opponentPilot}`;
   const limitNote =
     total.turnLimit === 0
       ? 'no game hit the turn limit'
@@ -364,7 +344,7 @@ export function formatSimulation(sim: Simulation): string {
   const failedNote = total.failed === 0 ? '' : `; ${String(total.failed)} failed to play`;
   const lines = [
     `Simulated "${sim.deck}": ${String(sim.gamesPerOpponent)} games against each of ` +
-      `${String(sim.matchups.length)} starters (${pilots}, turn limit ${String(sim.turnLimit)}).` +
+      `${String(sim.matchups.length)} starters (${sim.pilot} on both sides, turn limit ${String(sim.turnLimit)}).` +
       (sim.stopped ? ' Stopped early: the rest were not played.' : ''),
     `Overall: ${record(total)}, ${percent(total.winRate)} won, ${total.meanTurns.toFixed(1)} ` +
       `turns on average; ${limitNote}${failedNote}.`,
@@ -375,13 +355,10 @@ export function formatSimulation(sim: Simulation): string {
       ),
     ),
   ];
-  const lost = sim.matchups.filter((m) => sim.mostLost.includes(m.opponent));
   lines.push(
     sim.mostLost.length === 0
       ? 'Most lost: none, no game was lost.'
       : `Most lost: ${sim.mostLost
-          .map((name) => lost.find((m) => m.opponent === name))
-          .filter((m) => m !== undefined)
           .map((m) => `${m.opponent} (${String(m.losses)} of ${String(m.games)})`)
           .join(', ')}.`,
   );
@@ -413,7 +390,10 @@ export function formatSimulation(sim: Simulation): string {
  */
 export function simulationLine(sim: Simulation, deck: Deck): string {
   const when = deckFingerprint(deck) === sim.fingerprint ? 'this list' : 'an earlier list';
-  const most = sim.mostLost.length === 0 ? '' : `; most lost to ${sim.mostLost.join(', ')}`;
+  const most =
+    sim.mostLost.length === 0
+      ? ''
+      : `; most lost to ${sim.mostLost.map((m) => m.opponent).join(', ')}`;
   return (
     `Last simulation (${when}, ${sim.pilot}): ${percent(sim.total.winRate)} won over ` +
     `${String(sim.total.games)} games against ${String(sim.matchups.length)} starters${most}.`
