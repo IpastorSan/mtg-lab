@@ -1,0 +1,89 @@
+{
+  "name": "Tribute to Hunger gains its caster life equal to the toughness of the creature the opponent sacrificed",
+  "card": "dc5a501c-e16c-4d4b-a510-70a14272473e",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "dc5a501c-e16c-4d4b-a510-70a14272473e",
+            "label": "tribute"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "3191c6ca-4d25-4ba3-bfe1-4aeab1295573",
+            "label": "baloth"
+          },
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "lions"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "tribute",
+      "targets": [
+        "player:1"
+      ]
+    },
+    {
+      "kind": "pass"
+    },
+    {
+      "kind": "pass"
+    },
+    {
+      "kind": "decide",
+      "decision": "chooseCards",
+      "ids": [
+        "baloth"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "baloth",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "zone",
+      "card": "lions",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "life",
+      "player": 0,
+      "value": 24
+    },
+    {
+      "kind": "life",
+      "player": 1,
+      "value": 20
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

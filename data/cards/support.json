@@ -841,10 +841,7 @@
   },
   "dc5a501c-e16c-4d4b-a510-70a14272473e": {
     "name": "Tribute to Hunger",
-    "status": "partial",
-    "reasons": [
-      "You gain life equal to that creature's toughness.: Amount has powerOf but no toughnessOf, so the sacrificed creature's toughness cannot be read."
-    ]
+    "status": "partial"
   },
   "de1e1352-adb2-4ac1-bb2a-ee654d5c727d": {
     "name": "Leonin Vanguard",
@@ -965,10 +962,7 @@
   },
   "fbfa19ca-98bb-4c7d-a04e-920a8aafb031": {
     "name": "Felling Blow",
-    "status": "partial",
-    "reasons": [
-      "Then that creature deals damage equal to its power to target creature an opponent controls.: dealDamage always uses the ability's source; a creature other than the source dealing damage (a \"bite\") has no source field"
-    ]
+    "status": "partial"
   },
   "fd28fe55-36cd-4242-8dd4-edb58fbb9895": {
     "name": "Exclusion Mage",

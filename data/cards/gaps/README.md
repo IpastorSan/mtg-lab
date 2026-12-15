@@ -8,7 +8,6 @@ be played.
 
 | Waiting | Cards | Gap | What it would do |
 | --- | --- | --- | --- |
-| 8 | 1 | `dealDamage.source` | An optional source on dealDamage so another object deals the damage, with its lifelink, deathtouch and colour (one-sided fight, CR 120.3). |
 | 5 | 2 | `costChoice` | A Cost variant offering alternatives, one of which the player pays. |
 | 5 | 2 | `selfCostModification` | A cost change that applies to the card itself while it is being cast, gated by a condition. |
 | 4 | 1 | `activationLimit` | Limit how many times an activated ability may be activated over the game (or per turn). |
@@ -34,7 +33,6 @@ be played.
 | 2 | 1 | `ObjectSelector.excludingSubtypes` | A selector field listing subtypes the object must not have, for "non-Bear", "non-Human" and the like. |
 | 2 | 1 | `reflexiveTrigger` | An effect that, when the preceding effects happened, puts a triggered ability with its own targets on the stack ("When you do, …", CR 603.12). |
 | 2 | 1 | `revealUntil` | Reveal cards from the top of a player's library until one matching a selector is revealed; put that one in a zone and the rest on the bottom in a random order. |
-| 2 | 1 | `toughnessOf` | An Amount reading an object's current (or last-known) toughness, the mirror of powerOf. |
 | 2 | 1 | `wouldDealDamage` | A replacement event for damage an object is about to deal, so "prevent all combat damage dealt by this creature" can be said. |
 | 1 | 1 | `additionalCombatPhase` | Add an extra combat phase after the current one; plus a trigger flag `firstTimeEachTurn`. |
 | 1 | 1 | `addMana.spendOnly` | A restriction on mana an ability adds: it may only be spent on spells matching a selector. |
