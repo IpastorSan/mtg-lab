@@ -1,0 +1,99 @@
+{
+  "key": "3f008b57-6471-4785-9571-3b90193da7e2",
+  "name": "Ashroot Animist",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Lizard Druid",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Trample\nWhenever this creature attacks, another target creature you control gains trample and gets +X/+X until end of turn, where X is this creature's power.",
+    "manaCost": "{2}{R}{G}",
+    "colors": [
+      "G",
+      "R"
+    ],
+    "subtypes": [
+      "Lizard",
+      "Druid"
+    ],
+    "power": "4",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Trample",
+      "keyword": {
+        "kind": "trample"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature attacks, another target creature you control gains trample and gets +X/+X until end of turn, where X is this creature's power.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            },
+            "other": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "gainKeyword",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "keywords": [
+            {
+              "kind": "trample"
+            }
+          ],
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "powerOf",
+            "object": {
+              "kind": "self"
+            }
+          },
+          "toughness": {
+            "kind": "powerOf",
+            "object": {
+              "kind": "self"
+            }
+          },
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "ab3415943271611da89d582a14822f5e08bf5c0a49e461baf16449d61fdcedf2"
+  }
+}

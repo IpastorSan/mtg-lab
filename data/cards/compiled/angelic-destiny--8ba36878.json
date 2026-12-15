@@ -1,0 +1,131 @@
+{
+  "key": "8ba36878-0816-44c7-b543-8ebfc28c2ecd",
+  "name": "Angelic Destiny",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Enchantment — Aura",
+    "types": [
+      "enchantment"
+    ],
+    "oracleText": "Enchant creature\nEnchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.\nWhen enchanted creature dies, return this card to its owner's hand.",
+    "manaCost": "{2}{W}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Aura"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Enchant creature",
+      "keyword": {
+        "kind": "enchant",
+        "selector": {
+          "types": [
+            "creature"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "enchanted"
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 4
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 4
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.",
+      "effect": {
+        "kind": "grantKeywords",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "enchanted"
+          }
+        },
+        "keywords": [
+          {
+            "kind": "flying"
+          },
+          {
+            "kind": "firstStrike"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.",
+      "effect": {
+        "kind": "addTypes",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "enchanted"
+          }
+        },
+        "subtypes": [
+          "Angel"
+        ]
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "When enchanted creature dies, return this card to its owner's hand.",
+      "reason": "A trigger's ObjectSelector cannot name the creature this Aura enchants (no `enchanted` filter on an event).",
+      "proposal": {
+        "name": "enchantedBySelf",
+        "description": "ObjectSelector field matching the permanent the source Aura or Equipment is attached to, read with last-known information when it dies.",
+        "exampleParams": {
+          "on": {
+            "kind": "dies",
+            "object": {
+              "enchantedBySelf": true
+            }
+          },
+          "zones": [
+            "battlefield",
+            "graveyard"
+          ],
+          "effects": [
+            {
+              "kind": "returnToHand",
+              "target": {
+                "kind": "self"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "When enchanted creature dies, return this card to its owner's hand.: A trigger's ObjectSelector cannot name the creature this Aura enchants (no `enchanted` filter on an event)."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "e287184f66c15a6e773c94d7f6e45d4bf0e38880f3fa92f3535f242d1ed51d22"
+  }
+}

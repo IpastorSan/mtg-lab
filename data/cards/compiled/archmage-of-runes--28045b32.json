@@ -1,0 +1,124 @@
+{
+  "key": "28045b32-4c1a-40e5-a15d-524d0f8fe6ec",
+  "name": "Archmage of Runes",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Giant Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Instant and sorcery spells you cast cost {1} less to cast.\nWhenever you cast an instant or sorcery spell, draw a card.",
+    "manaCost": "{3}{U}{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Giant",
+      "Wizard"
+    ],
+    "power": "3",
+    "toughness": "6"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Instant and sorcery spells you cast cost {1} less to cast.",
+      "effect": {
+        "kind": "costModification",
+        "affects": {
+          "types": [
+            "instant"
+          ]
+        },
+        "caster": {
+          "kind": "you"
+        },
+        "generic": {
+          "kind": "const",
+          "value": -1
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Instant and sorcery spells you cast cost {1} less to cast.",
+      "effect": {
+        "kind": "costModification",
+        "affects": {
+          "types": [
+            "sorcery"
+          ]
+        },
+        "caster": {
+          "kind": "you"
+        },
+        "generic": {
+          "kind": "const",
+          "value": -1
+        }
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you cast an instant or sorcery spell, draw a card.",
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        },
+        "spell": {
+          "types": [
+            "instant"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you cast an instant or sorcery spell, draw a card.",
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        },
+        "spell": {
+          "types": [
+            "sorcery"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d9ff8dbea26011421991fc45292f3baa33ff753e19ae910c7ffa88067e1dbe51"
+  }
+}

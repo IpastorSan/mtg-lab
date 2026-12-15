@@ -1,0 +1,68 @@
+{
+  "key": "916cb70f-3b06-48ed-972d-75f805aa0892",
+  "name": "Brineborn Cutthroat",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Merfolk Pirate",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nWhenever you cast a spell during an opponent's turn, put a +1/+1 counter on this creature.",
+    "manaCost": "{1}{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Merfolk",
+      "Pirate"
+    ],
+    "power": "2",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flash",
+      "keyword": {
+        "kind": "flash"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you cast a spell during an opponent's turn, put a +1/+1 counter on this creature.",
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        }
+      },
+      "condition": {
+        "kind": "not",
+        "condition": {
+          "kind": "isYourTurn"
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          },
+          "target": {
+            "kind": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "745f9823520d2f71c8e67ca69f4f5cbada29bbb36a1608e427a248e76c0212f7"
+  }
+}

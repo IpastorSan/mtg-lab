@@ -1,6 +1,21 @@
 {
+  "0f5a3a09-2f07-4774-9e0f-e99d9a444166": {
+    "name": "Aurelia, the Warleader",
+    "status": "partial",
+    "reasons": [
+      "Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.: No additional-combat-phase effect, and no 'first time each turn' trigger limit."
+    ]
+  },
+  "17ce2c17-b69b-4ebf-9c3c-c64e771af101": {
+    "name": "Alesha, Who Laughs at Fate",
+    "status": "supported"
+  },
   "1b9ec782-0ba1-41f1-bc39-d3302494ecb3": {
     "name": "Bake into a Pie",
+    "status": "supported"
+  },
+  "28045b32-4c1a-40e5-a15d-524d0f8fe6ec": {
+    "name": "Archmage of Runes",
     "status": "supported"
   },
   "28a52ba1-95da-44e1-8ac5-0dc23c902394": {
@@ -15,6 +30,14 @@
     "name": "Rumbling Baloth",
     "status": "supported"
   },
+  "396cc8ce-9efa-4fc7-90a6-b439b2b021db": {
+    "name": "Battlesong Berserker",
+    "status": "supported"
+  },
+  "3f008b57-6471-4785-9571-3b90193da7e2": {
+    "name": "Ashroot Animist",
+    "status": "supported"
+  },
   "4b7ac066-e5c7-43e6-9e7e-2739b24a905d": {
     "name": "Serra Angel",
     "status": "supported"
@@ -23,9 +46,20 @@
     "name": "Vengeful Bloodwitch",
     "status": "supported"
   },
+  "4e473298-0b67-42b8-90a8-3bcdd73da473": {
+    "name": "Bigfin Bouncer",
+    "status": "supported"
+  },
   "4fb9c040-c684-4ba8-970e-58313af5584a": {
     "name": "Wildwood Patrol",
     "status": "supported"
+  },
+  "540693f3-985c-4a4a-945c-c957c5aad395": {
+    "name": "Arbiter of Woe",
+    "status": "partial",
+    "reasons": [
+      "As an additional cost to cast this spell, sacrifice a creature.: Additional casting costs exist only on `spell` abilities; a permanent spell has nowhere to carry one."
+    ]
   },
   "56719f6a-1a6c-4c0a-8d21-18f7d7350b68": {
     "name": "Swamp",
@@ -43,6 +77,13 @@
     "name": "Llanowar Elves",
     "status": "supported"
   },
+  "68cc5065-0514-4adf-885f-da554e1db00a": {
+    "name": "Abyssal Harvester",
+    "status": "partial",
+    "reasons": [
+      "{T}: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control.: No token-copy effect, no 'put into a graveyard this turn' selector field."
+    ]
+  },
   "697c851d-8475-479e-8783-cebdbe9a892d": {
     "name": "Molten Ravager",
     "status": "supported"
@@ -51,8 +92,44 @@
     "name": "Woodland Mystic",
     "status": "supported"
   },
+  "6a381121-9134-489c-8c7e-44be1936b0e2": {
+    "name": "Apothecary Stomper",
+    "status": "partial",
+    "reasons": [
+      "When this creature enters, choose one —: No modal shape: a trigger cannot offer a choice between modes.",
+      "• Put two +1/+1 counters on target creature you control.: Mode of a modal trigger; needs `modal`.",
+      "• You gain 4 life.: Mode of a modal trigger; needs `modal`."
+    ]
+  },
+  "6a92b011-fd01-4b6a-a17c-73ac1967ff98": {
+    "name": "Axgard Cavalry",
+    "status": "supported"
+  },
   "79d99305-b3dd-4687-af69-bf4b28704aae": {
     "name": "Goblin Gang Leader",
+    "status": "supported"
+  },
+  "7da19fc5-cb85-4ec7-beea-95210378bbfe": {
+    "name": "Balmor, Battlemage Captain",
+    "status": "supported"
+  },
+  "8a7183cc-161c-444d-a889-a17519c8061b": {
+    "name": "Arcanis the Omnipotent",
+    "status": "supported"
+  },
+  "8ba36878-0816-44c7-b543-8ebfc28c2ecd": {
+    "name": "Angelic Destiny",
+    "status": "partial",
+    "reasons": [
+      "When enchanted creature dies, return this card to its owner's hand.: A trigger's ObjectSelector cannot name the creature this Aura enchants (no `enchanted` filter on an event)."
+    ]
+  },
+  "916cb70f-3b06-48ed-972d-75f805aa0892": {
+    "name": "Brineborn Cutthroat",
+    "status": "supported"
+  },
+  "95e94dea-5ac0-4d6f-adec-ca147aee861f": {
+    "name": "Ajani's Pridemate",
     "status": "supported"
   },
   "994db177-03f5-43dd-bf7b-2994e8d430d3": {
@@ -103,12 +180,24 @@
     "name": "Plains",
     "status": "supported"
   },
+  "ce45d6bd-74e3-401b-983d-028d3fb942da": {
+    "name": "Billowing Shriekmass",
+    "status": "supported"
+  },
   "d481630c-83c4-47d2-a770-db331154d2b9": {
     "name": "Skyraker Giant",
     "status": "supported"
   },
   "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc": {
     "name": "Typhoid Rats",
+    "status": "supported"
+  },
+  "db794af5-ba2e-4b10-b213-e481e8a50432": {
+    "name": "Beast-Kin Ranger",
+    "status": "supported"
+  },
+  "dfec65a0-6fb6-463d-aa62-e84a427db217": {
+    "name": "Arahbo, the First Fang",
     "status": "supported"
   },
   "e666bae7-dd51-4921-8b89-7e8d423caba0": {
@@ -123,9 +212,39 @@
     "name": "Anthem of Champions",
     "status": "supported"
   },
+  "f28b21a6-f7ce-437a-8c5b-0423cb55cefb": {
+    "name": "Banishing Light",
+    "status": "partial",
+    "reasons": [
+      "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.: ObjectSelector cannot exclude a card type ('nonland')."
+    ]
+  },
   "f84c30e7-2ea8-43ff-9356-1f907558cfd9": {
     "name": "Aegis Turtle",
     "status": "supported"
+  },
+  "f9db72dc-9a5b-48a4-a86e-7464d9a2166a": {
+    "name": "Abrade",
+    "status": "partial",
+    "reasons": [
+      "Choose one —: No modal shape: the DSL cannot offer a choice between modes.",
+      "• Abrade deals 3 damage to target creature.: Mode of a modal spell; needs `modal` to be offered as one choice.",
+      "• Destroy target artifact.: Mode of a modal spell; needs `modal` to be offered as one choice."
+    ]
+  },
+  "fade8af0-5fdb-4237-9dd6-48bfd1d62767": {
+    "name": "Bulk Up",
+    "status": "partial",
+    "reasons": [
+      "Flashback {4}{R}{R}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
+    ]
+  },
+  "fe1556cc-32d0-4e51-bb15-f3fce669a5e1": {
+    "name": "Arcane Epiphany",
+    "status": "partial",
+    "reasons": [
+      "This spell costs {1} less to cast if you control a Wizard.: costModification is a static of a permanent; a spell cannot reduce its own cost from the hand."
+    ]
   },
   "feb244f8-bcb1-44cf-9940-2719221a7309": {
     "name": "Vampire Nighthawk",

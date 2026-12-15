@@ -1,0 +1,59 @@
+{
+  "key": "68cc5065-0514-4adf-885f-da554e1db00a",
+  "name": "Abyssal Harvester",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Demon Warlock",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{T}: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control.",
+    "manaCost": "{1}{B}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Demon",
+      "Warlock"
+    ],
+    "power": "3",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "{T}: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control.",
+      "reason": "No token-copy effect, no 'put into a graveyard this turn' selector field.",
+      "proposal": {
+        "name": "createTokenCopy",
+        "description": "Create a token that is a copy of an object (card or permanent), with optional added types/subtypes; plus an ObjectSelector field `putIntoGraveyardThisTurn`.",
+        "exampleParams": {
+          "of": {
+            "kind": "target",
+            "index": 0
+          },
+          "controller": {
+            "kind": "controller"
+          },
+          "addSubtypes": [
+            "Nightmare"
+          ],
+          "selectorField": {
+            "putIntoGraveyardThisTurn": true
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "{T}: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control.: No token-copy effect, no 'put into a graveyard this turn' selector field."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "75d9ba5c6117b00c05a422ebfef27cb4868e790c1eb4f7c587e502d2c7bec561"
+  }
+}

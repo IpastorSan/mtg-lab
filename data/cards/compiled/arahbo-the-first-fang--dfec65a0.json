@@ -1,0 +1,91 @@
+{
+  "key": "dfec65a0-6fb6-463d-aa62-e84a427db217",
+  "name": "Arahbo, the First Fang",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Legendary Creature — Cat Avatar",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Other Cats you control get +1/+1.\nWhenever Arahbo or another nontoken Cat you control enters, create a 1/1 white Cat creature token.",
+    "manaCost": "{2}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Cat",
+      "Avatar"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Other Cats you control get +1/+1.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "subtypes": [
+              "Cat"
+            ],
+            "other": true
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever Arahbo or another nontoken Cat you control enters, create a 1/1 white Cat creature token.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "controller": {
+            "kind": "you"
+          },
+          "subtypes": [
+            "Cat"
+          ],
+          "token": false
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "token": "token:cat",
+          "count": {
+            "kind": "const",
+            "value": 1
+          },
+          "controller": {
+            "kind": "controller"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "01cbdb3ef278328f830aefdd8ec37553fd201a30ed929b56b88e2c840ce6c5e7"
+  }
+}

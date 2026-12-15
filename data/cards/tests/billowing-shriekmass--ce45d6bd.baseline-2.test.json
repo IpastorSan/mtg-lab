@@ -1,0 +1,32 @@
+{
+  "name": "Billowing Shriekmass has the characteristics it prints",
+  "card": "ce45d6bd-74e3-401b-983d-028d3fb942da",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "ce45d6bd-74e3-401b-983d-028d3fb942da",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

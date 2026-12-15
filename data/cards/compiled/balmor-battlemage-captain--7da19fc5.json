@@ -1,0 +1,163 @@
+{
+  "key": "7da19fc5-cb85-4ec7-beea-95210378bbfe",
+  "name": "Balmor, Battlemage Captain",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Legendary Creature — Bird Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhenever you cast an instant or sorcery spell, creatures you control get +1/+0 and gain trample until end of turn.",
+    "manaCost": "{U}{R}",
+    "colors": [
+      "R",
+      "U"
+    ],
+    "subtypes": [
+      "Bird",
+      "Wizard"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "1",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you cast an instant or sorcery spell, creatures you control get +1/+0 and gain trample until end of turn.",
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        },
+        "spell": {
+          "types": [
+            "instant"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "forEach",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          },
+          "bind": "c",
+          "effects": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "var",
+                "name": "c"
+              },
+              "power": {
+                "kind": "const",
+                "value": 1
+              },
+              "toughness": {
+                "kind": "const",
+                "value": 0
+              },
+              "duration": "endOfTurn"
+            },
+            {
+              "kind": "gainKeyword",
+              "target": {
+                "kind": "var",
+                "name": "c"
+              },
+              "keywords": [
+                {
+                  "kind": "trample"
+                }
+              ],
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you cast an instant or sorcery spell, creatures you control get +1/+0 and gain trample until end of turn.",
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        },
+        "spell": {
+          "types": [
+            "sorcery"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "forEach",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          },
+          "bind": "c",
+          "effects": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "var",
+                "name": "c"
+              },
+              "power": {
+                "kind": "const",
+                "value": 1
+              },
+              "toughness": {
+                "kind": "const",
+                "value": 0
+              },
+              "duration": "endOfTurn"
+            },
+            {
+              "kind": "gainKeyword",
+              "target": {
+                "kind": "var",
+                "name": "c"
+              },
+              "keywords": [
+                {
+                  "kind": "trample"
+                }
+              ],
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "ceae74602c749d874d4b5d7361b2b20846d313004c8a113ce999398587d4f083"
+  }
+}

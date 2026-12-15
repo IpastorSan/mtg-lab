@@ -1,0 +1,25 @@
+{
+  "name": "Arcanis the Omnipotent has the characteristics it prints",
+  "card": "8a7183cc-161c-444d-a889-a17519c8061b",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "8a7183cc-161c-444d-a889-a17519c8061b",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 4
+    }
+  ]
+}

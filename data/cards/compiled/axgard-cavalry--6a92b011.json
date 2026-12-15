@@ -1,0 +1,66 @@
+{
+  "key": "6a92b011-fd01-4b6a-a17c-73ac1967ff98",
+  "name": "Axgard Cavalry",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Dwarf Berserker",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{T}: Target creature gains haste until end of turn. (It can attack and {T} this turn.)",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Dwarf",
+      "Berserker"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{T}: Target creature gains haste until end of turn.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "gainKeyword",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "keywords": [
+            {
+              "kind": "haste"
+            }
+          ],
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d335d545968ffd8f7e2bf8621493d3fc71294af522c4c5d4e1f69c3675114b6d"
+  }
+}

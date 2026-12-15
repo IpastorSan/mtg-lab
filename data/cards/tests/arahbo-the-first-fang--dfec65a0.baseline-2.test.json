@@ -1,0 +1,25 @@
+{
+  "name": "Arahbo, the First Fang has the characteristics it prints",
+  "card": "dfec65a0-6fb6-463d-aa62-e84a427db217",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "dfec65a0-6fb6-463d-aa62-e84a427db217",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "key": "95e94dea-5ac0-4d6f-adec-ca147aee861f",
+  "name": "Ajani's Pridemate",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Cat Soldier",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever you gain life, put a +1/+1 counter on this creature.",
+    "manaCost": "{1}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Cat",
+      "Soldier"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever you gain life, put a +1/+1 counter on this creature.",
+      "on": {
+        "kind": "lifeGained",
+        "player": {
+          "kind": "you"
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          },
+          "target": {
+            "kind": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "51df04dd294baad8547efc902d0070b1b1fb293bf42e09ea0a89f810c725ca24"
+  }
+}

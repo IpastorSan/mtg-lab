@@ -1,0 +1,73 @@
+{
+  "key": "8a7183cc-161c-444d-a889-a17519c8061b",
+  "name": "Arcanis the Omnipotent",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Legendary Creature — Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{T}: Draw three cards.\n{2}{U}{U}: Return Arcanis to its owner's hand.",
+    "manaCost": "{3}{U}{U}{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Wizard"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "3",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{T}: Draw three cards.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 3
+          }
+        }
+      ]
+    },
+    {
+      "kind": "activated",
+      "text": "{2}{U}{U}: Return Arcanis to its owner's hand.",
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{2}{U}{U}"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "returnToHand",
+          "target": {
+            "kind": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "74a4505c8915ae97fb816dddfe12e77ce456121be2f3ec0e84804a0e0d792aeb"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Balmor, Battlemage Captain has the characteristics it prints",
+  "card": "7da19fc5-cb85-4ec7-beea-95210378bbfe",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "7da19fc5-cb85-4ec7-beea-95210378bbfe",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

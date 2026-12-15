@@ -1,0 +1,46 @@
+{
+  "name": "Aurelia, the Warleader has the characteristics it prints",
+  "card": "0f5a3a09-2f07-4774-9e0f-e99d9a444166",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "0f5a3a09-2f07-4774-9e0f-e99d9a444166",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 4
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "haste"
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Brineborn Cutthroat has the characteristics it prints",
+  "card": "916cb70f-3b06-48ed-972d-75f805aa0892",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "916cb70f-3b06-48ed-972d-75f805aa0892",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flash"
+      }
+    }
+  ]
+}

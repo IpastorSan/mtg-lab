@@ -1,0 +1,32 @@
+{
+  "name": "Alesha, Who Laughs at Fate has the characteristics it prints",
+  "card": "17ce2c17-b69b-4ebf-9c3c-c64e771af101",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "17ce2c17-b69b-4ebf-9c3c-c64e771af101",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "firstStrike"
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Abyssal Harvester has the characteristics it prints",
+  "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 2
+    }
+  ]
+}

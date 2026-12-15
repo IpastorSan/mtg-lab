@@ -1,0 +1,25 @@
+{
+  "name": "Ajani's Pridemate has the characteristics it prints",
+  "card": "95e94dea-5ac0-4d6f-adec-ca147aee861f",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "95e94dea-5ac0-4d6f-adec-ca147aee861f",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

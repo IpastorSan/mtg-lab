@@ -1,0 +1,32 @@
+{
+  "name": "Beast-Kin Ranger has the characteristics it prints",
+  "card": "db794af5-ba2e-4b10-b213-e481e8a50432",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "db794af5-ba2e-4b10-b213-e481e8a50432",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ]
+}

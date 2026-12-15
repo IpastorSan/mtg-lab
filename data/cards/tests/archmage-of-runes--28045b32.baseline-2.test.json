@@ -1,0 +1,25 @@
+{
+  "name": "Archmage of Runes has the characteristics it prints",
+  "card": "28045b32-4c1a-40e5-a15d-524d0f8fe6ec",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "28045b32-4c1a-40e5-a15d-524d0f8fe6ec",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 6
+    }
+  ]
+}

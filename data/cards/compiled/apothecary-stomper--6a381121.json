@@ -1,0 +1,109 @@
+{
+  "key": "6a381121-9134-489c-8c7e-44be1936b0e2",
+  "name": "Apothecary Stomper",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Creature — Elephant",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Vigilance (Attacking doesn't cause this creature to tap.)\nWhen this creature enters, choose one —\n• Put two +1/+1 counters on target creature you control.\n• You gain 4 life.",
+    "manaCost": "{4}{G}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Elephant"
+    ],
+    "power": "4",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Vigilance",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "When this creature enters, choose one —",
+      "reason": "No modal shape: a trigger cannot offer a choice between modes.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "• Put two +1/+1 counters on target creature you control.",
+      "reason": "Mode of a modal trigger; needs `modal`.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "• You gain 4 life.",
+      "reason": "Mode of a modal trigger; needs `modal`.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "When this creature enters, choose one —: No modal shape: a trigger cannot offer a choice between modes.",
+      "• Put two +1/+1 counters on target creature you control.: Mode of a modal trigger; needs `modal`.",
+      "• You gain 4 life.: Mode of a modal trigger; needs `modal`."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "58400da9f1f7c26d3661fd7624da9dcc34a7c6668d752a62a10a43f920ed017f"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "key": "396cc8ce-9efa-4fc7-90a6-b439b2b021db",
+  "name": "Battlesong Berserker",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Human Berserker",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever you attack, target creature you control gets +1/+0 and gains menace until end of turn. (It can't be blocked except by two or more creatures.)",
+    "manaCost": "{3}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Human",
+      "Berserker"
+    ],
+    "power": "3",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever you attack, target creature you control gets +1/+0 and gains menace until end of turn.",
+      "on": {
+        "kind": "oneOrMore",
+        "event": {
+          "kind": "attacks",
+          "object": {
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "const",
+            "value": 1
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 0
+          },
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "gainKeyword",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "keywords": [
+            {
+              "kind": "menace"
+            }
+          ],
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "91a8e00de31061a22ffeece283da68f3c0152b194f15420e7e9453e9da3eaa34"
+  }
+}

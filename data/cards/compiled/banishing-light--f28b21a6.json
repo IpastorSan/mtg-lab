@@ -1,0 +1,69 @@
+{
+  "key": "f28b21a6-f7ce-437a-8c5b-0423cb55cefb",
+  "name": "Banishing Light",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Enchantment",
+    "types": [
+      "enchantment"
+    ],
+    "oracleText": "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.",
+    "manaCost": "{2}{W}",
+    "colors": [
+      "W"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.",
+      "reason": "ObjectSelector cannot exclude a card type ('nonland').",
+      "proposal": {
+        "name": "excludingTypes",
+        "description": "ObjectSelector field listing card types the object must not have, for 'nonland', 'noncreature' and the like.",
+        "exampleParams": {
+          "on": {
+            "kind": "entersBattlefield",
+            "object": {
+              "self": true
+            }
+          },
+          "targets": [
+            {
+              "kind": "object",
+              "selector": {
+                "controller": {
+                  "kind": "opponent"
+                },
+                "excludingTypes": [
+                  "land"
+                ]
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "exile",
+              "target": {
+                "kind": "target",
+                "index": 0
+              },
+              "until": "sourceLeaves"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.: ObjectSelector cannot exclude a card type ('nonland')."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "fff33e44044ac55710e3d49b3e4450fd5450fc44f1ccab78db675652cd8f2cc0"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Battlesong Berserker has the characteristics it prints",
+  "card": "396cc8ce-9efa-4fc7-90a6-b439b2b021db",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "396cc8ce-9efa-4fc7-90a6-b439b2b021db",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 4
+    }
+  ]
+}

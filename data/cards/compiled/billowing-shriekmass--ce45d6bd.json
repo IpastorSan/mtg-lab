@@ -1,0 +1,98 @@
+{
+  "key": "ce45d6bd-74e3-401b-983d-028d3fb942da",
+  "name": "Billowing Shriekmass",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Spirit",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhen this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\nThreshold — This creature gets +2/+1 as long as there are seven or more cards in your graveyard.",
+    "manaCost": "{3}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Spirit"
+    ],
+    "power": "2",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, mill three cards.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "mill",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 3
+          }
+        }
+      ]
+    },
+    {
+      "kind": "static",
+      "text": "Threshold — This creature gets +2/+1 as long as there are seven or more cards in your graveyard.",
+      "condition": {
+        "kind": "compare",
+        "left": {
+          "kind": "count",
+          "of": {
+            "zone": "graveyard",
+            "controller": {
+              "kind": "you"
+            }
+          }
+        },
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 7
+        }
+      },
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 2
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "9d264b186b5187f2c17bbaee0c6e0a49f90e2a09232d33977ca9ccc866e3aad1"
+  }
+}

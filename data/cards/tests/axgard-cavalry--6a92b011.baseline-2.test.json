@@ -1,0 +1,25 @@
+{
+  "name": "Axgard Cavalry has the characteristics it prints",
+  "card": "6a92b011-fd01-4b6a-a17c-73ac1967ff98",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "6a92b011-fd01-4b6a-a17c-73ac1967ff98",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

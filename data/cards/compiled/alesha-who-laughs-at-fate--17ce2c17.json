@@ -1,0 +1,120 @@
+{
+  "key": "17ce2c17-b69b-4ebf-9c3c-c64e771af101",
+  "name": "Alesha, Who Laughs at Fate",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Legendary Creature — Human Warrior",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "First strike\nWhenever Alesha attacks, put a +1/+1 counter on it.\nRaid — At the beginning of your end step, if you attacked this turn, return target creature card with mana value less than or equal to Alesha's power from your graveyard to the battlefield.",
+    "manaCost": "{1}{B}{R}",
+    "colors": [
+      "B",
+      "R"
+    ],
+    "subtypes": [
+      "Human",
+      "Warrior"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "First strike",
+      "keyword": {
+        "kind": "firstStrike"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever Alesha attacks, put a +1/+1 counter on it.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          },
+          "target": {
+            "kind": "self"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Raid — At the beginning of your end step, if you attacked this turn, return target creature card with mana value less than or equal to Alesha's power from your graveyard to the battlefield.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "endStep",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "interveningIf": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "attacks",
+          "object": {
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "zone": "graveyard",
+            "controller": {
+              "kind": "you"
+            },
+            "manaValue": {
+              "op": "le",
+              "value": {
+                "kind": "powerOf",
+                "object": {
+                  "kind": "self"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "putOntoBattlefield",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "020d4d6ffb0e6bb9eb850c0283295629c312244a182d288cc5fb8651cc87a210"
+  }
+}

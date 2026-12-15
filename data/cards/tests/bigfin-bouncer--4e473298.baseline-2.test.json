@@ -1,0 +1,25 @@
+{
+  "name": "Bigfin Bouncer has the characteristics it prints",
+  "card": "4e473298-0b67-42b8-90a8-3bcdd73da473",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4e473298-0b67-42b8-90a8-3bcdd73da473",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 2
+    }
+  ]
+}

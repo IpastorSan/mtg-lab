@@ -1,0 +1,32 @@
+{
+  "name": "Ashroot Animist has the characteristics it prints",
+  "card": "3f008b57-6471-4785-9571-3b90193da7e2",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "3f008b57-6471-4785-9571-3b90193da7e2",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 4
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "key": "fade8af0-5fdb-4237-9dd6-48bfd1d62767",
+  "name": "Bulk Up",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Double target creature's power until end of turn.\nFlashback {4}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Double target creature's power until end of turn.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "powerOf",
+            "object": {
+              "kind": "target",
+              "index": 0
+            }
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 0
+          },
+          "duration": "endOfTurn"
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "Flashback {4}{R}{R}",
+      "reason": "Flashback is not a keyword the engine implements (casting from the graveyard, then exiling).",
+      "proposal": {
+        "name": "flashback",
+        "description": "Keyword: the card may be cast from its owner's graveyard for the given cost, and is exiled instead of going anywhere else afterwards.",
+        "exampleParams": {
+          "kind": "flashback",
+          "cost": [
+            {
+              "kind": "mana",
+              "mana": "{4}{R}{R}"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Flashback {4}{R}{R}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "9a919f39bb918693f61ce2506e0180fd36a1d433b2821735f65ba5778e9d8199"
+  }
+}
