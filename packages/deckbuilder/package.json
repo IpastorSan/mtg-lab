@@ -19,7 +19,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "bash scripts/e2e.sh"
   },
   "dependencies": {
     "@mtg-lab/cards": "workspace:*",
