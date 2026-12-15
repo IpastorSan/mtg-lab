@@ -248,6 +248,24 @@ describe('deck_export', () => {
     expect(loadDeck('boros', { root })).toEqual(done.deck);
   });
 
+  it('renames the deck first when given a name, so the file is named after it', () => {
+    const root = mkdtempSync(join(tmpdir(), 'deckbuilder-export-'));
+    const deck = build('Untitled deck', BOROS);
+    const done = deckExport(ctx, deck, { format: 'arena', name: ' Boros Burn ' }, { root });
+    expect(done.deck).toMatchObject({ name: 'Boros Burn', slug: 'boros-burn', main: deck.main });
+    expect(done.output.details?.file).toBe('data/decks/built/boros-burn.txt');
+    expect(existsSync(join(root, 'data/decks/built/boros-burn.txt'))).toBe(true);
+    expect(existsSync(join(root, 'data/decks/built/untitled-deck.txt'))).toBe(false);
+  });
+
+  it('refuses a name with nothing to make a file name of', () => {
+    const deck = build('Boros', BOROS);
+    expect(deckExport(ctx, deck, { format: 'arena', name: '!!!' })).toMatchObject({
+      deck,
+      output: { isError: true, text: '"!!!" has no letters or digits to name a file after.' },
+    });
+  });
+
   it('refuses an unknown format or an empty deck, leaving the deck alone', () => {
     const deck = build('Boros', BOROS);
     expect(deckExport(ctx, deck, { format: 'mtgo' })).toMatchObject({

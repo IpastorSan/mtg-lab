@@ -41,6 +41,7 @@ import {
   guarded,
   latestDeck,
   openToolContext,
+  renamed,
   searchCardsTool,
   type DeckView,
   type ExportFormat,
@@ -267,7 +268,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     description:
       'Write the deck being built to data/decks/built/<slug>: "arena" writes the Arena import ' +
       'text (.txt), "json" saves the deck file (.json). Either way the Arena text comes back to ' +
-      'show the user.',
+      'show the user. Give a name to rename the deck first; the file is named after it.',
     promptSnippet: 'Write the deck out and get its MTG Arena import text',
     parameters: Type.Object({
       format: Type.Unsafe<ExportFormat>({
@@ -275,6 +276,11 @@ export default function deckbuilder(pi: ExtensionAPI): void {
         enum: [...EXPORT_FORMATS],
         description: '"arena" for the import text, "json" for the deck file',
       }),
+      name: Type.Optional(
+        Type.String({
+          description: 'The deck’s name, e.g. "Mono-Red Aggro"; renames an untitled deck',
+        }),
+      ),
     }),
     executionMode: 'sequential',
     execute(_id, params, _signal, _onUpdate, ctx) {
@@ -319,7 +325,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     pi.sendMessage({ customType: DECK_MESSAGE, content, display: true, details: view });
   };
 
-  /** `/deck new <name> | load <slug> | show | save`, answered in the transcript. */
+  /** `/deck new <name> | load <slug> | show | save [name]`, answered in the transcript. */
   const deckCommand = (args: string, cwd: string): void => {
     const [sub = 'show', ...rest] = args.trim().split(/\s+/).filter(Boolean);
     const arg = rest.join(' ');
@@ -344,12 +350,16 @@ export default function deckbuilder(pi: ExtensionAPI): void {
           return deck === null ? say('No deck is open: /deck new <name>') : show(deck);
         case 'save': {
           if (deck === null) return say('No deck is open: /deck new <name>');
-          const saved = saveDeck(deck);
+          const named = renamed(deck, arg);
+          if (typeof named === 'string') return say(`/deck save: ${named}`);
+          const saved = saveDeck(named);
           commit(saved);
           return say(`Saved "${saved.name}" to ${BUILT_DIR}/${saved.slug}.json.`);
         }
         default:
-          return say(`Unknown /deck ${sub}. Use: /deck new <name> | load <slug> | show | save`);
+          return say(
+            `Unknown /deck ${sub}. Use: /deck new <name> | load <slug> | show | save [name]`,
+          );
       }
     } catch (error) {
       say(`/deck ${sub}: ${error instanceof Error ? error.message : String(error)}`);
@@ -357,7 +367,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
   };
 
   pi.registerCommand('deck', {
-    description: 'The deck being built: /deck new <name> | load <slug> | show | save',
+    description: 'The deck being built: /deck new <name> | load <slug> | show | save [name]',
     getArgumentCompletions: (prefix) => {
       const [sub = '', ...rest] = prefix.split(' ');
       if (rest.length === 0) {
