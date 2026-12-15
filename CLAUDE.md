@@ -238,7 +238,8 @@ moves on its own is a rules change, a decision list that changes shape is a prot
 ## The web app
 
 `apps/web` is a Next.js 16 App Router app (React 19, Tailwind 4, shadcn `radix-nova`). The root
-`web` script forwards to it, rebuilding `@mtg-lab/cards` first for the same reason `cards` does:
+`web` script forwards to it, rebuilding `@mtg-lab/deckbuilder` and what it depends on first, for the
+same reason `cards` does:
 
 ```bash
 mise exec -- pnpm web dev              # http://localhost:3000 → /catalogue
@@ -254,11 +255,17 @@ It needs `data/cards.sqlite`, which `pnpm cards build` writes and which is gitig
 worktree has to build it once. `MTG_LAB_POOL_DB` overrides where it is looked for; otherwise the app
 walks up from its working directory until it finds one.
 
-The app **only reads**: `apps/web/src/lib/pool.ts` is the single `server-only` door to the database
-and opens it read-only, and every query it calls lives in `packages/cards/src/pool/queries.ts` so the
+The app **only reads the pool**: `apps/web/src/lib/pool.ts` is the single `server-only` door to
+the database and opens it read-only, and every query it calls lives in `packages/cards/src/pool/queries.ts` so the
 CLI, the deck builder and the UI share one implementation. Card art is hotlinked from Scryfall
 uncropped, with the artist credited in the card drawer; image optimisation is off on purpose
 (`next.config.ts` says why).
+
+The one thing it writes is decks. The deck panel's server actions (`src/app/actions/deck.ts`) wrap
+`@mtg-lab/deckbuilder` and save `data/decks/built/<slug>.json` on every edit, so the page and the
+TUI agent edit the same files; the open deck rides in the `mtg-lab.deck` cookie.
+`MTG_LAB_DECKS_ROOT` moves where built decks are written — the e2e suite points it at a scratch
+directory so a test run never touches `data/decks/built/`.
 
 `apps/web/src/components/ui/` started as vanilla shadcn and now carries the brand pass: the class
 strings are ours, the Radix primitives and their data attributes are not — never fork a primitive to
