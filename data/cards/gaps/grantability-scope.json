@@ -1,0 +1,63 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "grantAbility.scope",
+  "description": "Validate and run an ability granted by grantAbility in the scope of the object that gains it, so its self, triggered captures and zones refer to that permanent.",
+  "exampleParams": {
+    "kind": "grantAbility",
+    "target": {
+      "kind": "target",
+      "index": 0
+    },
+    "duration": "endOfTurn",
+    "ability": {
+      "kind": "triggered",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ],
+      "effects": [
+        {
+          "kind": "putOntoBattlefield",
+          "target": {
+            "kind": "triggered",
+            "var": "object"
+          },
+          "tapped": true
+        },
+        {
+          "kind": "createToken",
+          "token": "token:treasure",
+          "count": {
+            "kind": "const",
+            "value": 1
+          },
+          "controller": {
+            "kind": "controller"
+          }
+        }
+      ]
+    }
+  },
+  "cards": [
+    {
+      "name": "Fake Your Own Death",
+      "key": "ad01df89-29fe-44c7-a133-91425f8ff09c",
+      "text": "and gains \"When this creature dies, return it to the battlefield tapped under its owner's control and you create a Treasure token.\""
+    },
+    {
+      "name": "Undying Malice",
+      "key": "8b061702-1bc3-45aa-a758-446b25034801",
+      "text": "Until end of turn, target creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control with a +1/+1 counter on it.\""
+    }
+  ],
+  "reasons": [
+    "a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent",
+    "a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent; and putOntoBattlefield has no \"with counters\""
+  ]
+}

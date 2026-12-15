@@ -1,0 +1,33 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "dealDamage.source",
+  "description": "An optional source on dealDamage so another object deals the damage, with its lifelink, deathtouch and colour (one-sided fight, CR 120.3).",
+  "exampleParams": {
+    "kind": "dealDamage",
+    "source": {
+      "kind": "target",
+      "index": 0
+    },
+    "target": {
+      "kind": "target",
+      "index": 1
+    },
+    "amount": {
+      "kind": "powerOf",
+      "object": {
+        "kind": "target",
+        "index": 0
+      }
+    }
+  },
+  "cards": [
+    {
+      "name": "Felling Blow",
+      "key": "fbfa19ca-98bb-4c7d-a04e-920a8aafb031",
+      "text": "Then that creature deals damage equal to its power to target creature an opponent controls."
+    }
+  ],
+  "reasons": [
+    "dealDamage always uses the ability's source; a creature other than the source dealing damage (a \"bite\") has no source field"
+  ]
+}

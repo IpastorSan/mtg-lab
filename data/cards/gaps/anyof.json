@@ -1,0 +1,69 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "anyOf",
+  "description": "An ObjectSelector field holding alternative selectors, any one of which may match, plus a supertypes field.",
+  "exampleParams": {
+    "searchLibrary": {
+      "count": 2,
+      "to": "battlefield",
+      "tapped": true,
+      "selector": {
+        "zone": "library",
+        "anyOf": [
+          {
+            "supertypes": [
+              "basic"
+            ],
+            "types": [
+              "land"
+            ]
+          },
+          {
+            "subtypes": [
+              "Gate"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "cards": [
+    {
+      "name": "Circuitous Route",
+      "key": "30afacd9-4680-4aac-8c22-584f9418822d",
+      "text": "Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle."
+    },
+    {
+      "name": "Eaten Alive",
+      "key": "d437ecc2-2fd3-4ad3-b23e-217f55e58dae",
+      "text": "Exile target creature or planeswalker."
+    },
+    {
+      "name": "Heartfire Immolator",
+      "key": "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0",
+      "text": "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker."
+    },
+    {
+      "name": "Hero's Downfall",
+      "key": "03df6a57-37c9-46d3-83b3-4a6240100714",
+      "text": "Destroy target creature or planeswalker."
+    },
+    {
+      "name": "Inspiration from Beyond",
+      "key": "be87e410-4302-43ee-b880-56eedf2b3648",
+      "text": "then return an instant or sorcery card from your graveyard to your hand."
+    },
+    {
+      "name": "Mortify",
+      "key": "faa01ed1-ccfa-4e58-951f-cd81f9068027",
+      "text": "Destroy target creature or enchantment."
+    }
+  ],
+  "reasons": [
+    "\"an instant or sorcery card\": an ObjectSelector's types must all hold, there is no either-of",
+    "ObjectSelector can neither say \"basic\" (no supertype field) nor \"X or Y\" (fields only conjoin)",
+    "ObjectSelector fields only conjoin; \"creature or enchantment\" needs a disjunction",
+    "ObjectSelector fields only conjoin; \"creature or planeswalker\" needs a disjunction",
+    "a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
+  ]
+}

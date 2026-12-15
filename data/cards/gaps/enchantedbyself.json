@@ -1,0 +1,35 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "enchantedBySelf",
+  "description": "ObjectSelector field matching the permanent the source Aura or Equipment is attached to, read with last-known information when it dies.",
+  "exampleParams": {
+    "on": {
+      "kind": "dies",
+      "object": {
+        "enchantedBySelf": true
+      }
+    },
+    "zones": [
+      "battlefield",
+      "graveyard"
+    ],
+    "effects": [
+      {
+        "kind": "returnToHand",
+        "target": {
+          "kind": "self"
+        }
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Angelic Destiny",
+      "key": "8ba36878-0816-44c7-b543-8ebfc28c2ecd",
+      "text": "When enchanted creature dies, return this card to its owner's hand."
+    }
+  ],
+  "reasons": [
+    "A trigger's ObjectSelector cannot name the creature this Aura enchants (no `enchanted` filter on an event)."
+  ]
+}

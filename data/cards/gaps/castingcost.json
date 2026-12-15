@@ -1,0 +1,35 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "castingCost",
+  "description": "An ability kind carrying additional costs paid as a permanent spell is cast.",
+  "exampleParams": {
+    "kind": "castingCost",
+    "additionalCosts": [
+      {
+        "kind": "sacrifice",
+        "what": {
+          "kind": "var",
+          "name": "chosen"
+        },
+        "selector": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "you"
+          }
+        }
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Arbiter of Woe",
+      "key": "540693f3-985c-4a4a-945c-c957c5aad395",
+      "text": "As an additional cost to cast this spell, sacrifice a creature."
+    }
+  ],
+  "reasons": [
+    "Additional casting costs exist only on `spell` abilities; a permanent spell has nowhere to carry one."
+  ]
+}

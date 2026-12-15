@@ -1,0 +1,25 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "dealsDamageTo",
+  "description": "A field on dealsDamage/dealtDamage saying what was hit: a player, an object, or either.",
+  "exampleParams": {
+    "on": {
+      "kind": "dealsDamage",
+      "combatOnly": true,
+      "object": {
+        "self": true
+      },
+      "to": "player"
+    }
+  },
+  "cards": [
+    {
+      "name": "Eager Trufflesnout",
+      "key": "7f2ba562-8d5e-4915-967e-54916c3c5876",
+      "text": "Whenever this creature deals combat damage to a player, create a Food token."
+    }
+  ],
+  "reasons": [
+    "dealsDamage cannot be restricted to damage dealt to a player; it also fires on damage to creatures"
+  ]
+}

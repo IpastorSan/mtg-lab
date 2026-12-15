@@ -1,0 +1,37 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "ObjectSelector.excludingSubtypes",
+  "description": "A selector field listing subtypes the object must not have, for \"non-Bear\", \"non-Human\" and the like.",
+  "exampleParams": {
+    "zone": "graveyard",
+    "controller": {
+      "kind": "you"
+    },
+    "types": [
+      "creature"
+    ],
+    "other": true,
+    "excludingSubtypes": [
+      "Bear"
+    ],
+    "manaValue": {
+      "op": "le",
+      "value": {
+        "kind": "powerOf",
+        "object": {
+          "kind": "self"
+        }
+      }
+    }
+  },
+  "cards": [
+    {
+      "name": "Fiendish Panda",
+      "key": "b5d64271-4478-4c55-8c71-ba8f02b47fac",
+      "text": "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield."
+    }
+  ],
+  "reasons": [
+    "an ObjectSelector cannot exclude a subtype (\"non-Bear\")"
+  ]
+}

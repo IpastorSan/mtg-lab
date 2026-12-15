@@ -1,0 +1,27 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "doesntUntap",
+  "description": "StaticEffect: the affected permanents don't untap during their controller's untap step (CR 502.3).",
+  "exampleParams": {
+    "kind": "static",
+    "effect": {
+      "kind": "doesntUntap",
+      "affects": {
+        "kind": "object",
+        "object": {
+          "kind": "self"
+        }
+      }
+    }
+  },
+  "cards": [
+    {
+      "name": "Slumbering Cerberus",
+      "key": "39cae244-96e1-4ea3-899a-3aa871cca31c",
+      "text": "This creature doesn't untap during your untap step."
+    }
+  ],
+  "reasons": [
+    "no static effect stops a permanent untapping during its controller's untap step"
+  ]
+}

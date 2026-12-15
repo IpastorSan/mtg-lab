@@ -1,0 +1,52 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "excludingTypes",
+  "description": "ObjectSelector field listing card types the object must not have, for 'nonland', 'noncreature' and the like.",
+  "exampleParams": {
+    "on": {
+      "kind": "entersBattlefield",
+      "object": {
+        "self": true
+      }
+    },
+    "targets": [
+      {
+        "kind": "object",
+        "selector": {
+          "controller": {
+            "kind": "opponent"
+          },
+          "excludingTypes": [
+            "land"
+          ]
+        }
+      }
+    ],
+    "effects": [
+      {
+        "kind": "exile",
+        "target": {
+          "kind": "target",
+          "index": 0
+        },
+        "until": "sourceLeaves"
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Banishing Light",
+      "key": "f28b21a6-f7ce-437a-8c5b-0423cb55cefb",
+      "text": "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield."
+    },
+    {
+      "name": "Sun-Blessed Healer",
+      "key": "1729c6f2-2452-4fbc-a1bc-3e625f2ad8e1",
+      "text": "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield."
+    }
+  ],
+  "reasons": [
+    "ObjectSelector cannot exclude a card type ('nonland').",
+    "ObjectSelector cannot say \"nonland permanent card\": no type exclusion and no permanent-type disjunction"
+  ]
+}

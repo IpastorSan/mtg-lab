@@ -1,0 +1,40 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "reflexiveTrigger",
+  "description": "An effect that, when the preceding effects happened, puts a triggered ability with its own targets on the stack (\"When you do, …\", CR 603.12).",
+  "exampleParams": {
+    "kind": "reflexiveTrigger",
+    "targets": [
+      {
+        "kind": "object",
+        "selector": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "opponent"
+          }
+        }
+      }
+    ],
+    "effects": [
+      {
+        "kind": "tap",
+        "target": {
+          "kind": "target",
+          "index": 0
+        }
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Faebloom Trick",
+      "key": "903d114b-1899-4e67-bee3-af0673850388",
+      "text": "When you do, tap target creature an opponent controls."
+    }
+  ],
+  "reasons": [
+    "reflexive trigger: a target chosen on resolution, after the tokens are made, has no shape in the DSL"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "activationLimit",
+  "description": "Limit how many times an activated ability may be activated over the game (or per turn).",
+  "exampleParams": {
+    "activated": {
+      "limit": {
+        "times": 1,
+        "per": "game"
+      }
+    }
+  },
+  "cards": [
+    {
+      "name": "Mild-Mannered Librarian",
+      "key": "fb7070ab-c234-4d54-8cdc-caf106bf24a6",
+      "text": "Activate only once."
+    }
+  ],
+  "reasons": [
+    "activated abilities have no activation limit ('activate only once')"
+  ]
+}

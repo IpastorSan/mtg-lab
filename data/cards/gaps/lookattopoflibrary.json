@@ -1,0 +1,21 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "lookAtTopOfLibrary",
+  "description": "Static: the affected players may look at the top card of their library at any time.",
+  "exampleParams": {
+    "kind": "lookAtTopOfLibrary",
+    "players": {
+      "kind": "you"
+    }
+  },
+  "cards": [
+    {
+      "name": "Vizier of the Menagerie",
+      "key": "4f890d42-e4f1-4eed-aa6c-718865de8927",
+      "text": "You may look at the top card of your library any time."
+    }
+  ],
+  "reasons": [
+    "No static that reveals the top of a library to its owner."
+  ]
+}

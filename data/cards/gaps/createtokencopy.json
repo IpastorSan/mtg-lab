@@ -1,0 +1,30 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "createTokenCopy",
+  "description": "Create a token that is a copy of an object (card or permanent), with optional added types/subtypes; plus an ObjectSelector field `putIntoGraveyardThisTurn`.",
+  "exampleParams": {
+    "of": {
+      "kind": "target",
+      "index": 0
+    },
+    "controller": {
+      "kind": "controller"
+    },
+    "addSubtypes": [
+      "Nightmare"
+    ],
+    "selectorField": {
+      "putIntoGraveyardThisTurn": true
+    }
+  },
+  "cards": [
+    {
+      "name": "Abyssal Harvester",
+      "key": "68cc5065-0514-4adf-885f-da554e1db00a",
+      "text": "{T}: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control."
+    }
+  ],
+  "reasons": [
+    "No token-copy effect, no 'put into a graveyard this turn' selector field."
+  ]
+}

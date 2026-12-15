@@ -1,0 +1,28 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "toughnessOf",
+  "description": "An Amount reading an object's current (or last-known) toughness, the mirror of powerOf.",
+  "exampleParams": {
+    "kind": "gainLife",
+    "player": {
+      "kind": "controller"
+    },
+    "amount": {
+      "kind": "toughnessOf",
+      "object": {
+        "kind": "var",
+        "name": "victim"
+      }
+    }
+  },
+  "cards": [
+    {
+      "name": "Tribute to Hunger",
+      "key": "dc5a501c-e16c-4d4b-a510-70a14272473e",
+      "text": "You gain life equal to that creature's toughness."
+    }
+  ],
+  "reasons": [
+    "Amount has powerOf but no toughnessOf, so the sacrificed creature's toughness cannot be read."
+  ]
+}

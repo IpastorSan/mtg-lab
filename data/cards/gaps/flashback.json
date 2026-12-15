@@ -1,0 +1,29 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "flashback",
+  "description": "Keyword: the card may be cast from its owner's graveyard for the given cost, and is exiled instead of going anywhere else afterwards.",
+  "exampleParams": {
+    "kind": "flashback",
+    "cost": [
+      {
+        "kind": "mana",
+        "mana": "{4}{R}{R}"
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Bulk Up",
+      "key": "fade8af0-5fdb-4237-9dd6-48bfd1d62767",
+      "text": "Flashback {4}{R}{R}"
+    },
+    {
+      "name": "Inspiration from Beyond",
+      "key": "be87e410-4302-43ee-b880-56eedf2b3648",
+      "text": "Flashback {5}{U}{U}"
+    }
+  ],
+  "reasons": [
+    "Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
+  ]
+}

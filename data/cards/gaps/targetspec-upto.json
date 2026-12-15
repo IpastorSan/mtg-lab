@@ -1,0 +1,28 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "TargetSpec.upTo",
+  "description": "A target spec that lets the player choose between zero and N distinct objects matching a selector, read back with forEach over the chosen targets.",
+  "exampleParams": {
+    "kind": "object",
+    "selector": {
+      "types": [
+        "creature"
+      ],
+      "controller": {
+        "kind": "you"
+      },
+      "other": true
+    },
+    "upTo": 2
+  },
+  "cards": [
+    {
+      "name": "Felidar Savior",
+      "key": "2bee2508-cd5d-4c62-a205-12d8bbb3143d",
+      "text": "When this creature enters, put a +1/+1 counter on each of up to two other target creatures you control."
+    }
+  ],
+  "reasons": [
+    "\"up to two target\": a TargetSpec is always exactly one required choice, with no optional count"
+  ]
+}

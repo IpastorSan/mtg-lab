@@ -1,0 +1,34 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "mayPay",
+  "description": "An effect that asks a player whether to pay a cost and runs its effects only if they did.",
+  "exampleParams": {
+    "kind": "mayPay",
+    "cost": [
+      {
+        "kind": "mana",
+        "mana": "{R}"
+      }
+    ],
+    "effects": [
+      {
+        "kind": "cantBlock",
+        "target": {
+          "kind": "target",
+          "index": 0
+        },
+        "duration": "endOfTurn"
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Frenzied Goblin",
+      "key": "6ac470a1-c2be-4971-a5ca-10bb189ebe4d",
+      "text": "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn."
+    }
+  ],
+  "reasons": [
+    "no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")"
+  ]
+}

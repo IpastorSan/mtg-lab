@@ -1,0 +1,69 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "excludingKeywords",
+  "description": "ObjectSelector field listing keywords the object must not have, for \"without flying\" and the like.",
+  "exampleParams": {
+    "on": {
+      "kind": "attacks",
+      "object": {
+        "self": true
+      }
+    },
+    "interveningIf": {
+      "kind": "not",
+      "condition": {
+        "kind": "exists",
+        "selector": {
+          "subtypes": [
+            "Wall"
+          ],
+          "controller": {
+            "kind": "opponent"
+          }
+        }
+      }
+    },
+    "effects": [
+      {
+        "kind": "forEach",
+        "bind": "c",
+        "selector": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "opponent"
+          },
+          "excludingKeywords": [
+            {
+              "kind": "flying"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "dealDamage",
+            "target": {
+              "kind": "var",
+              "name": "c"
+            },
+            "amount": {
+              "kind": "const",
+              "value": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Siege Dragon",
+      "key": "206539a6-0e60-4986-bc57-c2b89e08b9f2",
+      "text": "Whenever this creature attacks, if defending player controls no Walls, it deals 2 damage to each creature without flying that player controls."
+    }
+  ],
+  "reasons": [
+    "ObjectSelector cannot exclude a keyword (\"creature without flying\")"
+  ]
+}

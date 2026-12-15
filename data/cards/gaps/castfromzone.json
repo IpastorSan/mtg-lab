@@ -1,0 +1,27 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "castFromZone",
+  "description": "Static: the affected players may cast spells matching a selector from the top of their library (or another zone).",
+  "exampleParams": {
+    "kind": "castFromZone",
+    "players": {
+      "kind": "you"
+    },
+    "zone": "libraryTop",
+    "selector": {
+      "types": [
+        "creature"
+      ]
+    }
+  },
+  "cards": [
+    {
+      "name": "Vizier of the Menagerie",
+      "key": "4f890d42-e4f1-4eed-aa6c-718865de8927",
+      "text": "You may cast creature spells from the top of your library."
+    }
+  ],
+  "reasons": [
+    "No static that lets cards be cast from a zone other than the hand."
+  ]
+}

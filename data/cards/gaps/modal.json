@@ -1,0 +1,106 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "modal",
+  "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+  "exampleParams": {
+    "choose": 1,
+    "modes": [
+      {
+        "targets": [
+          "..."
+        ],
+        "effects": [
+          "..."
+        ]
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Abrade",
+      "key": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+      "text": "Choose one —"
+    },
+    {
+      "name": "Abrade",
+      "key": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+      "text": "• Abrade deals 3 damage to target creature."
+    },
+    {
+      "name": "Abrade",
+      "key": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+      "text": "• Destroy target artifact."
+    },
+    {
+      "name": "Apothecary Stomper",
+      "key": "6a381121-9134-489c-8c7e-44be1936b0e2",
+      "text": "When this creature enters, choose one —"
+    },
+    {
+      "name": "Apothecary Stomper",
+      "key": "6a381121-9134-489c-8c7e-44be1936b0e2",
+      "text": "• Put two +1/+1 counters on target creature you control."
+    },
+    {
+      "name": "Apothecary Stomper",
+      "key": "6a381121-9134-489c-8c7e-44be1936b0e2",
+      "text": "• You gain 4 life."
+    },
+    {
+      "name": "Bushwhack",
+      "key": "c61374e5-a7f6-455e-a40b-a481751b536b",
+      "text": "Choose one —"
+    },
+    {
+      "name": "Bushwhack",
+      "key": "c61374e5-a7f6-455e-a40b-a481751b536b",
+      "text": "• Search your library for a basic land card, reveal it, put it into your hand, then shuffle."
+    },
+    {
+      "name": "Bushwhack",
+      "key": "c61374e5-a7f6-455e-a40b-a481751b536b",
+      "text": "• Target creature you control fights target creature you don't control."
+    },
+    {
+      "name": "Valorous Stance",
+      "key": "1f938353-9081-4dc1-b8e7-d18ece038bd4",
+      "text": "Choose one —"
+    },
+    {
+      "name": "Valorous Stance",
+      "key": "1f938353-9081-4dc1-b8e7-d18ece038bd4",
+      "text": "• Target creature gains indestructible until end of turn."
+    },
+    {
+      "name": "Valorous Stance",
+      "key": "1f938353-9081-4dc1-b8e7-d18ece038bd4",
+      "text": "• Destroy target creature with toughness 4 or greater."
+    },
+    {
+      "name": "Wardens of the Cycle",
+      "key": "fa7d09aa-2ebc-4571-81da-836cd80cf554",
+      "text": "Morbid — At the beginning of your end step, if a creature died this turn, choose one —"
+    },
+    {
+      "name": "Wardens of the Cycle",
+      "key": "fa7d09aa-2ebc-4571-81da-836cd80cf554",
+      "text": "• You gain 2 life."
+    },
+    {
+      "name": "Wardens of the Cycle",
+      "key": "fa7d09aa-2ebc-4571-81da-836cd80cf554",
+      "text": "• You draw a card and you lose 1 life."
+    }
+  ],
+  "reasons": [
+    "Mode of a modal spell; needs `modal` to be offered as one choice.",
+    "Mode of a modal trigger; needs `modal`.",
+    "Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
+    "No modal shape: a trigger cannot offer a choice between modes.",
+    "No modal shape: the DSL cannot offer a choice between modes.",
+    "No modal shape: the DSL cannot offer a choice between modes; the trigger itself (endStep, interveningIf thisTurn dies) is expressible.",
+    "a mode of a modal spell (the fight itself is expressible)",
+    "a mode of a modal spell; also ObjectSelector has no supertype field for \"basic\"",
+    "no modal-spell shape: the DSL cannot let the caster pick one mode"
+  ]
+}
