@@ -30,6 +30,7 @@ import type {
   SortDirection,
 } from '@mtg-lab/cards/options';
 import type { CardFilter } from '@mtg-lab/cards';
+import type { CardFilter as SearchFilter } from '@mtg-lab/cards/search';
 
 import { DEFAULT_VIEW, isView, VIEW_PARAM, type CardView } from '@/lib/view';
 
@@ -90,6 +91,12 @@ export interface CatalogueParams {
    * params so every link on the page keeps the view you are looking at.
    */
   readonly view: CardView;
+  /**
+   * Whether each search hit shows where its place came from — its BM25 rank,
+   * its vector rank and the fused score. A learning aid, so off by default, and
+   * like the view it changes how the results read rather than which they are.
+   */
+  readonly ranks: boolean;
 }
 
 /** What `/catalogue` shows with nothing in its query string. */
@@ -110,6 +117,7 @@ export const DEFAULT_PARAMS: CatalogueParams = {
   page: 1,
   card: null,
   view: DEFAULT_VIEW,
+  ranks: false,
 };
 
 /** `?colors=WUB` — codes are one character, so no separator is needed. */
@@ -168,6 +176,7 @@ export function parseCatalogueParams(search: ReadableSearchParams): CataloguePar
     page: Math.max(1, Number.parseInt(search.get('page') ?? '1', 10) || 1),
     card: search.get('card'),
     view: viewOf(search) ?? DEFAULT_VIEW,
+    ranks: parseFlag(search.get('ranks'), false),
   };
 }
 
@@ -202,6 +211,7 @@ export function toSearchParams(params: CatalogueParams): URLSearchParams {
   if (params.page > 1) search.set('page', String(params.page));
   if (params.card !== null) search.set('card', params.card);
   if (params.view !== DEFAULT_VIEW) search.set(VIEW_PARAM, params.view);
+  if (params.ranks) search.set('ranks', '1');
   return search;
 }
 
@@ -231,15 +241,15 @@ export function catalogueHref(params: CatalogueParams): string {
  * Change part of the state. Anything but the page number takes you back to the
  * first page, because page 7 of a different filter is not where you were — but
  * page 7 of the *same* filter, read as art instead of as text, is exactly where
- * you were, so the view is exempt along with the open drawer.
+ * you were, so the view is exempt along with the open drawer and the ranks.
  */
+const KEEPS_PAGE: ReadonlySet<string> = new Set(['page', 'card', 'view', 'ranks']);
+
 export function withParams(
   params: CatalogueParams,
   changes: Partial<CatalogueParams>,
 ): CatalogueParams {
-  const resetsPage = Object.keys(changes).some(
-    (key) => key !== 'page' && key !== 'card' && key !== 'view',
-  );
+  const resetsPage = Object.keys(changes).some((key) => !KEEPS_PAGE.has(key));
   return {
     ...params,
     ...changes,
@@ -278,6 +288,30 @@ export function toCardFilter(params: CatalogueParams, simulatable: readonly stri
     rarities: params.rarities,
     ownedOnly: params.ownedOnly,
     standardOnly: params.standardOnly,
+    ...(params.simulatableOnly ? { oracleIds: simulatable } : {}),
+  };
+}
+
+/**
+ * The same state in the search's vocabulary, which is the deck builder's: so a
+ * colour pill keeps meaning "shares this colour" rather than "fits a deck of
+ * it", and Universes Beyond is let in, because the catalogue shows the whole
+ * pool and only the benchmark leaves it out.
+ */
+export function toSearchFilter(
+  params: CatalogueParams,
+  simulatable: readonly string[],
+): SearchFilter {
+  return {
+    colors: params.colors,
+    colorMatch: 'any',
+    ...(params.manaValueMin !== null ? { minManaValue: params.manaValueMin } : {}),
+    ...(params.manaValueMax !== null ? { maxManaValue: params.manaValueMax } : {}),
+    types: params.types,
+    rarity: params.rarities,
+    ownedOnly: params.ownedOnly,
+    legalStandard: params.standardOnly,
+    excludeUb: false,
     ...(params.simulatableOnly ? { oracleIds: simulatable } : {}),
   };
 }

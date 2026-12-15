@@ -4,18 +4,18 @@ import { CardDrawer } from '@/components/catalogue/card-drawer';
 import { CardTile } from '@/components/catalogue/card-tile';
 import { EmptyResults } from '@/components/catalogue/empty-results';
 import { FilterPanel } from '@/components/catalogue/filter-panel';
+import { HitRanksDetail } from '@/components/catalogue/hit-ranks';
 import { Pagination } from '@/components/catalogue/pagination';
 import { ResultsToolbar } from '@/components/catalogue/results-toolbar';
 import {
   catalogueHref,
-  PAGE_SIZE,
   parseCatalogueParams,
   searchParamsOf,
-  toCardFilter,
   withParams,
 } from '@/lib/catalogue-params';
 import { deckCard } from '@/lib/decks';
-import { queryCard, queryCards, queryFacets } from '@/lib/pool';
+import { queryCard, queryFacets } from '@/lib/pool';
+import { catalogueResults, type CatalogueResults } from '@/lib/search';
 import { simulatableOracleIds } from '@/lib/support';
 
 export const metadata: Metadata = {
@@ -30,20 +30,28 @@ export const metadata: Metadata = {
  * shows as many of them as will fit. Everything is read here, on the server, out
  * of the SQLite pool; the client components below are the controls that rewrite
  * the URL, and the URL is what this function reads.
+ *
+ * With words in the search box the grid is the hybrid search's answer instead
+ * of a listing (`lib/search.ts`). A search that throws — a model that will not
+ * load, a pool without the vector extension — is reported where the cards would
+ * be, and the rest of the page goes on working.
  */
 export default async function CataloguePage({ searchParams }: PageProps<'/catalogue'>) {
   const params = parseCatalogueParams(searchParamsOf(await searchParams));
   const simulatable = simulatableOracleIds();
 
-  const results = queryCards({
-    filter: toCardFilter(params, simulatable),
-    sort: params.sort,
-    direction: params.direction,
-    page: params.page,
-    pageSize: PAGE_SIZE,
-  });
+  let results: CatalogueResults | null = null;
+  let failure: string | null = null;
+  try {
+    results = await catalogueResults(params, simulatable);
+  } catch (error) {
+    console.error('catalogue search failed', error);
+    failure = error instanceof Error ? error.message : String(error);
+  }
   const facets = queryFacets();
   const card = params.card === null ? null : queryCard(params.card);
+  const mode = results?.mode ?? null;
+  const cardRanks = card === null ? undefined : results?.ranks.get(card.oracleId);
 
   /* A fragment: the row these sit in, and the deck panel at its end, are the
      layout's, so the panel keeps its state while the filters change. */
@@ -54,10 +62,29 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
       </aside>
 
       <main className="order-3 min-w-0 flex-1 space-y-4 lg:order-2">
-        <ResultsToolbar total={results.total} page={results.page} pageCount={results.pageCount} />
+        <ResultsToolbar
+          total={results?.total ?? 0}
+          page={results?.page ?? 1}
+          pageCount={results?.pageCount ?? 0}
+          mode={mode}
+        />
 
-        {results.cards.length === 0 ? (
-          <EmptyResults />
+        {results === null ? (
+          <EmptyResults
+            failed
+            title="The search did not run"
+            hint="Rebuild the pool with pnpm cards build --embed, then reload — or clear the search to list the pool."
+            {...(failure === null ? {} : { detail: failure })}
+          />
+        ) : results.cards.length === 0 ? (
+          params.text === '' ? (
+            <EmptyResults />
+          ) : (
+            <EmptyResults
+              title={`Nothing in the pool matches “${params.text}”`}
+              hint="Say it in other words, or widen a filter."
+            />
+          )
         ) : (
           /* One grid, two ways to size it, and `<html data-view>` picks before
              the first paint — which is why nothing here has to know which.
@@ -74,16 +101,25 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
                 <CardTile
                   card={summary}
                   href={catalogueHref(withParams(params, { card: summary.oracleId }))}
+                  ranks={params.ranks ? results.ranks.get(summary.oracleId) : undefined}
                 />
               </li>
             ))}
           </ul>
         )}
 
-        <Pagination page={results.page} pageCount={results.pageCount} />
+        {results !== null && <Pagination page={results.page} pageCount={results.pageCount} />}
       </main>
 
-      <CardDrawer card={card} deckCard={card === null ? null : deckCard(card.oracleId)} />
+      <CardDrawer
+        card={card}
+        deckCard={card === null ? null : deckCard(card.oracleId)}
+        matched={
+          cardRanks === undefined || mode === null ? null : (
+            <HitRanksDetail ranks={cardRanks} mode={mode} />
+          )
+        }
+      />
     </>
   );
 }

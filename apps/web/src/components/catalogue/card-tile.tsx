@@ -2,6 +2,7 @@ import type { CardSummary } from '@mtg-lab/cards';
 import Image from 'next/image';
 
 import { CardTileLink } from '@/components/catalogue/card-tile-link';
+import { HitRanksLine } from '@/components/catalogue/hit-ranks';
 import { ManaCost } from '@/components/catalogue/mana-cost';
 import { InDeckCount } from '@/components/deck/deck-card-controls';
 import {
@@ -13,6 +14,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { washStyle } from '@/lib/identity';
+import type { HitRanks } from '@/lib/search';
 
 /** Scryfall's "normal" image. Fixed, so the hover card never reflows. */
 const CARD_WIDTH = 488;
@@ -51,7 +53,16 @@ const CARD_HEIGHT = 680;
  * the tile itself on the server keeps forty-eight of these, and the Card parts
  * they are built from, out of the browser's bundle and out of hydration.
  */
-export function CardTile({ card, href }: { card: CardSummary; href: string }) {
+export function CardTile({
+  card,
+  href,
+  ranks,
+}: {
+  card: CardSummary;
+  href: string;
+  /** Where a search put it, shown under the tile; absent unless asked for. */
+  ranks?: HitRanks | undefined;
+}) {
   return (
     <CardTileLink
       href={href}
@@ -99,6 +110,11 @@ export function CardTile({ card, href }: { card: CardSummary; href: string }) {
           {card.owned > 0 && <span className="text-foreground">{card.owned} owned</span>}
           <InDeckCount oracleId={card.oracleId} />
         </CardFooter>
+        {ranks !== undefined && (
+          <CardFooter className="border-border mt-0 border-t border-dashed pt-1.5">
+            <HitRanksLine ranks={ranks} />
+          </CardFooter>
+        )}
       </Card>
 
       <figure data-card-pane="art" className="hidden gap-2 art:flex">
@@ -131,6 +147,7 @@ export function CardTile({ card, href }: { card: CardSummary; href: string }) {
             <InDeckCount oracleId={card.oracleId} />
             <ManaCost cost={card.manaCost} className="shrink-0" />
           </figcaption>
+          {ranks !== undefined && <HitRanksLine ranks={ranks} />}
         </div>
       </figure>
     </CardTileLink>

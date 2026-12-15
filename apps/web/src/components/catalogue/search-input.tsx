@@ -11,10 +11,11 @@ import { Input } from '@/components/ui/input';
 const DEBOUNCE_MS = 250;
 
 /**
- * Full-text search over the pool, typed into the header.
+ * Search over the pool, typed into the header.
  *
- * The query runs FTS5's BM25 ranking over name, type line and oracle text
- * (`cards_fts`); the hybrid filter + vector search is MTG-40. Typing rewrites
+ * The query runs the hybrid search (`lib/search.ts`): the sidebar's filters,
+ * then BM25 over name, type line and oracle text and a vector kNN over the same,
+ * fused by rank — or BM25 alone on a pool with no vectors yet. Typing rewrites
  * the URL rather than fetching, so a search is a place you can go back to, and
  * the result ordering switches to "best match" on its own — alphabetical results
  * for a search are a list, not an answer.

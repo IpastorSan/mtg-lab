@@ -169,7 +169,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
           size="sm"
           disabled={!isFiltered(params)}
           onClick={() => {
-            update({ ...DEFAULT_PARAMS, card: params.card });
+            update({ ...DEFAULT_PARAMS, card: params.card, ranks: params.ranks });
           }}
         >
           Clear

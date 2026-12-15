@@ -36,10 +36,13 @@ import type { DeckCard } from '@/lib/deck-view';
 export function CardDrawer({
   card,
   deckCard,
+  matched,
 }: {
   card: CardDetail | null;
   /** The card as a deck line, which the server knows how to group; `null` with no card. */
   deckCard: DeckCard | null;
+  /** Why the search behind the drawer found this card, when it did. */
+  matched?: React.ReactNode;
 }) {
   const { update } = useCatalogueParams();
   const identity = card === null ? [] : identityOf(card.colorIdentity);
@@ -113,6 +116,8 @@ export function CardDrawer({
                   )}
                 </section>
               ))}
+
+              {matched}
 
               {/* A card has one of these however many faces it has. */}
               {card.power !== null && (

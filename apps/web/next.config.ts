@@ -18,8 +18,11 @@ const nextConfig: NextConfig = {
    * database and the Scryfall cache at import time in code the UI never calls.
    * Leaving it external keeps the bundler from following those paths. The deck
    * builder is external for the same reason: it reaches the pool through the
-   * cards package. */
-  serverExternalPackages: ['@mtg-lab/cards', '@mtg-lab/deckbuilder'],
+   * cards package. `sqlite-vec` has to be named too: the search finds its
+   * native library with `import.meta.resolve`, which a bundled copy does not
+   * have, and the cards package is bundled all the same, workspace links not
+   * counting as the external packages this list is for. */
+  serverExternalPackages: ['@mtg-lab/cards', '@mtg-lab/deckbuilder', 'sqlite-vec'],
 
   /* There is one view in this app, so `/` is not a landing page — it is the
    * catalogue under a shorter name. Redirecting here rather than rendering a

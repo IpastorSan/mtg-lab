@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 
 import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
 import { ViewSwitcher } from '@/components/catalogue/view-switcher';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -12,8 +13,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Toggle } from '@/components/ui/toggle';
 import { defaultDirection, SORT_OPTIONS } from '@/lib/catalogue-params';
 import type { CardSortKey } from '@mtg-lab/cards';
+import type { SearchMode } from '@mtg-lab/cards/search';
+
+/** What the mode badge says when you point at it. */
+const MODE_TITLES: Readonly<Record<Exclude<SearchMode, 'filter'>, string>> = {
+  hybrid: 'Ranked by words (BM25) and meaning (vectors), fused',
+  text: 'Ranked by words alone: the pool has no vectors yet (pnpm cards build --embed)',
+};
 
 /**
  * How many cards matched, how they are drawn, and how they are ordered.
@@ -25,15 +34,22 @@ import type { CardSortKey } from '@mtg-lab/cards';
  * "Best match" is only offered while there is something to match: BM25 has no
  * opinion about an unfiltered pool, and a sort option that silently means
  * something else would be worse than one that is not there.
+ *
+ * A search also says which retrievers answered it — `hybrid` once the pool has
+ * vectors, `text` before — and offers its ranks, so the fusion can be watched
+ * at work rather than taken on trust.
  */
 export function ResultsToolbar({
   total,
   page,
   pageCount,
+  mode,
 }: {
   total: number;
   page: number;
   pageCount: number;
+  /** Which search answered, or `null` for a plain listing. */
+  mode: Exclude<SearchMode, 'filter'> | null;
 }) {
   const { params, update } = useCatalogueParams();
   const options = SORT_OPTIONS.filter((option) => option.key !== 'relevance' || params.text !== '');
@@ -49,6 +65,11 @@ export function ResultsToolbar({
           <span className="font-data">{total.toLocaleString()}</span>{' '}
           {total === 1 ? 'card' : 'cards'}
         </span>
+        {mode !== null && (
+          <Badge data-testid="search-mode" title={MODE_TITLES[mode]}>
+            {mode}
+          </Badge>
+        )}
         {pageCount > 1 && (
           <span className="font-data shrink-0">
             page {page} of {pageCount}
@@ -57,6 +78,18 @@ export function ResultsToolbar({
       </p>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        {mode !== null && (
+          <Toggle
+            size="sm"
+            pressed={params.ranks}
+            onPressedChange={(ranks) => {
+              update({ ranks });
+            }}
+            title="Show each hit's BM25 rank, vector rank and fused score"
+          >
+            Ranks
+          </Toggle>
+        )}
         <ViewSwitcher />
         <Select
           value={params.sort}

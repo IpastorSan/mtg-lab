@@ -25,6 +25,12 @@ import {
   type ListCardsOptions,
 } from '@mtg-lab/cards';
 
+import {
+  openVecDb,
+  searchCards,
+  type SearchOptions,
+  type SearchResult,
+} from '@mtg-lab/cards/search';
 import { openPool, type CardPool } from '@mtg-lab/deckbuilder';
 
 import { repoFile } from './repo';
@@ -48,6 +54,7 @@ function poolPath(): string {
  */
 const handle = globalThis as typeof globalThis & {
   __mtgLabPool?: DatabaseSync;
+  __mtgLabSearchPool?: DatabaseSync;
   __mtgLabFacets?: FacetCounts;
   __mtgLabDeckPool?: CardPool;
 };
@@ -55,6 +62,25 @@ const handle = globalThis as typeof globalThis & {
 function db(): DatabaseSync {
   handle.__mtgLabPool ??= openPoolDb(poolPath(), { readOnly: true });
   return handle.__mtgLabPool;
+}
+
+/**
+ * The same file with sqlite-vec loaded, for search alone. A second handle
+ * rather than the first one opened differently: the extension is native code,
+ * and if it will not load, the search box should say so while the grid, the
+ * drawer and the deck panel go on working.
+ */
+function searchDb(): DatabaseSync {
+  handle.__mtgLabSearchPool ??= openVecDb(poolPath(), { readOnly: true });
+  return handle.__mtgLabSearchPool;
+}
+
+/**
+ * Hybrid search — the filter, then BM25 and kNN fused by rank. On a pool with
+ * no vectors yet it answers on words alone and its `mode` says `text`.
+ */
+export function searchPool(options: SearchOptions): Promise<SearchResult> {
+  return searchCards(searchDb(), options);
 }
 
 /** One page of the catalogue grid. */
