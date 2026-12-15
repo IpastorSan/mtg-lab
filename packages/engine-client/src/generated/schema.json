@@ -3446,6 +3446,13 @@
         "additionalProperties": false,
         "description": "A set of objects, described by what is true of them.\n\nEvery field is optional and all of them must hold, so `{}` matches every\nobject in the game and each field you add narrows it. That is what keeps the\nvocabulary finite: \"creatures you control\", \"tapped artifacts\" and \"other\nGoblins\" are all the same shape with different fields filled in.",
         "properties": {
+          "anyOf": {
+            "description": "Alternatives, at least one of which it must also match: \"creature or\nplaneswalker\" is two entries, one per type. Every other field still\nholds as well, so what the alternatives share is said once, outside\nthem. An alternative never names a `zone`; it is looked for where the\nselector around it looks.",
+            "items": {
+              "$ref": "#/$defs/ObjectSelector"
+            },
+            "type": "array"
+          },
           "attachedTo": {
             "anyOf": [
               {
@@ -3543,6 +3550,13 @@
             "description": "Subtypes it must all have, spelled as Scryfall spells them (\"Goblin\").",
             "items": {
               "type": "string"
+            },
+            "type": "array"
+          },
+          "supertypes": {
+            "description": "Supertypes it must all have: `basic` for \"basic land card\".",
+            "items": {
+              "$ref": "#/$defs/Supertype"
             },
             "type": "array"
           },

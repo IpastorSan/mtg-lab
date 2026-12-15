@@ -15,7 +15,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::amount::{Comparison, CounterKind};
-use crate::card::{CardType, Color};
+use crate::card::{CardType, Color, Supertype};
 use crate::keyword::Keyword;
 
 /// One thing an ability points at.
@@ -117,6 +117,16 @@ pub struct ObjectSelector {
     /// Keywords it must all have.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keywords: Vec<Keyword>,
+    /// Supertypes it must all have: `basic` for "basic land card".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub supertypes: Vec<Supertype>,
+    /// Alternatives, at least one of which it must also match: "creature or
+    /// planeswalker" is two entries, one per type. Every other field still
+    /// holds as well, so what the alternatives share is said once, outside
+    /// them. An alternative never names a `zone`; it is looked for where the
+    /// selector around it looks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub any_of: Vec<ObjectSelector>,
     /// Whether it is tapped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tapped: Option<bool>,

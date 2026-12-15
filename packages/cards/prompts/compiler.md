@@ -72,6 +72,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     own `effects` is `[]`, and whose `modal.modes` holds one entry per bullet, each with its own
     `text`, `targets` and `effects`. A `target` index inside a mode counts in that mode's `targets`.
     "Choose one or both" is `"min": 1, "max": 2`. Abrade below is the shape.
+13. **"Or" in a selector is `anyOf`.** "Target creature or planeswalker" is
+    `{"anyOf": [{"types": ["creature"]}, {"types": ["planeswalker"]}]}`; whatever both share — a
+    controller, a zone — goes once on the outer selector, never inside an alternative. "Basic" is a
+    supertype: `"supertypes": ["basic"]`.
 
 ## Worked examples
 

@@ -20,6 +20,7 @@ mod layering;
 mod mana;
 mod modes;
 mod replacements;
+mod selectors;
 mod state_based;
 mod support;
 mod triggers;

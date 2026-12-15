@@ -855,12 +855,40 @@ fn matches_with(
     id: ObjectId,
     resolved: bool,
 ) -> Result<bool, EngineError> {
-    let object = state.object(id);
-    let card = state.card_of(cards, id)?;
     // A selector with no zone means the battlefield, which is where all but a
     // handful of Magic's words look (CR 109.2).
-    if object.zone != selector.zone.unwrap_or(Zone::Battlefield) {
+    if state.object(id).zone != selector.zone.unwrap_or(Zone::Battlefield) {
         return Ok(false);
+    }
+    matches_fields(cards, state, scope, selector, id, resolved)
+}
+
+/// Every selector field but `zone`, which an `anyOf` alternative inherits from
+/// the selector around it rather than saying again.
+fn matches_fields(
+    cards: &CardIndex,
+    state: &GameState,
+    scope: Scope,
+    selector: &ObjectSelector,
+    id: ObjectId,
+    resolved: bool,
+) -> Result<bool, EngineError> {
+    let object = state.object(id);
+    let card = state.card_of(cards, id)?;
+    if !selector.supertypes.iter().all(|want| card.printed.supertypes.contains(want)) {
+        return Ok(false);
+    }
+    if !selector.any_of.is_empty() {
+        let mut any = false;
+        for alternative in &selector.any_of {
+            if matches_fields(cards, state, scope, alternative, id, resolved)? {
+                any = true;
+                break;
+            }
+        }
+        if !any {
+            return Ok(false);
+        }
     }
     if let Some(who) = &selector.controller {
         if !is_player(state, scope, who, controller_of(state, id)) {

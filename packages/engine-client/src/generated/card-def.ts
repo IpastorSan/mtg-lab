@@ -479,6 +479,10 @@ export type CounterKind = "+1/+1" | "-1/-1" | "loyalty" | "charge" | "stun" | "s
  */
 export type Rounding = "up" | "down";
 /**
+ * The supertypes.
+ */
+export type Supertype = "basic" | "legendary" | "snow" | "world";
+/**
  * The card types.
  */
 export type CardType =
@@ -1779,10 +1783,6 @@ export type ReplaceWith =
       kind: "prevent";
     };
 /**
- * The supertypes.
- */
-export type Supertype = "basic" | "legendary" | "snow" | "world";
-/**
  * How well the engine can play a given card.
  *
  * Recorded per card in `data/cards/support.json`, which the deck builder
@@ -1834,6 +1834,14 @@ export interface CardDef {
  */
 export interface ObjectSelector {
   /**
+   * Alternatives, at least one of which it must also match: "creature or
+   * planeswalker" is two entries, one per type. Every other field still
+   * holds as well, so what the alternatives share is said once, outside
+   * them. An alternative never names a `zone`; it is looked for where the
+   * selector around it looks.
+   */
+  anyOf?: ObjectSelector[];
+  /**
    * Something it must be attached to.
    */
   attachedTo?: Ref | null;
@@ -1884,6 +1892,10 @@ export interface ObjectSelector {
    * Subtypes it must all have, spelled as Scryfall spells them ("Goblin").
    */
   subtypes?: string[];
+  /**
+   * Supertypes it must all have: `basic` for "basic land card".
+   */
+  supertypes?: Supertype[];
   /**
    * Whether it is tapped.
    */

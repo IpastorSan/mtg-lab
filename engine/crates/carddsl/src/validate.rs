@@ -208,6 +208,11 @@ fn check(
                 "`self` and `other` contradict each other: one is only the source, the \
                  other everything but it",
             )),
+            Found::AlternativeZone => violations.push(Violation::new(
+                path,
+                "an `anyOf` alternative is looked for in the zone of the selector around it; \
+                 put the `zone` there",
+            )),
             Found::This if matches!(ability, Ability::Spell(_)) => {
                 violations.push(Violation::new(
                     path,
@@ -258,6 +263,8 @@ enum Found {
     This,
     /// A selector with both `self: true` and `other: true`, which matches nothing.
     ThisAndOther,
+    /// An `anyOf` alternative with a `zone` of its own, which is never read.
+    AlternativeZone,
 }
 
 /// Collects every mention worth checking, tagged with where it was found.
@@ -743,6 +750,13 @@ impl Walk {
         if let Some(attached_to) = &selector.attached_to {
             self.reference(&format!("{path}.attachedTo"), attached_to);
         }
+        for (index, alternative) in selector.any_of.iter().enumerate() {
+            let path = format!("{path}.anyOf[{index}]");
+            if alternative.zone.is_some() {
+                self.found.push((format!("{path}.zone"), Found::AlternativeZone));
+            }
+            self.selector(&path, alternative);
+        }
     }
 
     fn reference(&mut self, path: &str, reference: &Ref) {
@@ -940,6 +954,20 @@ mod tests {
         let mut def = card(&[], vec![bolt(1, 0)]);
         def.meta.schema_version = SCHEMA_VERSION + 1;
         assert_eq!(paths(&validate(&def)), ["meta.schemaVersion"]);
+    }
+
+    #[test]
+    fn an_alternative_keeps_to_the_zone_of_the_selector_around_it() {
+        let Ability::Spell(mut spell) = bolt(1, 0) else { unreachable!("bolt is a spell") };
+        let alternative = ObjectSelector {
+            zone: Some(crate::selector::Zone::Graveyard),
+            ..ObjectSelector::default()
+        };
+        spell.targets = vec![TargetSpec::Object(ObjectTarget {
+            selector: ObjectSelector { any_of: vec![alternative], ..ObjectSelector::default() },
+        })];
+        let violations = validate(&card(&[], vec![Ability::Spell(spell)]));
+        assert_eq!(paths(&violations), ["abilities[0].targets[0].selector.anyOf[0].zone"]);
     }
 
     /// A modal spell whose modes each deal 1 damage to their target at `index`.

@@ -692,8 +692,17 @@ function selectorBlocker(selector: {
   readonly enteredThisTurn?: unknown;
   readonly named?: string | null;
   readonly zone?: string | null;
+  readonly supertypes?: readonly string[];
+  readonly anyOf?: readonly Parameters<typeof selectorBlocker>[0][];
 }): string | null {
+  // "Creature or planeswalker": a plain creature will do when one alternative
+  // asks no more than that.
+  const alternatives = selector.anyOf ?? [];
+  if (alternatives.length > 0 && alternatives.every((it) => selectorBlocker(it) !== null)) {
+    return 'none of the alternatives is a plain creature, which is all this board can promise';
+  }
   const beyond =
+    (selector.supertypes?.length ?? 0) > 0 ||
     (selector.types?.some((type) => type !== 'creature') ?? false) ||
     (selector.subtypes?.length ?? 0) > 0 ||
     selector.colors !== undefined ||

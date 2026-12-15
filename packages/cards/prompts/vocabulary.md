@@ -1031,6 +1031,7 @@ A set of objects, described by what is true of them.
 
 Every field is optional and all of them must hold, so `{}` matches every object in the game and each field you add narrows it. That is what keeps the vocabulary finite: "creatures you control", "tapped artifacts" and "other Goblins" are all the same shape with different fields filled in.
 
+- `anyOf?`: list of `ObjectSelector` — Alternatives, at least one of which it must also match: "creature or planeswalker" is two entries, one per type. Every other field still holds as well, so what the alternatives share is said once, outside them. An alternative never names a `zone`; it is looked for where the selector around it looks.
 - `attachedTo?`: `Ref` — Something it must be attached to.
 - `attacking?`: `any` — Whether it is attacking.
 - `colors?`: list of `Color` — Colors it must all be.
@@ -1043,6 +1044,7 @@ Every field is optional and all of them must hold, so `{}` matches every object 
 - `power?`: `Comparison` — A comparison its power must satisfy.
 - `self?`: `any` — `true` matches only the source itself — the "this creature" in "when this creature enters", "whenever this creature attacks" or "when this creature dies". The mirror of `other`; never both on one selector, and never on a spell, which has no permanent to be.
 - `subtypes?`: list of `string` — Subtypes it must all have, spelled as Scryfall spells them ("Goblin").
+- `supertypes?`: list of `Supertype` — Supertypes it must all have: `basic` for "basic land card".
 - `tapped?`: `any` — Whether it is tapped.
 - `token?`: `any` — Whether it is a token.
 - `toughness?`: `Comparison` — A comparison its toughness must satisfy.
