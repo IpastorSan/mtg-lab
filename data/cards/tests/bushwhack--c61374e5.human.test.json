@@ -1,5 +1,5 @@
 {
-  "name": "Bushwhack is cast for its printed cost and resolves",
+  "name": "Bushwhack's fight mode has your creature and theirs deal damage to each other",
   "card": "c61374e5-a7f6-455e-a40b-a481751b536b",
   "setup": {
     "players": [
@@ -7,7 +7,7 @@
         "hand": [
           {
             "card": "c61374e5-a7f6-455e-a40b-a481751b536b",
-            "label": "card"
+            "label": "bushwhack"
           }
         ],
         "battlefield": [
@@ -15,25 +15,16 @@
             "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
           },
           {
-            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
-            "label": "mine"
-          },
-          {
-            "card": "95e94dea-5ac0-4d6f-adec-ca147aee861f"
-          },
-          {
-            "card": "17ce2c17-b69b-4ebf-9c3c-c64e771af101"
-          },
-          {
-            "card": "6a381121-9134-489c-8c7e-44be1936b0e2"
+            "card": "3191c6ca-4d25-4ba3-bfe1-4aeab1295573",
+            "label": "baloth"
           }
         ]
       },
       {
         "battlefield": [
           {
-            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
-            "label": "foe"
+            "card": "9f63ab29-b86e-4337-b9dd-2b35c8415f90",
+            "label": "guardian"
           }
         ]
       }
@@ -42,7 +33,14 @@
   "steps": [
     {
       "kind": "cast",
-      "card": "card"
+      "card": "bushwhack",
+      "modes": [
+        1
+      ],
+      "targets": [
+        "baloth",
+        "guardian"
+      ]
     },
     {
       "kind": "resolveStack"
@@ -51,8 +49,13 @@
   "expect": [
     {
       "kind": "zone",
-      "card": "card",
+      "card": "guardian",
       "zone": "graveyard"
+    },
+    {
+      "kind": "zone",
+      "card": "baloth",
+      "zone": "battlefield"
     },
     {
       "kind": "stackEmpty"

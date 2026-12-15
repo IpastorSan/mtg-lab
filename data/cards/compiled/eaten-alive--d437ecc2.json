@@ -49,45 +49,46 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "spell",
       "text": "Exile target creature or planeswalker.",
-      "reason": "ObjectSelector fields only conjoin; \"creature or planeswalker\" needs a disjunction",
-      "proposal": {
-        "name": "anyOf",
-        "description": "An ObjectSelector field holding alternative selectors, any one of which may match.",
-        "exampleParams": {
-          "targets": [
-            {
-              "kind": "object",
-              "selector": {
-                "anyOf": [
-                  {
-                    "types": [
-                      "creature"
-                    ]
-                  },
-                  {
-                    "types": [
-                      "planeswalker"
-                    ]
-                  }
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "anyOf": [
+              {
+                "types": [
+                  "creature"
+                ]
+              },
+              {
+                "types": [
+                  "planeswalker"
                 ]
               }
-            }
-          ]
+            ]
+          }
         }
-      }
+      ],
+      "effects": [
+        {
+          "kind": "exile",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
     }
   ],
   "support": {
     "status": "partial",
     "reasons": [
-      "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.: additionalCosts is a conjunction; there is no choice between two costs",
-      "Exile target creature or planeswalker.: ObjectSelector fields only conjoin; \"creature or planeswalker\" needs a disjunction"
+      "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.: additionalCosts is a conjunction; there is no choice between two costs"
     ]
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-df92b974",
     "schemaVersion": 2,
     "sourceHash": "64987668e122384831c9ab8ffc940305b205c6f4f10fbc4889eda42c5c98ec0d"
   }

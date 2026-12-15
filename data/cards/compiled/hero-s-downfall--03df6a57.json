@@ -15,54 +15,43 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "spell",
       "text": "Destroy target creature or planeswalker.",
-      "reason": "a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of",
-      "proposal": {
-        "name": "anyOf",
-        "description": "An ObjectSelector field matching objects that satisfy at least one of several selectors, so 'creature or planeswalker' is one target.",
-        "exampleParams": {
-          "kind": "spell",
-          "targets": [
-            {
-              "kind": "object",
-              "selector": {
-                "anyOf": [
-                  {
-                    "types": [
-                      "creature"
-                    ]
-                  },
-                  {
-                    "types": [
-                      "planeswalker"
-                    ]
-                  }
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "anyOf": [
+              {
+                "types": [
+                  "creature"
+                ]
+              },
+              {
+                "types": [
+                  "planeswalker"
                 ]
               }
-            }
-          ],
-          "effects": [
-            {
-              "kind": "destroy",
-              "target": {
-                "kind": "target",
-                "index": 0
-              }
-            }
-          ]
+            ]
+          }
         }
-      }
+      ],
+      "effects": [
+        {
+          "kind": "destroy",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Destroy target creature or planeswalker.: a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-df92b974",
     "schemaVersion": 2,
     "sourceHash": "c52dc1e3642dd7c8207a0af18bcf427f5b34e95e6d7423f8a20048838d25860c"
   }

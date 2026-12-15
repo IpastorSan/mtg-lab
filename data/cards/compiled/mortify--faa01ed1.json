@@ -16,37 +16,43 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "spell",
       "text": "Destroy target creature or enchantment.",
-      "reason": "ObjectSelector fields only conjoin; \"creature or enchantment\" needs a disjunction",
-      "proposal": {
-        "name": "anyOf",
-        "description": "An ObjectSelector that matches when any of several selectors matches.",
-        "exampleParams": {
-          "anyOf": [
-            {
-              "types": [
-                "creature"
-              ]
-            },
-            {
-              "types": [
-                "enchantment"
-              ]
-            }
-          ]
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "anyOf": [
+              {
+                "types": [
+                  "creature"
+                ]
+              },
+              {
+                "types": [
+                  "enchantment"
+                ]
+              }
+            ]
+          }
         }
-      }
+      ],
+      "effects": [
+        {
+          "kind": "destroy",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Destroy target creature or enchantment.: ObjectSelector fields only conjoin; \"creature or enchantment\" needs a disjunction"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-df92b974",
     "schemaVersion": 2,
     "sourceHash": "16d7193690394a319a0712863b2bf73ed5dcbbee0866eb2e089a3a49c2d89c32"
   }

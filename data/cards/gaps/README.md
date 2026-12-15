@@ -8,7 +8,6 @@ be played.
 
 | Waiting | Cards | Gap | What it would do |
 | --- | --- | --- | --- |
-| 12 | 6 | `anyOf` | An ObjectSelector field holding alternative selectors, any one of which may match, plus a supertypes field. |
 | 8 | 1 | `dealDamage.source` | An optional source on dealDamage so another object deals the damage, with its lifelink, deathtouch and colour (one-sided fight, CR 120.3). |
 | 5 | 2 | `costChoice` | A Cost variant offering alternatives, one of which the player pays. |
 | 5 | 2 | `selfCostModification` | A cost change that applies to the card itself while it is being cast, gated by a condition. |
@@ -25,13 +24,13 @@ be played.
 | 3 | 2 | `prowess` | Keyword: whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn. |
 | 3 | 2 | `SacrificeCost.chosen` | A sacrifice cost paid with any permanent matching the selector the player picks, the chosen one readable by the effects. |
 | 2 | 1 | `activated.zones` | Let an activated ability name the zones it can be activated from, as triggered abilities do. |
+| 2 | 1 | `anyOf` | An ObjectSelector field matching objects that satisfy at least one of several selectors, so 'creature or planeswalker' is one target. The amount also needs the sacrificed source's last-known power. |
 | 2 | 1 | `castingCost` | An ability kind carrying additional costs paid as a permanent spell is cast. |
 | 2 | 1 | `defenderOf` | A Ref to the player, planeswalker or battle a given attacking creature is attacking. |
 | 2 | 1 | `enchantedBySelf` | ObjectSelector field matching the permanent the source Aura or Equipment is attached to, read with last-known information when it dies. |
 | 2 | 1 | `excludingKeywords` | ObjectSelector field listing keywords the object must not have, for "without flying" and the like. |
 | 2 | 1 | `exileTopMayPlay` | Exile the top N cards of a player's library; the player chooses some of them and may play those until a duration ends (impulse draw). |
 | 2 | 1 | `mayPay` | An effect that asks a player whether to pay a cost and runs its effects only if they did. |
-| 2 | 3 | `modal` | A modal spell: the caster chooses one (or more) of several modes as it is cast, and only the chosen modes' targets and effects apply. |
 | 2 | 1 | `ObjectSelector.excludingSubtypes` | A selector field listing subtypes the object must not have, for "non-Bear", "non-Human" and the like. |
 | 2 | 1 | `reflexiveTrigger` | An effect that, when the preceding effects happened, puts a triggered ability with its own targets on the stack ("When you do, …", CR 603.12). |
 | 2 | 1 | `revealUntil` | Reveal cards from the top of a player's library until one matching a selector is revealed; put that one in a zone and the rest on the bottom in a random order. |

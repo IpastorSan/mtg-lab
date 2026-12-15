@@ -19,10 +19,7 @@
   },
   "03df6a57-37c9-46d3-83b3-4a6240100714": {
     "name": "Hero's Downfall",
-    "status": "partial",
-    "reasons": [
-      "Destroy target creature or planeswalker.: a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
-    ]
+    "status": "partial"
   },
   "05878e49-93ad-4144-9c50-a0bb86126c2e": {
     "name": "Chart a Course",
@@ -161,10 +158,7 @@
   },
   "30afacd9-4680-4aac-8c22-584f9418822d": {
     "name": "Circuitous Route",
-    "status": "partial",
-    "reasons": [
-      "Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.: ObjectSelector can neither say \"basic\" (no supertype field) nor \"X or Y\" (fields only conjoin)"
-    ]
+    "status": "partial"
   },
   "3127ae9b-a7a7-43ec-89d7-688f8445b33d": {
     "name": "Garruk's Uprising",
@@ -727,7 +721,6 @@
     "name": "Inspiration from Beyond",
     "status": "partial",
     "reasons": [
-      "then return an instant or sorcery card from your graveyard to your hand.: \"an instant or sorcery card\": an ObjectSelector's types must all hold, there is no either-of",
       "Flashback {5}{U}{U}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
     ]
   },
@@ -763,12 +756,7 @@
   },
   "c61374e5-a7f6-455e-a40b-a481751b536b": {
     "name": "Bushwhack",
-    "status": "partial",
-    "reasons": [
-      "Choose one —: no modal-spell shape: the DSL cannot let the caster pick one mode",
-      "• Search your library for a basic land card, reveal it, put it into your hand, then shuffle.: a mode of a modal spell; also ObjectSelector has no supertype field for \"basic\"",
-      "• Target creature you control fights target creature you don't control.: a mode of a modal spell (the fight itself is expressible)"
-    ]
+    "status": "partial"
   },
   "c834c4b5-c122-4c63-81c7-884ca4c0dc3b": {
     "name": "Ogre Battledriver",
@@ -813,8 +801,7 @@
     "name": "Eaten Alive",
     "status": "partial",
     "reasons": [
-      "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.: additionalCosts is a conjunction; there is no choice between two costs",
-      "Exile target creature or planeswalker.: ObjectSelector fields only conjoin; \"creature or planeswalker\" needs a disjunction"
+      "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.: additionalCosts is a conjunction; there is no choice between two costs"
     ]
   },
   "d44f3724-17b7-48f0-885d-75292669f971": {
@@ -966,10 +953,7 @@
   },
   "faa01ed1-ccfa-4e58-951f-cd81f9068027": {
     "name": "Mortify",
-    "status": "partial",
-    "reasons": [
-      "Destroy target creature or enchantment.: ObjectSelector fields only conjoin; \"creature or enchantment\" needs a disjunction"
-    ]
+    "status": "partial"
   },
   "fade8af0-5fdb-4237-9dd6-48bfd1d62767": {
     "name": "Bulk Up",

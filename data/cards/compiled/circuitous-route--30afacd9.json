@@ -15,48 +15,47 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "spell",
       "text": "Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.",
-      "reason": "ObjectSelector can neither say \"basic\" (no supertype field) nor \"X or Y\" (fields only conjoin)",
-      "proposal": {
-        "name": "anyOf",
-        "description": "An ObjectSelector field holding alternative selectors, any one of which may match, plus a supertypes field.",
-        "exampleParams": {
-          "searchLibrary": {
-            "count": 2,
-            "to": "battlefield",
-            "tapped": true,
-            "selector": {
-              "zone": "library",
-              "anyOf": [
-                {
-                  "supertypes": [
-                    "basic"
-                  ],
-                  "types": [
-                    "land"
-                  ]
-                },
-                {
-                  "subtypes": [
-                    "Gate"
-                  ]
-                }
-              ]
-            }
-          }
+      "effects": [
+        {
+          "kind": "searchLibrary",
+          "player": {
+            "kind": "controller"
+          },
+          "selector": {
+            "zone": "library",
+            "anyOf": [
+              {
+                "supertypes": [
+                  "basic"
+                ],
+                "types": [
+                  "land"
+                ]
+              },
+              {
+                "subtypes": [
+                  "Gate"
+                ]
+              }
+            ]
+          },
+          "count": {
+            "kind": "const",
+            "value": 2
+          },
+          "to": "battlefield",
+          "tapped": true
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.: ObjectSelector can neither say \"basic\" (no supertype field) nor \"X or Y\" (fields only conjoin)"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-df92b974",
     "schemaVersion": 2,
     "sourceHash": "c5e2305b465bbed331f950ba646921c5e3883478e2e0e3ded01aeab07161b1f2"
   }

@@ -15,117 +15,87 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "spell",
       "text": "Choose one —",
-      "reason": "no modal-spell shape: the DSL cannot let the caster pick one mode",
-      "proposal": {
-        "name": "modal",
-        "description": "A modal spell: the caster chooses one (or more) of several modes as it is cast, and only the chosen modes' targets and effects apply.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "text": "Search your library for a basic land card, reveal it, put it into your hand, then shuffle.",
-              "effects": [
-                {
-                  "kind": "searchLibrary",
-                  "player": {
-                    "kind": "controller"
-                  },
-                  "count": 1,
-                  "selector": {
-                    "supertypes": [
-                      "basic"
-                    ],
-                    "types": [
-                      "land"
-                    ],
-                    "zone": "library"
-                  },
-                  "to": "hand"
-                }
-              ]
-            },
-            {
-              "text": "Target creature you control fights target creature you don't control.",
-              "targets": [
-                {
-                  "kind": "object",
-                  "selector": {
-                    "controller": "you",
-                    "types": [
-                      "creature"
-                    ]
-                  }
+      "effects": [],
+      "modal": {
+        "min": 1,
+        "max": 1,
+        "modes": [
+          {
+            "text": "Search your library for a basic land card, reveal it, put it into your hand, then shuffle.",
+            "effects": [
+              {
+                "kind": "searchLibrary",
+                "player": {
+                  "kind": "controller"
                 },
-                {
-                  "kind": "object",
-                  "selector": {
-                    "controller": "opponent",
-                    "types": [
-                      "creature"
-                    ]
+                "selector": {
+                  "zone": "library",
+                  "supertypes": [
+                    "basic"
+                  ],
+                  "types": [
+                    "land"
+                  ]
+                },
+                "count": {
+                  "kind": "const",
+                  "value": 1
+                },
+                "to": "hand"
+              }
+            ]
+          },
+          {
+            "text": "Target creature you control fights target creature you don't control.",
+            "targets": [
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "creature"
+                  ],
+                  "controller": {
+                    "kind": "you"
                   }
                 }
-              ],
-              "effects": [
-                {
-                  "kind": "fight",
-                  "first": {
-                    "kind": "target",
-                    "index": 0
-                  },
-                  "second": {
-                    "kind": "target",
-                    "index": 1
+              },
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "creature"
+                  ],
+                  "controller": {
+                    "kind": "opponent"
                   }
                 }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• Search your library for a basic land card, reveal it, put it into your hand, then shuffle.",
-      "reason": "a mode of a modal spell; also ObjectSelector has no supertype field for \"basic\"",
-      "proposal": {
-        "name": "modal",
-        "description": "A modal spell: the caster chooses one (or more) of several modes as it is cast, and only the chosen modes' targets and effects apply.",
-        "exampleParams": {
-          "see": "Choose one —",
-          "selectorField": {
-            "supertypes": [
-              "basic"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "fight",
+                "first": {
+                  "kind": "target",
+                  "index": 0
+                },
+                "second": {
+                  "kind": "target",
+                  "index": 1
+                }
+              }
             ]
           }
-        }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• Target creature you control fights target creature you don't control.",
-      "reason": "a mode of a modal spell (the fight itself is expressible)",
-      "proposal": {
-        "name": "modal",
-        "description": "A modal spell: the caster chooses one (or more) of several modes as it is cast, and only the chosen modes' targets and effects apply.",
-        "exampleParams": {
-          "see": "Choose one —"
-        }
+        ]
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Choose one —: no modal-spell shape: the DSL cannot let the caster pick one mode",
-      "• Search your library for a basic land card, reveal it, put it into your hand, then shuffle.: a mode of a modal spell; also ObjectSelector has no supertype field for \"basic\"",
-      "• Target creature you control fights target creature you don't control.: a mode of a modal spell (the fight itself is expressible)"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-df92b974",
     "schemaVersion": 2,
     "sourceHash": "d99bc1d17da0e58e15ce253f204833a46a83b6a2f6a3016f68a053b0dce1d475"
   }
