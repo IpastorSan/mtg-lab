@@ -1,0 +1,25 @@
+{
+  "name": "Wardens of the Cycle has the characteristics it prints",
+  "card": "fa7d09aa-2ebc-4571-81da-836cd80cf554",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "fa7d09aa-2ebc-4571-81da-836cd80cf554",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 4
+    }
+  ]
+}

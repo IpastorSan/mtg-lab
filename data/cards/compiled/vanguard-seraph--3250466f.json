@@ -1,0 +1,73 @@
+{
+  "key": "3250466f-82a4-45e1-9722-ff247ddf8c15",
+  "name": "Vanguard Seraph",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Angel Warrior",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhenever you gain life for the first time each turn, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "manaCost": "{3}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Angel",
+      "Warrior"
+    ],
+    "power": "3",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you gain life for the first time each turn, surveil 1.",
+      "on": {
+        "kind": "lifeGained",
+        "player": {
+          "kind": "you"
+        }
+      },
+      "condition": {
+        "kind": "not",
+        "condition": {
+          "kind": "thisTurn",
+          "event": {
+            "kind": "lifeGained",
+            "player": {
+              "kind": "you"
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "surveil",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "9135df6542e48366655811b7ef18d58858ccb415b2775c4021db69fbf587af70"
+  }
+}

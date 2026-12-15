@@ -1,0 +1,25 @@
+{
+  "name": "Tin Street Cadet has the characteristics it prints",
+  "card": "5697fe4c-9817-4c54-be6d-d0f73a7753c1",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "5697fe4c-9817-4c54-be6d-d0f73a7753c1",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

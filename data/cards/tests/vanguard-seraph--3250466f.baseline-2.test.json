@@ -1,0 +1,32 @@
+{
+  "name": "Vanguard Seraph has the characteristics it prints",
+  "card": "3250466f-82a4-45e1-9722-ff247ddf8c15",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "3250466f-82a4-45e1-9722-ff247ddf8c15",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

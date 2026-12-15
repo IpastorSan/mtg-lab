@@ -1,0 +1,25 @@
+{
+  "name": "Twinblade Paladin has the characteristics it prints",
+  "card": "d373dc71-5196-43a0-8cc5-67e2a591aad0",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "d373dc71-5196-43a0-8cc5-67e2a591aad0",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 3
+    }
+  ]
+}

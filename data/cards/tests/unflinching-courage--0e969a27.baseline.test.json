@@ -1,0 +1,70 @@
+{
+  "name": "Unflinching Courage is cast for its printed cost and resolves",
+  "card": "0e969a27-1609-4ab4-b0db-46b1af8066a9",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "0e969a27-1609-4ab4-b0db-46b1af8066a9",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "mine"
+          },
+          {
+            "card": "95e94dea-5ac0-4d6f-adec-ca147aee861f"
+          },
+          {
+            "card": "17ce2c17-b69b-4ebf-9c3c-c64e771af101"
+          },
+          {
+            "card": "6a381121-9134-489c-8c7e-44be1936b0e2"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card",
+      "targets": [
+        "mine"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

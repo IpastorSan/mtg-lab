@@ -1,0 +1,84 @@
+{
+  "key": "0e969a27-1609-4ab4-b0db-46b1af8066a9",
+  "name": "Unflinching Courage",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Enchantment — Aura",
+    "types": [
+      "enchantment"
+    ],
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+2 and has trample and lifelink. (Damage dealt by the creature also causes its controller to gain that much life.)",
+    "manaCost": "{1}{G}{W}",
+    "colors": [
+      "G",
+      "W"
+    ],
+    "subtypes": [
+      "Aura"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Enchant creature",
+      "keyword": {
+        "kind": "enchant",
+        "selector": {
+          "types": [
+            "creature"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Enchanted creature gets +2/+2 and has trample and lifelink.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "enchanted"
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 2
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 2
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Enchanted creature gets +2/+2 and has trample and lifelink.",
+      "effect": {
+        "kind": "grantKeywords",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "enchanted"
+          }
+        },
+        "keywords": [
+          {
+            "kind": "trample"
+          },
+          {
+            "kind": "lifelink"
+          }
+        ]
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "a0db4ed3ce54dcda52edcbed82872c548185106cfa81cbfd0f1e27491906e3a3"
+  }
+}
