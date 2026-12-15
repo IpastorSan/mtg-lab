@@ -25,6 +25,10 @@
       "types": "./src/compile/decks.ts",
       "default": "./dist/compile/decks.js"
     },
+    "./search": {
+      "types": "./src/search/index.ts",
+      "default": "./dist/search/index.js"
+    },
     "./starters": {
       "types": "./src/cli/starters.ts",
       "default": "./dist/cli/starters.js"
