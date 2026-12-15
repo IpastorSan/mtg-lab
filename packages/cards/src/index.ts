@@ -20,3 +20,4 @@ export const packageInfo: PackageInfo = {
 export * from './mtga/index.js';
 export * from './db/index.js';
 export * from './pool/index.js';
+export * from './collection/index.js';

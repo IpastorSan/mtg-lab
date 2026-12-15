@@ -89,6 +89,14 @@ CREATE TABLE IF NOT EXISTS owned (
   count  INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 
+-- Copies held per oracle card, summed across its printings: the collection is
+-- keyed by printing, a deck and an anchor count are not. Printings outside the
+-- pool have no oracle_id to sum into and do not appear.
+CREATE VIEW IF NOT EXISTS owned_by_oracle AS
+  SELECT p.oracle_id AS oracle_id, SUM(w.count) AS owned_total
+  FROM printings p JOIN owned w ON w.grp_id = p.grp_id
+  GROUP BY p.oracle_id;
+
 CREATE TABLE IF NOT EXISTS card_tags (
   oracle_id TEXT NOT NULL REFERENCES cards(oracle_id) ON DELETE CASCADE,
   tag       TEXT NOT NULL,
