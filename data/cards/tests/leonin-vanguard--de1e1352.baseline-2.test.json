@@ -1,0 +1,25 @@
+{
+  "name": "Leonin Vanguard has the characteristics it prints",
+  "card": "de1e1352-adb2-4ac1-bb2a-ee654d5c727d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "de1e1352-adb2-4ac1-bb2a-ee654d5c727d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

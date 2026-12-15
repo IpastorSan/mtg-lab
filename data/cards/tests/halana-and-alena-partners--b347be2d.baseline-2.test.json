@@ -1,0 +1,39 @@
+{
+  "name": "Halana and Alena, Partners has the characteristics it prints",
+  "card": "b347be2d-9aa1-42a9-b652-8fb032832f09",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "b347be2d-9aa1-42a9-b652-8fb032832f09",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "reach"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "firstStrike"
+      }
+    }
+  ]
+}

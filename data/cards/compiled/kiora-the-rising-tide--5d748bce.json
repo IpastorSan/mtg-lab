@@ -1,0 +1,108 @@
+{
+  "key": "5d748bce-dff8-46fa-a3d1-633863b7bbff",
+  "name": "Kiora, the Rising Tide",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Legendary Creature — Merfolk Noble",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When Kiora enters, draw two cards, then discard two cards.\nThreshold — Whenever Kiora attacks, if there are seven or more cards in your graveyard, you may create Scion of the Deep, a legendary 8/8 blue Octopus creature token.",
+    "manaCost": "{2}{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Merfolk",
+      "Noble"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "3",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When Kiora enters, draw two cards, then discard two cards.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        },
+        {
+          "kind": "discard",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Threshold — Whenever Kiora attacks, if there are seven or more cards in your graveyard, you may create Scion of the Deep, a legendary 8/8 blue Octopus creature token.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "interveningIf": {
+        "kind": "compare",
+        "left": {
+          "kind": "count",
+          "of": {
+            "zone": "graveyard",
+            "controller": {
+              "kind": "you"
+            }
+          }
+        },
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 7
+        }
+      },
+      "optional": true,
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:scion-of-the-deep",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "871e671272cc611a9e4af2f97ce589cc4b52aa6e315f98dcb986dc66d6acf00b"
+  }
+}

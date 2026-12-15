@@ -1,0 +1,25 @@
+{
+  "name": "Kiora, the Rising Tide has the characteristics it prints",
+  "card": "5d748bce-dff8-46fa-a3d1-633863b7bbff",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "5d748bce-dff8-46fa-a3d1-633863b7bbff",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 2
+    }
+  ]
+}

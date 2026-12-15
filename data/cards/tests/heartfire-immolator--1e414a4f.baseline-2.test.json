@@ -1,0 +1,25 @@
+{
+  "name": "Heartfire Immolator has the characteristics it prints",
+  "card": "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

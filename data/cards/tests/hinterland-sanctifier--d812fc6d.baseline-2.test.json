@@ -1,0 +1,25 @@
+{
+  "name": "Hinterland Sanctifier has the characteristics it prints",
+  "card": "d812fc6d-b96d-4986-b171-9f3feee603dc",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "d812fc6d-b96d-4986-b171-9f3feee603dc",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 2
+    }
+  ]
+}

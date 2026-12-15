@@ -1,0 +1,87 @@
+{
+  "key": "c442e8b0-a0a4-4839-8049-125b91b15c99",
+  "name": "Heroic Reinforcements",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Create two 1/1 white Soldier creature tokens. Until end of turn, creatures you control get +1/+1 and gain haste. (They can attack and {T} this turn.)",
+    "manaCost": "{2}{R}{W}",
+    "colors": [
+      "R",
+      "W"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Create two 1/1 white Soldier creature tokens. Until end of turn, creatures you control get +1/+1 and gain haste.",
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:soldier",
+          "count": {
+            "kind": "const",
+            "value": 2
+          }
+        },
+        {
+          "kind": "forEach",
+          "bind": "it",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            }
+          },
+          "effects": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "var",
+                "name": "it"
+              },
+              "power": {
+                "kind": "const",
+                "value": 1
+              },
+              "toughness": {
+                "kind": "const",
+                "value": 1
+              },
+              "duration": "endOfTurn"
+            },
+            {
+              "kind": "gainKeyword",
+              "target": {
+                "kind": "var",
+                "name": "it"
+              },
+              "keywords": [
+                {
+                  "kind": "haste"
+                }
+              ],
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "8c80b57ba0863732ede98b34691930fae11e0e595ad229ad0f68a56306d88525"
+  }
+}

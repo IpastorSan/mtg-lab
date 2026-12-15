@@ -1,0 +1,32 @@
+{
+  "name": "High-Society Hunter has the characteristics it prints",
+  "card": "0dc158ba-7ec8-4558-91f5-0a87ef8380d4",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "0dc158ba-7ec8-4558-91f5-0a87ef8380d4",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

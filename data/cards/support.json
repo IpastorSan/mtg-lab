@@ -10,8 +10,23 @@
       "Sacrifice a Goblin: Destroy target artifact.: a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself"
     ]
   },
+  "03df6a57-37c9-46d3-83b3-4a6240100714": {
+    "name": "Hero's Downfall",
+    "status": "partial",
+    "reasons": [
+      "Destroy target creature or planeswalker.: a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
+    ]
+  },
   "05878e49-93ad-4144-9c50-a0bb86126c2e": {
     "name": "Chart a Course",
+    "status": "supported"
+  },
+  "0dc158ba-7ec8-4558-91f5-0a87ef8380d4": {
+    "name": "High-Society Hunter",
+    "status": "supported"
+  },
+  "0e13c283-f462-441f-a8a5-0c75a59ff1d9": {
+    "name": "Infernal Vessel",
     "status": "supported"
   },
   "0f5a3a09-2f07-4774-9e0f-e99d9a444166": {
@@ -33,6 +48,22 @@
     "name": "Bake into a Pie",
     "status": "supported"
   },
+  "1d8bd391-b133-4c8b-95ad-7f7ab99137c7": {
+    "name": "Immortal Phoenix",
+    "status": "supported"
+  },
+  "1e0cdff3-3ec5-41fc-8053-f072bae156b3": {
+    "name": "Good-Fortune Unicorn",
+    "status": "supported"
+  },
+  "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0": {
+    "name": "Heartfire Immolator",
+    "status": "partial",
+    "reasons": [
+      "Prowess: prowess is not a keyword the engine implements",
+      "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.: a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
+    ]
+  },
   "1eb9e401-8975-447b-839d-f7cd23897465": {
     "name": "Gleaming Barrier",
     "status": "supported"
@@ -47,6 +78,10 @@
   },
   "28a52ba1-95da-44e1-8ac5-0dc23c902394": {
     "name": "Healer's Hawk",
+    "status": "supported"
+  },
+  "28c1a4a0-f58c-4d07-a918-51ff8a74f050": {
+    "name": "High Fae Trickster",
     "status": "supported"
   },
   "2bee2508-cd5d-4c62-a205-12d8bbb3143d": {
@@ -168,9 +203,24 @@
     "name": "Giant Growth",
     "status": "supported"
   },
+  "592c91fc-6430-4c76-9460-65f047350f67": {
+    "name": "Lyra Dawnbringer",
+    "status": "supported"
+  },
+  "5d748bce-dff8-46fa-a3d1-633863b7bbff": {
+    "name": "Kiora, the Rising Tide",
+    "status": "supported"
+  },
   "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330": {
     "name": "Pacifism",
     "status": "supported"
+  },
+  "5fcc057e-e6c2-4e37-a786-9a5ef94926e1": {
+    "name": "Inescapable Blaze",
+    "status": "partial",
+    "reasons": [
+      "This spell can't be countered.: no static saying a spell can't be countered"
+    ]
   },
   "6048fc70-0dcc-4b54-977d-16e240225f82": {
     "name": "Diregraf Ghoul",
@@ -186,6 +236,10 @@
   },
   "6640c234-8863-4670-a61f-ba6f59b60d69": {
     "name": "Dawnwing Marshal",
+    "status": "supported"
+  },
+  "68418069-f615-40ef-ae0d-764192acae00": {
+    "name": "Krenko, Mob Boss",
     "status": "supported"
   },
   "68954295-54e3-4303-a6bc-fc4547a4e3a3": {
@@ -226,6 +280,10 @@
     "reasons": [
       "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.: no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")"
     ]
+  },
+  "6de714e1-446d-4fb9-9e3d-bcd3ec6af9ca": {
+    "name": "Jungle Hollow",
+    "status": "needs-review"
   },
   "79cd09e8-d738-47c0-9473-b6281bec6935": {
     "name": "Goblin Surprise",
@@ -289,6 +347,10 @@
     "name": "Brineborn Cutthroat",
     "status": "supported"
   },
+  "93cf50cf-0ecc-4d3e-abea-778c1ebacec4": {
+    "name": "Massacre Wurm",
+    "status": "supported"
+  },
   "95e94dea-5ac0-4d6f-adec-ca147aee861f": {
     "name": "Ajani's Pridemate",
     "status": "supported"
@@ -348,6 +410,10 @@
     "name": "Island",
     "status": "supported"
   },
+  "b347be2d-9aa1-42a9-b652-8fb032832f09": {
+    "name": "Halana and Alena, Partners",
+    "status": "supported"
+  },
   "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6": {
     "name": "Forest",
     "status": "supported"
@@ -379,12 +445,28 @@
     "name": "Giant Cindermaw",
     "status": "supported"
   },
+  "be87e410-4302-43ee-b880-56eedf2b3648": {
+    "name": "Inspiration from Beyond",
+    "status": "partial",
+    "reasons": [
+      "then return an instant or sorcery card from your graveyard to your hand.: \"an instant or sorcery card\": an ObjectSelector's types must all hold, there is no either-of",
+      "Flashback {5}{U}{U}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
+    ]
+  },
+  "bf75a3d1-f184-4b48-a913-21caee1db084": {
+    "name": "Izzet Guildgate",
+    "status": "needs-review"
+  },
   "bfd614d5-4c7f-416b-9cb2-bb167c0893a0": {
     "name": "Elenda, Saint of Dusk",
     "status": "partial",
     "reasons": [
       "hexproof from instants: hexproof is all-or-nothing; no \"hexproof from\" a card type"
     ]
+  },
+  "c0864adb-e9aa-40b6-91ff-a0646193e887": {
+    "name": "Helpful Hunter",
+    "status": "supported"
   },
   "c107e271-5741-4a84-bfc4-3bc322972d0d": {
     "name": "Courageous Goblin",
@@ -396,6 +478,10 @@
     "reasons": [
       "Whenever equipped creature deals combat damage to a player, create a Treasure token.: a trigger's ObjectSelector cannot name the equipped creature, and dealsDamage cannot be restricted to damage dealt to a player"
     ]
+  },
+  "c442e8b0-a0a4-4839-8049-125b91b15c99": {
+    "name": "Heroic Reinforcements",
+    "status": "supported"
   },
   "c61374e5-a7f6-455e-a40b-a481751b536b": {
     "name": "Bushwhack",
@@ -418,6 +504,14 @@
     "name": "Fanatical Firebrand",
     "status": "supported"
   },
+  "d38476e9-2e47-4c0c-8129-483c0bd09ec0": {
+    "name": "Gruul Guildgate",
+    "status": "needs-review"
+  },
+  "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf": {
+    "name": "Infestation Sage",
+    "status": "supported"
+  },
   "d437ecc2-2fd3-4ad3-b23e-217f55e58dae": {
     "name": "Eaten Alive",
     "status": "partial",
@@ -437,12 +531,24 @@
     "name": "Skyraker Giant",
     "status": "supported"
   },
+  "d646e42b-5635-4798-b633-29c093b66a55": {
+    "name": "Inspiring Overseer",
+    "status": "supported"
+  },
   "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc": {
     "name": "Typhoid Rats",
     "status": "supported"
   },
+  "d812fc6d-b96d-4986-b171-9f3feee603dc": {
+    "name": "Hinterland Sanctifier",
+    "status": "supported"
+  },
   "db794af5-ba2e-4b10-b213-e481e8a50432": {
     "name": "Beast-Kin Ranger",
+    "status": "supported"
+  },
+  "de1e1352-adb2-4ac1-bb2a-ee654d5c727d": {
+    "name": "Leonin Vanguard",
     "status": "supported"
   },
   "dfec65a0-6fb6-463d-aa62-e84a427db217": {
@@ -451,6 +557,10 @@
   },
   "e666bae7-dd51-4921-8b89-7e8d423caba0": {
     "name": "Gigantosaurus",
+    "status": "supported"
+  },
+  "e8c7566d-7cc0-48af-a986-83223ec7e06c": {
+    "name": "Midnight Reaper",
     "status": "supported"
   },
   "ea384b0d-3091-4d50-b15f-1f6763647b7c": {
@@ -476,6 +586,13 @@
       "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.: ObjectSelector cannot exclude a card type ('nonland')."
     ]
   },
+  "f6476884-f73f-465f-8e7f-ea312a5b306d": {
+    "name": "Loot, Exuberant Explorer",
+    "status": "partial",
+    "reasons": [
+      "{4}{G}{G}, {T}: Look at the top six cards of your library. You may reveal a creature card with mana value less than or equal to the number of lands you control from among them and put it onto the battlefield. Put the rest on the bottom in a random order.: no verb looks at the top N cards, lets the player pick matching ones to put somewhere, and sends the rest to the bottom"
+    ]
+  },
   "f6abdf34-cfdc-465c-b067-cdebb659406e": {
     "name": "Elfsworn Giant",
     "status": "supported"
@@ -496,6 +613,10 @@
       "• Abrade deals 3 damage to target creature.: Mode of a modal spell; needs `modal` to be offered as one choice.",
       "• Destroy target artifact.: Mode of a modal spell; needs `modal` to be offered as one choice."
     ]
+  },
+  "fa2da325-6859-45bb-b185-35526b01bcc1": {
+    "name": "Golgari Guildgate",
+    "status": "needs-review"
   },
   "fade8af0-5fdb-4237-9dd6-48bfd1d62767": {
     "name": "Bulk Up",

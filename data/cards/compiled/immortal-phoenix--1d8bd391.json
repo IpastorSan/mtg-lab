@@ -1,0 +1,61 @@
+{
+  "key": "1d8bd391-b133-4c8b-95ad-7f7ab99137c7",
+  "name": "Immortal Phoenix",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Creature — Phoenix",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhen this creature dies, return it to its owner's hand.",
+    "manaCost": "{4}{R}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Phoenix"
+    ],
+    "power": "5",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature dies, return it to its owner's hand.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "returnToHand",
+          "target": {
+            "kind": "triggered",
+            "var": "object"
+          }
+        }
+      ],
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "7564b3d3f342aecf2bb5d904df4e3d9e56422704df9950fa13807252e941ae3a"
+  }
+}

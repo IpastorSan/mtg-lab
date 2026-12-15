@@ -1,0 +1,94 @@
+{
+  "key": "0e13c283-f462-441f-a8a5-0c75a59ff1d9",
+  "name": "Infernal Vessel",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Human Cleric",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When this creature dies, if it wasn't a Demon, return it to the battlefield under its owner's control with two +1/+1 counters on it. It's a Demon in addition to its other types.",
+    "manaCost": "{2}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Human",
+      "Cleric"
+    ],
+    "power": "2",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature dies, if it wasn't a Demon, return it to the battlefield under its owner's control with two +1/+1 counters on it. It's a Demon in addition to its other types.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "interveningIf": {
+        "kind": "not",
+        "condition": {
+          "kind": "matches",
+          "object": {
+            "kind": "triggered",
+            "var": "object"
+          },
+          "selector": {
+            "subtypes": [
+              "Demon"
+            ]
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "putOntoBattlefield",
+          "target": {
+            "kind": "triggered",
+            "var": "object"
+          }
+        },
+        {
+          "kind": "addCounters",
+          "target": {
+            "kind": "triggered",
+            "var": "object"
+          },
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        },
+        {
+          "kind": "addType",
+          "target": {
+            "kind": "triggered",
+            "var": "object"
+          },
+          "types": [],
+          "subtypes": [
+            "Demon"
+          ],
+          "duration": "permanent"
+        }
+      ],
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "608df96f88f51fd2e138d331ae9d6ff391e1308539cf932a4084654143a00b2b"
+  }
+}

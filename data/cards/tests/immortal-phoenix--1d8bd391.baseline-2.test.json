@@ -1,0 +1,32 @@
+{
+  "name": "Immortal Phoenix has the characteristics it prints",
+  "card": "1d8bd391-b133-4c8b-95ad-7f7ab99137c7",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "1d8bd391-b133-4c8b-95ad-7f7ab99137c7",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Helpful Hunter has the characteristics it prints",
+  "card": "c0864adb-e9aa-40b6-91ff-a0646193e887",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "c0864adb-e9aa-40b6-91ff-a0646193e887",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Lyra Dawnbringer has the characteristics it prints",
+  "card": "592c91fc-6430-4c76-9460-65f047350f67",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "592c91fc-6430-4c76-9460-65f047350f67",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 5
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "firstStrike"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    }
+  ]
+}

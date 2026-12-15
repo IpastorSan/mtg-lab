@@ -1,0 +1,106 @@
+{
+  "key": "592c91fc-6430-4c76-9460-65f047350f67",
+  "name": "Lyra Dawnbringer",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Legendary Creature — Angel",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nFirst strike (This creature deals combat damage before creatures without first strike.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nOther Angels you control get +1/+1 and have lifelink.",
+    "manaCost": "{3}{W}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Angel"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "5",
+    "toughness": "5"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "First strike",
+      "keyword": {
+        "kind": "firstStrike"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Lifelink",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Other Angels you control get +1/+1 and have lifelink.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "subtypes": [
+              "Angel"
+            ],
+            "controller": {
+              "kind": "you"
+            },
+            "other": true
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Other Angels you control get +1/+1 and have lifelink.",
+      "effect": {
+        "kind": "grantKeywords",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "subtypes": [
+              "Angel"
+            ],
+            "controller": {
+              "kind": "you"
+            },
+            "other": true
+          }
+        },
+        "keywords": [
+          {
+            "kind": "lifelink"
+          }
+        ]
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "1d5b70202998d6917408d4c0c744cdcb6ee004435b94f0b3b6001ab71d4246a9"
+  }
+}
