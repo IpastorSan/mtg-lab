@@ -289,7 +289,9 @@ which `.pi/extensions/deckbuilder.ts` loads for any `pi` started in the repo onc
 trusted (`--approve` trusts it for one run):
 
 ```bash
-mise exec -- pnpm cards build --embed           # the pool, and the builds the extension imports
+mise exec -- pnpm cards build --embed           # the pool
+mise exec -- pnpm --filter '@mtg-lab/deckbuilder...' run build   # the builds the extension imports
+mise exec -- cargo build --release --bin mtg-engine             # what simulate_deck plays on
 mise exec -- pi                                 # /deck new <name>, then ask for cards
 mise exec -- pi -e packages/deckbuilder/pi/index.ts   # the same, loaded explicitly
 ```
@@ -299,16 +301,45 @@ Tools: `search_cards`, `get_card`, `deck_add`, `deck_remove`, `deck_show`, and t
 counts from `card_tags` once `pnpm cards tag` has run, and a land count — the heuristic is in
 `src/tools/stats.ts`), `deck_validate` (`validateDeck`'s errors, plus every card `support.json` does
 not call `supported`, by name), `deck_suggest_lands` (a basic split by pips beside the deck's
-non-basic lands; it proposes, the model edits) and `deck_export { format: "arena" | "json" }`
+non-basic lands; it proposes, the model edits) and `deck_export { format: "arena" | "json", name? }`
 (writes `data/decks/built/<slug>.txt` or saves `<slug>.json`, and returns the Arena import text
-either way). Commands `/deck new <name> | load <slug> | show | save` (saves to
+either way; a `name` renames the deck first, so a `-p` run that never typed `/deck new` does not
+export `untitled-deck`). Commands `/deck new <name> | load <slug> | show | save [name]` (saves to
 `data/decks/built/<slug>.json`); the plan's `deck_save/load` are these commands, not tools. The
 session's deck is appended as a `deck` entry after every change and restored from the branch on
 `session_start`, so `pi --continue` picks the deck back up.
 
+Two tools close the loop from the chat, both in `src/tools/` like the rest:
+
+- `simulate_deck { games?, starters?, opponents?, pilot? }` (`simulate.ts`) is
+  `arena run --allow-partial` in process: the deck goes to `runMatch` in the arena's list form
+  against the first `starters` (3) Standard starters in name order, or the ones named, `games` (10)
+  each, the greedy pilot on both seats unless `pilot` says `random` or `clef`. Each opponent is
+  played on the seed `deckbuilder-<opponent>`, so a re-simulation after an edit meets the same
+  shuffles. It streams a line per game through `onUpdate` and returns win rate per opponent, mean
+  turns, games that hit the turn limit, the three most-lost matchups and every card the deck (and
+  each starter) played without. 30 greedy games take about a second on the release engine. The
+  games are written to `data/decks/simulations/<slug>/` (gitignored, rewritten each run,
+  `pnpm arena verify` replays them), and the result is appended as a `simulation` entry, so
+  `deck_show` and `/deck show` end with a line on the last simulation and whether it was this list
+  or an earlier one.
+- `compile_missing_cards` (`compile.ts`) lists the deck's cards that are not `supported`, with the
+  compiler's reasons from `support.json`. The ones a translation can fix (`not compiled yet`,
+  `needs-review`) are written as a list-form deck and exported by the cards CLI's
+  `compile --agent-bundles <dir> --deck <file> --force` (run with `node`: inside pi,
+  `process.execPath` is pi) to `data/cards/review/bundles/<slug>/` (gitignored); `partial` and
+  `unsupported` cards are named as engine gaps, since a new translation cannot fix them. It returns
+  the hand-off: a Claude Code session translates the bundles (§ the agent route above),
+  `cards ingest <dir>` lands them, and `simulate_deck` plays them — `support.json` is re-read
+  whenever it changes, so none of that needs a restart.
+
+Both write under `MTG_LAB_DECKS_ROOT` when it is set, as decks do. `search_cards` and `get_card`
+show every card that is not `supported` as `not simulatable yet (<status>)`.
+
 The method lives in the `deck-building` skill, `packages/deckbuilder/pi/skills/deck-building/SKILL.md`:
 archetype and win condition → colours → curve targets → roles (the tagger's names, with counts per
-archetype) → land count → tune with `deck_stats`/`deck_validate` → export, plus the best-of-one
+archetype) → land count → tune with `deck_stats`/`deck_validate` → simulate, adjust and
+re-simulate with `simulate_deck` → export under the deck's name, plus the best-of-one
 rules and a worked mono-red example. The extension contributes its own `skills/` dir through
 `resources_discover`, so `/skill:deck-building` exists wherever the extension loads, and its
 `before_agent_start` hook adds `pi/prompt.ts` to the system prompt as the `<mtg_deckbuilder>`
@@ -317,20 +348,27 @@ suggested, owned copies first. Keep the two in step. `MTG_LAB_DECKS_ROOT` moves 
 written, as it does for the web app.
 
 The end-to-end check is one `pi -p` run that must leave a legal, sixty-card, mono-red Arena export
-behind (`scripts/check-export.ts` reads it back against the pool):
+behind (`scripts/check-export.ts` reads it back against the pool) and the eight games of the
+simulation it asks for (4 against each of 2 starters), which `arena verify` must replay:
 
 ```bash
 mise exec -- pnpm -C packages/deckbuilder e2e                          # skips, exit 0, with no model
-MTG_E2E_MODEL=scripted mise exec -- pnpm -C packages/deckbuilder e2e   # the stand-in, no key, ~4 s
+MTG_E2E_MODEL=scripted mise exec -- pnpm -C packages/deckbuilder e2e   # the stand-in, no key, ~7 s
 MTG_E2E_MODEL=anthropic/claude-haiku-5-5 mise exec -- pnpm -C packages/deckbuilder e2e
 ```
 
-It needs the pool with the collection imported (`cards import-collection`) and tagged (`cards tag`).
+It needs the pool with the collection imported (`cards import-collection`) and tagged (`cards tag`),
+and an `mtg-engine` build.
 With no `MTG_E2E_MODEL` it uses Haiku when `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` is set.
 `scripted` starts `scripts/scripted-model/server.ts`, an OpenAI-compatible endpoint that walks the
 skill's method by reading each tool result, and stops if the prompt section or the skill did not
-reach it, so the stand-in proves the wiring as well as the tools. A model for the TUI can also be a
-Claude Pro/Max login rather than a key: pi's `/login` offers "Anthropic (Claude Pro/Max)", and
+reach it, so the stand-in proves the wiring as well as the tools. It also scripts later turns, so
+the whole loop runs in the TUI with no key: start `server.ts`, run `pi` with
+`MTG_SCRIPTED_MODEL_PORT` set, both `-e` extensions the e2e loads and `--model scripted/scripted`,
+ask it to build a deck, then "add 4 Lightning Strike", "compile the missing cards", "simulate 10
+games against 3 starters" and "adjust the deck and re-simulate" (the priciest spell out, cheap
+creatures in, before and after side by side). A model for the TUI can also be a Claude Pro/Max
+login rather than a key: pi's `/login` offers "Anthropic (Claude Pro/Max)", and
 takes a `claude setup-token` token as `ANTHROPIC_OAUTH_TOKEN` — but pi warns that third-party
 harness use is billed as extra usage per token, not against the plan's limits.
 
@@ -350,7 +388,8 @@ part of `pnpm test`.
 The extension file is wiring only. The tools are plain functions in
 `packages/deckbuilder/src/tools/`, tested against the fixture pool, that return text plus details
 and answer every failure as a sentence rather than a throw. pi runs extensions from source, but the
-sibling packages resolve to their `dist/`, which `pnpm cards build` rebuilds. The pool is found as
+sibling packages resolve to their `dist/` — cards, arena, pilots and engine-client — which
+`pnpm --filter '@mtg-lab/deckbuilder...' run build` rebuilds (the e2e runs it). The pool is found as
 the web app finds it: `MTG_LAB_POOL_DB`, otherwise walking up from the working directory.
 
 ## Conventions

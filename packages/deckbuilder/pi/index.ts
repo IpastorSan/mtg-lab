@@ -17,7 +17,7 @@
  *
  * Loaded by the repo's `.pi/extensions/deckbuilder.ts`, or `pi -e` on this
  * file. It imports the sibling packages through their builds, so
- * `pnpm cards build` (which builds them) has to have run once.
+ * `pnpm --filter '@mtg-lab/deckbuilder...' run build` has to have run once.
  */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -181,8 +181,11 @@ cards, ≤4 copies except basics, Standard-legal, non-UB, engine coverage.
 pi extension (`packages/deckbuilder/pi/index.ts`, loaded via the repo's `.pi/extensions` or
 `pi -e`): tools `search_cards`, `get_card`, `deck_add`, `deck_remove`, `deck_show`, `deck_stats`
 (curve, pips vs sources, roles, land count), `deck_validate`, `deck_export`, `deck_save/load`,
-later `simulate_deck` and `compile_missing_cards` (call `arena` / `cards`). Commands `/deck new|load|show`.
-A skill carries the method (archetype → mana → curve → roles → tune). State via `pi.appendEntry`.
+`simulate_deck` (the arena's `runMatch` in process, `--allow-partial` semantics, greedy pilots by
+default, fixed per-opponent seeds so runs compare) and `compile_missing_cards` (the `cards` CLI's
+`--agent-bundles` export; with no API key a Claude Code session translates and `cards ingest`
+lands them). Commands `/deck new|load|show|save`. A skill carries the method (archetype → mana →
+curve → roles → tune → simulate → export). State via `pi.appendEntry`.
 TUI = pi with a custom deck-list renderer.
 
 ## Package: pilots (TS) — decision interface and what we take from mage-bench
