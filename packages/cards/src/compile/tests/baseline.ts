@@ -29,10 +29,11 @@
  * `engine/crates/engine/tests/rules/fizzling.rs`, and a per-card fizzle test
  * belongs to a hand or a model, both of which can name the observable.
  *
- * **A mana ability** is skipped rather than activated: the engine never offers
- * one as an action, because paying a cost is what activates one (CR 605.1b).
- * Testing it would mean testing the auto-tapper, which is where it is exercised
- * — by the cast scenario of every card in the deck that needs its mana.
+ * **A mana ability** is never activated by an `activate` step: the engine never
+ * offers one as an action, because paying a cost is what activates one (CR
+ * 605.1b). A land's is exercised the way the rules use it instead — through the
+ * auto-tapper, by casting a one-mana spell of each colour it claims to make with
+ * that land as the only source on the board (`manaScenarios`).
  *
  * # The canonical board
  *
@@ -67,6 +68,12 @@ export interface BoardCard {
 export interface BaselineBoard {
   readonly lands: ReadonlyMap<string, string>;
   readonly creatures: readonly BoardCard[];
+  /**
+   * A colour letter to a creature that costs exactly one mana of it and asks
+   * nothing as it is cast or arrives: the spell a land's mana is spent on, and
+   * the creature spell a counterspell is pointed at.
+   */
+  readonly probes: ReadonlyMap<string, string>;
 }
 
 /** The basic land type that produces each colour, as Scryfall spells it. */
@@ -105,6 +112,11 @@ const CANDIDATES = 4;
 const CARD = 'card';
 const MINE = 'mine';
 const FOE = 'foe';
+/** A probe: the spell a land pays for, or the one a counterspell targets. */
+const SPELL = 'spell';
+
+/** The ability kinds a probe may carry: none of them asks a question as it arrives. */
+const QUIET_KINDS: readonly string[] = ['keyword', 'activated'];
 
 /**
  * The board a baseline test may name, read off the cards the engine has.
@@ -115,6 +127,7 @@ const FOE = 'foe';
 export function baselineBoard(cards: readonly CardDef[]): BaselineBoard {
   const lands = new Map<string, string>();
   const creatures: BoardCard[] = [];
+  const probes = new Map<string, string>();
 
   for (const card of cards) {
     const types = card.printed.types;
@@ -132,9 +145,18 @@ export function baselineBoard(cards: readonly CardDef[]): BaselineBoard {
     ) {
       creatures.push({ key: card.key, card });
     }
+    const colour = /^\{([WUBRG])\}$/.exec(card.printed.manaCost ?? '')?.[1];
+    if (
+      colour !== undefined &&
+      !probes.has(colour) &&
+      types.includes('creature') &&
+      card.abilities.every((ability) => QUIET_KINDS.includes(ability.kind))
+    ) {
+      probes.set(colour, card.key);
+    }
   }
 
-  return { lands, creatures };
+  return { lands, creatures, probes };
 }
 
 /** Why one baseline scenario could not be written. */
@@ -172,7 +194,13 @@ export function baselineScenarios(card: CardDef, board: BaselineBoard): Baseline
   if (typeof characteristics === 'string') skip('characteristics', characteristics);
   else if (characteristics !== null) scenarios.push(characteristics);
 
-  if (card.printed.types.includes('land')) scenarios.push(landScenario(card));
+  if (card.printed.types.includes('land')) {
+    scenarios.push(landScenario(card));
+    for (const mana of manaScenarios(card, board)) {
+      if (typeof mana.scenario === 'string') skip(`mana[${mana.colour}]`, mana.scenario);
+      else scenarios.push(mana.scenario);
+    }
+  }
 
   for (const [index, ability] of abilities.entries()) {
     if (ability.kind !== 'activated') continue;
@@ -231,12 +259,17 @@ function castScenario(
   const targets = targetsFor(card, spell, board);
   if (typeof targets === 'string') return targets;
 
-  const answers = resolutionAnswers(spell?.kind === 'spell' ? spell.effects : []);
+  const effects = spell?.kind === 'spell' ? spell.effects : [];
+  const answers = resolutionAnswers(effects);
   if (typeof answers === 'string') return answers;
 
   const expect: Expectation[] = [{ kind: 'stackEmpty' }];
   const zone = resolutionZone(card);
   if (zone !== null) expect.unshift({ kind: 'zone', card: CARD, zone });
+
+  if (targets.includes(SPELL)) {
+    return counterScenario(card, { manaCost, lands, targets, effects, answers, expect }, board);
+  }
 
   return {
     name: assuming(`${card.name} is cast for its printed cost and resolves`, answers),
@@ -249,6 +282,69 @@ function castScenario(
       seatOne(board),
     ),
     steps: [cast(CARD, targets, manaCost), ...resolving(answers)],
+    expect,
+  };
+}
+
+/** What `castScenario` has already worked out, for a spell that targets a spell. */
+interface CastParts {
+  readonly manaCost: string;
+  readonly lands: readonly CardPlacement[];
+  readonly targets: readonly string[];
+  readonly effects: readonly Effect[];
+  readonly answers: Answers;
+  readonly expect: readonly Expectation[];
+}
+
+/**
+ * Cast a spell that targets a spell: the opponent's creature spell goes on the
+ * stack first, and is left there.
+ *
+ * Seat 1 is the active player, so a creature is a spell it may cast; it casts
+ * a probe, and the `cast` step for the card under test passes priority until
+ * seat 0 is offered the cast. A creature spell is what the probe is, so it
+ * meets both "target creature spell" and "target spell". When the card
+ * *counters* that target, the probe ends in its owner's graveyard instead of on
+ * the battlefield, and that is asserted; a spell that does anything else to a
+ * spell is only asserted to resolve.
+ */
+function counterScenario(card: CardDef, parts: CastParts, board: BaselineBoard): Scenario | string {
+  const [probe] = [...board.probes].flatMap(([colour, key]) => {
+    const land = board.lands.get(colour);
+    return land === undefined ? [] : [{ key, land }];
+  });
+  if (probe === undefined) {
+    return 'the target is a creature spell, and the index has no one-mana creature to cast as one';
+  }
+  const index = parts.targets.indexOf(SPELL);
+  const counter = parts.effects.find(
+    (effect) =>
+      effect.kind === 'counter' && effect.target.kind === 'target' && effect.target.index === index,
+  );
+  if (counter?.kind === 'counter' && (counter.unlessPays ?? []).length > 0) {
+    return "the target's controller is asked whether to pay, and the scenario cannot answer for seat 1";
+  }
+  const expect = [...parts.expect];
+  if (counter !== undefined) expect.unshift({ kind: 'zone', card: SPELL, zone: 'graveyard' });
+
+  return {
+    name: assuming(
+      `${card.name} is cast at a creature spell for its printed cost and resolves`,
+      parts.answers,
+    ),
+    card: card.key,
+    setup: {
+      active: 1,
+      players: [
+        { hand: [placement(card.key, CARD)], battlefield: [...parts.lands] },
+        { hand: [placement(probe.key, SPELL)], battlefield: [placement(probe.land)] },
+      ],
+    },
+    steps: [
+      cast(SPELL, [], ''),
+      cast(CARD, parts.targets, parts.manaCost),
+      ...resolving(parts.answers),
+    ],
     expect,
   };
 }
@@ -284,18 +380,91 @@ function characteristicsScenario(
   };
 }
 
-/** Play it from hand: a land is the one card whose test is that it lands. */
+/**
+ * Play it from hand: a land is the one card whose test is that it lands.
+ *
+ * Untapped, unless the card says otherwise: "This land enters tapped." is a
+ * static `entersTapped` on the card itself, and then tapped is the claim. A
+ * conditional one ("… unless you control two or more other lands") turns on a
+ * board this scenario does not build, so it asserts neither.
+ */
 function landScenario(card: CardDef): Scenario {
+  const tapped = entersTapped(card);
   return {
-    name: `${card.name} is played from hand`,
+    name: `${card.name} is played from hand${tapped === true ? ' and enters tapped' : ''}`,
     card: card.key,
     setup: setupOf({ hand: [placement(card.key, CARD)] }, {}),
     steps: [{ kind: 'playLand', card: CARD }],
     expect: [
       { kind: 'zone', card: CARD, zone: 'battlefield' },
-      { kind: 'tapped', card: CARD, tapped: false },
+      ...(tapped === null ? [] : [{ kind: 'tapped' as const, card: CARD, tapped }]),
     ],
   };
+}
+
+/** Whether the card enters tapped; `null` when a condition decides it. */
+function entersTapped(card: CardDef): boolean | null {
+  for (const ability of card.abilities) {
+    if (ability.kind !== 'static' || ability.effect.kind !== 'entersTapped') continue;
+    const affects = ability.effect.affects;
+    if (affects.kind !== 'object' || affects.object.kind !== 'self') continue;
+    return (ability.condition ?? null) === null ? true : null;
+  }
+  return false;
+}
+
+/** One colour a land's mana ability claims, and its scenario or why there is none. */
+interface ManaCheck {
+  readonly colour: string;
+  readonly scenario: Scenario | string;
+}
+
+/**
+ * Spend each colour a land's mana abilities claim, one scenario per colour.
+ *
+ * The land is the only mana source on the board, untapped, and a creature that
+ * costs exactly one mana of the colour is cast: the auto-tapper can pay only by
+ * activating the land's ability for that colour, so `"{W/U}"` is held to making
+ * both `{W}` and `{U}`, and a land that makes the wrong one leaves the cast
+ * never on offer. Only a `{T}`-only ability is read, since that is the shape
+ * the engine taps for mana; colourless mana has no one-pip spell to spend it on.
+ */
+function manaScenarios(card: CardDef, board: BaselineBoard): ManaCheck[] {
+  const colours = new Set<string>();
+  for (const ability of card.abilities) {
+    if (ability.kind !== 'activated' || ability.isManaAbility !== true) continue;
+    if (ability.costs.length !== 1 || ability.costs[0]?.kind !== 'tap') continue;
+    for (const effect of ability.effects) {
+      if (effect.kind !== 'addMana') continue;
+      for (const letter of effect.mana.toUpperCase().match(/[WUBRG]/g) ?? []) colours.add(letter);
+    }
+  }
+  return [...colours].map((colour) => {
+    const probe = board.probes.get(colour);
+    if (probe === undefined) {
+      return {
+        colour,
+        scenario: `the index has no one-mana creature costing {${colour}} to spend it on`,
+      };
+    }
+    return {
+      colour,
+      scenario: {
+        name: `${card.name} pays {${colour}} with its mana ability`,
+        card: card.key,
+        setup: setupOf(
+          { hand: [placement(probe, SPELL)], battlefield: [placement(card.key, CARD)] },
+          {},
+        ),
+        steps: [cast(SPELL, [], ''), { kind: 'resolveStack' }],
+        expect: [
+          { kind: 'zone', card: SPELL, zone: 'battlefield' },
+          { kind: 'tapped', card: CARD, tapped: true },
+          { kind: 'stackEmpty' },
+        ],
+      },
+    };
+  });
 }
 
 /**
@@ -304,7 +473,8 @@ function landScenario(card: CardDef): Scenario {
  * A mana ability is skipped rather than tested: the engine never offers one as
  * an action (CR 605.1b — paying a cost is what activates it), so there is no
  * `activate` step that could take it, and a scenario that tried would fail
- * because of the rules rather than because of the card.
+ * because of the rules rather than because of the card. A land's mana ability
+ * is spent through the auto-tapper instead, by `manaScenarios`.
  */
 function activatedScenario(
   card: CardDef,
@@ -454,6 +624,14 @@ function targetsFor(
     }
     if (spec.kind === 'player') {
       chosen.push(spec.who.kind === 'you' ? 'player:0' : 'player:1');
+      continue;
+    }
+    // A spell on the stack: the counter scenario's probe, a creature spell.
+    if (spec.selector.zone === 'stack') {
+      if (selectorBlocker({ ...spec.selector, zone: null }) !== null) {
+        return 'the target has to be more than a creature spell, which this board cannot promise';
+      }
+      chosen.push(SPELL);
       continue;
     }
     const blocked = selectorBlocker(spec.selector);

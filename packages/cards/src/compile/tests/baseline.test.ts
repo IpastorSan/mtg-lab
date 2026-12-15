@@ -343,5 +343,141 @@ describe('the questions a resolution asks', () => {
   });
 });
 
+describe('lands, mana and counterspells', () => {
+  const ELF = card({
+    name: 'Elf',
+    printed: {
+      manaValue: 1,
+      typeLine: 'Creature — Elf',
+      types: ['creature'],
+      oracleText: '',
+      manaCost: '{G}',
+      colors: ['G'],
+      power: '1',
+      toughness: '1',
+    },
+  });
+  const HERALD = card({
+    name: 'Herald',
+    printed: { ...ELF.printed, oracleText: 'When this creature enters, scry 1.' },
+    abilities: [{ kind: 'triggered', text: 'When this creature enters, scry 1.' } as never],
+  });
+  const PROBED = baselineBoard([FOREST, MOUNTAIN, BEAR, HERALD, ELF]);
+
+  /** "This land enters tapped. {T}: Add {G} or {R}." — optionally conditional. */
+  function tapland(condition?: object): CardDef {
+    return card({
+      name: 'Gate',
+      printed: {
+        manaValue: 0,
+        typeLine: 'Land — Gate',
+        types: ['land'],
+        oracleText: 'This land enters tapped.\n{T}: Add {G} or {R}.',
+      },
+      abilities: [
+        {
+          kind: 'static',
+          text: 'This land enters tapped.',
+          effect: { kind: 'entersTapped', affects: { kind: 'object', object: { kind: 'self' } } },
+          ...(condition === undefined ? {} : { condition }),
+        } as CardDef['abilities'][number],
+        {
+          kind: 'activated',
+          text: '{T}: Add {G} or {R}.',
+          costs: [{ kind: 'tap' }],
+          effects: [{ kind: 'addMana', mana: '{G/R}', player: { kind: 'controller' } }],
+          isManaAbility: true,
+        },
+      ],
+    });
+  }
+
+  /** "Counter target <selector>." with an optional "unless its controller pays". */
+  function counterspell(selector: object, unlessPays?: object[]): CardDef {
+    return card({
+      name: 'Scatter',
+      printed: {
+        manaValue: 2,
+        typeLine: 'Instant',
+        types: ['instant'],
+        oracleText: 'Counter target creature spell.',
+        manaCost: '{1}{G}',
+        colors: ['G'],
+      },
+      abilities: [
+        {
+          kind: 'spell',
+          text: 'Counter target creature spell.',
+          targets: [{ kind: 'object', selector: { zone: 'stack', ...selector } }],
+          effects: [
+            {
+              kind: 'counter',
+              target: { kind: 'target', index: 0 },
+              ...(unlessPays === undefined ? {} : { unlessPays }),
+            },
+          ],
+        } as CardDef['abilities'][number],
+      ],
+    });
+  }
+
+  it('takes as a probe the first one-mana creature that asks nothing as it arrives', () => {
+    expect([...PROBED.probes]).toEqual([['G', ELF.key]]);
+  });
+
+  it('expects a land that enters tapped to be tapped, and says so in the name', () => {
+    const [played] = baselineScenarios(tapland(), PROBED).scenarios;
+    expect(played?.name).toBe('Gate is played from hand and enters tapped');
+    expect(played?.expect).toContainEqual({ kind: 'tapped', card: 'card', tapped: true });
+  });
+
+  it('asserts neither when a condition decides whether it enters tapped', () => {
+    const [played] = baselineScenarios(tapland({ kind: 'never' }), PROBED).scenarios;
+    expect(played?.expect).toEqual([{ kind: 'zone', card: 'card', zone: 'battlefield' }]);
+  });
+
+  it('spends each colour of a hybrid mana ability, and skips one it has no spell for', () => {
+    const { scenarios, skipped } = baselineScenarios(tapland(), PROBED);
+    const green = scenarios.find((it) => it.name === 'Gate pays {G} with its mana ability');
+    expect(green?.setup.players[0]).toEqual({
+      hand: [{ card: ELF.key, label: 'spell' }],
+      battlefield: [{ card: 'test:gate', label: 'card' }],
+    });
+    expect(green?.steps).toEqual([{ kind: 'cast', card: 'spell' }, { kind: 'resolveStack' }]);
+    expect(green?.expect).toContainEqual({ kind: 'tapped', card: 'card', tapped: true });
+    expect(skipped.find((it) => it.what === 'mana[R]')?.why).toContain('{R}');
+  });
+
+  it("counters the opponent's creature spell, cast first and left on the stack", () => {
+    const [counter] = baselineScenarios(counterspell({ types: ['creature'] }), PROBED).scenarios;
+    expect(counter?.setup.active).toBe(1);
+    expect(counter?.setup.players[1]?.hand).toEqual([{ card: ELF.key, label: 'spell' }]);
+    expect(counter?.steps).toEqual([
+      { kind: 'cast', card: 'spell' },
+      { kind: 'cast', card: 'card', targets: ['spell'] },
+      { kind: 'resolveStack' },
+    ]);
+    expect(counter?.expect).toEqual([
+      { kind: 'zone', card: 'spell', zone: 'graveyard' },
+      { kind: 'zone', card: 'card', zone: 'graveyard' },
+      { kind: 'stackEmpty' },
+    ]);
+  });
+
+  it('points "counter target spell" at the same creature spell', () => {
+    const [counter] = baselineScenarios(counterspell({}), PROBED).scenarios;
+    expect(counter?.steps?.[1]).toEqual({ kind: 'cast', card: 'card', targets: ['spell'] });
+  });
+
+  it('skips a spell target the probe does not meet, or a counter the opponent may pay off', () => {
+    const noncreature = baselineScenarios(counterspell({ types: ['instant'] }), PROBED);
+    expect(noncreature.skipped.find((it) => it.what === 'cast')?.why).toContain('creature spell');
+    const taxing = baselineScenarios(counterspell({}, [{ kind: 'mana', mana: '{3}' }]), PROBED);
+    expect(taxing.skipped.find((it) => it.what === 'cast')?.why).toContain('whether to pay');
+    const unprobed = baselineScenarios(counterspell({}), BOARD);
+    expect(unprobed.skipped.find((it) => it.what === 'cast')?.why).toContain('one-mana creature');
+  });
+});
+
 /** The generated scenario a name matches, for the tests above. */
 export type { Scenario };
