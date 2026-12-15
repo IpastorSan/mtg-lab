@@ -1,7 +1,7 @@
 {
   "kind": "vocabulary-gap",
-  "name": "anyOf",
-  "description": "An ObjectSelector field matching objects that satisfy at least one of several selectors, so 'creature or planeswalker' is one target. The amount also needs the sacrificed source's last-known power.",
+  "name": "lastKnownInformation",
+  "description": "A snapshot of an object's characteristics as it last existed on the battlefield, read by powerOf/toughnessOf and by dealDamage's source once the object has moved.",
   "exampleParams": {
     "kind": "activated",
     "costs": [
@@ -10,10 +10,7 @@
         "mana": "{R}"
       },
       {
-        "kind": "sacrifice",
-        "what": {
-          "kind": "self"
-        }
+        "kind": "sacrificeSelf"
       }
     ],
     "targets": [
@@ -59,6 +56,6 @@
     }
   ],
   "reasons": [
-    "a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
+    "its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2"
   ]
 }

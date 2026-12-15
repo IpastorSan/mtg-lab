@@ -22,13 +22,13 @@ be played.
 | 3 | 2 | `prowess` | Keyword: whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn. |
 | 3 | 2 | `SacrificeCost.chosen` | A sacrifice cost paid with any permanent matching the selector the player picks, the chosen one readable by the effects. |
 | 2 | 1 | `activated.zones` | Let an activated ability name the zones it can be activated from, as triggered abilities do. |
-| 2 | 1 | `anyOf` | An ObjectSelector field matching objects that satisfy at least one of several selectors, so 'creature or planeswalker' is one target. The amount also needs the sacrificed source's last-known power. |
 | 2 | 1 | `castingCost` | An ability kind carrying additional costs paid as a permanent spell is cast. |
 | 2 | 1 | `defenderOf` | A Ref to the player, planeswalker or battle a given attacking creature is attacking. |
 | 2 | 1 | `enchantedBySelf` | ObjectSelector field matching the permanent the source Aura or Equipment is attached to, read with last-known information when it dies. |
 | 2 | 1 | `excludingKeywords` | ObjectSelector field listing keywords the object must not have, for "without flying" and the like. |
 | 2 | 1 | `excludingTypes` | ObjectSelector field listing card types the object must not have ("nonland"), plus a `permanent: true` field matching artifact, creature, enchantment, land, planeswalker or battle cards. |
 | 2 | 1 | `exileTopMayPlay` | Exile the top N cards of a player's library; the player chooses some of them and may play those until a duration ends (impulse draw). |
+| 2 | 1 | `lastKnownInformation` | A snapshot of an object's characteristics as it last existed on the battlefield, read by powerOf/toughnessOf and by dealDamage's source once the object has moved. |
 | 2 | 1 | `mayPay` | An effect that asks a player whether to pay a cost and runs its effects only if they did. |
 | 2 | 1 | `ObjectSelector.excludingSubtypes` | A selector field listing subtypes the object must not have, for "non-Bear", "non-Human" and the like. |
 | 2 | 1 | `reflexiveTrigger` | An effect that, when the preceding effects happened, puts a triggered ability with its own targets on the stack ("When you do, …", CR 603.12). |

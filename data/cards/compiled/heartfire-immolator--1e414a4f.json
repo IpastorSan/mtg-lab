@@ -35,10 +35,10 @@
     {
       "kind": "unsupported",
       "text": "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.",
-      "reason": "a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of",
+      "reason": "its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2",
       "proposal": {
-        "name": "anyOf",
-        "description": "An ObjectSelector field matching objects that satisfy at least one of several selectors, so 'creature or planeswalker' is one target. The amount also needs the sacrificed source's last-known power.",
+        "name": "lastKnownInformation",
+        "description": "A snapshot of an object's characteristics as it last existed on the battlefield, read by powerOf/toughnessOf and by dealDamage's source once the object has moved.",
         "exampleParams": {
           "kind": "activated",
           "costs": [
@@ -47,10 +47,7 @@
               "mana": "{R}"
             },
             {
-              "kind": "sacrifice",
-              "what": {
-                "kind": "self"
-              }
+              "kind": "sacrificeSelf"
             }
           ],
           "targets": [
@@ -95,11 +92,11 @@
     "status": "partial",
     "reasons": [
       "Prowess: prowess is not a keyword the engine implements",
-      "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.: a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
+      "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.: its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2"
     ]
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-bc505c87",
     "schemaVersion": 2,
     "sourceHash": "9e7495e90c6c33b66e1fbc66cf0e50ad431e4bdb28b6844565effabb89e9da50"
   }

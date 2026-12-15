@@ -91,7 +91,7 @@
     "status": "partial",
     "reasons": [
       "Prowess: prowess is not a keyword the engine implements",
-      "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.: a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
+      "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.: its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2"
     ]
   },
   "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8": {
