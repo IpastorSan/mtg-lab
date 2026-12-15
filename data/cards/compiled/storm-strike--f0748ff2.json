@@ -1,0 +1,81 @@
+{
+  "key": "f0748ff2-94b1-45a9-8d56-8459bd86704a",
+  "name": "Storm Strike",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Target creature gets +1/+0 and gains first strike until end of turn. Scry 1.",
+    "manaCost": "{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Target creature gets +1/+0 and gains first strike until end of turn. Scry 1.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "const",
+            "value": 1
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 0
+          },
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "gainKeyword",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "keywords": [
+            {
+              "kind": "firstStrike"
+            }
+          ],
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "scry",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p1-caa45e7e",
+    "schemaVersion": 2,
+    "sourceHash": "cc27611b7e87f03cf893e337f2d3106429f6fc8232f919a7c434f0ac080c2b7b"
+  }
+}
