@@ -541,6 +541,29 @@
           },
           {
             "additionalProperties": false,
+            "description": "The current toughness of an object, after layers.",
+            "properties": {
+              "kind": {
+                "const": "toughnessOf",
+                "type": "string"
+              },
+              "object": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "The object to read toughness from."
+              }
+            },
+            "required": [
+              "kind",
+              "object"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "A player's current life total.",
             "properties": {
               "kind": {
@@ -1593,6 +1616,17 @@
               "kind": {
                 "const": "dealDamage",
                 "type": "string"
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The object that deals it, when that is not the source of the ability:\n\"that creature deals damage equal to its power to target creature\" is a\none-sided fight. Its lifelink, deathtouch and controller are what count\n(CR 120.3), and when it is no longer there no damage is dealt."
               },
               "target": {
                 "allOf": [

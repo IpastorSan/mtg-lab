@@ -26,6 +26,8 @@ pub enum Amount {
     CountersOn(CountersOnAmount),
     /// The current power of an object, after layers.
     PowerOf(PowerOfAmount),
+    /// The current toughness of an object, after layers.
+    ToughnessOf(ToughnessOfAmount),
     /// A player's current life total.
     Life(LifeAmount),
     /// How many cards a player is holding.
@@ -85,6 +87,14 @@ pub struct CountersOnAmount {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct PowerOfAmount {
     /// The object to read power from.
+    pub object: Ref,
+}
+
+/// The current toughness of an object: "life equal to that creature's toughness".
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ToughnessOfAmount {
+    /// The object to read toughness from.
     pub object: Ref,
 }
 

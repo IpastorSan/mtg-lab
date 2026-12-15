@@ -386,6 +386,13 @@ export type Amount =
       object: Ref;
     }
   | {
+      kind: "toughnessOf";
+      /**
+       * The object to read toughness from.
+       */
+      object: Ref;
+    }
+  | {
       kind: "life";
       /**
        * Whose life total to read.
@@ -584,6 +591,13 @@ export type Effect =
        */
       amount: Amount;
       kind: "dealDamage";
+      /**
+       * The object that deals it, when that is not the source of the ability:
+       * "that creature deals damage equal to its power to target creature" is a
+       * one-sided fight. Its lifelink, deathtouch and controller are what count
+       * (CR 120.3), and when it is no longer there no damage is dealt.
+       */
+      source?: Ref | null;
       /**
        * What is dealt damage.
        */

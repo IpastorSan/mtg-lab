@@ -174,8 +174,21 @@ impl Run<'_> {
     /// CR 119: deal damage from the source of this ability.
     fn deal_damage(&mut self, it: &carddsl::effect::DealDamage) -> Result<Flow, EngineError> {
         let amount = self.count(&it.amount)?;
-        let source =
-            DamageSource::of(self.cards, self.state, self.scope.source, self.scope.controller)?;
+        let source = match &it.source {
+            None => {
+                DamageSource::of(self.cards, self.state, self.scope.source, self.scope.controller)?
+            }
+            // CR 120.3: another object deals it, with its own abilities and its
+            // own controller; one that has left deals nothing.
+            Some(dealer) => match self.objects(dealer)?.first() {
+                Some(&id) => DamageSource::new(
+                    self.state.object(id).reference(),
+                    controller_of(self.state, id),
+                    &characteristics(self.cards, self.state, id)?,
+                ),
+                None => return Ok(Flow::Next),
+            },
+        };
         let mut dealt = 0;
         for hit in hits_of(self.state, self.scope, self.env, &it.target)? {
             dealt += match hit {
@@ -1496,7 +1509,25 @@ pub fn objects_of(
     env: &Env,
     reference: &Ref,
 ) -> Result<Vec<ObjectId>, EngineError> {
-    let refs: Vec<ObjectRef> = match reference {
+    let refs = refs_of(state, scope, env, reference);
+    // CR 400.7: a reference to an object that has changed zones resolves to
+    // nothing, which is how a spell finds out its target is gone.
+    Ok(refs.into_iter().filter_map(|it| state.resolve(it)).map(|it| it.id).collect())
+}
+
+/// The object a `Ref` names first, for reading a number off it — even after it
+/// has left (CR 608.2h: "that creature's toughness" of a creature just
+/// sacrificed). The engine keeps no snapshot of last-known information yet, so
+/// an object that has moved is read as it is now, in its new zone: its printed
+/// numbers, without the counters and effects it had. That is also what
+/// `Ref::This` already reads for a source that has left.
+fn last_known(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Option<ObjectId> {
+    refs_of(state, scope, env, reference).first().map(|it| it.id)
+}
+
+/// The references a `Ref` holds, whether or not they still resolve.
+fn refs_of(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Vec<ObjectRef> {
+    match reference {
         Ref::This => scope.source.into_iter().map(|id| state.object(id).reference()).collect(),
         Ref::Enchanted | Ref::Equipped => {
             scope.source.and_then(|id| state.object(id).attached_to).into_iter().collect()
@@ -1510,10 +1541,7 @@ pub fn objects_of(
         | Ref::EachPlayer
         | Ref::EachOpponent
         | Ref::TargetController(_) => Vec::new(),
-    };
-    // CR 400.7: a reference to an object that has changed zones resolves to
-    // nothing, which is how a spell finds out its target is gone.
-    Ok(refs.into_iter().filter_map(|it| state.resolve(it)).map(|it| it.id).collect())
+    }
 }
 
 /// The objects bound in an environment under one key.
@@ -1605,8 +1633,12 @@ pub fn eval_amount(
         Amount::CountersOn(it) => Ok(objects_of(state, scope, env, &it.object)?
             .first()
             .map_or(0, |id| state.object(*id).counters(it.counter))),
-        Amount::PowerOf(it) => match objects_of(state, scope, env, &it.object)?.first() {
-            Some(id) => Ok(characteristics(cards, state, *id)?.power),
+        Amount::PowerOf(it) => match last_known(state, scope, env, &it.object) {
+            Some(id) => Ok(characteristics(cards, state, id)?.power),
+            None => Ok(0),
+        },
+        Amount::ToughnessOf(it) => match last_known(state, scope, env, &it.object) {
+            Some(id) => Ok(characteristics(cards, state, id)?.toughness),
             None => Ok(0),
         },
         Amount::Life(it) => Ok(players_of(state, scope, env, &it.player)?

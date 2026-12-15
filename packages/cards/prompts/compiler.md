@@ -83,6 +83,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     objects, and that one `{"kind": "target", "index": i}` names them all: one `addCounters` on it puts
     a counter on each. Plain "target" is exactly one and has no `upTo`; "up to one target" is
     `upTo: 1`.
+16. **"That creature deals damage …" is `dealDamage` with a `source`.** The object named there deals
+    it, with its own lifelink and deathtouch: "target creature you control deals damage equal to its
+    power to target creature you don't control" is `source` and `amount.powerOf` on target 0 and
+    `target` on target 1. A fight, where both deal damage, is still `fight`.
 
 ## Worked examples
 

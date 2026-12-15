@@ -409,6 +409,9 @@ impl Walk {
             Effect::DealDamage(it) => {
                 self.reference(&format!("{path}.target"), &it.target);
                 self.amount(&format!("{path}.amount"), &it.amount);
+                if let Some(source) = &it.source {
+                    self.reference(&format!("{path}.source"), source);
+                }
             }
             Effect::Destroy(it) => self.reference(&format!("{path}.target"), &it.target),
             Effect::Tap(it) => self.reference(&format!("{path}.target"), &it.target),
@@ -696,6 +699,7 @@ impl Walk {
             Amount::Count(it) => self.selector(&format!("{path}.of"), &it.of),
             Amount::CountersOn(it) => self.reference(&format!("{path}.object"), &it.object),
             Amount::PowerOf(it) => self.reference(&format!("{path}.object"), &it.object),
+            Amount::ToughnessOf(it) => self.reference(&format!("{path}.object"), &it.object),
             Amount::Life(it) => self.reference(&format!("{path}.player"), &it.player),
             Amount::HandSize(it) => self.reference(&format!("{path}.player"), &it.player),
             Amount::Add(it)
@@ -826,6 +830,7 @@ mod tests {
             targets: (0..targets).map(|_| TargetSpec::Any).collect(),
             additional_costs: Vec::new(),
             effects: vec![Effect::DealDamage(DealDamage {
+                source: None,
                 target: Ref::Target(TargetRef { index }),
                 amount: Amount::Const(ConstAmount { value: 1 }),
             })],

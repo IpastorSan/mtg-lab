@@ -84,6 +84,7 @@ One thing that happens when an ability resolves.
 Deal damage to a creature, a player, a planeswalker or a battle.
 
 - `amount`: `Amount` — How much.
+- `source?`: `Ref` — The object that deals it, when that is not the source of the ability: "that creature deals damage equal to its power to target creature" is a one-sided fight. Its lifelink, deathtouch and controller are what count (CR 120.3), and when it is no longer there no damage is dealt.
 - `target`: `Ref` — What is dealt damage.
 
 ### `destroy`
@@ -824,6 +825,12 @@ How many counters of one kind sit on an object.
 The current power of an object, after layers.
 
 - `object`: `Ref` — The object to read power from.
+
+### `toughnessOf`
+
+The current toughness of an object, after layers.
+
+- `object`: `Ref` — The object to read toughness from.
 
 ### `life`
 

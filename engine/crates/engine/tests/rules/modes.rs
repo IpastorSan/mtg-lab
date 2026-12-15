@@ -21,7 +21,7 @@ fn mode(text: &str, targets: Vec<carddsl::selector::TargetSpec>, effects: Vec<Ef
 }
 
 fn damage(to: Ref, value: i32) -> Effect {
-    Effect::DealDamage(DealDamage { target: to, amount: amount(value) })
+    Effect::DealDamage(DealDamage { source: None, target: to, amount: amount(value) })
 }
 
 fn gain_life(value: i32) -> Effect {

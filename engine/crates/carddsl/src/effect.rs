@@ -200,6 +200,12 @@ pub struct DealDamage {
     pub target: Ref,
     /// How much.
     pub amount: Amount,
+    /// The object that deals it, when that is not the source of the ability:
+    /// "that creature deals damage equal to its power to target creature" is a
+    /// one-sided fight. Its lifelink, deathtouch and controller are what count
+    /// (CR 120.3), and when it is no longer there no damage is dealt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Ref>,
 }
 
 /// Destroy a permanent.

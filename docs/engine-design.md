@@ -109,9 +109,9 @@ Ability  = Keyword{keyword, params?} | Spell{targets?, additional_costs?, effect
 TargetSpec = Object{selector, upTo?} | Player{who} | Any   (upTo = N: none to N different objects, one Target{index} naming them all)
 Ref      = Self | Controller | Opponent | EachPlayer | EachOpponent | Target{index} | Triggered{var} | Enchanted | Equipped | Var{name} | TargetController…
 ObjectSelector { zone?, controller?, types?, subtypes?, supertypes?, colors?, keywords?, excludingTypes?, excludingSubtypes?, excludingKeywords?, anyOf?: [ObjectSelector], tapped?, token?, attacking?, other?, self?, power/toughness/mana_value cmp?, with_counters?, named?, entered_this_turn?, attached_to? }
-Amount   = Const(n) | X | Var | Count{of} | CountersOn | PowerOf | Life | HandSize | TriggeredAmount | Add/Sub/Mul/Max/Min | Half
+Amount   = Const(n) | X | Var | Count{of} | CountersOn | PowerOf | ToughnessOf | Life | HandSize | TriggeredAmount | Add/Sub/Mul/Max/Min | Half
 Condition= Compare | Exists | IsYourTurn | Phase | WasKicked | Matches | ThisTurn{event} | Not/And/Or | SelfIsAttacking…
-Effect   (42) DealDamage, Destroy, Exile{until?}, ReturnToHand, PutOntoBattlefield, Sacrifice, Tap/Untap, Attach, Fight, Counter{unless_pays?},
+Effect   (42) DealDamage{source?}, Destroy, Exile{until?}, ReturnToHand, PutOntoBattlefield, Sacrifice, Tap/Untap, Attach, Fight, Counter{unless_pays?},
          Draw, Discard, Mill, GainLife, LoseLife, Scry, Surveil, SearchLibrary, AddMana, CreateToken, PumpPT, SetPT, GainKeyword, LoseAllAbilities,
          AddType, CantAttack/Block, CantBeBlocked, GainControl, PreventDamage, GrantAbility, AddCounters, RemoveCounters,
          If, ForEach, Let, Choose, May, Repeat, DelayedTrigger, UnlessPays          (with `duration` where a floating effect is created)
