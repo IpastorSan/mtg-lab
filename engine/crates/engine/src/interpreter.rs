@@ -49,6 +49,7 @@ use carddsl::static_effect::{
     StaticEffect,
 };
 
+use crate::costs;
 use crate::decision::{
     ArrangeCardsRequest, ArrangePurpose, CARD, Choice, ChooseCardsRequest, ChoosePurpose, Decision,
     DecisionRequest, YesNoRequest, choice_for, object_in_id,
@@ -833,10 +834,19 @@ impl Run<'_> {
         player: PlayerId,
         costs: &[Cost],
     ) -> Result<Option<bool>, EngineError> {
-        if !can_pay(self.cards, self.state, self.scope, player, costs)? {
+        // The same walk a cast pays with, so "could you pay?" and "here is how"
+        // cannot disagree; its questions are asked under this effect's key.
+        let sources = crate::mana::mana_sources(self.cards, self.state, player)?;
+        let budget = costs::Budget {
+            base: crate::mana::ManaCost::default(),
+            x: 0,
+            pool: self.state.player(player).mana_pool,
+            sources: &sources,
+        };
+        if !costs::feasible(&self.payer(player, &budget), costs)? {
             return Ok(Some(false));
         }
-        let question = format!("Pay {}?", describe_costs(costs));
+        let question = format!("Pay {}?", costs::describe(costs));
         let request = DecisionRequest::YesNo(YesNoRequest {
             player,
             source: self.scope.source.map(|id| self.state.object(id).reference()),
@@ -846,7 +856,39 @@ impl Run<'_> {
         if !said_yes(&answer)? {
             return Ok(Some(false));
         }
-        Ok(Some(pay_costs(self.cards, self.state, self.events, self.scope, player, costs)?))
+        let answer = |key: &str| match self.env.get(&ask_key(self.pc, &format!("{suffix}.{key}"))) {
+            Some(EnvValue::Answer { decision }) => Some(decision.clone()),
+            _ => None,
+        };
+        let step = costs::next(&self.payer(player, &budget), costs, &answer)?;
+        let leaves = match step {
+            costs::Step::Ready(leaves) => leaves,
+            costs::Step::Unpayable => return Ok(Some(false)),
+            costs::Step::Ask { key, request } => {
+                let suffix = format!("{suffix}.{key}");
+                return Ok(self.ask(&suffix, request).map(|_| false));
+            }
+        };
+        let mana = costs::with_mana(&crate::mana::ManaCost::default(), &leaves);
+        let Some(plan) = crate::mana::auto_tap(self.cards, self.state, player, &mana, 0)? else {
+            return Ok(Some(false));
+        };
+        crate::mana::pay_with(self.cards, self.state, self.events, player, &mana, &plan, 0)?;
+        let source = self.scope.source;
+        costs::pay(self.cards, self.state, self.events, player, source, &leaves);
+        Ok(Some(true))
+    }
+
+    /// The payer of a cost asked for in the middle of this resolution.
+    fn payer<'a>(&'a self, player: PlayerId, budget: &'a costs::Budget<'a>) -> costs::Payer<'a> {
+        costs::Payer {
+            cards: self.cards,
+            state: self.state,
+            player,
+            source: self.scope.source,
+            spell: None,
+            budget,
+        }
     }
 
     /// Create the floating continuous effect an effect with a duration leaves
@@ -1044,127 +1086,7 @@ fn arrangement(
     Ok((top, rest))
 }
 
-/// Describe a cost the way a question would show it.
-fn describe_costs(costs: &[Cost]) -> String {
-    let parts: Vec<String> = costs
-        .iter()
-        .map(|cost| match cost {
-            Cost::Mana(it) => it.mana.clone(),
-            Cost::Tap => "{T}".to_owned(),
-            Cost::Untap => "{Q}".to_owned(),
-            Cost::Sacrifice(_) => "a sacrifice".to_owned(),
-            Cost::PayLife(_) => "life".to_owned(),
-            Cost::Discard(_) => "a discard".to_owned(),
-            Cost::RemoveCounters(_) => "counters".to_owned(),
-            Cost::ExileFrom(_) => "an exile".to_owned(),
-            Cost::Loyalty(it) => format!("{:+} loyalty", it.change),
-        })
-        .collect();
-    parts.join(", ")
-}
-
 // --- costs paid in the middle of a resolution ----------------------------------
-
-/// Whether a player could pay this cost right now.
-///
-/// The mana half asks the auto-tapper, which is the same solver casting uses, so
-/// "could you pay?" and "here is how" cannot disagree.
-///
-/// # Errors
-///
-/// [`EngineError::UnknownCard`] for a card missing from the index.
-pub(crate) fn can_pay(
-    cards: &CardIndex,
-    state: &GameState,
-    scope: Scope,
-    player: PlayerId,
-    costs: &[Cost],
-) -> Result<bool, EngineError> {
-    let mut mana = crate::mana::ManaCost::default();
-    for cost in costs {
-        match cost {
-            Cost::Mana(it) => mana.symbols.extend(crate::mana::ManaCost::parse(&it.mana)?.symbols),
-            Cost::PayLife(it) => {
-                let amount = eval_amount(cards, state, scope, &Env::new(), &it.amount)?;
-                if state.player(player).life <= amount {
-                    return Ok(false);
-                }
-            }
-            Cost::Sacrifice(_) => {
-                if scope.source.is_none_or(|id| state.object(id).zone != Zone::Battlefield) {
-                    return Ok(false);
-                }
-            }
-            Cost::Discard(it) => {
-                let amount = eval_count(cards, state, scope, &Env::new(), &it.amount)?;
-                if u32::try_from(state.player(player).hand.len()).unwrap_or(0) < amount {
-                    return Ok(false);
-                }
-            }
-            // A cost paid *during* a resolution is only ever a tax — ward, "unless
-            // its controller pays". None of the four below has ever been one, and
-            // an engine that half-paid one would be worse than one that says the
-            // player did not pay.
-            Cost::Tap
-            | Cost::Untap
-            | Cost::RemoveCounters(_)
-            | Cost::ExileFrom(_)
-            | Cost::Loyalty(_) => return Ok(false),
-        }
-    }
-    Ok(crate::mana::auto_tap(cards, state, player, &mana, 0)?.is_some())
-}
-
-/// Pay a cost in the middle of a resolution, and say whether it went through.
-///
-/// # Errors
-///
-/// As [`can_pay`].
-pub(crate) fn pay_costs(
-    cards: &CardIndex,
-    state: &mut GameState,
-    events: &mut Vec<GameEvent>,
-    scope: Scope,
-    player: PlayerId,
-    costs: &[Cost],
-) -> Result<bool, EngineError> {
-    if !can_pay(cards, state, scope, player, costs)? {
-        return Ok(false);
-    }
-    let mut mana = crate::mana::ManaCost::default();
-    for cost in costs {
-        match cost {
-            Cost::Mana(it) => mana.symbols.extend(crate::mana::ManaCost::parse(&it.mana)?.symbols),
-            Cost::PayLife(it) => {
-                let amount = eval_count(cards, state, scope, &Env::new(), &it.amount)?;
-                change_life(cards, state, events, player, amount, false);
-            }
-            Cost::Sacrifice(_) => {
-                if let Some(id) = scope.source {
-                    sacrifice(cards, state, events, id);
-                }
-            }
-            Cost::Discard(it) => {
-                let amount = eval_count(cards, state, scope, &Env::new(), &it.amount)? as usize;
-                let mut hand = state.player(player).hand.clone();
-                state.rng.shuffle(&mut hand);
-                for id in hand.into_iter().take(amount) {
-                    discard_card(cards, state, events, player, id);
-                }
-            }
-            Cost::Tap
-            | Cost::Untap
-            | Cost::RemoveCounters(_)
-            | Cost::ExileFrom(_)
-            | Cost::Loyalty(_) => return Ok(false),
-        }
-    }
-    let Some(plan) = crate::mana::auto_tap(cards, state, player, &mana, 0)? else {
-        return Ok(false);
-    };
-    crate::mana::pay_with(cards, state, events, player, &mana, &plan, 0)?;
-    Ok(true)
-}
 
 // --- the mutations every verb shares ---------------------------------------------
 

@@ -80,7 +80,7 @@ use crate::mana::{
 use crate::state::{
     CardIndex, GameState, ManaPool, ObjectId, ObjectRef, Pending, PlayerId, QueuedTrigger, Zone,
 };
-use crate::{layers, sba};
+use crate::{costs, layers, sba};
 
 /// A cast or an activation that has been announced but is not finished.
 ///
@@ -439,9 +439,25 @@ pub fn options(
         }
         let delta = layers::cost_modification(cards, state, player, id)?;
         let cost = taxed(mana_cost_of(card, None)?, delta);
-        let Some(plan) = plan_for(state.player(player).mana_pool, &sources, &cost, 0) else {
+        let pool = state.player(player).mana_pool;
+        let Some(plan) = plan_for(pool, &sources, &cost, 0) else {
             continue;
         };
+        let additional = spell_costs(card);
+        if !additional.is_empty() {
+            let budget = costs::Budget { base: cost, x: 0, pool, sources: &sources };
+            let paying = costs::Payer {
+                cards,
+                state,
+                player,
+                source: None,
+                spell: Some(id),
+                budget: &budget,
+            };
+            if !costs::feasible(&paying, &additional)? {
+                continue;
+            }
+        }
         if !targets_allow(cards, state, player, None, card, None)? {
             continue;
         }
@@ -569,48 +585,76 @@ fn can_pay_costs(
     index: usize,
 ) -> Result<bool, EngineError> {
     let card = state.card_of(cards, source)?;
-    for cost in costs_of(card, index) {
-        let payable = match &cost {
-            Cost::Mana(_) => true,
-            Cost::Tap => {
-                !state.object(source).tapped && !layers::is_summoning_sick(cards, state, source)?
-            }
-            Cost::Sacrifice(it) => matches!(it.what, carddsl::selector::Ref::This),
-            Cost::PayLife(it) => {
-                let scope = Scope::new(Some(source), player);
-                let amount =
-                    crate::interpreter::eval_amount(cards, state, scope, &Env::new(), &it.amount)?;
-                state.player(player).life > amount
-            }
-            // A loyalty cost is paid by moving counters, and a planeswalker has
-            // to have enough of them to spend (CR 606.3).
-            Cost::Loyalty(it) => {
-                it.change >= 0
-                    || state.object(source).counters(carddsl::amount::CounterKind::Loyalty)
-                        >= -it.change
-            }
-            Cost::RemoveCounters(it) => {
-                let scope = Scope::new(Some(source), player);
-                let amount =
-                    crate::interpreter::eval_amount(cards, state, scope, &Env::new(), &it.amount)?;
-                state.object(source).counters(it.counter) >= amount
-            }
-            // Discarding as a cost needs a `chooseCards` decision *during* cost
-            // payment, which CR 601.2h allows but this milestone does not do;
-            // such an ability is not offered rather than half-paid.
-            //
-            // The four v1 cost atoms below are the same answer for the same
-            // reason: the DSL can say them (MTG-20), the interpreter pays them
-            // in MTG-21, and until then an ability whose cost the engine cannot
-            // pay must not appear on a priority request at all.
-            Cost::Discard(_) | Cost::Untap | Cost::ExileFrom(_) => false,
-        };
-        if !payable {
-            return Ok(false);
-        }
+    let budget = costs::Budget {
+        base: mana_cost_of(card, Some(index))?,
+        x: 0,
+        pool: state.player(player).mana_pool,
+        sources,
+    };
+    let paying =
+        costs::Payer { cards, state, player, source: Some(source), spell: None, budget: &budget };
+    costs::feasible(&paying, &without_mana(costs_of(card, index)))
+}
+
+/// A cost with its mana taken out, for when the mana is priced elsewhere.
+fn without_mana(costs: Vec<Cost>) -> Vec<Cost> {
+    costs.into_iter().filter(|it| !matches!(it, Cost::Mana(_))).collect()
+}
+
+/// The additional costs printed on a spell ("As an additional cost to cast
+/// this spell, sacrifice a creature"), which CR 601.2b makes part of casting it.
+fn spell_costs(card: &CardDef) -> Vec<Cost> {
+    card.abilities
+        .iter()
+        .find_map(spell_ability)
+        .map(|it| it.additional_costs.clone())
+        .unwrap_or_default()
+}
+
+/// What a cast pays besides its mana: an ability's `{T}` and sacrifices, a
+/// spell's additional costs, and nothing for a trigger.
+fn other_costs(card: &CardDef, casting: &Casting) -> Vec<Cost> {
+    match (casting.trigger, casting.ability) {
+        (true, _) => Vec::new(),
+        (false, Some(index)) => without_mana(costs_of(card, index)),
+        (false, None) => spell_costs(card),
     }
-    let cost = mana_cost_of(card, Some(index))?;
-    Ok(plan_for(state.player(player).mana_pool, sources, &cost, 0).is_some())
+}
+
+/// Where a cast keeps its answers to the questions its costs asked: the stack
+/// object's memory, under `cost:<where in the cost>`.
+const COST_PREFIX: &str = "cost:";
+
+/// Walk a cast's non-mana costs with the answers it has been given so far.
+fn cost_step(
+    cards: &CardIndex,
+    state: &GameState,
+    casting: &Casting,
+    card: &CardDef,
+    base: &ManaCost,
+) -> Result<costs::Step, EngineError> {
+    let sources = mana_sources(cards, state, casting.player)?;
+    let budget = costs::Budget {
+        base: base.clone(),
+        x: casting.x,
+        pool: state.player(casting.player).mana_pool,
+        sources: &sources,
+    };
+    let paying = costs::Payer {
+        cards,
+        state,
+        player: casting.player,
+        source: casting.ability.and_then(|_| source_of(state, casting.object)),
+        spell: Some(casting.object),
+        budget: &budget,
+    };
+    let memory = &state.object(casting.object).memory;
+    costs::next(&paying, &other_costs(card, casting), &|key| match memory
+        .get(&format!("{COST_PREFIX}{key}"))
+    {
+        Some(EnvValue::Answer { decision }) => Some(decision.clone()),
+        _ => None,
+    })
 }
 
 /// What a `cast:` or `activate:` option id asks for.
@@ -821,6 +865,28 @@ pub fn advance_casting(
                 finish(cards, state, events, &casting);
             }
             CastStage::Pay => {
+                // CR 601.2h: the choices inside the costs — which alternative,
+                // which creature to sacrifice — come first, then the mana,
+                // which an alternative may have added to.
+                let leaves = match cost_step(cards, state, &casting, &card, &cost)? {
+                    costs::Step::Ready(leaves) => leaves,
+                    costs::Step::Ask { key, request } => {
+                        state.pending = Some(Pending {
+                            request,
+                            resume_key: Some(format!("{COST_PREFIX}{key}")),
+                        });
+                        return Ok(());
+                    }
+                    // `options` only offers what can be paid, and nothing a
+                    // cast does before paying can take that away.
+                    costs::Step::Unpayable => {
+                        return Err(EngineError::IllegalDecision {
+                            id: cast_id(casting.object),
+                            reason: "that cost can no longer be paid".to_owned(),
+                        });
+                    }
+                };
+                let cost = costs::with_mana(&cost, &leaves);
                 // One walk of the battlefield and one solve, whichever way this
                 // goes: the plan is what an automatic payment spends, and what a
                 // manual request hands over as its `payable` answer.
@@ -832,7 +898,7 @@ pub fn advance_casting(
                     ask_for_mana(state, &casting, &cost, sources, pool, found.as_ref());
                     return Ok(());
                 };
-                pay(cards, state, events, &casting, &cost, plan)?;
+                pay(cards, state, events, &casting, &cost, plan, &leaves)?;
                 finish(cards, state, events, &casting);
             }
         }
@@ -1184,6 +1250,9 @@ pub fn resume(
     let Some(casting) = state.casting.clone() else {
         return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
     };
+    if let Some(key) = pending.resume_key.as_ref().filter(|it| it.starts_with(COST_PREFIX)) {
+        return resume_cost(cards, state, events, &casting, key, decision);
+    }
     match (&pending.request, decision) {
         (DecisionRequest::ChooseMode(request), Decision::ChooseMode(answer)) => {
             let modes = modes_in(request, &answer.ids)?;
@@ -1268,15 +1337,56 @@ pub fn resume(
             set_stage(state, CastStage::Targets { index: request.index + 1 });
         }
         (DecisionRequest::PayMana(request), Decision::PayMana(answer)) => {
-            let card = state.card_of(cards, casting.object)?.clone();
-            let cost = total_cost(&card, &casting)?;
-            let plan = plan_from_ids(cards, state, &casting, request, &answer.ids, &cost)?;
-            pay(cards, state, events, &casting, &cost, &plan)?;
-            finish(cards, state, events, &casting);
+            pay_by_hand(cards, state, events, &casting, request, &answer.ids)?;
         }
         _ => {
             return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
         }
+    }
+    advance_casting(cards, state, events)
+}
+
+/// Pay with the mana abilities a player named, and finish the cast.
+fn pay_by_hand(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    casting: &Casting,
+    request: &PayManaRequest,
+    ids: &[String],
+) -> Result<(), EngineError> {
+    let card = state.card_of(cards, casting.object)?.clone();
+    let base = total_cost(&card, casting)?;
+    // The cost walk finished before mana was asked for, so it is ready now.
+    let costs::Step::Ready(leaves) = cost_step(cards, state, casting, &card, &base)? else {
+        return Err(EngineError::UnexpectedDecision { got: "payMana".to_owned() });
+    };
+    let cost = costs::with_mana(&base, &leaves);
+    let plan = plan_from_ids(cards, state, casting, request, ids, &cost)?;
+    pay(cards, state, events, casting, &cost, &plan, &leaves)?;
+    finish(cards, state, events, casting);
+    Ok(())
+}
+
+/// Take the answer to a question one of the costs asked.
+///
+/// Checked by walking the cost again with the answer in place: the walk is
+/// what knows which answers were on offer.
+fn resume_cost(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    casting: &Casting,
+    key: &str,
+    decision: &Decision,
+) -> Result<(), EngineError> {
+    let answer = EnvValue::Answer { decision: decision.clone() };
+    state.object_mut(casting.object).memory.insert(key.to_owned(), answer);
+    let card = state.card_of(cards, casting.object)?.clone();
+    let base = total_cost(&card, casting)?;
+    if let Err(error) = cost_step(cards, state, casting, &card, &base) {
+        state.object_mut(casting.object).memory.remove(key);
+        return Err(error);
     }
     advance_casting(cards, state, events)
 }
@@ -1381,64 +1491,11 @@ fn pay(
     casting: &Casting,
     cost: &ManaCost,
     plan: &ManaPlan,
+    leaves: &[costs::Leaf],
 ) -> Result<(), EngineError> {
     pay_with(cards, state, events, casting.player, cost, plan, casting.x)?;
-    if let Some(index) = casting.ability {
-        pay_other_costs(cards, state, events, casting, index)?;
-    }
-    Ok(())
-}
-
-/// Pay the non-mana costs of an activated ability.
-fn pay_other_costs(
-    cards: &CardIndex,
-    state: &mut GameState,
-    events: &mut Vec<GameEvent>,
-    casting: &Casting,
-    index: usize,
-) -> Result<(), EngineError> {
-    let Some(source) = source_of(state, casting.object) else { return Ok(()) };
-    let card = state.card_of(cards, source)?.clone();
-    let scope = Scope::new(Some(source), casting.player);
-    for cost in costs_of(&card, index) {
-        match &cost {
-            Cost::Tap => events::set_tapped(cards, state, events, source, true),
-            Cost::Sacrifice(_) => crate::interpreter::sacrifice(cards, state, events, source),
-            Cost::PayLife(it) => {
-                let amount =
-                    crate::interpreter::eval_count(cards, state, scope, &Env::new(), &it.amount)?;
-                crate::interpreter::change_life(
-                    cards,
-                    state,
-                    events,
-                    casting.player,
-                    amount,
-                    false,
-                );
-            }
-            Cost::RemoveCounters(it) => {
-                let amount =
-                    crate::interpreter::eval_count(cards, state, scope, &Env::new(), &it.amount)?;
-                crate::interpreter::remove_counters(
-                    cards, state, events, source, it.counter, amount,
-                );
-            }
-            // CR 606.2: a loyalty cost moves loyalty counters, either way.
-            Cost::Loyalty(it) => {
-                let kind = carddsl::amount::CounterKind::Loyalty;
-                let amount = u32::try_from(it.change.abs()).unwrap_or(0);
-                if it.change >= 0 {
-                    crate::interpreter::add_counters(cards, state, events, source, kind, amount);
-                } else {
-                    crate::interpreter::remove_counters(cards, state, events, source, kind, amount);
-                }
-            }
-            // Mana was paid by the plan; the two costs `can_pay_costs` refuses
-            // never reach here, because an ability carrying one is never
-            // offered in the first place.
-            Cost::Mana(_) | Cost::Discard(_) | Cost::Untap | Cost::ExileFrom(_) => {}
-        }
-    }
+    let source = casting.ability.and_then(|_| source_of(state, casting.object));
+    costs::pay(cards, state, events, casting.player, source, leaves);
     Ok(())
 }
 

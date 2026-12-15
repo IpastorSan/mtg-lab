@@ -525,13 +525,14 @@ export type Cost =
   | {
       kind: "sacrifice";
       /**
-       * What it has to be, when the player picks rather than the card naming it.
+       * What it has to be, when the payer picks: one permanent they control that
+       * matches it, chosen as the cost is paid.
        */
       selector?: ObjectSelector | null;
       /**
-       * What is sacrificed; `self` is the common case ("Sacrifice this token").
+       * What is sacrificed, when the card names it; `self` is the common case.
        */
-      what: Ref;
+      what?: Ref | null;
     }
   | {
       /**
@@ -587,6 +588,13 @@ export type Cost =
        */
       change: number;
       kind: "loyalty";
+    }
+  | {
+      kind: "oneOf";
+      /**
+       * The alternatives, each a whole cost paid in full; at least two.
+       */
+      options: Cost[][];
     };
 /**
  * One thing that happens when an ability resolves.

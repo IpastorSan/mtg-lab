@@ -1320,20 +1320,22 @@
                     "type": "null"
                   }
                 ],
-                "description": "What it has to be, when the player picks rather than the card naming it."
+                "description": "What it has to be, when the payer picks: one permanent they control that\nmatches it, chosen as the cost is paid."
               },
               "what": {
-                "allOf": [
+                "anyOf": [
                   {
                     "$ref": "#/$defs/Ref"
+                  },
+                  {
+                    "type": "null"
                   }
                 ],
-                "description": "What is sacrificed; `self` is the common case (\"Sacrifice this token\")."
+                "description": "What is sacrificed, when the card names it; `self` is the common case."
               }
             },
             "required": [
-              "kind",
-              "what"
+              "kind"
             ],
             "type": "object"
           },
@@ -1494,6 +1496,31 @@
             "required": [
               "kind",
               "change"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "One of several costs, the payer's choice: \"sacrifice a creature or pay\n{3}{B}\". Only the alternatives the payer could pay are offered.",
+            "properties": {
+              "kind": {
+                "const": "oneOf",
+                "type": "string"
+              },
+              "options": {
+                "description": "The alternatives, each a whole cost paid in full; at least two.",
+                "items": {
+                  "items": {
+                    "$ref": "#/$defs/Cost"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "options"
             ],
             "type": "object"
           }

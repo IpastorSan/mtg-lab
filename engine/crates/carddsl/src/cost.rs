@@ -34,6 +34,9 @@ pub enum Cost {
     /// Spend loyalty counters, which is how a planeswalker ability is activated
     /// (CR 606.2): positive adds them, negative removes them.
     Loyalty(LoyaltyCost),
+    /// One of several costs, the payer's choice: "sacrifice a creature or pay
+    /// {3}{B}". Only the alternatives the payer could pay are offered.
+    OneOf(OneOfCost),
 }
 
 /// Mana written the way Scryfall writes it: `{2}{B}`, `{W/U}`, `{X}`.
@@ -49,14 +52,28 @@ pub struct ManaCost {
 }
 
 /// Sacrifice a permanent.
+///
+/// Either the card names it — `what: self`, "Sacrifice this token" — or the
+/// payer picks one of their own permanents matching `selector` as the cost is
+/// paid: "Sacrifice a Goblin" is `selector` alone, with no `what`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct SacrificeCost {
-    /// What is sacrificed; `self` is the common case ("Sacrifice this token").
-    pub what: Ref,
-    /// What it has to be, when the player picks rather than the card naming it.
+    /// What is sacrificed, when the card names it; `self` is the common case.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub what: Option<Ref>,
+    /// What it has to be, when the payer picks: one permanent they control that
+    /// matches it, chosen as the cost is paid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selector: Option<ObjectSelector>,
+}
+
+impl SacrificeCost {
+    /// Whether this sacrifices the source itself rather than a chosen permanent.
+    #[must_use]
+    pub fn is_self(&self) -> bool {
+        matches!(self.what, Some(Ref::This))
+    }
 }
 
 /// Pay life.
@@ -101,6 +118,14 @@ pub struct ExileFromCost {
     pub selector: Option<ObjectSelector>,
     /// How many.
     pub amount: Amount,
+}
+
+/// One of several costs, the payer's choice.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OneOfCost {
+    /// The alternatives, each a whole cost paid in full; at least two.
+    pub options: Vec<Vec<Cost>>,
 }
 
 /// Spend loyalty counters (CR 606.2).

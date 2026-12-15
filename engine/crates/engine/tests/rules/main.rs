@@ -14,6 +14,7 @@
 mod casting;
 mod combat_damage;
 mod combat_declaration;
+mod costs;
 mod damage_source;
 mod damage_triggers;
 mod fizzling;

@@ -93,6 +93,12 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     creature" in a selector are `{"is": {"kind": "equipped"}}` and `{"is": {"kind": "enchanted"}}`.
     "The player that creature is attacking" is
     `{"kind": "defenderOf", "object": {"kind": "triggered", "var": "object"}}`.
+18. **A cost the player picks is a `selector`; a choice of costs is `oneOf`.** "Sacrifice a
+    creature" is `{"kind": "sacrifice", "selector": {"types": ["creature"]}}` with no `what` — the
+    payer chooses one of their own as they pay; `what: self` stays for "sacrifice this". "As an
+    additional cost to cast this spell, sacrifice a creature or pay {3}{B}" goes in the spell's
+    `additionalCosts` as
+    `{"kind": "oneOf", "options": [[{"kind": "sacrifice", "selector": {"types": ["creature"]}}], [{"kind": "mana", "mana": "{3}{B}"}]]}`.
 
 ## Worked examples
 

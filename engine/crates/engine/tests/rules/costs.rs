@@ -1,0 +1,210 @@
+//! CR 601.2b and 601.2h: costs a player makes choices inside — "sacrifice a
+//! creature", "sacrifice a creature or pay {3}" — and the same costs asked for
+//! in the middle of a resolution (CR 118.12).
+
+use carddsl::ability::{Ability, ActivatedAbility};
+use carddsl::card::CardType;
+use carddsl::cost::{Cost, ManaCost, OneOfCost, SacrificeCost};
+use carddsl::effect::{Effect, PlayerAmount, UnlessPays};
+use carddsl::selector::{ObjectSelector, Ref};
+use engine::decision::{
+    Decision, DecisionRequest, IdsDecision, YesNoDecision, activate_id, card_id, cast_id,
+};
+use engine::state::{ObjectId, Zone};
+
+use crate::support::{THEM, Table, YOU, amount, test_card, test_creature, test_instant};
+
+const BEARS: &str = "fixture:grizzly-bears";
+const FOREST: &str = "fixture:forest";
+
+/// "Sacrifice a creature": the payer picks which.
+fn sacrifice_a_creature() -> Cost {
+    Cost::Sacrifice(SacrificeCost {
+        what: None,
+        selector: Some(ObjectSelector {
+            types: vec![CardType::Creature],
+            ..ObjectSelector::default()
+        }),
+    })
+}
+
+/// "Sacrifice a creature or pay {3}".
+fn creature_or_three() -> Cost {
+    Cost::OneOf(OneOfCost {
+        options: vec![
+            vec![sacrifice_a_creature()],
+            vec![Cost::Mana(ManaCost { mana: "{3}".to_owned() })],
+        ],
+    })
+}
+
+/// A free instant that gains 5 life, with this additional cost.
+fn spell_with(table: &mut Table, key: &str, cost: Cost) -> ObjectId {
+    let mut card = test_instant(
+        key,
+        Vec::new(),
+        vec![Effect::GainLife(PlayerAmount { player: Ref::Controller, amount: amount(5) })],
+    );
+    if let Some(Ability::Spell(spell)) = card.abilities.first_mut() {
+        spell.additional_costs = vec![cost];
+    }
+    let key = table.define(card);
+    table.hand(YOU, &key)
+}
+
+/// How many permanents are tapped.
+fn tapped(table: &Table) -> usize {
+    table.state.zones.battlefield.iter().filter(|it| table.state.object(**it).tapped).count()
+}
+
+#[test]
+fn an_additional_sacrifice_needs_something_to_sacrifice() {
+    let mut table = Table::new();
+    let spell = spell_with(&mut table, "test:offering", sacrifice_a_creature());
+    assert!(!table.can(&cast_id(spell)), "no creature, no cast (CR 601.2h)");
+
+    let bears = table.board(YOU, BEARS);
+    table.cast(spell).resolve();
+    assert_eq!(table.zone(bears), Some(Zone::Graveyard), "the only creature, so no question");
+    assert_eq!(table.state.player(YOU).life, 25);
+}
+
+#[test]
+fn the_payer_picks_what_is_sacrificed_and_only_their_own() {
+    let mut table = Table::new();
+    let spell = spell_with(&mut table, "test:offering", sacrifice_a_creature());
+    let first = table.board(YOU, BEARS);
+    let second = table.board(YOU, BEARS);
+    let theirs = table.board(THEM, BEARS);
+
+    table.cast(spell);
+    let DecisionRequest::ChooseCards(request) = table.request().clone() else {
+        panic!("expected a choice of what to sacrifice");
+    };
+    let offered: Vec<_> = request.choices.iter().map(|it| it.id.clone()).collect();
+    assert_eq!(offered, vec![card_id(first), card_id(second)], "never the opponent's");
+    table.answer(&Decision::choose_cards(&[card_id(second)])).resolve();
+
+    assert_eq!(table.zone(second), Some(Zone::Graveyard));
+    assert_eq!(table.zone(first), Some(Zone::Battlefield));
+    assert_eq!(table.zone(theirs), Some(Zone::Battlefield));
+}
+
+#[test]
+fn a_choice_of_costs_offers_only_what_can_be_paid() {
+    let mut table = Table::new();
+    let spell = spell_with(&mut table, "test:either", creature_or_three());
+    table.lands(YOU, FOREST, 2);
+    assert!(!table.can(&cast_id(spell)), "neither half can be paid");
+
+    // Three lands and no creature: the mana half is the only one, so it is paid
+    // without a question.
+    table.lands(YOU, FOREST, 1);
+    table.cast(spell).resolve();
+    assert_eq!(table.state.player(YOU).life, 25);
+    assert_eq!(tapped(&table), 3);
+}
+
+#[test]
+fn a_choice_of_costs_is_asked_and_the_chosen_one_is_paid() {
+    let mut table = Table::new();
+    let spell = spell_with(&mut table, "test:either", creature_or_three());
+    table.lands(YOU, FOREST, 3);
+    let bears = table.board(YOU, BEARS);
+
+    table.cast(spell);
+    let DecisionRequest::ChooseMode(request) = table.request().clone() else {
+        panic!("expected a choice between the costs");
+    };
+    assert_eq!(request.options.len(), 2);
+    let first = request.options[0].id.clone();
+    table.answer(&Decision::ChooseMode(IdsDecision { ids: vec![first] })).resolve();
+
+    assert_eq!(table.zone(bears), Some(Zone::Graveyard), "the creature paid for it");
+    assert_eq!(tapped(&table), 0);
+}
+
+#[test]
+fn an_ability_can_sacrifice_another_permanent() {
+    let mut table = Table::new();
+    let altar = test_card(
+        "test:altar",
+        "Artifact",
+        vec![CardType::Artifact],
+        vec![Ability::Activated(ActivatedAbility {
+            text: "Sacrifice a creature: You gain 2 life.".to_owned(),
+            costs: vec![sacrifice_a_creature()],
+            targets: Vec::new(),
+            effects: vec![Effect::GainLife(PlayerAmount {
+                player: Ref::Controller,
+                amount: amount(2),
+            })],
+            modal: None,
+            is_mana_ability: false,
+        })],
+    );
+    let altar = table.define(altar);
+    let altar = table.board(YOU, &altar);
+    let id = activate_id(altar, 0);
+    assert!(!table.can(&id), "nothing to sacrifice");
+
+    let bears = table.board(YOU, BEARS);
+    table.act(&id).resolve();
+    assert_eq!(table.zone(bears), Some(Zone::Graveyard));
+    assert_eq!(table.state.player(YOU).life, 22);
+}
+
+#[test]
+fn a_resolution_asks_which_permanent_pays_its_tax() {
+    let mut table = Table::new();
+    // "Target opponent loses 3 life unless they sacrifice a creature."
+    let punish = test_instant(
+        "test:punish",
+        Vec::new(),
+        vec![Effect::UnlessPays(UnlessPays {
+            player: Ref::EachOpponent,
+            cost: vec![sacrifice_a_creature()],
+            effects: vec![Effect::LoseLife(PlayerAmount {
+                player: Ref::EachOpponent,
+                amount: amount(3),
+            })],
+        })],
+    );
+    let punish = table.define(punish);
+    let punish = table.hand(YOU, &punish);
+    let first = table.board(THEM, BEARS);
+    let second = table.board(THEM, BEARS);
+
+    table.cast(punish);
+    while !matches!(table.request(), DecisionRequest::YesNo(_)) {
+        table.pass();
+    }
+    table.answer(&Decision::YesNo(YesNoDecision { yes: true }));
+    let DecisionRequest::ChooseCards(request) = table.request().clone() else {
+        panic!("expected a choice of what to sacrifice");
+    };
+    assert_eq!(request.player, THEM);
+    table.answer(&Decision::choose_cards(&[card_id(first)])).resolve();
+
+    assert_eq!(table.zone(first), Some(Zone::Graveyard));
+    assert_eq!(table.zone(second), Some(Zone::Battlefield));
+    assert_eq!(table.state.player(THEM).life, 20, "the tax was paid");
+}
+
+#[test]
+fn a_sacrifice_naming_nothing_is_refused() {
+    let card = test_creature(
+        "test:nothing",
+        1,
+        1,
+        vec![Ability::Activated(ActivatedAbility {
+            text: "Sacrifice: draw.".to_owned(),
+            costs: vec![Cost::Sacrifice(SacrificeCost { what: None, selector: None })],
+            targets: Vec::new(),
+            effects: Vec::new(),
+            modal: None,
+            is_mana_ability: false,
+        })],
+    );
+    assert!(!carddsl::validate(&card).is_empty());
+}

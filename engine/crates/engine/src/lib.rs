@@ -47,6 +47,7 @@ pub mod advance;
 pub mod attach;
 pub mod cast;
 pub mod combat;
+pub(crate) mod costs;
 pub mod decision;
 pub mod error;
 pub mod events;

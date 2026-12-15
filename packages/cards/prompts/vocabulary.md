@@ -920,8 +920,8 @@ Untap the source — the `{Q}` symbol.
 
 Sacrifice a permanent.
 
-- `selector?`: `ObjectSelector` — What it has to be, when the player picks rather than the card naming it.
-- `what`: `Ref` — What is sacrificed; `self` is the common case ("Sacrifice this token").
+- `selector?`: `ObjectSelector` — What it has to be, when the payer picks: one permanent they control that matches it, chosen as the cost is paid.
+- `what?`: `Ref` — What is sacrificed, when the card names it; `self` is the common case.
 
 ### `payLife`
 
@@ -957,6 +957,12 @@ Exile cards from a zone, as a graveyard cost does.
 Spend loyalty counters, which is how a planeswalker ability is activated (CR 606.2): positive adds them, negative removes them.
 
 - `change`: `integer` — The printed number: `+1` adds a counter, `-3` removes three.
+
+### `oneOf`
+
+One of several costs, the payer's choice: "sacrifice a creature or pay {3}{B}". Only the alternatives the payer could pay are offered.
+
+- `options`: list of list of `Cost` — The alternatives, each a whole cost paid in full; at least two.
 
 ## Ref
 

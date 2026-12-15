@@ -208,6 +208,7 @@ fn check(
                 "`self` and `other` contradict each other: one is only the source, the \
                  other everything but it",
             )),
+            Found::Shape(message) => violations.push(Violation::new(path, message)),
             Found::IsNeedsChoices => violations.push(Violation::new(
                 path,
                 "a selector's `is` may only be `self`, `enchanted` or `equipped`: a selector \
@@ -272,7 +273,16 @@ enum Found {
     AlternativeZone,
     /// A selector `is` naming something only a resolving ability knows.
     IsNeedsChoices,
+    /// A shape the schema allows and the rules do not, said in one line.
+    Shape(&'static str),
 }
+
+/// What a sacrifice cost with neither half is told.
+const SACRIFICE_NAMES_NOTHING: &str =
+    "a sacrifice cost says `what` (the card names it) or `selector` (the payer picks one)";
+
+/// What a `oneOf` cost with fewer than two alternatives is told.
+const ONE_OPTION: &str = "a `oneOf` cost offers at least two alternatives; one is just the cost";
 
 /// Collects every mention worth checking, tagged with where it was found.
 ///
@@ -356,8 +366,20 @@ impl Walk {
             let path = format!("{path}[{index}]");
             match cost {
                 Cost::Sacrifice(it) => {
-                    self.reference(&format!("{path}.what"), &it.what);
+                    if let Some(what) = &it.what {
+                        self.reference(&format!("{path}.what"), what);
+                    } else if it.selector.is_none() {
+                        self.found.push((path.clone(), Found::Shape(SACRIFICE_NAMES_NOTHING)));
+                    }
                     self.maybe_selector(&format!("{path}.selector"), it.selector.as_ref());
+                }
+                Cost::OneOf(it) => {
+                    if it.options.len() < 2 {
+                        self.found.push((format!("{path}.options"), Found::Shape(ONE_OPTION)));
+                    }
+                    for (index, option) in it.options.iter().enumerate() {
+                        self.costs(&format!("{path}.options[{index}]"), option);
+                    }
                 }
                 Cost::PayLife(it) => self.amount(&format!("{path}.amount"), &it.amount),
                 Cost::Discard(it) => {

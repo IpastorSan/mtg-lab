@@ -492,7 +492,7 @@ fn payable_shape(costs: &[Cost]) -> Option<(bool, bool)> {
     for cost in costs {
         match cost {
             Cost::Tap => taps = true,
-            Cost::Sacrifice(it) if it.what == carddsl::selector::Ref::This => sacrifices = true,
+            Cost::Sacrifice(it) if it.is_self() => sacrifices = true,
             _ => return None,
         }
     }

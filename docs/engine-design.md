@@ -62,8 +62,13 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   then checks it with the same function payment uses. The override is the declared `payMana`
   decision rather than a `mana_plan` field on the answer: a player declines the auto-tapper with the
   option id `cast:<id>:manual`, and the engine also asks when the solver cannot find a plan.
-  Tap/Untap/Sacrifice/Discard/PayLife/RemoveCounters/ExileFrom/Loyalty; additional costs incl.
-  optional kicker. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  Tap/Untap/Sacrifice/Discard/PayLife/RemoveCounters/ExileFrom/Loyalty/OneOf; additional costs incl.
+  optional kicker. A cost's choices — which `oneOf` alternative (a `chooseMode` with `mode:<n>`
+  ids), which permanent a `sacrifice{selector}` takes, which cards a discard takes (`chooseCards`)
+  — are walked by one module, `engine/src/costs.rs`, for both callers: a cast parks the answers in
+  the stack object's memory under `cost:<path>`, a resolution ("unless they sacrifice a creature")
+  in its frame. Only alternatives the payer could pay, mana included, are offered, and a spell or
+  ability with no payable way is not offered at all. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
