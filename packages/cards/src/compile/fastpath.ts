@@ -36,6 +36,7 @@ import type { CompileBundle } from './bundle.js';
 import { FAST_PATH_VERSION, assembleCard, metaFrom, type Ability } from './carddef.js';
 import type { CompiledCorpus } from './corpus.js';
 import { engineKeyword, keywordAbility } from './keywords.js';
+import type { CompileInput } from './source.js';
 
 /**
  * `{T}: Add {G}.`, and the two-symbol form a land that taps for two prints.
@@ -76,7 +77,7 @@ export function compileFastPath(
   corpus: CompiledCorpus | null,
   schemaVersion: number,
 ): FastPathResult {
-  const lines = bundle.lines.map((line) => classify(line, bundle.input.name, corpus));
+  const lines = bundle.lines.map((line) => classify(line, bundle.input, corpus));
   const blockers = lines.filter((line) => line.rule === 'none').map((line) => line.text);
   if (blockers.length > 0) return { card: null, lines, blockers };
 
@@ -93,14 +94,18 @@ export function compileFastPath(
   return { card, lines, blockers: [] };
 }
 
-function classify(line: string, cardName: string, corpus: CompiledCorpus | null): FastPathLine {
+function classify(
+  line: string,
+  input: CompileInput,
+  corpus: CompiledCorpus | null,
+): FastPathLine {
   const keywords = asKeywords(line);
   if (keywords !== null) return { text: line, rule: 'keyword', abilities: keywords };
 
   const mana = asManaAbility(line);
   if (mana !== null) return { text: line, rule: 'mana', abilities: [mana] };
 
-  const known = corpus?.abilityFor(line, cardName) ?? null;
+  const known = corpus?.abilityFor(line, input.name, input.oracleId) ?? null;
   if (known !== null) {
     // The translation is reused; its `text` becomes this card's own line, so the
     // file still reads as a translation of what this card prints.

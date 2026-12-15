@@ -95,9 +95,16 @@ export class CompiledCorpus {
   /**
    * The translation of an oracle line that some other card already has, or
    * `null`. `cardName` is the name to fold out of `text` before comparing.
+   *
+   * `exceptKey` is the card being compiled: once it is on disk its own abilities
+   * are in the corpus, and lending them back to it would turn every card a model
+   * or an agent compiled into a "fast-path" card on the next run — rewritten
+   * under the fast path's key, losing the route and the prompt version that
+   * decide when it is stale.
    */
-  abilityFor(text: string, cardName: string): KnownAbility | null {
-    return this.#byAbilityText.get(normaliseAbilityText(text, cardName)) ?? null;
+  abilityFor(text: string, cardName: string, exceptKey?: string): KnownAbility | null {
+    const known = this.#byAbilityText.get(normaliseAbilityText(text, cardName)) ?? null;
+    return known === null || known.card.key === exceptKey ? null : known;
   }
 
   /**

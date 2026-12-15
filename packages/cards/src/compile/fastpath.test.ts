@@ -106,6 +106,14 @@ describe('compileFastPath', () => {
     expect(card?.abilities[1]).toMatchObject({ kind: 'triggered', effects: [{ kind: 'draw' }] });
   });
 
+  it('does not lend a card its own translation back', () => {
+    // Once a model or an agent has compiled a card, its abilities are in the
+    // corpus; taking them back as "known text" would rewrite it as fast path.
+    const seer = source.get('Cloudkin Seer');
+    const corpus = new CompiledCorpus([{ ...seerLike(), key: seer!.oracleId }]);
+    expect(compile('Cloudkin Seer', corpus)).toBeNull();
+  });
+
   it('folds the other card out of its own name before matching the text', () => {
     // The corpus card says "Owlbear enters"; the fixture says "this creature
     // enters". They are the same line once each card's name is folded out.
