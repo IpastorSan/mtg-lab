@@ -59,3 +59,45 @@ describe('the summaries count partial apart from needs-review', () => {
     expect(text).toContain('1 supported, 1 partial, 1 needs-review, 1 rejected');
   });
 });
+
+describe('`cards ingest` never calls an untested card supported in silence', () => {
+  const played = {
+    scenario: { name: 'cast', setup: { players: [{}, {}] } },
+    source: 'baseline' as const,
+    passed: true,
+    failures: [],
+    refused: null,
+  };
+
+  it('says why a card has no committed scenario, and counts it', () => {
+    const untested = {
+      ...review('scatter', 'supported', []),
+      skipped: [{ what: 'cast', why: 'the target is on the stack' }],
+    };
+    const text = renderIngest([ingested(untested)]);
+    expect(text).toMatch(
+      /scatter--00000000\s+supported\s+0\/0 scenarios; none committed — cast: the target is on the stack/,
+    );
+    expect(text).toContain(
+      '1 supported, 0 partial, 0 needs-review, 0 rejected, 1 with no committed scenario',
+    );
+  });
+
+  it("counts a card whose only scenario was dropped as the generator's mistake", () => {
+    const dropped = {
+      ...review('gate', 'supported', [{ kind: 'test-wrong', test: 'cast', failures: [] }]),
+      scenarios: [{ ...played, passed: false }],
+    };
+    expect(renderIngest([ingested(dropped)])).toContain(
+      '"cast" failed for a reason not the card\'s',
+    );
+  });
+
+  it('says nothing more for a card with a committed scenario', () => {
+    const text = renderIngest([
+      ingested({ ...review('bear', 'supported', []), scenarios: [played] }),
+    ]);
+    expect(text).not.toContain('none committed');
+    expect(text).not.toContain('with no committed scenario');
+  });
+});

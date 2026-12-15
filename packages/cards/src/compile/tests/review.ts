@@ -212,6 +212,23 @@ export function uncommitted(review: CardReview): ReadonlySet<string> {
   return failedAs(review, ['test-wrong', 'vocabulary-gap']);
 }
 
+/**
+ * Why a card has no committed scenario at all, or `null` when it has one.
+ *
+ * A card with nothing in `data/cards/tests/` was never played, so its verdict is
+ * the compile's word alone; whoever reads `supported` next to it has to be told,
+ * in the generator's own reasons for every scenario it skipped or dropped.
+ */
+export function uncommittedReason(review: CardReview): string | null {
+  const dropped = uncommitted(review);
+  if (review.scenarios.length > dropped.size) return null;
+  const why = [
+    ...review.skipped.map((it) => `${it.what}: ${it.why}`),
+    ...[...dropped].map((name) => `"${name}" failed for a reason not the card's`),
+  ];
+  return why.length === 0 ? 'the generator wrote nothing' : why.join('; ');
+}
+
 function failedAs(review: CardReview, kinds: readonly FailureKind[]): ReadonlySet<string> {
   return new Set(
     review.failures.filter((failure) => kinds.includes(failure.kind)).map((it) => it.test),

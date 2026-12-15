@@ -14,7 +14,7 @@ import { EngineClient, repoRoot, schemaBundle } from '@mtg-lab/engine-client';
 
 import { INGEST_STATUSES, failed, ingestDir, type IngestedCard } from '../compile/ingest.js';
 import { BridgeRunner } from '../compile/tests/bridge.js';
-import { generatorWrong } from '../compile/tests/review.js';
+import { generatorWrong, uncommittedReason } from '../compile/tests/review.js';
 import { DB_OPTION, type CliCommand } from './command.js';
 import { openSource } from './compile.js';
 
@@ -74,7 +74,9 @@ export const ingestCommand: CliCommand = {
 /**
  * One row per card — its status, then the first reason it is not done — and a
  * count by status, so `partial` (accepted, waiting on the engine) is never
- * read as `needs-review` (waiting on the next pass).
+ * read as `needs-review` (waiting on the next pass). A card with no committed
+ * scenario says why on its row and is counted apart, so a `supported` that was
+ * never played is never read as one that was.
  */
 export function render(results: readonly IngestedCard[]): string {
   const width = Math.max(...results.map((result) => result.dir.length));
@@ -86,6 +88,10 @@ export function render(results: readonly IngestedCard[]): string {
   const counts = INGEST_STATUSES.map(
     (status) => `${String(results.filter((result) => result.status === status).length)} ${status}`,
   );
+  const untested = results.filter(
+    (result) => result.review !== null && uncommittedReason(result.review) !== null,
+  ).length;
+  if (untested > 0) counts.push(`${String(untested)} with no committed scenario`);
   return [...rows, '', `  ${counts.join(', ')}`].join('\n');
 }
 
@@ -98,8 +104,10 @@ function detailOf(result: IngestedCard): string {
   const scenarios = result.review?.scenarios ?? [];
   const passed = scenarios.filter((scenario) => scenario.passed).length;
   const wrong = result.review === null ? 0 : generatorWrong(result.review).size;
+  const none = result.review === null ? null : uncommittedReason(result.review);
   return (
     `${String(passed)}/${String(scenarios.length)} scenarios` +
-    (wrong === 0 ? '' : ` (${String(wrong)} the generator wrote wrong, not written)`)
+    (wrong === 0 ? '' : ` (${String(wrong)} the generator wrote wrong, not written)`) +
+    (none === null ? '' : `; none committed — ${none}`)
   );
 }
