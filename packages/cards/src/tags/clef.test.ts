@@ -90,7 +90,12 @@ describe('ClefClient', () => {
     const fetch = vi.fn<FetchLike>(() =>
       Promise.resolve(response(400, { success: false, errors: [{ message: 'bad question' }] })),
     );
-    await expect(client(fetch).classify('Murder', QUESTIONS)).rejects.toThrow(/400.*bad question/);
+    const failure = client(fetch).classify('Murder', QUESTIONS);
+    await expect(failure).rejects.toThrow(/400.*bad question/);
+    await expect(failure).rejects.toMatchObject({
+      name: 'ClefHttpError',
+      status: 400,
+    });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 

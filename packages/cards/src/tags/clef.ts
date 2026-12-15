@@ -32,6 +32,9 @@ export const DEFAULT_CLEF_MODEL = 'clef-flash';
 /** Workers AI's price for clef-flash, in US dollars per million input tokens. */
 export const CLEF_USD_PER_MILLION_INPUT = 0.038;
 
+/** The most questions Clef answers in one call. */
+export const MAX_CLEF_QUESTIONS = 64;
+
 /** Our own ceiling; Workers AI's is far higher, and this keeps a run polite. */
 const DEFAULT_MAX_PER_SECOND = 10;
 const MAX_ATTEMPTS = 5;
@@ -94,6 +97,20 @@ export interface Classification {
   readonly usage: Usage;
   /** What the call cost, in US dollars, from `usage`. */
   readonly costUsd: number;
+}
+
+/**
+ * A response no retry will fix — a bad token, no such model, a malformed
+ * request — with its HTTP status, so a caller can stop rather than carry on.
+ */
+export class ClefHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'ClefHttpError';
+    this.status = status;
+  }
 }
 
 /** Anything that answers questions about a text. `ClefClient` is the real one. */
@@ -163,8 +180,10 @@ export class ClefClient implements Classifier {
     questions: Readonly<Record<string, Question>>,
   ): Promise<Classification> {
     const count = Object.keys(questions).length;
-    if (count < 1 || count > 64) {
-      throw new Error(`Clef takes 1 to 64 questions a call, not ${String(count)}`);
+    if (count < 1 || count > MAX_CLEF_QUESTIONS) {
+      throw new Error(
+        `Clef takes 1 to ${String(MAX_CLEF_QUESTIONS)} questions a call, not ${String(count)}`,
+      );
     }
     const body = JSON.stringify({ model: this.#model, state, questions });
 
@@ -181,7 +200,8 @@ export class ClefClient implements Classifier {
       const text = await response.text();
       if (response.ok) return this.#read(text, questions);
       if (response.status !== 429 && response.status < 500) {
-        throw new Error(
+        throw new ClefHttpError(
+          response.status,
           `Clef -> ${String(response.status)} ${response.statusText}: ${errorMessages(text)}`,
         );
       }
