@@ -6,9 +6,17 @@
  * The script walks the deck-building skill's method, reading each tool result
  * the way a model would: read the skill, search the owned red cards by curve,
  * add the supported ones cheapest first, take the land count from deck_stats,
- * add the lands deck_suggest_lands proposes, validate, export. It decides each
- * step from the tools its previous message called, so it follows whatever the
- * pool and the collection hold rather than a list of names.
+ * add the lands deck_suggest_lands proposes, validate, simulate (the games and
+ * starters the request names), export under a name. It decides each step from
+ * the tools its previous message called, so it follows whatever the pool and
+ * the collection hold rather than a list of names.
+ *
+ * Later turns of an interactive session have scripts of their own, picked by
+ * the request's words, so the whole loop can be driven in the TUI with no key:
+ * "compile the missing cards" calls compile_missing_cards; "simulate 10 games
+ * against 3 starters" calls simulate_deck; "adjust the deck and re-simulate"
+ * swaps the deck's most expensive spell for owned cheap creatures and runs the
+ * last simulation again, then compares the two.
  *
  * It answers only if the system prompt carries the extension's prompt section
  * and lists the deck-building skill; otherwise it says what is missing, the run
@@ -34,6 +42,11 @@ interface Message {
 
 type Call = readonly [name: string, args: Record<string, unknown>];
 type Step = { readonly calls: readonly Call[] } | { readonly text: string };
+
+/** What a simulation is asked for when the request does not say. */
+const SIMULATION = { games: 10, starters: 3 };
+/** The name the scripted deck is exported under. */
+const DECK_NAME = 'Mono-Red Aggro';
 
 /** Deck size, and the cards a first pass adds before deck_stats names the land count. */
 const DECK_SIZE = 60;
@@ -151,6 +164,30 @@ function readRun(messages: readonly Message[]): Run {
   return { lastCall, results, added };
 }
 
+/** The games and starters a request names: "simulate 4 games against 2 starters". */
+function simulationOf(asked: string): { games: number; starters: number } {
+  const games = Number(/(\d+) games?/i.exec(asked)?.[1] ?? SIMULATION.games);
+  const starters = Number(/(\d+) starters?/i.exec(asked)?.[1] ?? SIMULATION.starters);
+  return { games, starters };
+}
+
+/** The arguments of the last simulate_deck call anywhere in the conversation. */
+function lastSimulationArgs(messages: readonly Message[]): Record<string, unknown> {
+  const calls = messages.flatMap((message) => message.tool_calls ?? []);
+  const call = calls.findLast((candidate) => candidate.function.name === 'simulate_deck');
+  return call === undefined
+    ? { ...SIMULATION }
+    : (JSON.parse(call.function.arguments) as Record<string, unknown>);
+}
+
+/** The "Overall:" lines of every simulate_deck result in the conversation, oldest first. */
+function overallLines(messages: readonly Message[]): string[] {
+  return messages
+    .filter((message) => message.role === 'tool')
+    .map((message) => /^Overall: .*$/m.exec(text(message.content))?.[0])
+    .filter((line) => line !== undefined);
+}
+
 function last(run: Run, tool: string): string {
   return run.results.get(tool)?.at(-1) ?? '';
 }
@@ -166,7 +203,7 @@ function addMore(run: Run, wanted: number): Call[] {
 }
 
 /** One step of the method, from the last tool the last message called. */
-function buildDeck(skill: string, run: Run): Step {
+function buildDeck(skill: string, run: Run, asked: string): Step {
   switch (run.lastCall) {
     case 'none':
       return { calls: [['read', { path: skill }]] };
@@ -219,9 +256,11 @@ function buildDeck(skill: string, run: Run): Step {
     case 'deck_validate': {
       const report = last(run, 'deck_validate');
       return report.startsWith('Legal for Standard')
-        ? { calls: [['deck_export', { format: 'arena' }]] }
+        ? { calls: [['simulate_deck', simulationOf(asked)]] }
         : { text: `The deck is not legal yet:\n${report}` };
     }
+    case 'simulate_deck':
+      return { calls: [['deck_export', { format: 'arena', name: DECK_NAME }]] };
     case 'deck_stats': {
       const stats = last(run, 'deck_stats');
       const lands = Number(/(\d+) suggested for sixty/.exec(stats)?.[1]);
@@ -241,11 +280,95 @@ function buildDeck(skill: string, run: Run): Step {
     }
     case 'deck_export':
       return {
-        text: `A 60-card mono-red aggro deck from your collection, no wildcards needed.\n\n${last(run, 'deck_export')}`,
+        text:
+          'A 60-card mono-red aggro deck from your collection, no wildcards needed.\n\n' +
+          `${last(run, 'simulate_deck')}\n\n${last(run, 'deck_export')}`,
       };
     default:
       return { text: `(scripted model has no step after ${run.lastCall})` };
   }
+}
+
+/** A deck_show line `  4 Name {1}{R}`: the name, the copies and the mana value. */
+interface ShownCard {
+  readonly name: string;
+  readonly count: number;
+  readonly manaValue: number;
+  readonly land: boolean;
+}
+
+/** The cards of a deck_show answer, with the group each is listed under. */
+function shownCards(shown: string): ShownCard[] {
+  const cards: ShownCard[] = [];
+  let group = '';
+  for (const line of shown.split('\n')) {
+    const heading = /^(\w+) \(\d+\)$/.exec(line);
+    if (heading !== null) {
+      group = heading[1] ?? '';
+      continue;
+    }
+    const card = /^ {2}(\d+) (.+?)(?: ((?:\{[^}]+\})+))?$/.exec(line);
+    if (card === null || group === '') continue;
+    const symbols = card[3]?.match(/\{[^}]+\}/g) ?? [];
+    const manaValue = symbols.reduce((total, symbol) => {
+      const inner = symbol.slice(1, -1);
+      return total + (/^\d+$/.test(inner) ? Number(inner) : inner === 'X' ? 0 : 1);
+    }, 0);
+    cards.push({ name: card[2] ?? '', count: Number(card[1]), manaValue, land: group === 'Land' });
+  }
+  return cards;
+}
+
+/** "Adjust the deck and re-simulate": the priciest spell out, owned cheap creatures in. */
+function adjustDeck(run: Run, messages: readonly Message[]): Step {
+  switch (run.lastCall) {
+    case 'none':
+      return { calls: [['deck_show', {}]] };
+    case 'deck_show': {
+      const spells = shownCards(last(run, 'deck_show')).filter((card) => !card.land);
+      const priciest = spells.sort((a, b) => b.manaValue - a.manaValue)[0];
+      if (priciest === undefined) return { text: 'There is no spell in the deck to swap out.' };
+      return {
+        calls: [
+          ['deck_remove', { name: priciest.name, count: priciest.count }],
+          [
+            'search_cards',
+            {
+              query: 'cheap aggressive red creature',
+              colors: 'R',
+              types: 'Creature',
+              maxManaValue: 2,
+              ownedOnly: true,
+              limit: 30,
+            },
+          ],
+        ],
+      };
+    }
+    case 'search_cards': {
+      const removed = Number(/^Removed (\d+) /.exec(last(run, 'deck_remove'))?.[1] ?? 0);
+      const taken = new Map(
+        shownCards(last(run, 'deck_show')).map((card) => [card.name, card.count] as const),
+      );
+      const calls = adds(candidates(run.results.get('search_cards') ?? []), taken, removed);
+      return { calls: [...calls, ['simulate_deck', lastSimulationArgs(messages)]] };
+    }
+    case 'simulate_deck': {
+      const [before, after] = overallLines(messages).slice(-2);
+      return {
+        text:
+          `Swapped the most expensive spell for cheaper creatures.\nBefore: ${before ?? '(no earlier simulation)'}\n` +
+          `After:  ${after ?? ''}\n\n${last(run, 'simulate_deck')}`,
+      };
+    }
+    default:
+      return { text: `(scripted model has no adjust step after ${run.lastCall})` };
+  }
+}
+
+/** A one-tool turn: call it, then hand its answer back as the reply. */
+function oneTool(run: Run, tool: string, args: Record<string, unknown>): Step {
+  return run.lastCall === tool ? { text: last(run, tool) } : { calls: [[tool, args]] };
 }
 
 function script(messages: readonly Message[]): Step {
@@ -254,12 +377,16 @@ function script(messages: readonly Message[]): Step {
     .map((message) => text(message.content))
     .join('\n');
   const asked = text(messages.findLast((message) => message.role === 'user')?.content);
-  if (!/deck/i.test(asked)) return { text: `(scripted model has no script for: ${asked})` };
   const skill = skillPath(system);
   if (!system.includes('<mtg_deckbuilder>') || skill === null) {
     return { text: 'The system prompt lacks the deck builder section or skill; stopping.' };
   }
-  return buildDeck(skill, readRun(messages));
+  const run = readRun(messages);
+  if (/\bbuild\b.*\bdeck\b/i.test(asked)) return buildDeck(skill, run, asked);
+  if (/\bcompile\b/i.test(asked)) return oneTool(run, 'compile_missing_cards', {});
+  if (/\b(adjust|tune|swap)\b/i.test(asked)) return adjustDeck(run, messages);
+  if (/\bsimulate\b/i.test(asked)) return oneTool(run, 'simulate_deck', simulationOf(asked));
+  return { text: `(scripted model has no script for: ${asked})` };
 }
 
 /** One server-sent chat-completion chunk. */

@@ -16,11 +16,16 @@ Tool order:
 2. deck_add / deck_remove for the spells, then deck_stats to check the curve, roles and land count.
 3. deck_suggest_lands, then deck_add the lands it proposes.
 4. deck_stats and deck_validate again; fix every error deck_validate names.
-5. deck_export, then show the user the Arena text and what it costs in wildcards.
+5. simulate_deck before exporting: read the win rate per opponent and the most-lost matchups,
+   adjust the deck, and simulate again to compare. When it names cards it played without and the
+   user wants them, compile_missing_cards, and give the user its steps as they are.
+6. deck_export with the deck's name, then show the user the Arena text, the last simulation's
+   numbers and what the deck costs in wildcards.
 
 Cards you may suggest:
 - Standard-legal only, and never Universes Beyond (sets FIN, SPM, TLA, TMT).
-- Engine-supported only: the "sim" column of search_cards must say "supported". A "partial" card
-  only when nothing supported fills its role, and say so; never one that is "not compiled yet".
+- Engine-supported only: the "sim" column of search_cards must say "supported". A card "not
+  simulatable yet (partial)" only when nothing supported fills its role, and say so; never one that
+  is "not compiled yet" or "needs-review".
 - Owned copies first (the "owned" column); an unowned card costs a wildcard of its rarity.
 - Best-of-one has no sideboard: every answer goes in the main deck.`;

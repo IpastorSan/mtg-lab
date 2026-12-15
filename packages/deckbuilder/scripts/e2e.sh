@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The deck builder end to end: one `pi -p` run asks for a mono-red aggro deck
-# from the collection and must leave an exported Arena file behind that holds
-# sixty cards, validates and is mono-red. No human input.
+# from the collection, simulated against two starters, and must leave behind an
+# exported Arena file that holds sixty cards, validates and is mono-red, and the
+# simulation's games, which must replay. No human input.
 #
 #   MTG_E2E_MODEL=scripted packages/deckbuilder/scripts/e2e.sh   # stand-in model, no key
 #   MTG_E2E_MODEL=anthropic/claude-haiku-5-5 packages/deckbuilder/scripts/e2e.sh
@@ -13,14 +14,21 @@
 # endpoint that walks the deck-building skill by a fixed script, so CI can run
 # the whole tool path without a key.
 #
-# Needs the pool with the collection imported (and tags, for deck_stats roles):
+# Needs the pool with the collection imported (and tags, for deck_stats roles),
+# and the engine simulate_deck plays its games on:
 #   mise exec -- pnpm cards build --embed
 #   mise exec -- pnpm cards import-collection <exporter.json>
 #   mise exec -- pnpm cards tag
-# Decks are written to a scratch MTG_LAB_DECKS_ROOT, never data/decks/built/.
+#   mise exec -- cargo build --release --bin mtg-engine
+# Decks and simulations are written to a scratch MTG_LAB_DECKS_ROOT, never
+# data/decks/.
 set -euo pipefail
 
-PROMPT='Build a mono-red aggro deck for Standard Bo1 from my collection, 60 cards, export it as arena text'
+PROMPT='Build a mono-red aggro deck for Standard Bo1 from my collection, 60 cards, simulate 4 games against 2 starters, then export it as arena text'
+# What the prompt asks simulate_deck for: 4 games against each of 2 starters.
+SIMULATED_GAMES=8
+# The name the stand-in exports its deck under.
+SCRIPTED_EXPORT='mono-red-aggro.txt'
 DEFAULT_ANTHROPIC_MODEL='anthropic/claude-haiku-5-5'
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -38,6 +46,11 @@ fi
 
 if [[ ! -f data/cards.sqlite ]]; then
   echo 'no data/cards.sqlite: run "mise exec -- pnpm cards build --embed" first' >&2
+  exit 1
+fi
+
+if [[ -z ${MTG_ENGINE_BIN:-} && ! -x target/release/mtg-engine && ! -x target/debug/mtg-engine ]]; then
+  echo 'no mtg-engine: run "mise exec -- cargo build --release --bin mtg-engine" first' >&2
   exit 1
 fi
 
@@ -93,4 +106,21 @@ if [[ ${#exports[@]} -ne 1 ]]; then
 fi
 echo "--- ${exports[0]#"$MTG_LAB_DECKS_ROOT/"}"
 cat "${exports[0]}"
+if [[ $model == scripted/scripted && ${exports[0]##*/} != "$SCRIPTED_EXPORT" ]]; then
+  echo "FAIL: the stand-in names its deck, so the export should be $SCRIPTED_EXPORT" >&2
+  exit 1
+fi
 node "$here/check-export.ts" "${exports[0]}"
+
+simulations="$MTG_LAB_DECKS_ROOT/data/decks/simulations"
+games=$(find "$simulations" -name 'game-*.json' 2>/dev/null | wc -l)
+if [[ $games -ne $SIMULATED_GAMES ]]; then
+  echo "FAIL: expected $SIMULATED_GAMES simulated games under $simulations, found $games" >&2
+  exit 1
+fi
+if ! grep -q '^Overall: ' "$work/answer.txt"; then
+  echo 'FAIL: the answer does not carry the simulation' >&2
+  exit 1
+fi
+echo "--- $games simulated games, replayed"
+node packages/arena/dist/cli.js verify "$simulations" --quiet

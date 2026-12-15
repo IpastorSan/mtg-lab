@@ -1,6 +1,6 @@
 ---
 name: deck-building
-description: The method for building a 60-card MTG Arena Standard best-of-one deck with the deck builder's tools — archetype, colours, curve, roles, lands, tuning, export. Use whenever the user asks for a deck, or to change or finish one.
+description: The method for building a 60-card MTG Arena Standard best-of-one deck with the deck builder's tools — archetype, colours, curve, roles, lands, tuning, simulation, export. Use whenever the user asks for a deck, or to change or finish one.
 ---
 
 # Building a Standard Bo1 deck
@@ -12,9 +12,10 @@ do not reach for `deck_add` before steps 1 and 2 are settled.
 
 - **Standard-legal, never Universes Beyond.** The pool is Standard already; sets FIN, SPM, TLA and
   TMT are Universes Beyond and are left out of the benchmark. `deck_validate` refuses both.
-- **Engine-supported.** The `sim` column of `search_cards` must read `supported`. Take a `partial`
-  card only when no supported card fills its role, and tell the user it can only be benchmarked
-  with `--allow-partial`. Never add one that is `not compiled yet` or `needs-review`.
+- **Engine-supported.** The `sim` column of `search_cards` must read `supported`; anything else
+  reads `not simulatable yet (<status>)`, and `simulate_deck` plays the deck without it. Take a
+  `partial` card only when no supported card fills its role, and tell the user its games are
+  played without it. Never add one that is `not compiled yet` or `needs-review`.
 - **Owned first, wildcards second.** Search with `ownedOnly: true` first and build from what the
   user has. Reach for an unowned card (its `owned` column names the wildcard it costs, such as
   `0 (rare wc)`) only when it is clearly better than every owned option for the slot, and prefer
@@ -95,10 +96,29 @@ Run `deck_stats` and `deck_validate` and fix what they show:
 
 Repeat until `deck_validate` says **Legal for Standard** and every card can be simulated.
 
-## 7. Export
+## 7. Simulate before you export
 
-`deck_export` with `format: "arena"` writes the import text and returns it. Show it to the user in a
-code block, with the wildcards still to spend by rarity and one line on how the deck wins.
+`simulate_deck` plays the deck against starter decks in the rules engine — 10 games against each of
+the first 3 Standard starters by default, a greedy pilot on both sides, a few seconds — and returns
+the win rate per opponent, the mean game length, the games that ran into the turn limit and the
+three matchups it lost most.
+
+- Read the most-lost matchups against the plan: an aggro deck losing long games to fliers wants
+  reach or removal for them; one running into the turn limit is not closing games.
+- Make one change at a time with `deck_add`/`deck_remove`, keep the deck at sixty and legal, and
+  simulate again: every run uses the same opponents and seeds, so two runs compare.
+- When it says the deck played without cards the engine cannot simulate yet, the numbers are for a
+  smaller deck. If the user wants those cards, `compile_missing_cards` exports what can be compiled
+  and returns the steps (a Claude Code session translates them): give the user those steps as they
+  are. Otherwise swap them for supported cards.
+- The greedy pilot is a fixed, simple player, not a good one: treat the numbers as a comparison
+  between versions of the deck, not as the deck's real win rate.
+
+## 8. Export
+
+`deck_export` with `format: "arena"` and the deck's `name` writes the import text under that name
+and returns it. Show it to the user in a code block, with the last simulation's overall line, the
+wildcards still to spend by rarity and one line on how the deck wins.
 
 ## Best-of-one
 
@@ -129,5 +149,9 @@ code block, with the wildcards still to spend by rarity and one line on how the 
    the aggro ranges, and a suggestion of 22 lands. 38 + 22 = 60.
 5. `deck_suggest_lands` proposes 22 Mountain; `deck_add` them.
 6. `deck_validate`: legal, and every card can be simulated. Nothing to tune.
-7. `deck_export { format: "arena" }`, then the text, "no wildcards needed", and "curve out with
-   cheap attackers, burn blockers early and the opponent's face late".
+7. `simulate_deck`: the games it loses are the long ones against the fliers deck. Trade a
+   Battlesong Berserker for a fourth Fanatical Firebrand to lower the curve, simulate again with the
+   same arguments, and keep the version that won more.
+8. `deck_export { format: "arena", name: "Mono-Red Aggro" }`, then the text, the simulation's
+   overall line, "no wildcards needed", and "curve out with cheap attackers, burn blockers early and
+   the opponent's face late".
