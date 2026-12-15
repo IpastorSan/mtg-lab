@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 /**
- * The `arena` CLI: a dispatcher and two commands.
+ * The `arena` CLI: a dispatcher and three commands.
  *
  * ```
  * arena run --deck <built.json> --vs starters --games 20 --pilot haiku
  * arena verify data/benchmarks/2026-09-17-green-stompy
+ * arena compare --decks starters --pilots greedy,random,clef --games 10 --paid-games 2
  * ```
+ *
+ * `compare` is the pilot benchmark: it measures pilots on fixed decks where
+ * `run` measures one deck with fixed pilots (`compare.ts` says how).
  *
  * `run` is the benchmark and `verify` is the proof that it happened: the second
  * plays back everything the first wrote, over one bridge, and says so file by
@@ -36,7 +40,8 @@ import { oracleFromCards } from '@mtg-lab/pilots';
 
 import { PILOT_NAMES, type PilotName, isPilotName, seat } from './agents.js';
 import { type DeckSource, type LoadedDeck, deckSource, loadDeck, readCompiled } from './deck.js';
-import { benchmarkDir, gameFilesIn, slug, writeJson } from './paths.js';
+import { runComparison } from './compare.js';
+import { benchmarkDir, gameFilesIn, isoDate, slug, writeJson } from './paths.js';
 import { openCards, verifyReplays } from './replay.js';
 import { DEFAULT_TURN_LIMIT, runMatch } from './run-match.js';
 import { Semaphore } from './semaphore.js';
@@ -61,6 +66,22 @@ const RUN_OPTIONS = {
   pilot: { type: 'string', default: 'greedy' },
   'opponent-pilot': { type: 'string' },
   parallelism: { type: 'string', default: '4' },
+  concurrency: { type: 'string' },
+  'turn-limit': { type: 'string', default: String(DEFAULT_TURN_LIMIT) },
+  out: { type: 'string' },
+  cards: { type: 'string' },
+  support: { type: 'string' },
+  'allow-partial': { type: 'boolean', default: false },
+} as const;
+
+/** What `arena compare` takes. */
+const COMPARE_OPTIONS = {
+  decks: { type: 'string', default: 'starters' },
+  pilots: { type: 'string', default: 'greedy,random' },
+  games: { type: 'string', default: '10' },
+  'paid-games': { type: 'string' },
+  seed: { type: 'string', default: 'benchmark' },
+  parallelism: { type: 'string', default: '8' },
   concurrency: { type: 'string' },
   'turn-limit': { type: 'string', default: String(DEFAULT_TURN_LIMIT) },
   out: { type: 'string' },
@@ -179,6 +200,70 @@ async function runCommand(argv: readonly string[]): Promise<void> {
   console.log(`\nwritten to ${outDir}`);
 }
 
+/** `arena compare`: every pilot against every other, over the same decks and seeds. */
+async function compareCommand(argv: readonly string[]): Promise<void> {
+  const { values } = parseArgs({ args: [...argv], options: COMPARE_OPTIONS });
+
+  const defaults = deckSource();
+  const source: DeckSource = {
+    cardsDir: values.cards ?? defaults.cardsDir,
+    supportPath: values.support ?? defaults.supportPath,
+  };
+  const compiled = readCompiled(source);
+  const pilots = values.pilots.split(',').map((name) => pilotName(name.trim(), '--pilots'));
+  const games = count(values.games, '--games');
+  const paidGames =
+    values['paid-games'] === undefined ? games : count(values['paid-games'], '--paid-games');
+  const parallelism = count(values.parallelism, '--parallelism');
+  const concurrency =
+    values.concurrency === undefined ? parallelism : count(values.concurrency, '--concurrency');
+  const turnLimit = count(values['turn-limit'], '--turn-limit');
+  const allowPartial = values['allow-partial'];
+  const decks = opponentsOf(values.decks.split(',').map((it) => it.trim())).map((path) =>
+    loadDeck(path, source, compiled),
+  );
+  const outDir = values.out ?? join(repoRoot(), 'data/benchmarks', `${isoDate()}-pilots`);
+
+  const clef = pilots.includes('clef') ? { classifier: clefFromEnv() } : {};
+  const seatOptions = {
+    limiter: new Semaphore(concurrency),
+    oracle: oracleFromCards(compiled.cards),
+    ...clef,
+  };
+
+  console.log(
+    `${String(decks.length)} decks, pilots ${pilots.join(', ')}: ${String(games)} games per ` +
+      `ordered deck pair (${String(paidGames)} with a paid pilot), seed ${values.seed}, turn ` +
+      `limit ${String(turnLimit)}, ${String(parallelism)} at once\n`,
+  );
+  for (const deck of decks) console.log(`  ${deck.deck.name} — ${describe(deck)}`);
+  console.log('');
+
+  let spent = 0;
+  const report = await runComparison({
+    decks,
+    seats: pilots.map((pilot) => seat(pilot, seatOptions)),
+    games,
+    paidGames,
+    seed: values.seed,
+    parallelism,
+    outDir,
+    cardsDir: source.cardsDir,
+    turnLimit,
+    allowPartial,
+    onMatch: (match) => {
+      spent += match.costUsd;
+      console.log(
+        `  ${match.pilots.join(' vs ')}: ${match.deck} vs ${match.opponent} ` +
+          `${String(match.wins)}-${String(match.losses)}-${String(match.draws)} ` +
+          `(${dollars(match.costUsd)}, ${dollars(spent)} so far)`,
+      );
+    },
+  });
+
+  console.log(`\n${dollars(report.totalCostUsd)} in all, written to ${outDir}`);
+}
+
 /** `arena verify`: play the files back and check they come out the same. */
 async function verifyCommand(argv: readonly string[]): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -228,13 +313,18 @@ const COMMANDS: readonly CliCommand[] = [
     run: (argv) => runCommand(argv),
   },
   {
+    name: 'compare',
+    describe: 'play pilots against each other over the same decks and seeds [--pilots a,b,…]',
+    run: (argv) => compareCommand(argv),
+  },
+  {
     name: 'verify',
     describe: 'replay a run’s game files and check they come out the same [<dir|file>]',
     run: (argv) => verifyCommand(argv),
   },
 ];
 
-/** `--vs starters`, or one or more deck files. */
+/** `starters`, or one or more deck files: what `--vs` and `--decks` name. */
 function opponentsOf(vs: readonly string[]): string[] {
   if (vs.length === 0) {
     throw new Error('give --vs starters or --vs <deck file>: a benchmark needs an opponent');
@@ -286,6 +376,10 @@ function usage(): string {
     '        [--pilot random|greedy|haiku|sonnet|clef] [--opponent-pilot <pilot>]',
     '        [--parallelism N] [--concurrency N] [--turn-limit N] [--out <dir>]',
     '        [--cards <dir>] [--support <file>] [--allow-partial]',
+    '',
+    'compare: [--decks starters|<deck file>,…] [--pilots greedy,random,clef] [--games N]',
+    '        [--paid-games N] [--seed S] [--parallelism N] [--concurrency N] [--turn-limit N]',
+    '        [--out <dir>] [--cards <dir>] [--support <file>] [--allow-partial]',
     '',
     'verify: <dir|file> [--cards <dir>] [--quiet]',
   ].join('\n');

@@ -17,8 +17,11 @@
  * - {@link verifyReplay} plays a written game back and says whether it came out
  *   the same, which is what makes those files evidence rather than claims.
  * - {@link summariseRun} is the win rates and the bill.
+ * - {@link runComparison} plays every pilot against every other over a set of
+ *   decks, on the same seeds, and writes the comparison table.
  */
 export * from './agents.js';
+export * from './compare.js';
 export * from './deck.js';
 export * from './paths.js';
 export * from './play.js';
