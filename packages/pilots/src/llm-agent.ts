@@ -127,8 +127,8 @@ export class PilotApiError extends Error {
   /** The HTTP status that came back. */
   readonly status: number;
 
-  constructor(status: number, message: string) {
-    super(`the Claude API refused the request with ${String(status)}: ${message}`);
+  constructor(status: number, message: string, api = 'the Claude API') {
+    super(`${api} refused the request with ${String(status)}: ${message}`);
     this.name = 'PilotApiError';
     this.status = status;
   }

@@ -9,6 +9,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      '@mtg-lab/cards/clef': join(import.meta.dirname, '../cards/src/tags/clef.ts'),
       '@mtg-lab/engine-client': join(import.meta.dirname, '../engine-client/src/index.ts'),
     },
   },

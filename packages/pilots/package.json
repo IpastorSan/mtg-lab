@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "catalog:",
+    "@mtg-lab/cards": "workspace:*",
     "@mtg-lab/engine-client": "workspace:*",
     "zod": "catalog:"
   },

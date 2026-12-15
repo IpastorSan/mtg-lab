@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path';
 
 import { type DecisionRequest, encodeRecord } from '@mtg-lab/engine-client';
 
-import type { PilotModel, TokenUsage } from './pricing.js';
+import type { TokenUsage } from './pricing.js';
 
 /** One line of the decision log. */
 export interface PilotDecisionEntry {
@@ -33,9 +33,9 @@ export interface PilotDecisionEntry {
   readonly render: string;
   /** The model's structured answer, or the reason there was not one. */
   readonly response: PilotResponse;
-  /** Which model answered. */
-  readonly model: PilotModel;
-  /** Which revision of `prompts/pilot.md` it was flying on. */
+  /** Which model answered: a Claude model, or a classifier such as `clef-flash`. */
+  readonly model: string;
+  /** Which revision of `prompts/pilot.md` (or of Clef's questions) it was flying on. */
   readonly promptVersion: string;
   /** What it spent. */
   readonly usage: TokenUsage;
@@ -59,7 +59,9 @@ export interface PilotDecisionEntry {
 /** What came back, or what went wrong instead. */
 export interface PilotResponse {
   /**
-   * The structured answer, exactly as the model gave it.
+   * The structured answer, exactly as the model gave it. For a classifier
+   * pilot, the questions it was asked and the answers — probabilities and
+   * confidence — exactly as they came back.
    *
    * The whole answer, including `reasoning`: a log line is a training example,
    * and a training example that has had a field lifted out of it and stored

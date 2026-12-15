@@ -3,7 +3,7 @@
 // Point it at the sources instead, so the tests exercise the working tree rather
 // than whatever was last built — the same reason `packages/pilots` has this file.
 //
-// `@mtg-lab/cards`' three subpaths are aliased one by one rather than by the
+// `@mtg-lab/cards`' subpaths are aliased one by one rather than by the
 // bare package name: an alias matches a specifier or a specifier plus a slash,
 // so aliasing the package would send `@mtg-lab/cards/support` to
 // `<index.ts>/support`.
@@ -17,6 +17,7 @@ const packages = join(import.meta.dirname, '..');
 export default defineConfig({
   resolve: {
     alias: {
+      '@mtg-lab/cards/clef': join(packages, 'cards/src/tags/clef.ts'),
       '@mtg-lab/cards/support': join(packages, 'cards/src/compile/cache.ts'),
       '@mtg-lab/cards/decks': join(packages, 'cards/src/compile/decks.ts'),
       '@mtg-lab/cards/starters': join(packages, 'cards/src/cli/starters.ts'),

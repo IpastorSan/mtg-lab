@@ -34,6 +34,16 @@ export {
   type AutopilotOptions,
   type LoggedDecision,
 } from './autopilot.js';
+export {
+  CLEF_QUESTIONS_VERSION,
+  CLEF_TIMEOUT_MS,
+  ClefAgent,
+  picker,
+  planFor,
+  type ClefAgentOptions,
+  type ClefPlan,
+  type Picker,
+} from './clef-agent.js';
 export { IllegalAnswerError, REASONING_LIMIT, choiceSchema, type ChoiceSchema } from './choice.js';
 export {
   gameJsonlSink,
