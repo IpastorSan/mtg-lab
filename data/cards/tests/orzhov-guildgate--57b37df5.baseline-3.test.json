@@ -1,0 +1,47 @@
+{
+  "name": "Orzhov Guildgate pays {B} with its mana ability",
+  "card": "57b37df5-fee4-4720-931f-f0cb0a8b338c",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "57b37df5-fee4-4720-931f-f0cb0a8b338c",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

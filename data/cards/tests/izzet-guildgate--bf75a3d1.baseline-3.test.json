@@ -1,0 +1,47 @@
+{
+  "name": "Izzet Guildgate pays {R} with its mana ability",
+  "card": "bf75a3d1-f184-4b48-a913-21caee1db084",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "bf75a3d1-f184-4b48-a913-21caee1db084",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

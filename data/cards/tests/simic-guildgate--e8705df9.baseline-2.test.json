@@ -1,0 +1,47 @@
+{
+  "name": "Simic Guildgate pays {G} with its mana ability",
+  "card": "e8705df9-6439-4930-91b6-229f818559af",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "e8705df9-6439-4930-91b6-229f818559af",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

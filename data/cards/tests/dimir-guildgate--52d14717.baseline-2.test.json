@@ -1,0 +1,47 @@
+{
+  "name": "Dimir Guildgate pays {U} with its mana ability",
+  "card": "52d14717-0cbc-4d7e-b546-54ea91580338",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "52d14717-0cbc-4d7e-b546-54ea91580338",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Jungle Hollow pays {B} with its mana ability",
+  "card": "6de714e1-446d-4fb9-9e3d-bcd3ec6af9ca",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "6de714e1-446d-4fb9-9e3d-bcd3ec6af9ca",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Blossoming Sands pays {G} with its mana ability",
+  "card": "45429b2c-be3b-4b2e-9bab-a059ccbda8cd",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "45429b2c-be3b-4b2e-9bab-a059ccbda8cd",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

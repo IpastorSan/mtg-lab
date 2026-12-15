@@ -1,0 +1,35 @@
+{
+  "name": "Blossoming Sands is played from hand and enters tapped",
+  "card": "45429b2c-be3b-4b2e-9bab-a059ccbda8cd",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "45429b2c-be3b-4b2e-9bab-a059ccbda8cd",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

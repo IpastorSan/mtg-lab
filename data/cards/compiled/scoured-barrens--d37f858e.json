@@ -1,0 +1,76 @@
+{
+  "key": "d37f858e-03c8-4594-9b92-cd03699a1591",
+  "name": "Scoured Barrens",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Land",
+    "types": [
+      "land"
+    ],
+    "oracleText": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {W} or {B}."
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "This land enters tapped.",
+      "effect": {
+        "kind": "entersTapped",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this land enters, you gain 1 life.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "activated",
+      "text": "{T}: Add {W} or {B}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{W/B}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "5e08f7ebef1b1ca1fc157303661a3e1ebefb524da852f3226be9b1ab49e113c2"
+  }
+}

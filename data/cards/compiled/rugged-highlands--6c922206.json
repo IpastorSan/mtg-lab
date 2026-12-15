@@ -1,0 +1,76 @@
+{
+  "key": "6c922206-6e68-4dcd-9559-88da1074f2c4",
+  "name": "Rugged Highlands",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Land",
+    "types": [
+      "land"
+    ],
+    "oracleText": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {R} or {G}."
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "This land enters tapped.",
+      "effect": {
+        "kind": "entersTapped",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this land enters, you gain 1 life.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "activated",
+      "text": "{T}: Add {R} or {G}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{R/G}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "654b070fd20d5edefed45f9ad067a34314d941fb47297d07fbc01db3ff6360fa"
+  }
+}

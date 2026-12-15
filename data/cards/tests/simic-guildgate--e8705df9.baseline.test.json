@@ -1,0 +1,35 @@
+{
+  "name": "Simic Guildgate is played from hand and enters tapped",
+  "card": "e8705df9-6439-4930-91b6-229f818559af",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "e8705df9-6439-4930-91b6-229f818559af",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Dismal Backwater is played from hand and enters tapped",
+  "card": "865a2194-fca0-446e-aae3-ca475cd66e00",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "865a2194-fca0-446e-aae3-ca475cd66e00",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

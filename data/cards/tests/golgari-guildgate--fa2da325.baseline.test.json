@@ -1,0 +1,35 @@
+{
+  "name": "Golgari Guildgate is played from hand and enters tapped",
+  "card": "fa2da325-6859-45bb-b185-35526b01bcc1",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "fa2da325-6859-45bb-b185-35526b01bcc1",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

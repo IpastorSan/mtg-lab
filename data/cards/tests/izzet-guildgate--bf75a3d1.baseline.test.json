@@ -1,0 +1,35 @@
+{
+  "name": "Izzet Guildgate is played from hand and enters tapped",
+  "card": "bf75a3d1-f184-4b48-a913-21caee1db084",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "bf75a3d1-f184-4b48-a913-21caee1db084",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

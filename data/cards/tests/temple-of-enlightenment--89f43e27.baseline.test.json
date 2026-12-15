@@ -1,0 +1,35 @@
+{
+  "name": "Temple of Enlightenment is played from hand and enters tapped",
+  "card": "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

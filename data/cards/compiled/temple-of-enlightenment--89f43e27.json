@@ -1,0 +1,76 @@
+{
+  "key": "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+  "name": "Temple of Enlightenment",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Land",
+    "types": [
+      "land"
+    ],
+    "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {W} or {U}."
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "This land enters tapped.",
+      "effect": {
+        "kind": "entersTapped",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this land enters, scry 1.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "scry",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "activated",
+      "text": "{T}: Add {W} or {U}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{W/U}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "3663cb63c46c1c73eafbd8c8312ca1c78c96ad11bee0075275c2e0e3f934f509"
+  }
+}

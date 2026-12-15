@@ -1,0 +1,35 @@
+{
+  "name": "Rakdos Guildgate is played from hand and enters tapped",
+  "card": "361f534b-39d1-4421-b5a8-d3813c62f86d",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "361f534b-39d1-4421-b5a8-d3813c62f86d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

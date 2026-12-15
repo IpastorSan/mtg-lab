@@ -1,0 +1,35 @@
+{
+  "name": "Jungle Hollow is played from hand and enters tapped",
+  "card": "6de714e1-446d-4fb9-9e3d-bcd3ec6af9ca",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "6de714e1-446d-4fb9-9e3d-bcd3ec6af9ca",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

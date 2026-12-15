@@ -1,0 +1,35 @@
+{
+  "name": "Selesnya Guildgate is played from hand and enters tapped",
+  "card": "75b235d3-595a-4859-be45-9559d8445db5",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "75b235d3-595a-4859-be45-9559d8445db5",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

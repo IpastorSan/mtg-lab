@@ -1,0 +1,47 @@
+{
+  "name": "Temple of Epiphany pays {R} with its mana ability",
+  "card": "79f94050-d850-41ca-b1db-5ae0cf743f0a",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "79f94050-d850-41ca-b1db-5ae0cf743f0a",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

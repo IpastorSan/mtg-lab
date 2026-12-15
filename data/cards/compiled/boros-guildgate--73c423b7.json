@@ -1,0 +1,57 @@
+{
+  "key": "73c423b7-cab8-4e69-8070-9edbf96a6c2c",
+  "name": "Boros Guildgate",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Land — Gate",
+    "types": [
+      "land"
+    ],
+    "oracleText": "This land enters tapped.\n{T}: Add {R} or {W}.",
+    "subtypes": [
+      "Gate"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "This land enters tapped.",
+      "effect": {
+        "kind": "entersTapped",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      }
+    },
+    {
+      "kind": "activated",
+      "text": "{T}: Add {R} or {W}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{R/W}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "505a0395d3724adf70f5590482f9ec9349b41d753d1941627b2f320c42c9cf11"
+  }
+}

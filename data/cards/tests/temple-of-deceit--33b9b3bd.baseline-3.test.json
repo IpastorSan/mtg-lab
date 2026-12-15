@@ -1,0 +1,47 @@
+{
+  "name": "Temple of Deceit pays {B} with its mana ability",
+  "card": "33b9b3bd-33ca-46f3-b8bb-a978bc3d1085",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "33b9b3bd-33ca-46f3-b8bb-a978bc3d1085",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

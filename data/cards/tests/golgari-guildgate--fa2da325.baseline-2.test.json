@@ -1,0 +1,47 @@
+{
+  "name": "Golgari Guildgate pays {B} with its mana ability",
+  "card": "fa2da325-6859-45bb-b185-35526b01bcc1",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "fa2da325-6859-45bb-b185-35526b01bcc1",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

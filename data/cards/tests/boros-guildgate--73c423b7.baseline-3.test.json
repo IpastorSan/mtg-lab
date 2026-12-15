@@ -1,0 +1,47 @@
+{
+  "name": "Boros Guildgate pays {W} with its mana ability",
+  "card": "73c423b7-cab8-4e69-8070-9edbf96a6c2c",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "73c423b7-cab8-4e69-8070-9edbf96a6c2c",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

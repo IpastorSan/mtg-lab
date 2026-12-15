@@ -1,0 +1,35 @@
+{
+  "name": "Swiftwater Cliffs is played from hand and enters tapped",
+  "card": "2f4ad084-2062-44c0-9975-15f100204531",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "2f4ad084-2062-44c0-9975-15f100204531",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Temple of Enlightenment pays {U} with its mana ability",
+  "card": "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

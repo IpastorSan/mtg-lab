@@ -1,0 +1,47 @@
+{
+  "name": "Rakdos Guildgate pays {R} with its mana ability",
+  "card": "361f534b-39d1-4421-b5a8-d3813c62f86d",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "361f534b-39d1-4421-b5a8-d3813c62f86d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

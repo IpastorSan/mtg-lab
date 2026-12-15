@@ -1,0 +1,35 @@
+{
+  "name": "Orzhov Guildgate is played from hand and enters tapped",
+  "card": "57b37df5-fee4-4720-931f-f0cb0a8b338c",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "57b37df5-fee4-4720-931f-f0cb0a8b338c",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

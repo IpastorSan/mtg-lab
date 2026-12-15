@@ -1,0 +1,47 @@
+{
+  "name": "Rugged Highlands pays {G} with its mana ability",
+  "card": "6c922206-6e68-4dcd-9559-88da1074f2c4",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "6c922206-6e68-4dcd-9559-88da1074f2c4",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Boros Guildgate is played from hand and enters tapped",
+  "card": "73c423b7-cab8-4e69-8070-9edbf96a6c2c",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "73c423b7-cab8-4e69-8070-9edbf96a6c2c",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

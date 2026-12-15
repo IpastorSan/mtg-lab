@@ -1,0 +1,35 @@
+{
+  "name": "Scoured Barrens is played from hand and enters tapped",
+  "card": "d37f858e-03c8-4594-9b92-cd03699a1591",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d37f858e-03c8-4594-9b92-cd03699a1591",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

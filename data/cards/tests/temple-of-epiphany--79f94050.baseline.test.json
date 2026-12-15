@@ -1,0 +1,35 @@
+{
+  "name": "Temple of Epiphany is played from hand and enters tapped",
+  "card": "79f94050-d850-41ca-b1db-5ae0cf743f0a",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "79f94050-d850-41ca-b1db-5ae0cf743f0a",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

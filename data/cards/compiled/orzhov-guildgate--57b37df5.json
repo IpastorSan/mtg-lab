@@ -1,0 +1,57 @@
+{
+  "key": "57b37df5-fee4-4720-931f-f0cb0a8b338c",
+  "name": "Orzhov Guildgate",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Land — Gate",
+    "types": [
+      "land"
+    ],
+    "oracleText": "This land enters tapped.\n{T}: Add {W} or {B}.",
+    "subtypes": [
+      "Gate"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "This land enters tapped.",
+      "effect": {
+        "kind": "entersTapped",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      }
+    },
+    {
+      "kind": "activated",
+      "text": "{T}: Add {W} or {B}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{W/B}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "9f2d074f158dc6e556ef1473271ddaa3f5eb3ade7b40d1d89f3caf106f512c4f"
+  }
+}

@@ -154,7 +154,7 @@
   },
   "2f4ad084-2062-44c0-9975-15f100204531": {
     "name": "Swiftwater Cliffs",
-    "status": "needs-review"
+    "status": "supported"
   },
   "2f810936-2ba6-4c2b-84a0-ff4c1deb026b": {
     "name": "Fencing Ace",
@@ -189,11 +189,11 @@
   },
   "33b9b3bd-33ca-46f3-b8bb-a978bc3d1085": {
     "name": "Temple of Deceit",
-    "status": "needs-review"
+    "status": "supported"
   },
   "361f534b-39d1-4421-b5a8-d3813c62f86d": {
     "name": "Rakdos Guildgate",
-    "status": "needs-review"
+    "status": "supported"
   },
   "396cc8ce-9efa-4fc7-90a6-b439b2b021db": {
     "name": "Battlesong Berserker",
@@ -215,7 +215,7 @@
   },
   "3baa8e38-ef93-435d-b63e-f781d5bfcc68": {
     "name": "Temple of Abandon",
-    "status": "needs-review"
+    "status": "supported"
   },
   "3f008b57-6471-4785-9571-3b90193da7e2": {
     "name": "Ashroot Animist",
@@ -223,6 +223,10 @@
   },
   "448cc829-1596-4aec-b180-c0c1e0566f6b": {
     "name": "Wary Thespian",
+    "status": "supported"
+  },
+  "45429b2c-be3b-4b2e-9bab-a059ccbda8cd": {
+    "name": "Blossoming Sands",
     "status": "supported"
   },
   "46665089-aa3d-44c3-964d-6638dfbb5782": {
@@ -287,7 +291,7 @@
   },
   "52d14717-0cbc-4d7e-b546-54ea91580338": {
     "name": "Dimir Guildgate",
-    "status": "needs-review"
+    "status": "supported"
   },
   "52f1b5a4-62ff-44de-80da-503d4e52d312": {
     "name": "Cat Collector",
@@ -322,7 +326,7 @@
   },
   "57b37df5-fee4-4720-931f-f0cb0a8b338c": {
     "name": "Orzhov Guildgate",
-    "status": "needs-review"
+    "status": "supported"
   },
   "592c91fc-6430-4c76-9460-65f047350f67": {
     "name": "Lyra Dawnbringer",
@@ -361,6 +365,10 @@
   },
   "62007675-8a0d-4211-83b2-0daf3641dedc": {
     "name": "Enigma Drake",
+    "status": "supported"
+  },
+  "64e29bfc-9313-4e8c-808c-bc27f6b018a6": {
+    "name": "Bloodfell Caves",
     "status": "supported"
   },
   "660de988-b6fb-4f36-8006-42af3e7f908d": {
@@ -430,7 +438,7 @@
   },
   "6c922206-6e68-4dcd-9559-88da1074f2c4": {
     "name": "Rugged Highlands",
-    "status": "needs-review"
+    "status": "supported"
   },
   "6d37ba4b-ff56-4eec-9dc2-2d7f357dc9c9": {
     "name": "Youthful Valkyrie",
@@ -438,7 +446,7 @@
   },
   "6de714e1-446d-4fb9-9e3d-bcd3ec6af9ca": {
     "name": "Jungle Hollow",
-    "status": "needs-review"
+    "status": "supported"
   },
   "6f0d94d9-64bb-4175-83bc-301e8f79f54f": {
     "name": "Temple of Triumph",
@@ -448,9 +456,13 @@
     "name": "Opt",
     "status": "supported"
   },
+  "73c423b7-cab8-4e69-8070-9edbf96a6c2c": {
+    "name": "Boros Guildgate",
+    "status": "supported"
+  },
   "75b235d3-595a-4859-be45-9559d8445db5": {
     "name": "Selesnya Guildgate",
-    "status": "needs-review"
+    "status": "supported"
   },
   "79cd09e8-d738-47c0-9473-b6281bec6935": {
     "name": "Goblin Surprise",
@@ -467,7 +479,7 @@
   },
   "79f94050-d850-41ca-b1db-5ae0cf743f0a": {
     "name": "Temple of Epiphany",
-    "status": "needs-review"
+    "status": "supported"
   },
   "7bff8d4a-1c7d-48b8-b3e3-737dd6f01823": {
     "name": "Quick Study",
@@ -502,7 +514,7 @@
   },
   "865a2194-fca0-446e-aae3-ca475cd66e00": {
     "name": "Dismal Backwater",
-    "status": "needs-review"
+    "status": "supported"
   },
   "86ec0b56-497f-481c-a03a-c4e64e8e7404": {
     "name": "Searslicer Goblin",
@@ -518,7 +530,7 @@
   },
   "89f43e27-790b-4ca1-8ba7-0882b31e0783": {
     "name": "Temple of Enlightenment",
-    "status": "needs-review"
+    "status": "supported"
   },
   "8a7183cc-161c-444d-a889-a17519c8061b": {
     "name": "Arcanis the Omnipotent",
@@ -638,6 +650,10 @@
       "and gains \"When this creature dies, return it to the battlefield tapped under its owner's control and you create a Treasure token.\": a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent"
     ]
   },
+  "ad1712d8-809f-410c-8b91-ffe6fb8a69a1": {
+    "name": "Azorius Guildgate",
+    "status": "supported"
+  },
   "b05a2b5f-1b5c-4f1b-8a6b-525c5c8b8ba1": {
     "name": "Ovika, Enigma Goliath",
     "status": "partial",
@@ -732,7 +748,7 @@
   },
   "bf75a3d1-f184-4b48-a913-21caee1db084": {
     "name": "Izzet Guildgate",
-    "status": "needs-review"
+    "status": "supported"
   },
   "bfd614d5-4c7f-416b-9cb2-bb167c0893a0": {
     "name": "Elenda, Saint of Dusk",
@@ -798,11 +814,11 @@
   },
   "d37f858e-03c8-4594-9b92-cd03699a1591": {
     "name": "Scoured Barrens",
-    "status": "needs-review"
+    "status": "supported"
   },
   "d38476e9-2e47-4c0c-8129-483c0bd09ec0": {
     "name": "Gruul Guildgate",
-    "status": "needs-review"
+    "status": "supported"
   },
   "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf": {
     "name": "Infestation Sage",
@@ -852,7 +868,7 @@
   },
   "dc55421f-dee8-4263-9df0-2365df5f14bb": {
     "name": "Temple of Malady",
-    "status": "needs-review"
+    "status": "supported"
   },
   "dc5a501c-e16c-4d4b-a510-70a14272473e": {
     "name": "Tribute to Hunger",
@@ -887,7 +903,7 @@
   },
   "e8705df9-6439-4930-91b6-229f818559af": {
     "name": "Simic Guildgate",
-    "status": "needs-review"
+    "status": "supported"
   },
   "e8c7566d-7cc0-48af-a986-83223ec7e06c": {
     "name": "Midnight Reaper",
@@ -962,7 +978,7 @@
   },
   "fa2da325-6859-45bb-b185-35526b01bcc1": {
     "name": "Golgari Guildgate",
-    "status": "needs-review"
+    "status": "supported"
   },
   "fa7d09aa-2ebc-4571-81da-836cd80cf554": {
     "name": "Wardens of the Cycle",

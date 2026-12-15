@@ -1,0 +1,47 @@
+{
+  "name": "Selesnya Guildgate pays {G} with its mana ability",
+  "card": "75b235d3-595a-4859-be45-9559d8445db5",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "75b235d3-595a-4859-be45-9559d8445db5",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

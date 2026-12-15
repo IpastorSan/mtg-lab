@@ -1,0 +1,47 @@
+{
+  "name": "Azorius Guildgate pays {W} with its mana ability",
+  "card": "ad1712d8-809f-410c-8b91-ffe6fb8a69a1",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "ad1712d8-809f-410c-8b91-ffe6fb8a69a1",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

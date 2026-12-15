@@ -1,0 +1,82 @@
+{
+  "name": "Essence Scatter is cast at a creature spell for its printed cost and resolves",
+  "card": "46665089-aa3d-44c3-964d-6638dfbb5782",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "46665089-aa3d-44c3-964d-6638dfbb5782",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "mine"
+          },
+          {
+            "card": "95e94dea-5ac0-4d6f-adec-ca147aee861f"
+          },
+          {
+            "card": "17ce2c17-b69b-4ebf-9c3c-c64e771af101"
+          },
+          {
+            "card": "6a381121-9134-489c-8c7e-44be1936b0e2"
+          }
+        ]
+      },
+      {
+        "hand": [
+          {
+            "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          }
+        ]
+      }
+    ],
+    "active": 1
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "cast",
+      "card": "card",
+      "targets": [
+        "spell"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

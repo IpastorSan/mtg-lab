@@ -1,0 +1,35 @@
+{
+  "name": "Temple of Malady is played from hand and enters tapped",
+  "card": "dc55421f-dee8-4263-9df0-2365df5f14bb",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "dc55421f-dee8-4263-9df0-2365df5f14bb",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}
