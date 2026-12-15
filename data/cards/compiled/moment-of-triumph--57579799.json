@@ -1,0 +1,68 @@
+{
+  "key": "57579799-2582-417f-9864-4560cac39ac3",
+  "name": "Moment of Triumph",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Target creature gets +2/+2 until end of turn. You gain 2 life.",
+    "manaCost": "{W}",
+    "colors": [
+      "W"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Target creature gets +2/+2 until end of turn. You gain 2 life.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "const",
+            "value": 2
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 2
+          },
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "2a56fa496192ecae6e7036ac91520c1122a0b427da7aaef4096c2f6c5ca44a66"
+  }
+}

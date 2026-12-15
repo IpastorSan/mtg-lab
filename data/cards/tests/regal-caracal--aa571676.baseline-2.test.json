@@ -1,0 +1,25 @@
+{
+  "name": "Regal Caracal has the characteristics it prints",
+  "card": "aa571676-b390-4b8a-baea-4c4cd60c01f6",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "aa571676-b390-4b8a-baea-4c4cd60c01f6",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 3
+    }
+  ]
+}

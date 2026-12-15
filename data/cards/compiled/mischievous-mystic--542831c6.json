@@ -1,0 +1,96 @@
+{
+  "key": "542831c6-6279-4977-9b29-0fb9c0ebf04d",
+  "name": "Mischievous Mystic",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Human Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhenever you draw your second card each turn, create a 1/1 blue Faerie creature token with flying.",
+    "manaCost": "{1}{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "power": "2",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you draw your second card each turn, create a 1/1 blue Faerie creature token with flying.",
+      "on": {
+        "kind": "draws",
+        "player": {
+          "kind": "you"
+        }
+      },
+      "condition": {
+        "kind": "and",
+        "conditions": [
+          {
+            "kind": "thisTurn",
+            "event": {
+              "kind": "draws",
+              "player": {
+                "kind": "you"
+              }
+            },
+            "atLeast": {
+              "kind": "const",
+              "value": 1
+            }
+          },
+          {
+            "kind": "not",
+            "condition": {
+              "kind": "thisTurn",
+              "event": {
+                "kind": "draws",
+                "player": {
+                  "kind": "you"
+                }
+              },
+              "atLeast": {
+                "kind": "const",
+                "value": 2
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:faerie",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "0658741aa13695067147df21e664e33d5150776c575b08a0fc248849bc02f083"
+  }
+}

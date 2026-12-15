@@ -1,0 +1,105 @@
+{
+  "key": "aa571676-b390-4b8a-baea-4c4cd60c01f6",
+  "name": "Regal Caracal",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Cat",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Other Cats you control get +1/+1 and have lifelink. (Damage dealt by those creatures also causes you to gain that much life.)\nWhen this creature enters, create two 1/1 white Cat creature tokens with lifelink.",
+    "manaCost": "{3}{W}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Cat"
+    ],
+    "power": "3",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Other Cats you control get +1/+1 and have lifelink.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "other": true,
+            "controller": {
+              "kind": "you"
+            },
+            "subtypes": [
+              "Cat"
+            ]
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Other Cats you control get +1/+1 and have lifelink.",
+      "effect": {
+        "kind": "grantKeywords",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "other": true,
+            "controller": {
+              "kind": "you"
+            },
+            "subtypes": [
+              "Cat"
+            ]
+          }
+        },
+        "keywords": [
+          {
+            "kind": "lifelink"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, create two 1/1 white Cat creature tokens with lifelink.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:cat-lifelink",
+          "count": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "59e37330c743cece054dc88e3fa971364005d2bfdccfb9a22037389b6926c98e"
+  }
+}

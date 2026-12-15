@@ -1,0 +1,32 @@
+{
+  "name": "Perforating Artist has the characteristics it prints",
+  "card": "a3643f66-dfa2-4275-a093-23e162496354",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "a3643f66-dfa2-4275-a093-23e162496354",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "deathtouch"
+      }
+    }
+  ]
+}

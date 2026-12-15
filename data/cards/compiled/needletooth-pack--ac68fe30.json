@@ -1,0 +1,80 @@
+{
+  "key": "ac68fe30-a4a5-45f6-8782-fed57718c42e",
+  "name": "Needletooth Pack",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Dinosaur",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Morbid — At the beginning of your end step, if a creature died this turn, put two +1/+1 counters on target creature you control.",
+    "manaCost": "{3}{G}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Dinosaur"
+    ],
+    "power": "4",
+    "toughness": "5"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Morbid — At the beginning of your end step, if a creature died this turn, put two +1/+1 counters on target creature you control.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "endStep",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "interveningIf": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "dies",
+          "object": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 2
+          },
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "517f0d4723f6b17119725e780b8da6c76df2ea806d7dc9199c6d1de151177601"
+  }
+}

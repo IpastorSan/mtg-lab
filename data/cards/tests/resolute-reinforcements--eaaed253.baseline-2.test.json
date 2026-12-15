@@ -1,0 +1,32 @@
+{
+  "name": "Resolute Reinforcements has the characteristics it prints",
+  "card": "eaaed253-9b11-47e2-8624-0340ab2207f6",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "eaaed253-9b11-47e2-8624-0340ab2207f6",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flash"
+      }
+    }
+  ]
+}

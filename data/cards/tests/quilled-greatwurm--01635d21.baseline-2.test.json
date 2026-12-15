@@ -1,0 +1,32 @@
+{
+  "name": "Quilled Greatwurm has the characteristics it prints",
+  "card": "01635d21-aeda-4754-9d94-68fcd0cd6556",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "01635d21-aeda-4754-9d94-68fcd0cd6556",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 7,
+      "toughness": 7
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ]
+}

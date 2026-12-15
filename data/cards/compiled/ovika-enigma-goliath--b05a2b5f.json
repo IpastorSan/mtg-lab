@@ -1,0 +1,94 @@
+{
+  "key": "b05a2b5f-1b5c-4f1b-8a6b-525c5c8b8ba1",
+  "name": "Ovika, Enigma Goliath",
+  "printed": {
+    "manaValue": 7,
+    "typeLine": "Legendary Creature — Phyrexian Nightmare",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWard—{3}, Pay 3 life.\nWhenever you cast a noncreature spell, create X 1/1 red Phyrexian Goblin creature tokens, where X is the mana value of that spell. They gain haste until end of turn.",
+    "manaCost": "{5}{U}{R}",
+    "colors": [
+      "R",
+      "U"
+    ],
+    "subtypes": [
+      "Phyrexian",
+      "Nightmare"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "6",
+    "toughness": "6"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Ward—{3}, Pay 3 life.",
+      "keyword": {
+        "kind": "ward",
+        "cost": [
+          {
+            "kind": "mana",
+            "mana": "{3}"
+          },
+          {
+            "kind": "payLife",
+            "amount": {
+              "kind": "const",
+              "value": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Whenever you cast a noncreature spell, create X 1/1 red Phyrexian Goblin creature tokens, where X is the mana value of that spell. They gain haste until end of turn.",
+      "reason": "no Amount reads an object's mana value, and no Ref names the tokens just created",
+      "proposal": {
+        "name": "manaValueOf+createdTokens",
+        "description": "An Amount for the mana value of an object (here the triggering spell), and a binding for the tokens a createToken made so later effects can affect them.",
+        "exampleParams": {
+          "count": {
+            "kind": "manaValueOf",
+            "object": {
+              "kind": "triggered",
+              "var": "object"
+            }
+          },
+          "createToken": {
+            "bind": "made"
+          },
+          "then": {
+            "kind": "gainKeyword",
+            "target": {
+              "kind": "var",
+              "name": "made"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Whenever you cast a noncreature spell, create X 1/1 red Phyrexian Goblin creature tokens, where X is the mana value of that spell. They gain haste until end of turn.: no Amount reads an object's mana value, and no Ref names the tokens just created"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d51c4d3d9d9942cb32c2835946e26db119be9cfe0a38198037308d03894458e7"
+  }
+}

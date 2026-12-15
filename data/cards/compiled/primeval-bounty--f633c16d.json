@@ -1,0 +1,121 @@
+{
+  "key": "f633c16d-d943-421c-ad18-af35db9ec9fc",
+  "name": "Primeval Bounty",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Enchantment",
+    "types": [
+      "enchantment"
+    ],
+    "oracleText": "Whenever you cast a creature spell, create a 3/3 green Beast creature token.\nWhenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.\nLandfall — Whenever a land you control enters, you gain 3 life.",
+    "manaCost": "{5}{G}",
+    "colors": [
+      "G"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever you cast a creature spell, create a 3/3 green Beast creature token.",
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        },
+        "spell": {
+          "types": [
+            "creature"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:beast-3-3",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.",
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        },
+        "excludingTypes": [
+          "creature"
+        ]
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 3
+          },
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Landfall — Whenever a land you control enters, you gain 3 life.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "land"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 3
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "b8c4e2336c0d270fe3cc902404d20dd14d079b36841e2ecc7d58f6c40ed6e556"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Ogre Battledriver has the characteristics it prints",
+  "card": "c834c4b5-c122-4c63-81c7-884ca4c0dc3b",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "c834c4b5-c122-4c63-81c7-884ca4c0dc3b",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 3
+    }
+  ]
+}

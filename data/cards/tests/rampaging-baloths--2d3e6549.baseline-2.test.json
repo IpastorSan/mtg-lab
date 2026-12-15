@@ -1,0 +1,32 @@
+{
+  "name": "Rampaging Baloths has the characteristics it prints",
+  "card": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 6,
+      "toughness": 6
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "key": "ee579a32-a048-4335-b966-231ba731cdea",
+  "name": "Phyrexian Arena",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Enchantment",
+    "types": [
+      "enchantment"
+    ],
+    "oracleText": "At the beginning of your upkeep, you draw a card and you lose 1 life.",
+    "manaCost": "{1}{B}{B}",
+    "colors": [
+      "B"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "At the beginning of your upkeep, you draw a card and you lose 1 life.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "upkeep",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        },
+        {
+          "kind": "loseLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "e537d98ba390f2bc4c0ef73d6ee456a71f0de42fcaa3bb09e3c318f4022722bc"
+  }
+}

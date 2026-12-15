@@ -1,0 +1,79 @@
+{
+  "key": "d9f1dc61-831e-4244-a2da-aa9da6fd5b50",
+  "name": "Niv-Mizzet, Visionary",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Legendary Creature — Dragon Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nYou have no maximum hand size.\nWhenever a source you control deals noncombat damage to an opponent, you draw that many cards.",
+    "manaCost": "{4}{U}{R}",
+    "colors": [
+      "R",
+      "U"
+    ],
+    "subtypes": [
+      "Dragon",
+      "Wizard"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "5",
+    "toughness": "5"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "static",
+      "text": "You have no maximum hand size.",
+      "effect": {
+        "kind": "maxHandSize",
+        "players": {
+          "kind": "you"
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Whenever a source you control deals noncombat damage to an opponent, you draw that many cards.",
+      "reason": "dealsDamage can be limited to combat damage but not to noncombat damage, and not to damage dealt to an opponent",
+      "proposal": {
+        "name": "dealsDamage.noncombatToPlayer",
+        "description": "Let dealsDamage filter on noncombat damage only and on the player who was dealt it.",
+        "exampleParams": {
+          "on": {
+            "kind": "dealsDamage",
+            "object": {
+              "controller": {
+                "kind": "you"
+              }
+            },
+            "damageKind": "noncombat",
+            "toPlayer": {
+              "kind": "opponent"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Whenever a source you control deals noncombat damage to an opponent, you draw that many cards.: dealsDamage can be limited to combat damage but not to noncombat damage, and not to damage dealt to an opponent"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d525732392668ccb2891cae1ab13f6c7de8f7b60bbbcd57308f0f38afbd6bd42"
+  }
+}

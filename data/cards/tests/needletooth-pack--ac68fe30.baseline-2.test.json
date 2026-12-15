@@ -1,0 +1,25 @@
+{
+  "name": "Needletooth Pack has the characteristics it prints",
+  "card": "ac68fe30-a4a5-45f6-8782-fed57718c42e",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "ac68fe30-a4a5-45f6-8782-fed57718c42e",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 5
+    }
+  ]
+}

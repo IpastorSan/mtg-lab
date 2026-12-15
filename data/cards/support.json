@@ -1,4 +1,11 @@
 {
+  "01635d21-aeda-4754-9d94-68fcd0cd6556": {
+    "name": "Quilled Greatwurm",
+    "status": "partial",
+    "reasons": [
+      "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.: no permission to cast a card from the graveyard, and no cost that removes counters from among several permanents"
+    ]
+  },
   "01f06642-015f-40b4-a940-af576ad9e82c": {
     "name": "Goblin Gathering",
     "status": "supported"
@@ -24,6 +31,17 @@
   "1005bc16-8a6a-476a-a647-4ed40d2e96de": {
     "name": "Goblin Tunneler",
     "status": "supported"
+  },
+  "1489551f-5714-471b-a0e6-f40bc3085afc": {
+    "name": "Moment of Craving",
+    "status": "supported"
+  },
+  "1734e777-d34a-4526-ae24-ef034f147cc5": {
+    "name": "Raid Bombardment",
+    "status": "partial",
+    "reasons": [
+      "Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.: no Ref names the player or planeswalker an attacking creature is attacking"
+    ]
   },
   "17ce2c17-b69b-4ebf-9c3c-c64e771af101": {
     "name": "Alesha, Who Laughs at Fate",
@@ -56,6 +74,10 @@
       "When this creature enters, put a +1/+1 counter on each of up to two other target creatures you control.: \"up to two target\": a TargetSpec is always exactly one required choice, with no optional count"
     ]
   },
+  "2d3e6549-6cc6-434f-a189-ba3b55e64c34": {
+    "name": "Rampaging Baloths",
+    "status": "supported"
+  },
   "2f810936-2ba6-4c2b-84a0-ff4c1deb026b": {
     "name": "Fencing Ace",
     "status": "supported"
@@ -78,6 +100,10 @@
   "3191c6ca-4d25-4ba3-bfe1-4aeab1295573": {
     "name": "Rumbling Baloth",
     "status": "supported"
+  },
+  "361f534b-39d1-4421-b5a8-d3813c62f86d": {
+    "name": "Rakdos Guildgate",
+    "status": "needs-review"
   },
   "396cc8ce-9efa-4fc7-90a6-b439b2b021db": {
     "name": "Battlesong Berserker",
@@ -160,6 +186,10 @@
       "As an additional cost to cast this spell, sacrifice a creature.: Additional casting costs exist only on `spell` abilities; a permanent spell has nowhere to carry one."
     ]
   },
+  "542831c6-6279-4977-9b29-0fb9c0ebf04d": {
+    "name": "Mischievous Mystic",
+    "status": "supported"
+  },
   "56719f6a-1a6c-4c0a-8d21-18f7d7350b68": {
     "name": "Swamp",
     "status": "supported"
@@ -167,6 +197,14 @@
   "5748ebf1-24e3-499d-ab7c-c2cebd462a24": {
     "name": "Giant Growth",
     "status": "supported"
+  },
+  "57579799-2582-417f-9864-4560cac39ac3": {
+    "name": "Moment of Triumph",
+    "status": "supported"
+  },
+  "57b37df5-fee4-4720-931f-f0cb0a8b338c": {
+    "name": "Orzhov Guildgate",
+    "status": "needs-review"
   },
   "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330": {
     "name": "Pacifism",
@@ -227,6 +265,10 @@
       "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.: no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")"
     ]
   },
+  "713332c1-5bd8-400f-bfff-c1ca0697a043": {
+    "name": "Opt",
+    "status": "supported"
+  },
   "79cd09e8-d738-47c0-9473-b6281bec6935": {
     "name": "Goblin Surprise",
     "status": "partial",
@@ -238,6 +280,10 @@
   },
   "79d99305-b3dd-4687-af69-bf4b28704aae": {
     "name": "Goblin Gang Leader",
+    "status": "supported"
+  },
+  "7bff8d4a-1c7d-48b8-b3e3-737dd6f01823": {
+    "name": "Quick Study",
     "status": "supported"
   },
   "7da19fc5-cb85-4ec7-beea-95210378bbfe": {
@@ -254,6 +300,10 @@
     "reasons": [
       "Whenever this creature deals combat damage to a player, create a Food token.: dealsDamage cannot be restricted to damage dealt to a player; it also fires on damage to creatures"
     ]
+  },
+  "84122d81-9634-4d3f-85a5-f6cf4303691a": {
+    "name": "Mossborn Hydra",
+    "status": "supported"
   },
   "865a2194-fca0-446e-aae3-ca475cd66e00": {
     "name": "Dismal Backwater",
@@ -309,9 +359,23 @@
     "name": "Volcanic Dragon",
     "status": "supported"
   },
+  "9dbc3530-b278-4c8d-b2cc-a09dfac9d5e5": {
+    "name": "Reassembling Skeleton",
+    "status": "partial",
+    "reasons": [
+      "{1}{B}: Return this card from your graveyard to the battlefield tapped.: activated abilities are only activatable from the battlefield; there is no zones field for an ability that works from the graveyard"
+    ]
+  },
   "9f63ab29-b86e-4337-b9dd-2b35c8415f90": {
     "name": "Sworn Guardian",
     "status": "supported"
+  },
+  "a3643f66-dfa2-4275-a093-23e162496354": {
+    "name": "Perforating Artist",
+    "status": "partial",
+    "reasons": [
+      "Raid — At the beginning of your end step, if you attacked this turn, each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.: unlessPays takes one conjunctive cost; there is no choice between two costs, and a sacrifice cost cannot say 'nonland'"
+    ]
   },
   "a37c9b13-dc45-4b55-a63d-5314abde7aab": {
     "name": "Sentinel Spider",
@@ -329,8 +393,20 @@
     "name": "Shock",
     "status": "supported"
   },
+  "aa571676-b390-4b8a-baea-4c4cd60c01f6": {
+    "name": "Regal Caracal",
+    "status": "supported"
+  },
+  "ab097f46-a7bf-4cf1-a96c-36b681fe79da": {
+    "name": "Nessian Hornbeetle",
+    "status": "supported"
+  },
   "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b": {
     "name": "Burst Lightning",
+    "status": "supported"
+  },
+  "ac68fe30-a4a5-45f6-8782-fed57718c42e": {
+    "name": "Needletooth Pack",
     "status": "supported"
   },
   "ad01df89-29fe-44c7-a133-91425f8ff09c": {
@@ -338,6 +414,13 @@
     "status": "partial",
     "reasons": [
       "and gains \"When this creature dies, return it to the battlefield tapped under its owner's control and you create a Treasure token.\": a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent"
+    ]
+  },
+  "b05a2b5f-1b5c-4f1b-8a6b-525c5c8b8ba1": {
+    "name": "Ovika, Enigma Goliath",
+    "status": "partial",
+    "reasons": [
+      "Whenever you cast a noncreature spell, create X 1/1 red Phyrexian Goblin creature tokens, where X is the mana value of that spell. They gain haste until end of turn.: no Amount reads an object's mana value, and no Ref names the tokens just created"
     ]
   },
   "b1793c3b-25d6-4fae-a99d-cfdd2210ca67": {
@@ -365,6 +448,10 @@
   },
   "b909ff27-423f-4e84-887b-7840149a85be": {
     "name": "Nest Robber",
+    "status": "supported"
+  },
+  "b97d21b4-d730-479f-872f-3e1645b66751": {
+    "name": "Release the Dogs",
     "status": "supported"
   },
   "bbfd0de0-3558-4833-bae4-8efae44b7fff": {
@@ -406,6 +493,10 @@
       "• Target creature you control fights target creature you don't control.: a mode of a modal spell (the fight itself is expressible)"
     ]
   },
+  "c834c4b5-c122-4c63-81c7-884ca4c0dc3b": {
+    "name": "Ogre Battledriver",
+    "status": "supported"
+  },
   "ce45d6bd-74e3-401b-983d-028d3fb942da": {
     "name": "Billowing Shriekmass",
     "status": "supported"
@@ -441,6 +532,13 @@
     "name": "Typhoid Rats",
     "status": "supported"
   },
+  "d9f1dc61-831e-4244-a2da-aa9da6fd5b50": {
+    "name": "Niv-Mizzet, Visionary",
+    "status": "partial",
+    "reasons": [
+      "Whenever a source you control deals noncombat damage to an opponent, you draw that many cards.: dealsDamage can be limited to combat damage but not to noncombat damage, and not to damage dealt to an opponent"
+    ]
+  },
   "db794af5-ba2e-4b10-b213-e481e8a50432": {
     "name": "Beast-Kin Ranger",
     "status": "supported"
@@ -457,8 +555,16 @@
     "name": "Crusader of Odric",
     "status": "supported"
   },
+  "eaaed253-9b11-47e2-8624-0340ab2207f6": {
+    "name": "Resolute Reinforcements",
+    "status": "supported"
+  },
   "ed14c7fa-632c-47ee-9db0-8c492771121a": {
     "name": "Burn Bright",
+    "status": "supported"
+  },
+  "ee579a32-a048-4335-b966-231ba731cdea": {
+    "name": "Phyrexian Arena",
     "status": "supported"
   },
   "f0748ff2-94b1-45a9-8d56-8459bd86704a": {
@@ -475,6 +581,10 @@
     "reasons": [
       "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.: ObjectSelector cannot exclude a card type ('nonland')."
     ]
+  },
+  "f633c16d-d943-421c-ad18-af35db9ec9fc": {
+    "name": "Primeval Bounty",
+    "status": "supported"
   },
   "f6abdf34-cfdc-465c-b067-cdebb659406e": {
     "name": "Elfsworn Giant",
@@ -497,11 +607,25 @@
       "• Destroy target artifact.: Mode of a modal spell; needs `modal` to be offered as one choice."
     ]
   },
+  "faa01ed1-ccfa-4e58-951f-cd81f9068027": {
+    "name": "Mortify",
+    "status": "partial",
+    "reasons": [
+      "Destroy target creature or enchantment.: ObjectSelector fields only conjoin; \"creature or enchantment\" needs a disjunction"
+    ]
+  },
   "fade8af0-5fdb-4237-9dd6-48bfd1d62767": {
     "name": "Bulk Up",
     "status": "partial",
     "reasons": [
       "Flashback {4}{R}{R}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
+    ]
+  },
+  "fb7070ab-c234-4d54-8cdc-caf106bf24a6": {
+    "name": "Mild-Mannered Librarian",
+    "status": "partial",
+    "reasons": [
+      "Activate only once.: activated abilities have no activation limit ('activate only once')"
     ]
   },
   "fbfa19ca-98bb-4c7d-a04e-920a8aafb031": {

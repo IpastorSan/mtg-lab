@@ -1,0 +1,82 @@
+{
+  "key": "a3643f66-dfa2-4275-a093-23e162496354",
+  "name": "Perforating Artist",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Devil",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nRaid — At the beginning of your end step, if you attacked this turn, each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.",
+    "manaCost": "{1}{B}{R}",
+    "colors": [
+      "B",
+      "R"
+    ],
+    "subtypes": [
+      "Devil"
+    ],
+    "power": "3",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Deathtouch",
+      "keyword": {
+        "kind": "deathtouch"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Raid — At the beginning of your end step, if you attacked this turn, each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.",
+      "reason": "unlessPays takes one conjunctive cost; there is no choice between two costs, and a sacrifice cost cannot say 'nonland'",
+      "proposal": {
+        "name": "costChoice",
+        "description": "A cost that is one of several alternatives the paying player picks from, usable in unlessPays.",
+        "exampleParams": {
+          "unlessPays": {
+            "player": {
+              "kind": "var",
+              "name": "opp"
+            },
+            "cost": [
+              {
+                "kind": "anyOf",
+                "costs": [
+                  [
+                    {
+                      "kind": "sacrifice",
+                      "selector": {
+                        "excludingTypes": [
+                          "land"
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    {
+                      "kind": "discard",
+                      "amount": 1
+                    }
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Raid — At the beginning of your end step, if you attacked this turn, each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.: unlessPays takes one conjunctive cost; there is no choice between two costs, and a sacrifice cost cannot say 'nonland'"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "29dff92cce69ed3652a58d7c238b1d425b2e0c947bc9960a9bcc098c4cb775ad"
+  }
+}

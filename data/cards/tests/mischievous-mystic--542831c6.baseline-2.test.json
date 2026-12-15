@@ -1,0 +1,32 @@
+{
+  "name": "Mischievous Mystic has the characteristics it prints",
+  "card": "542831c6-6279-4977-9b29-0fb9c0ebf04d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "542831c6-6279-4977-9b29-0fb9c0ebf04d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

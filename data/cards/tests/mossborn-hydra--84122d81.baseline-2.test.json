@@ -1,0 +1,32 @@
+{
+  "name": "Mossborn Hydra has the characteristics it prints",
+  "card": "84122d81-9634-4d3f-85a5-f6cf4303691a",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "84122d81-9634-4d3f-85a5-f6cf4303691a",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 0,
+      "toughness": 0
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ]
+}

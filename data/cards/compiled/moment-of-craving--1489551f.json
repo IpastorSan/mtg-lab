@@ -1,0 +1,68 @@
+{
+  "key": "1489551f-5714-471b-a0e6-f40bc3085afc",
+  "name": "Moment of Craving",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Target creature gets -2/-2 until end of turn. You gain 2 life.",
+    "manaCost": "{1}{B}",
+    "colors": [
+      "B"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Target creature gets -2/-2 until end of turn. You gain 2 life.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "const",
+            "value": -2
+          },
+          "toughness": {
+            "kind": "const",
+            "value": -2
+          },
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "9e0190f16a2c264db312d70308177b1efcd339a82ca337e58254c00681f24538"
+  }
+}

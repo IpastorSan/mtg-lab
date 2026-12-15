@@ -1,0 +1,47 @@
+{
+  "key": "1734e777-d34a-4526-ae24-ef034f147cc5",
+  "name": "Raid Bombardment",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Enchantment",
+    "types": [
+      "enchantment"
+    ],
+    "oracleText": "Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.",
+    "manaCost": "{2}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.",
+      "reason": "no Ref names the player or planeswalker an attacking creature is attacking",
+      "proposal": {
+        "name": "defenderOf",
+        "description": "A Ref to the player, planeswalker or battle a given attacking creature is attacking.",
+        "exampleParams": {
+          "target": {
+            "kind": "defenderOf",
+            "object": {
+              "kind": "triggered",
+              "var": "object"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.: no Ref names the player or planeswalker an attacking creature is attacking"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "09a0876ba743d46d7658cb9b2bb554bd3159872d8b027a2b8ce25259ad71e1df"
+  }
+}

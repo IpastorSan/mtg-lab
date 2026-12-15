@@ -1,0 +1,53 @@
+{
+  "key": "faa01ed1-ccfa-4e58-951f-cd81f9068027",
+  "name": "Mortify",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Destroy target creature or enchantment.",
+    "manaCost": "{1}{W}{B}",
+    "colors": [
+      "B",
+      "W"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "Destroy target creature or enchantment.",
+      "reason": "ObjectSelector fields only conjoin; \"creature or enchantment\" needs a disjunction",
+      "proposal": {
+        "name": "anyOf",
+        "description": "An ObjectSelector that matches when any of several selectors matches.",
+        "exampleParams": {
+          "anyOf": [
+            {
+              "types": [
+                "creature"
+              ]
+            },
+            {
+              "types": [
+                "enchantment"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Destroy target creature or enchantment.: ObjectSelector fields only conjoin; \"creature or enchantment\" needs a disjunction"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "16d7193690394a319a0712863b2bf73ed5dcbbee0866eb2e089a3a49c2d89c32"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "key": "c834c4b5-c122-4c63-81c7-884ca4c0dc3b",
+  "name": "Ogre Battledriver",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Ogre Warrior",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever another creature you control enters, that creature gets +2/+0 and gains haste until end of turn. (It can attack and {T} this turn.)",
+    "manaCost": "{2}{R}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Ogre",
+      "Warrior"
+    ],
+    "power": "3",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever another creature you control enters, that creature gets +2/+0 and gains haste until end of turn.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "other": true,
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "triggered",
+            "var": "object"
+          },
+          "power": {
+            "kind": "const",
+            "value": 2
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 0
+          },
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "gainKeyword",
+          "target": {
+            "kind": "triggered",
+            "var": "object"
+          },
+          "keywords": [
+            {
+              "kind": "haste"
+            }
+          ],
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d9b0fd0f0e298b9703c6ca75ac612155ccdf6619889366fbf48ad8f5f1339040"
+  }
+}

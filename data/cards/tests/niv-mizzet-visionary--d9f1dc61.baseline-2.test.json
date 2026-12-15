@@ -1,0 +1,32 @@
+{
+  "name": "Niv-Mizzet, Visionary has the characteristics it prints",
+  "card": "d9f1dc61-831e-4244-a2da-aa9da6fd5b50",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "d9f1dc61-831e-4244-a2da-aa9da6fd5b50",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 5
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

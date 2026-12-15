@@ -1,0 +1,74 @@
+{
+  "key": "ab097f46-a7bf-4cf1-a96c-36b681fe79da",
+  "name": "Nessian Hornbeetle",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Insect",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "At the beginning of combat on your turn, if you control another creature with power 4 or greater, put a +1/+1 counter on this creature.",
+    "manaCost": "{1}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Insect"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "At the beginning of combat on your turn, if you control another creature with power 4 or greater, put a +1/+1 counter on this creature.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "beginningOfCombat",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "interveningIf": {
+        "kind": "exists",
+        "selector": {
+          "other": true,
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ],
+          "power": {
+            "op": "ge",
+            "value": {
+              "kind": "const",
+              "value": 4
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          },
+          "target": {
+            "kind": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "9eb9552728db22b0ad175b3c052d74606ab3242726a5d42e213de53c8f084646"
+  }
+}

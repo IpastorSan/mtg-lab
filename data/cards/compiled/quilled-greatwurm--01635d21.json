@@ -1,0 +1,100 @@
+{
+  "key": "01635d21-aeda-4754-9d94-68fcd0cd6556",
+  "name": "Quilled Greatwurm",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Creature — Wurm",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Trample\nWhenever a creature you control deals combat damage during your turn, put that many +1/+1 counters on it. (It must survive to get the counters.)\nYou may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.",
+    "manaCost": "{4}{G}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Wurm"
+    ],
+    "power": "7",
+    "toughness": "7"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Trample",
+      "keyword": {
+        "kind": "trample"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever a creature you control deals combat damage during your turn, put that many +1/+1 counters on it.",
+      "on": {
+        "kind": "dealsDamage",
+        "combatOnly": true,
+        "object": {
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ]
+        }
+      },
+      "condition": {
+        "kind": "isYourTurn"
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "triggered",
+            "var": "amount"
+          },
+          "target": {
+            "kind": "triggered",
+            "var": "source"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.",
+      "reason": "no permission to cast a card from the graveyard, and no cost that removes counters from among several permanents",
+      "proposal": {
+        "name": "castFromGraveyard",
+        "description": "A static on the card letting its owner cast it from the graveyard with an additional cost; plus a removeCounters cost spread over permanents matching a selector.",
+        "exampleParams": {
+          "zone": "graveyard",
+          "additionalCosts": [
+            {
+              "kind": "removeCounters",
+              "amount": 6,
+              "from": {
+                "controller": {
+                  "kind": "you"
+                },
+                "types": [
+                  "creature"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.: no permission to cast a card from the graveyard, and no cost that removes counters from among several permanents"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d519410be1e26191ff9c70b3db6c87b80a4ee7c4c4c588e3e50cc91a7893aeaa"
+  }
+}

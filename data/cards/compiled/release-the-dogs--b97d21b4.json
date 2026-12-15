@@ -1,0 +1,43 @@
+{
+  "key": "b97d21b4-d730-479f-872f-3e1645b66751",
+  "name": "Release the Dogs",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Create four 1/1 white Dog creature tokens.",
+    "manaCost": "{3}{W}",
+    "colors": [
+      "W"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Create four 1/1 white Dog creature tokens.",
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:dog",
+          "count": {
+            "kind": "const",
+            "value": 4
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "52b0ae2094e160815b69b93f822d76e8c69b886eeded8db167522a111518efd3"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Nessian Hornbeetle has the characteristics it prints",
+  "card": "ab097f46-a7bf-4cf1-a96c-36b681fe79da",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "ab097f46-a7bf-4cf1-a96c-36b681fe79da",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

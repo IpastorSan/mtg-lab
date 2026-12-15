@@ -1,0 +1,42 @@
+{
+  "key": "7bff8d4a-1c7d-48b8-b3e3-737dd6f01823",
+  "name": "Quick Study",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Draw two cards.",
+    "manaCost": "{2}{U}",
+    "colors": [
+      "U"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Draw two cards.",
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "324c4656e3028ff66ee84e018db71850109c6ab6fb13481ebbf8fd6ef374f298"
+  }
+}

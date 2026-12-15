@@ -1,0 +1,95 @@
+{
+  "key": "fb7070ab-c234-4d54-8cdc-caf106bf24a6",
+  "name": "Mild-Mannered Librarian",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Human",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{3}{G}: This creature becomes a Werewolf. Put two +1/+1 counters on it and you draw a card. Activate only once.",
+    "manaCost": "{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Human"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{3}{G}: This creature becomes a Werewolf. Put two +1/+1 counters on it and you draw a card.",
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{3}{G}"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addType",
+          "target": {
+            "kind": "self"
+          },
+          "types": [],
+          "subtypes": [
+            "Werewolf"
+          ],
+          "duration": "permanent"
+        },
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 2
+          },
+          "target": {
+            "kind": "self"
+          }
+        },
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "Activate only once.",
+      "reason": "activated abilities have no activation limit ('activate only once')",
+      "proposal": {
+        "name": "activationLimit",
+        "description": "Limit how many times an activated ability may be activated over the game (or per turn).",
+        "exampleParams": {
+          "activated": {
+            "limit": {
+              "times": 1,
+              "per": "game"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Activate only once.: activated abilities have no activation limit ('activate only once')"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "800e021c5517ae81aa12cfef417297751b235c7bd21fb664b5bd40c7fc13a349"
+  }
+}

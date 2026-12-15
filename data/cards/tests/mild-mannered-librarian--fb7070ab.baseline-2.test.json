@@ -1,0 +1,25 @@
+{
+  "name": "Mild-Mannered Librarian has the characteristics it prints",
+  "card": "fb7070ab-c234-4d54-8cdc-caf106bf24a6",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "fb7070ab-c234-4d54-8cdc-caf106bf24a6",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

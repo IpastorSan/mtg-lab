@@ -1,0 +1,62 @@
+{
+  "key": "eaaed253-9b11-47e2-8624-0340ab2207f6",
+  "name": "Resolute Reinforcements",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Human Soldier",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, create a 1/1 white Soldier creature token.",
+    "manaCost": "{1}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Human",
+      "Soldier"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flash",
+      "keyword": {
+        "kind": "flash"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, create a 1/1 white Soldier creature token.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:soldier",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "5720e6ea93e94dacb76d0c441ac8f14194c5751e5fea30d9a97011688f48e9ed"
+  }
+}

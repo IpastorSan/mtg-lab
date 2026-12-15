@@ -1,0 +1,88 @@
+{
+  "key": "84122d81-9634-4d3f-85a5-f6cf4303691a",
+  "name": "Mossborn Hydra",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Elemental Hydra",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nThis creature enters with a +1/+1 counter on it.\nLandfall — Whenever a land you control enters, double the number of +1/+1 counters on this creature.",
+    "manaCost": "{2}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Elemental",
+      "Hydra"
+    ],
+    "power": "0",
+    "toughness": "0"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Trample",
+      "keyword": {
+        "kind": "trample"
+      }
+    },
+    {
+      "kind": "static",
+      "text": "This creature enters with a +1/+1 counter on it.",
+      "effect": {
+        "kind": "entersWithCounters",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        },
+        "counter": "+1/+1",
+        "amount": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Landfall — Whenever a land you control enters, double the number of +1/+1 counters on this creature.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "land"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "countersOn",
+            "counter": "+1/+1",
+            "object": {
+              "kind": "self"
+            }
+          },
+          "target": {
+            "kind": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "2e5aee9ed8661c7804b06ed2c02ec8c9333645e27130e5ee1087892777744e26"
+  }
+}

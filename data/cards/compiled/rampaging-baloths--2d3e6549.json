@@ -1,0 +1,66 @@
+{
+  "key": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+  "name": "Rampaging Baloths",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Creature — Beast",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Trample\nLandfall — Whenever a land you control enters, create a 4/4 green Beast creature token.",
+    "manaCost": "{4}{G}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Beast"
+    ],
+    "power": "6",
+    "toughness": "6"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Trample",
+      "keyword": {
+        "kind": "trample"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Landfall — Whenever a land you control enters, create a 4/4 green Beast creature token.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "land"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:beast-4-4",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "babc15d7e662e921bf944ae2ea1f9210f0884ee2fe3962dca67f4f82aed0a1b4"
+  }
+}
