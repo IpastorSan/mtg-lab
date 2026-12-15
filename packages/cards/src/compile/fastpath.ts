@@ -94,11 +94,7 @@ export function compileFastPath(
   return { card, lines, blockers: [] };
 }
 
-function classify(
-  line: string,
-  input: CompileInput,
-  corpus: CompiledCorpus | null,
-): FastPathLine {
+function classify(line: string, input: CompileInput, corpus: CompiledCorpus | null): FastPathLine {
   const keywords = asKeywords(line);
   if (keywords !== null) return { text: line, rule: 'keyword', abilities: keywords };
 
