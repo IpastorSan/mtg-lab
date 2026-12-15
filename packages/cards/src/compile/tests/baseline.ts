@@ -693,6 +693,8 @@ function selectorBlocker(selector: {
   readonly named?: string | null;
   readonly zone?: string | null;
   readonly supertypes?: readonly string[];
+  readonly excludingTypes?: readonly string[];
+  readonly excludingSubtypes?: readonly string[];
   readonly anyOf?: readonly Parameters<typeof selectorBlocker>[0][];
 }): string | null {
   // "Creature or planeswalker": a plain creature will do when one alternative
@@ -703,6 +705,9 @@ function selectorBlocker(selector: {
   }
   const beyond =
     (selector.supertypes?.length ?? 0) > 0 ||
+    // The board's creature is a vanilla Bear: only "noncreature" or "non-Bear" rule it out.
+    (selector.excludingTypes?.includes('creature') ?? false) ||
+    (selector.excludingSubtypes?.includes('Bear') ?? false) ||
     (selector.types?.some((type) => type !== 'creature') ?? false) ||
     (selector.subtypes?.length ?? 0) > 0 ||
     selector.colors !== undefined ||

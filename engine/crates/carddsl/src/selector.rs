@@ -117,6 +117,16 @@ pub struct ObjectSelector {
     /// Keywords it must all have.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keywords: Vec<Keyword>,
+    /// Card types it must have none of: the "non" in "nonland permanent" and
+    /// "noncreature spell".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluding_types: Vec<CardType>,
+    /// Subtypes it must have none of, as Scryfall spells them: "non-Bear".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluding_subtypes: Vec<String>,
+    /// Keywords it must have none of: "creature without flying".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluding_keywords: Vec<Keyword>,
     /// Supertypes it must all have: `basic` for "basic land card".
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub supertypes: Vec<Supertype>,

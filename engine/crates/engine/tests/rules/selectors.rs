@@ -97,3 +97,36 @@ fn a_supertype_is_part_of_what_a_selector_can_ask_for() {
     assert!(legal.contains(&card_id(forest)));
     assert!(!legal.contains(&card_id(nonbasic)), "a land with no supertype is not basic");
 }
+
+#[test]
+fn a_non_word_rules_out_a_type_a_subtype_or_a_keyword() {
+    let mut table = Table::new();
+    let bears = table.board(THEM, BEARS);
+    let crow = table.board(THEM, "fixture:storm-crow");
+    let giant = table.board(THEM, "fixture:hill-giant");
+    let blade = table.board(THEM, BLADE);
+    let forest = table.board(THEM, FOREST);
+
+    // Banishing Light: "target nonland permanent".
+    let nonland = ObjectSelector { excluding_types: vec![CardType::Land], ..selector() };
+    // Fiendish Panda: "non-Bear creature".
+    let non_bear = ObjectSelector {
+        excluding_subtypes: vec!["Bear".to_owned()],
+        ..of_type(CardType::Creature)
+    };
+    // Siege Dragon: "creature without flying".
+    let grounded = ObjectSelector {
+        excluding_keywords: vec![carddsl::keyword::Keyword::Flying],
+        ..of_type(CardType::Creature)
+    };
+
+    let matching = |table: &Table, selector: &ObjectSelector| {
+        let scope = engine::frames::Scope::new(None, YOU);
+        engine::layers::matching(&table.cards, &table.state, scope, selector).expect("a selector")
+    };
+    let nonland = matching(&table, &nonland);
+    assert!(nonland.contains(&blade) && nonland.contains(&bears), "CR 205.4b: all but a land");
+    assert!(!nonland.contains(&forest));
+    assert_eq!(matching(&table, &non_bear), [crow, giant], "every creature but the Bear");
+    assert_eq!(matching(&table, &grounded), [bears, giant], "every creature but the flyer");
+}

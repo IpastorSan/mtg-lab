@@ -938,10 +938,12 @@ fn matches_fields(
     if !selector.types.iter().all(|want| types.contains(want))
         || !selector.subtypes.iter().all(|want| subtypes.contains(want))
         || !selector.colors.iter().all(|want| colors.contains(want))
+        || selector.excluding_types.iter().any(|not| types.contains(not))
+        || selector.excluding_subtypes.iter().any(|not| subtypes.contains(not))
     {
         return Ok(false);
     }
-    if !selector.keywords.is_empty() {
+    if !selector.keywords.is_empty() || !selector.excluding_keywords.is_empty() {
         let has = |wanted: &Keyword| match &it {
             Some(it) => it.has(wanted),
             None => card.abilities.iter().any(|ability| match ability {
@@ -949,7 +951,7 @@ fn matches_fields(
                 _ => false,
             }),
         };
-        if !selector.keywords.iter().all(has) {
+        if !selector.keywords.iter().all(has) || selector.excluding_keywords.iter().any(has) {
             return Ok(false);
         }
     }

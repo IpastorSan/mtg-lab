@@ -76,6 +76,9 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     `{"anyOf": [{"types": ["creature"]}, {"types": ["planeswalker"]}]}`; whatever both share — a
     controller, a zone — goes once on the outer selector, never inside an alternative. "Basic" is a
     supertype: `"supertypes": ["basic"]`.
+14. **"Non-" is an `excluding` field.** "Nonland permanent" is `{"excludingTypes": ["land"]}`,
+    "non-Bear creature" `{"types": ["creature"], "excludingSubtypes": ["Bear"]}`, "creature without
+    flying" `{"types": ["creature"], "excludingKeywords": [{"kind": "flying"}]}`.
 
 ## Worked examples
 

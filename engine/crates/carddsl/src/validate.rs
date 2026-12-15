@@ -742,6 +742,7 @@ impl Walk {
             }
         }
         self.keywords(&format!("{path}.keywords"), &selector.keywords);
+        self.keywords(&format!("{path}.excludingKeywords"), &selector.excluding_keywords);
         if selector.this == Some(true) {
             let found =
                 if selector.other == Some(true) { Found::ThisAndOther } else { Found::This };

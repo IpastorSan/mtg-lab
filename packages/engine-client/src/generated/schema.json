@@ -3496,6 +3496,27 @@
               "null"
             ]
           },
+          "excludingKeywords": {
+            "description": "Keywords it must have none of: \"creature without flying\".",
+            "items": {
+              "$ref": "#/$defs/Keyword"
+            },
+            "type": "array"
+          },
+          "excludingSubtypes": {
+            "description": "Subtypes it must have none of, as Scryfall spells them: \"non-Bear\".",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "excludingTypes": {
+            "description": "Card types it must have none of: the \"non\" in \"nonland permanent\" and\n\"noncreature spell\".",
+            "items": {
+              "$ref": "#/$defs/CardType"
+            },
+            "type": "array"
+          },
           "keywords": {
             "description": "Keywords it must all have.",
             "items": {

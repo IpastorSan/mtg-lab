@@ -331,6 +331,11 @@ export type PlayerSelector =
       kind: "target";
     };
 /**
+ * The card types.
+ */
+export type CardType =
+  "artifact" | "battle" | "creature" | "enchantment" | "instant" | "kindred" | "land" | "planeswalker" | "sorcery";
+/**
  * The comparison operators.
  */
 export type CompareOp = "eq" | "ne" | "lt" | "le" | "gt" | "ge";
@@ -482,11 +487,6 @@ export type Rounding = "up" | "down";
  * The supertypes.
  */
 export type Supertype = "basic" | "legendary" | "snow" | "world";
-/**
- * The card types.
- */
-export type CardType =
-  "artifact" | "battle" | "creature" | "enchantment" | "instant" | "kindred" | "land" | "planeswalker" | "sorcery";
 /**
  * The zones of a game of Magic.
  */
@@ -1861,6 +1861,19 @@ export interface ObjectSelector {
    * Whether it came under its controller's control this turn.
    */
   enteredThisTurn?: boolean | null;
+  /**
+   * Keywords it must have none of: "creature without flying".
+   */
+  excludingKeywords?: Keyword[];
+  /**
+   * Subtypes it must have none of, as Scryfall spells them: "non-Bear".
+   */
+  excludingSubtypes?: string[];
+  /**
+   * Card types it must have none of: the "non" in "nonland permanent" and
+   * "noncreature spell".
+   */
+  excludingTypes?: CardType[];
   /**
    * Keywords it must all have.
    */

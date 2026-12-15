@@ -1037,6 +1037,9 @@ Every field is optional and all of them must hold, so `{}` matches every object 
 - `colors?`: list of `Color` — Colors it must all be.
 - `controller?`: `PlayerSelector` — Who controls it.
 - `enteredThisTurn?`: `any` — Whether it came under its controller's control this turn.
+- `excludingKeywords?`: list of `Keyword` — Keywords it must have none of: "creature without flying".
+- `excludingSubtypes?`: list of `string` — Subtypes it must have none of, as Scryfall spells them: "non-Bear".
+- `excludingTypes?`: list of `CardType` — Card types it must have none of: the "non" in "nonland permanent" and "noncreature spell".
 - `keywords?`: list of `Keyword` — Keywords it must all have.
 - `manaValue?`: `Comparison` — A comparison its mana value must satisfy.
 - `named?`: `any` — The exact card name it must have.
