@@ -21,10 +21,19 @@ import {
 export type Color = Exclude<CardColor, 'C'>;
 
 export interface CardFilter {
-  /** The deck's colours: a card matches when its colour identity is a subset of them. */
-  readonly colors?: readonly Color[];
+  /**
+   * The deck's colours: a card matches when its colour identity is a subset of
+   * them. `C` only means something to `colorMatch: 'any'`.
+   */
+  readonly colors?: readonly CardColor[];
   /** Whether cards with no colour identity fit a `colors` filter. Defaults to true. */
   readonly colorless?: boolean;
+  /**
+   * `subset` (the default, a deck's): every colour of a card's identity is in
+   * `colors`. `any`, the catalogue's: the card shares one of them, `C` standing
+   * for "no colour identity", and `colorless` is not read.
+   */
+  readonly colorMatch?: 'subset' | 'any';
   readonly minManaValue?: number;
   readonly maxManaValue?: number;
   /** Any of these card types, on any face (`Creature`, `Instant`…). */
@@ -43,6 +52,8 @@ export interface CardFilter {
   readonly excludeUb?: boolean;
   /** Only cards `support.json` marks `supported`. Needs a `SupportIndex`. */
   readonly supported?: boolean;
+  /** Only these cards, by oracle id — a list the caller already holds. */
+  readonly oracleIds?: readonly string[];
   /** Cards tagged with these roles (`removal-creature`…), by `cards tag`. */
   readonly roles?: readonly string[];
   /** `any` (the default): one of `roles` is enough. `all`: every one of them. */
@@ -63,14 +74,8 @@ export interface FilterSql {
 
 /** The pool filter a search filter means. */
 export function toPoolFilter(filter: CardFilter, context: FilterContext = {}): PoolCardFilter {
-  const colors = filter.colors ?? [];
   return {
-    ...(colors.length > 0
-      ? {
-          colors: filter.colorless === false ? colors : [...colors, 'C'],
-          colorMatch: 'subset',
-        }
-      : {}),
+    ...colorFilter(filter),
     ...(filter.minManaValue === undefined ? {} : { manaValueMin: filter.minManaValue }),
     ...(filter.maxManaValue === undefined ? {} : { manaValueMax: filter.maxManaValue }),
     ...(filter.types === undefined ? {} : { types: filter.types }),
@@ -82,8 +87,33 @@ export function toPoolFilter(filter: CardFilter, context: FilterContext = {}): P
     ownedOnly: filter.ownedOnly ?? false,
     standardOnly: filter.legalStandard ?? true,
     excludeUb: filter.excludeUb ?? true,
-    ...(filter.supported === true ? { oracleIds: supportedIds(context) } : {}),
+    ...oracleIdFilter(filter, context),
   };
+}
+
+function colorFilter({
+  colors = [],
+  colorless,
+  colorMatch,
+}: CardFilter): Pick<PoolCardFilter, 'colors' | 'colorMatch'> {
+  if (colors.length === 0) return {};
+  if (colorMatch === 'any') return { colors, colorMatch: 'any' };
+  const named = colors.filter((color) => color !== 'C');
+  return { colors: colorless === false ? named : [...named, 'C'], colorMatch: 'subset' };
+}
+
+/** `oracleIds` and `supported` together mean the cards on both lists. */
+function oracleIdFilter(
+  filter: CardFilter,
+  context: FilterContext,
+): Pick<PoolCardFilter, 'oracleIds'> {
+  if (filter.supported !== true) {
+    return filter.oracleIds === undefined ? {} : { oracleIds: filter.oracleIds };
+  }
+  const supported = supportedIds(context);
+  if (filter.oracleIds === undefined) return { oracleIds: supported };
+  const wanted = new Set(filter.oracleIds);
+  return { oracleIds: supported.filter((id) => wanted.has(id)) };
 }
 
 /** The filter as SQL to put after `WHERE`, reading `cards` as `c`. */

@@ -41,6 +41,24 @@ describe('filterSql', () => {
     expect(toPoolFilter({}).colors).toBeUndefined();
   });
 
+  it('reads colours as the catalogue does when asked: any of them, C for colourless', () => {
+    expect(toPoolFilter({ colors: ['R', 'C'], colorMatch: 'any' })).toMatchObject({
+      colors: ['R', 'C'],
+      colorMatch: 'any',
+    });
+  });
+
+  it('restricts to a list of oracle ids, and to the supported ones on it', () => {
+    const support = {
+      a: { name: 'A', status: 'supported' },
+      b: { name: 'B', status: 'supported' },
+    } as const;
+    expect(toPoolFilter({ oracleIds: ['a', 'c'] }).oracleIds).toEqual(['a', 'c']);
+    expect(toPoolFilter({ oracleIds: ['a', 'c'], supported: true }, { support }).oracleIds).toEqual(
+      ['a'],
+    );
+  });
+
   it('restricts to supported cards from the support index, and refuses without one', () => {
     const support = {
       a: { name: 'A', status: 'supported' },
