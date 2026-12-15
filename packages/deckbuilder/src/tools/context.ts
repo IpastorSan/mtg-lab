@@ -67,3 +67,8 @@ export function openToolContext(cwd: string, env: NodeJS.ProcessEnv = process.en
     throw error;
   }
 }
+
+/** What `support.json` says the engine makes of a card; "not compiled yet" when it says nothing. */
+export function simulatable(support: SupportIndex, oracleId: string): string {
+  return support[oracleId]?.status ?? 'not compiled yet';
+}

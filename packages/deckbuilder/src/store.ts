@@ -116,20 +116,24 @@ export function renameDeck(deck: Deck, name: string, options: SaveOptions = {}):
   return saved;
 }
 
-/** Every saved deck, by slug. */
-export function listDecks(options: StoreOptions = {}): Deck[] {
-  const root = options.root ?? repoRoot();
+/** The slug of every saved deck, sorted, without reading the decks. */
+export function listDeckSlugs(options: StoreOptions = {}): string[] {
   let files: string[];
   try {
-    files = readdirSync(join(root, BUILT_DIR));
+    files = readdirSync(join(options.root ?? repoRoot(), BUILT_DIR));
   } catch {
     return [];
   }
   return files
     .filter((file) => file.endsWith('.json'))
     .map((file) => file.replace(/\.json$/, ''))
-    .sort()
-    .map((slug) => loadDeck(slug, { root }));
+    .sort();
+}
+
+/** Every saved deck, by slug. */
+export function listDecks(options: StoreOptions = {}): Deck[] {
+  const root = options.root ?? repoRoot();
+  return listDeckSlugs({ root }).map((slug) => loadDeck(slug, { root }));
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

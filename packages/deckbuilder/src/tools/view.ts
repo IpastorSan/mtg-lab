@@ -7,7 +7,7 @@ import { curve, isLand, landCount, totalCards, type Deck } from '../deck.js';
 import { frontFaceName, type CardFacts, type CardPool } from '../pool.js';
 
 /** Card types a deck list is grouped by, in the order they are listed. */
-export const GROUPS = [
+const GROUPS = [
   'Creature',
   'Planeswalker',
   'Battle',
@@ -43,12 +43,14 @@ export interface DeckView {
   readonly curve: readonly number[];
 }
 
+const GROUP_PATTERNS = GROUPS.map((type) => [type, new RegExp(`\\b${type}\\b`)] as const);
+
 /** Which group a card goes in, judged by its front face. */
-export function groupOf(card: CardFacts | undefined): string {
+function groupOf(card: CardFacts | undefined): string {
   if (card === undefined) return 'Other';
   if (isLand(card)) return 'Land';
   const front = frontFaceName(card.typeLine);
-  return GROUPS.find((type) => new RegExp(`\\b${type}\\b`).test(front)) ?? 'Other';
+  return GROUP_PATTERNS.find(([, pattern]) => pattern.test(front))?.[0] ?? 'Other';
 }
 
 export function deckView(deck: Deck, pool: CardPool): DeckView {
@@ -93,7 +95,7 @@ const plain = (text: string): string => text;
 export const PLAIN: Paint = { title: plain, heading: plain, dim: plain, bar: plain };
 
 /** The widest a curve bar is drawn, in cells; longer bars are scaled down. */
-export const BAR_WIDTH = 24;
+const BAR_WIDTH = 24;
 
 function curveLines(buckets: readonly number[], paint: Paint): string[] {
   const top = Math.max(...buckets);

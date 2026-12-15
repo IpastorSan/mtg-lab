@@ -5,10 +5,10 @@
  */
 import { getCard, type CardDetail } from '@mtg-lab/cards';
 
-import type { ToolContext } from './context.js';
+import type { CardFacts } from '../pool.js';
+import { simulatable, type ToolContext } from './context.js';
 import { resolveCard } from './resolve.js';
 import { failure, ok, type ToolOutput } from './result.js';
-import { simulatable } from './search.js';
 
 export interface CardDetails {
   readonly card: CardDetail;
@@ -22,7 +22,7 @@ function stats(card: CardDetail): string | null {
   return null;
 }
 
-export function formatCard(details: CardDetails): string {
+function formatCard(details: CardDetails): string {
   const { card } = details;
   const faces = card.faces.flatMap((face, index) => [
     ...(index > 0 ? ['//'] : []),
@@ -39,6 +39,11 @@ export function formatCard(details: CardDetails): string {
   ].join('\n');
 }
 
+function legality(card: CardFacts): string {
+  if (card.isUb) return 'Universes Beyond (excluded)';
+  return card.legalStandard ? 'legal' : 'not legal';
+}
+
 export function getCardTool(ctx: ToolContext, params: { name: string }): ToolOutput<CardDetails> {
   const found = resolveCard(ctx, params.name);
   if (!found.ok) return failure(found.message);
@@ -46,11 +51,7 @@ export function getCardTool(ctx: ToolContext, params: { name: string }): ToolOut
   if (card === null) return failure(`"${found.card.name}" is not in the pool database.`);
   const details: CardDetails = {
     card,
-    legality: found.card.isUb
-      ? 'Universes Beyond (excluded)'
-      : found.card.legalStandard
-        ? 'legal'
-        : 'not legal',
+    legality: legality(found.card),
     simulatable: simulatable(ctx.support, card.oracleId),
   };
   return ok(formatCard(details), details);

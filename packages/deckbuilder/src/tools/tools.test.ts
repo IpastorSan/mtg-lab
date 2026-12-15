@@ -13,6 +13,7 @@ import {
   deckShow,
   findUp,
   getCardTool,
+  guarded,
   latestDeck,
   parseColors,
   parseTypes,
@@ -122,10 +123,10 @@ describe('search_cards', () => {
     );
   });
 
-  it('answers a bad filter with a sentence, not a throw', async () => {
-    const result = await searchCardsTool(ctx, { query: 'x', colors: 'purple' });
+  it('answers a bad filter, once guarded as the extension runs it, with a sentence', async () => {
+    const result = await guarded(() => searchCardsTool(ctx, { query: 'x', colors: 'purple' }));
     expect(result).toMatchObject({ isError: true, details: null });
-    expect(result.text).toMatch(/colors: cannot read "purple"/);
+    expect(result.text).toMatch(/^Error: colors: cannot read "purple"/);
   });
 });
 

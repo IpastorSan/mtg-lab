@@ -47,6 +47,11 @@ function copiesArg(count: number | undefined): number | string {
   return copies;
 }
 
+/** An edit that did not happen: the deck as it was, and why. */
+function refused(deck: Deck | null, message: string): DeckEdit<never> {
+  return { deck, output: failure(message) };
+}
+
 function plural(count: number): string {
   return `${String(count)} ${count === 1 ? 'copy' : 'copies'}`;
 }
@@ -61,9 +66,9 @@ export function deckAdd(
   params: EditParams,
 ): DeckEdit<EditDetails> {
   const copies = copiesArg(params.count);
-  if (typeof copies === 'string') return { deck, output: failure(copies) };
+  if (typeof copies === 'string') return refused(deck, copies);
   const found = resolveCard(ctx, params.name);
-  if (!found.ok) return { deck, output: failure(found.message) };
+  if (!found.ok) return refused(deck, found.message);
 
   const { card } = found;
   const started = deck === null;
@@ -108,14 +113,13 @@ export function deckRemove(
   deck: Deck | null,
   params: EditParams,
 ): DeckEdit<EditDetails> {
-  if (deck === null)
-    return { deck, output: failure('No deck is open, so there is nothing to remove.') };
+  if (deck === null) return refused(deck, 'No deck is open, so there is nothing to remove.');
   const copies = copiesArg(params.count);
-  if (typeof copies === 'string') return { deck, output: failure(copies) };
+  if (typeof copies === 'string') return refused(deck, copies);
   const card = entryRef(ctx, deck, params.name);
-  if (typeof card === 'string') return { deck, output: failure(card) };
+  if (typeof card === 'string') return refused(deck, card);
   const had = countOf(deck, card);
-  if (had === 0) return { deck, output: failure(`${card.name} is not in the main deck.`) };
+  if (had === 0) return refused(deck, `${card.name} is not in the main deck.`);
 
   const next = removeCard(deck, card, copies);
   const now = countOf(next, card);

@@ -12,18 +12,17 @@
  * file. It imports the sibling packages through their builds, so
  * `pnpm cards build` (which builds them) has to have run once.
  */
-import type { ExtensionAPI, Theme } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI, ExtensionContext, Theme } from '@earendil-works/pi-coding-agent';
 import { Text } from '@earendil-works/pi-tui';
 import { Type } from 'typebox';
 
 import { createDeck, type Deck } from '../src/deck.js';
-import { BUILT_DIR, listDecks, loadDeck, saveDeck } from '../src/store.js';
+import { BUILT_DIR, listDeckSlugs, loadDeck, saveDeck } from '../src/store.js';
 import {
   DECK_ENTRY,
   deckAdd,
   deckRemove,
   deckShow,
-  deckView,
   formatDeck,
   getCardTool,
   guarded,
@@ -64,17 +63,25 @@ export default function deckbuilder(pi: ExtensionAPI): void {
 
   const open = (cwd: string): ToolContext => (tools ??= openToolContext(cwd));
   const commit = (next: Deck | null): void => {
+    // A refused edit hands back the deck it was given, and there is nothing to record.
     if (next === null || next === deck) return;
     deck = next;
     pi.appendEntry(DECK_ENTRY, next);
   };
 
-  pi.on('session_start', (_event, ctx) => {
+  // A resumed or reloaded session, or a jump elsewhere in its tree, takes the
+  // deck as it stood at that point of the branch.
+  const restore = (_event: unknown, ctx: ExtensionContext): void => {
     deck = latestDeck(ctx.sessionManager.getBranch());
-  });
-  pi.on('session_tree', (_event, ctx) => {
-    deck = latestDeck(ctx.sessionManager.getBranch());
-  });
+  };
+  pi.on('session_start', restore);
+  pi.on('session_tree', restore);
+  /** A tool body run against the session's pool, every throw answered as text. */
+  const run = async <D>(
+    cwd: string,
+    body: (tools: ToolContext) => ToolOutput<D> | Promise<ToolOutput<D>>,
+  ) => toResult(await guarded(() => body(open(cwd))));
+
   pi.on('session_shutdown', () => {
     tools?.db.close();
     tools = null;
@@ -106,8 +113,8 @@ export default function deckbuilder(pi: ExtensionAPI): void {
       ownedOnly: Type.Optional(Type.Boolean({ description: 'Only cards in the collection' })),
       limit: Type.Optional(Type.Number({ description: 'How many rows, default 10, at most 30' })),
     }),
-    async execute(_id, params, _signal, _onUpdate, ctx) {
-      return toResult(await guarded(() => searchCardsTool(open(ctx.cwd), params)));
+    execute(_id, params, _signal, _onUpdate, ctx) {
+      return run(ctx.cwd, (tools) => searchCardsTool(tools, params));
     },
   });
 
@@ -119,47 +126,45 @@ export default function deckbuilder(pi: ExtensionAPI): void {
       'Standard legality and whether the engine can simulate it.',
     promptSnippet: 'Read one card’s full oracle text, ownership and legality',
     parameters: Type.Object({ name: Type.String({ description: 'Card name; a prefix is fine' }) }),
-    async execute(_id, params, _signal, _onUpdate, ctx) {
-      return toResult(await guarded(() => getCardTool(open(ctx.cwd), params)));
+    execute(_id, params, _signal, _onUpdate, ctx) {
+      return run(ctx.cwd, (tools) => getCardTool(tools, params));
     },
   });
 
   const count = Type.Optional(Type.Number({ description: 'Copies, default 1' }));
   const cardName = Type.String({ description: 'Card name; a prefix is fine' });
 
-  pi.registerTool({
-    name: 'deck_add',
-    label: 'Add to deck',
-    description: 'Add copies of a card to the main deck of the deck being built.',
-    promptSnippet: 'Add copies of a card to the deck being built',
-    parameters: Type.Object({ name: cardName, count }),
-    executionMode: 'sequential',
-    async execute(_id, params, _signal, _onUpdate, ctx) {
-      const output = await guarded(() => {
-        const edit = deckAdd(open(ctx.cwd), deck, params);
-        commit(edit.deck);
-        return edit.output;
-      });
-      return toResult(output);
+  const editTools = [
+    {
+      name: 'deck_add',
+      label: 'Add to deck',
+      description: 'Add copies of a card to the main deck of the deck being built.',
+      promptSnippet: 'Add copies of a card to the deck being built',
+      edit: deckAdd,
     },
-  });
-
-  pi.registerTool({
-    name: 'deck_remove',
-    label: 'Remove from deck',
-    description: 'Take copies of a card out of the main deck; more than it has removes the card.',
-    promptSnippet: 'Remove copies of a card from the deck being built',
-    parameters: Type.Object({ name: cardName, count }),
-    executionMode: 'sequential',
-    async execute(_id, params, _signal, _onUpdate, ctx) {
-      const output = await guarded(() => {
-        const edit = deckRemove(open(ctx.cwd), deck, params);
-        commit(edit.deck);
-        return edit.output;
-      });
-      return toResult(output);
+    {
+      name: 'deck_remove',
+      label: 'Remove from deck',
+      description: 'Take copies of a card out of the main deck; more than it has removes the card.',
+      promptSnippet: 'Remove copies of a card from the deck being built',
+      edit: deckRemove,
     },
-  });
+  ];
+  for (const { edit, ...tool } of editTools) {
+    pi.registerTool({
+      ...tool,
+      parameters: Type.Object({ name: cardName, count }),
+      // The deck is shared state: two edits in one message run one after the other.
+      executionMode: 'sequential',
+      execute(_id, params, _signal, _onUpdate, ctx) {
+        return run(ctx.cwd, (tools) => {
+          const done = edit(tools, deck, params);
+          commit(done.deck);
+          return done.output;
+        });
+      },
+    });
+  }
 
   pi.registerTool({
     name: 'deck_show',
@@ -167,8 +172,8 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     description: 'The deck being built: main deck grouped by card type, land count and mana curve.',
     promptSnippet: 'Show the deck being built, grouped by type with its curve',
     parameters: Type.Object({}),
-    async execute(_id, _params, _signal, _onUpdate, ctx) {
-      return toResult(await guarded(() => deckShow(open(ctx.cwd), deck)));
+    execute(_id, _params, _signal, _onUpdate, ctx) {
+      return run(ctx.cwd, (tools) => deckShow(tools, deck));
     },
     renderResult(result, _options, theme) {
       const view = result.details as DeckView | null;
@@ -200,8 +205,8 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     const [sub = 'show', ...rest] = args.trim().split(/\s+/).filter(Boolean);
     const arg = rest.join(' ');
     const show = (current: Deck): void => {
-      const view = deckView(current, open(cwd).pool);
-      say(formatDeck(view), view);
+      const shown = deckShow(open(cwd), current);
+      say(shown.text, shown.details ?? undefined);
     };
     try {
       switch (sub) {
@@ -241,13 +246,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
         return items.length > 0 ? items.map((name) => ({ value: name, label: name })) : null;
       }
       if (sub !== 'load') return null;
-      let slugs: string[];
-      try {
-        slugs = listDecks().map((saved) => saved.slug);
-      } catch {
-        return null;
-      }
-      return slugs
+      return listDeckSlugs()
         .filter((slug) => slug.startsWith(rest.join(' ')))
         .map((slug) => ({ value: `load ${slug}`, label: slug }));
     },

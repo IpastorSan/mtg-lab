@@ -6,11 +6,10 @@
  */
 import { CARD_TYPES } from '@mtg-lab/cards/options';
 import { searchCards, type CardFilter, type SearchMode } from '@mtg-lab/cards/search';
-import type { SupportIndex } from '@mtg-lab/cards/support';
 
 import { COLORS, type Color } from '../deck.js';
-import type { ToolContext } from './context.js';
-import { failure, ok, type ToolOutput } from './result.js';
+import { simulatable, type ToolContext } from './context.js';
+import { ok, type ToolOutput } from './result.js';
 
 export interface SearchParams {
   readonly query: string;
@@ -23,13 +22,8 @@ export interface SearchParams {
   readonly limit?: number;
 }
 
-export const DEFAULT_LIMIT = 10;
-export const MAX_LIMIT = 30;
-
-/** What a card's row says about the engine, from `support.json`. */
-export function simulatable(support: SupportIndex, oracleId: string): string {
-  return support[oracleId]?.status ?? 'not compiled yet';
-}
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 30;
 
 export interface SearchRow {
   readonly oracleId: string;
@@ -135,7 +129,7 @@ function ownedCell(row: SearchRow): string {
   return row.wildcard === null ? String(row.owned) : `0 (${row.wildcard} wc)`;
 }
 
-export function formatSearch(details: SearchDetails): string {
+function formatSearch(details: SearchDetails): string {
   const head = `${String(details.hits.length)} cards for "${details.query}" (${details.mode} search${describeFilter(details.filter)})`;
   if (details.hits.length === 0) return `${head}. Loosen a filter or reword the query.`;
   const rows = details.hits.map((row) =>
@@ -158,12 +152,9 @@ export async function searchCardsTool(
   params: SearchParams,
 ): Promise<ToolOutput<SearchDetails>> {
   const limit = Math.min(MAX_LIMIT, Math.max(1, Math.trunc(params.limit ?? DEFAULT_LIMIT)));
-  let filter: CardFilter;
-  try {
-    filter = toFilter(params);
-  } catch (error) {
-    return failure((error as Error).message);
-  }
+  // A filter it cannot read throws a sentence naming the argument; the caller's
+  // `guarded` turns that into the answer.
+  const filter = toFilter(params);
   const result = await searchCards(ctx.db, { query: params.query, filter, limit });
   const details: SearchDetails = {
     query: params.query,
