@@ -1,0 +1,50 @@
+{
+  "key": "46665089-aa3d-44c3-964d-6638dfbb5782",
+  "name": "Essence Scatter",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Counter target creature spell.",
+    "manaCost": "{1}{U}",
+    "colors": [
+      "U"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Counter target creature spell.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "zone": "stack",
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "counter",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "c284f3fcc4da1df60141d4b009cd3c09e5cbb25b58e5ba90a7905b088c56c5e1"
+  }
+}

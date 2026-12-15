@@ -1,0 +1,39 @@
+{
+  "name": "Giada, Font of Hope has the characteristics it prints",
+  "card": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    }
+  ]
+}

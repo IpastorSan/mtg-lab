@@ -1,0 +1,119 @@
+{
+  "key": "79cd09e8-d738-47c0-9473-b6281bec6935",
+  "name": "Goblin Surprise",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Choose one —\n• Creatures you control get +2/+0 until end of turn.\n• Create two 1/1 red Goblin creature tokens.",
+    "manaCost": "{2}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "Choose one —",
+      "reason": "no modal spell shape: a spell's effects always all happen",
+      "proposal": {
+        "name": "modes",
+        "description": "A spell or ability with modes, each its own targets and effects, of which the caster chooses N as it is cast (CR 700.2).",
+        "exampleParams": {
+          "kind": "spell",
+          "choose": 1,
+          "modes": [
+            {
+              "effects": [
+                {
+                  "kind": "forEach",
+                  "bind": "it",
+                  "selector": {
+                    "types": [
+                      "creature"
+                    ],
+                    "controller": {
+                      "kind": "you"
+                    }
+                  },
+                  "effects": [
+                    {
+                      "kind": "pumpPt",
+                      "target": {
+                        "kind": "var",
+                        "name": "it"
+                      },
+                      "power": {
+                        "kind": "const",
+                        "value": 2
+                      },
+                      "toughness": {
+                        "kind": "const",
+                        "value": 0
+                      },
+                      "duration": "endOfTurn"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "kind": "createToken",
+                  "token": "token:goblin",
+                  "count": {
+                    "kind": "const",
+                    "value": 2
+                  },
+                  "controller": {
+                    "kind": "controller"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "• Creatures you control get +2/+0 until end of turn.",
+      "reason": "a mode of a modal spell, which has no shape (see \"Choose one —\")",
+      "proposal": {
+        "name": "modes",
+        "description": "First mode of the modal spell.",
+        "exampleParams": {
+          "mode": 0
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "• Create two 1/1 red Goblin creature tokens.",
+      "reason": "a mode of a modal spell, which has no shape (see \"Choose one —\")",
+      "proposal": {
+        "name": "modes",
+        "description": "Second mode of the modal spell.",
+        "exampleParams": {
+          "mode": 1
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Choose one —: no modal spell shape: a spell's effects always all happen",
+      "• Creatures you control get +2/+0 until end of turn.: a mode of a modal spell, which has no shape (see \"Choose one —\")",
+      "• Create two 1/1 red Goblin creature tokens.: a mode of a modal spell, which has no shape (see \"Choose one —\")"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "51d892ec645b9a16174b9ffee6f4f5dfb7bb645789cba770f7f24f5bff3394ea"
+  }
+}

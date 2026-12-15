@@ -1,0 +1,69 @@
+{
+  "key": "1005bc16-8a6a-476a-a647-4ed40d2e96de",
+  "name": "Goblin Tunneler",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Goblin Rogue",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{T}: Target creature with power 2 or less can't be blocked this turn.",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin",
+      "Rogue"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{T}: Target creature with power 2 or less can't be blocked this turn.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "power": {
+              "op": "le",
+              "value": {
+                "kind": "const",
+                "value": 2
+              }
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "cantBeBlocked",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "duration": "endOfTurn"
+        }
+      ],
+      "isManaAbility": false
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "b8207e18c8cab30f904f00335c4c5feb33c4bb9fd85be05f1ea037b7646526c6"
+  }
+}

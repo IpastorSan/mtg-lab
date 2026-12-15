@@ -1,0 +1,61 @@
+{
+  "name": "Ghitu Lavarunner is cast for its printed cost and resolves",
+  "card": "8e3f4987-6f31-4bc5-8bcd-6adb0440ee7c",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "8e3f4987-6f31-4bc5-8bcd-6adb0440ee7c",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "mine"
+          },
+          {
+            "card": "f6abdf34-cfdc-465c-b067-cdebb659406e"
+          },
+          {
+            "card": "270d14b2-07bc-46bc-918f-658102265ccf"
+          },
+          {
+            "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

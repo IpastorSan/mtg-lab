@@ -1,0 +1,25 @@
+{
+  "name": "Frenzied Goblin has the characteristics it prints",
+  "card": "6ac470a1-c2be-4971-a5ca-10bb189ebe4d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "6ac470a1-c2be-4971-a5ca-10bb189ebe4d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "key": "d44f3724-17b7-48f0-885d-75292669f971",
+  "name": "Fiery Annihilation",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Fiery Annihilation deals 5 damage to target creature. Exile up to one target Equipment attached to that creature. If that creature would die this turn, exile it instead.",
+    "manaCost": "{2}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Fiery Annihilation deals 5 damage to target creature.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "dealDamage",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "amount": {
+            "kind": "const",
+            "value": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "Exile up to one target Equipment attached to that creature. If that creature would die this turn, exile it instead.",
+      "reason": "no optional (\"up to one\") target, and no replacement effect created by a resolving spell for the rest of the turn",
+      "proposal": {
+        "name": "createReplacement",
+        "description": "An effect that sets up a replacement on a named object for a duration (\"if that creature would die this turn, exile it instead\"), plus TargetSpec.upTo for the optional Equipment target.",
+        "exampleParams": {
+          "kind": "createReplacement",
+          "duration": "thisTurn",
+          "event": {
+            "kind": "wouldDie",
+            "object": {
+              "is": {
+                "kind": "target",
+                "index": 0
+              }
+            }
+          },
+          "replaceWith": {
+            "kind": "effects",
+            "effects": [
+              {
+                "kind": "exile",
+                "target": {
+                  "kind": "target",
+                  "index": 0
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Exile up to one target Equipment attached to that creature. If that creature would die this turn, exile it instead.: no optional (\"up to one\") target, and no replacement effect created by a resolving spell for the rest of the turn"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "6be22de9e5f9a69145c6f69ebd5f5ff91b73dfc1f71d929d69bd00510bb490ae"
+  }
+}

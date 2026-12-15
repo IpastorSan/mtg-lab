@@ -1,0 +1,73 @@
+{
+  "key": "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3",
+  "name": "Fanatical Firebrand",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Goblin Pirate",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Haste (This creature can attack and {T} as soon as it comes under your control.)\n{T}, Sacrifice this creature: It deals 1 damage to any target.",
+    "manaCost": "{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin",
+      "Pirate"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Haste",
+      "keyword": {
+        "kind": "haste"
+      }
+    },
+    {
+      "kind": "activated",
+      "text": "{T}, Sacrifice this creature: It deals 1 damage to any target.",
+      "costs": [
+        {
+          "kind": "tap"
+        },
+        {
+          "kind": "sacrifice",
+          "what": {
+            "kind": "self"
+          }
+        }
+      ],
+      "targets": [
+        {
+          "kind": "any"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "dealDamage",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ],
+      "isManaAbility": false
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d8f84b770695e23d387d424cf74a4e3c42275fc72494e0851c75d3d0e30ed425"
+  }
+}

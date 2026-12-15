@@ -1,0 +1,32 @@
+{
+  "name": "Giant Cindermaw has the characteristics it prints",
+  "card": "bd0c0e85-ff24-46c9-a547-4f633355c131",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "bd0c0e85-ff24-46c9-a547-4f633355c131",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ]
+}

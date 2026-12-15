@@ -1,0 +1,123 @@
+{
+  "key": "3127ae9b-a7a7-43ec-89d7-688f8445b33d",
+  "name": "Garruk's Uprising",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Enchantment",
+    "types": [
+      "enchantment"
+    ],
+    "oracleText": "When this enchantment enters, if you control a creature with power 4 or greater, draw a card.\nCreatures you control have trample. (Each of those creatures can deal excess combat damage to the player or planeswalker it's attacking.)\nWhenever a creature you control with power 4 or greater enters, draw a card.",
+    "manaCost": "{2}{G}",
+    "colors": [
+      "G"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this enchantment enters, if you control a creature with power 4 or greater, draw a card.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "interveningIf": {
+        "kind": "exists",
+        "selector": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "you"
+          },
+          "power": {
+            "op": "ge",
+            "value": {
+              "kind": "const",
+              "value": 4
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "static",
+      "text": "Creatures you control have trample.",
+      "effect": {
+        "kind": "grantKeywords",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            }
+          }
+        },
+        "keywords": [
+          {
+            "kind": "trample"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever a creature you control with power 4 or greater enters, draw a card.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "you"
+          },
+          "power": {
+            "op": "ge",
+            "value": {
+              "kind": "const",
+              "value": 4
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "0c3470bd0106d39581643b644c0a98297d55a4eecf77caf0f7a52d48781448fe"
+  }
+}

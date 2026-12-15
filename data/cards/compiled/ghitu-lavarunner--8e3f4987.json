@@ -1,0 +1,141 @@
+{
+  "key": "8e3f4987-6f31-4bc5-8bcd-6adb0440ee7c",
+  "name": "Ghitu Lavarunner",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Human Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "As long as there are two or more instant and/or sorcery cards in your graveyard, this creature gets +1/+0 and has haste. (It can attack and {T} as soon as it comes under your control.)",
+    "manaCost": "{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "power": "1",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "As long as there are two or more instant and/or sorcery cards in your graveyard, this creature gets +1/+0 and has haste.",
+      "condition": {
+        "kind": "compare",
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 2
+        },
+        "left": {
+          "kind": "add",
+          "left": {
+            "kind": "count",
+            "of": {
+              "zone": "graveyard",
+              "controller": {
+                "kind": "you"
+              },
+              "types": [
+                "instant"
+              ]
+            }
+          },
+          "right": {
+            "kind": "count",
+            "of": {
+              "zone": "graveyard",
+              "controller": {
+                "kind": "you"
+              },
+              "types": [
+                "sorcery"
+              ]
+            }
+          }
+        }
+      },
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 0
+        }
+      }
+    },
+    {
+      "kind": "static",
+      "text": "As long as there are two or more instant and/or sorcery cards in your graveyard, this creature gets +1/+0 and has haste.",
+      "condition": {
+        "kind": "compare",
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 2
+        },
+        "left": {
+          "kind": "add",
+          "left": {
+            "kind": "count",
+            "of": {
+              "zone": "graveyard",
+              "controller": {
+                "kind": "you"
+              },
+              "types": [
+                "instant"
+              ]
+            }
+          },
+          "right": {
+            "kind": "count",
+            "of": {
+              "zone": "graveyard",
+              "controller": {
+                "kind": "you"
+              },
+              "types": [
+                "sorcery"
+              ]
+            }
+          }
+        }
+      },
+      "effect": {
+        "kind": "grantKeywords",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        },
+        "keywords": [
+          {
+            "kind": "haste"
+          }
+        ]
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "f1f5156b8d83fb1999d94d0eccfbe2977640dbf4503865dacb5e71a3f6cf0044"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Empyrean Eagle has the characteristics it prints",
+  "card": "270d14b2-07bc-46bc-918f-658102265ccf",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "270d14b2-07bc-46bc-918f-658102265ccf",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

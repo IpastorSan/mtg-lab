@@ -1,0 +1,32 @@
+{
+  "name": "Gleaming Barrier has the characteristics it prints",
+  "card": "1eb9e401-8975-447b-839d-f7cd23897465",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "1eb9e401-8975-447b-839d-f7cd23897465",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 0,
+      "toughness": 4
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "defender"
+      }
+    }
+  ]
+}

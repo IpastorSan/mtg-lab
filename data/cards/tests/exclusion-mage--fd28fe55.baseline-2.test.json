@@ -1,0 +1,25 @@
+{
+  "name": "Exclusion Mage has the characteristics it prints",
+  "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "name": "Fiery Annihilation is cast for its printed cost and resolves",
+  "card": "d44f3724-17b7-48f0-885d-75292669f971",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d44f3724-17b7-48f0-885d-75292669f971",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "mine"
+          },
+          {
+            "card": "f6abdf34-cfdc-465c-b067-cdebb659406e"
+          },
+          {
+            "card": "270d14b2-07bc-46bc-918f-658102265ccf"
+          },
+          {
+            "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card",
+      "targets": [
+        "foe"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

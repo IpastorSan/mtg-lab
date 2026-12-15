@@ -1,0 +1,82 @@
+{
+  "key": "c1624d10-8838-4af8-aea1-a96c0fe6fd6b",
+  "name": "Goldvein Pick",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Artifact — Equipment",
+    "types": [
+      "artifact"
+    ],
+    "oracleText": "Equipped creature gets +1/+1.\nWhenever equipped creature deals combat damage to a player, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+    "manaCost": "{2}",
+    "subtypes": [
+      "Equipment"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Equipped creature gets +1/+1.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "equipped"
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Whenever equipped creature deals combat damage to a player, create a Treasure token.",
+      "reason": "a trigger's ObjectSelector cannot name the equipped creature, and dealsDamage cannot be restricted to damage dealt to a player",
+      "proposal": {
+        "name": "dealsDamage.toPlayer+ObjectSelector.is",
+        "description": "A selector field matching one named object (\"is\": {\"kind\": \"equipped\"}) and a dealsDamage flag restricting it to damage dealt to a player.",
+        "exampleParams": {
+          "kind": "dealsDamage",
+          "combatOnly": true,
+          "toPlayer": true,
+          "object": {
+            "is": {
+              "kind": "equipped"
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Equip {1}",
+      "keyword": {
+        "kind": "equip",
+        "cost": [
+          {
+            "kind": "mana",
+            "mana": "{1}"
+          }
+        ]
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Whenever equipped creature deals combat damage to a player, create a Treasure token.: a trigger's ObjectSelector cannot name the equipped creature, and dealsDamage cannot be restricted to damage dealt to a player"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "37f3c3dd9850d2e085eb4695c787671cd4336fb94f5c90bcace1f9ebd05bef5d"
+  }
+}

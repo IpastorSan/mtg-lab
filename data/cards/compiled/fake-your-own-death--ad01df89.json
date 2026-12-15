@@ -1,0 +1,112 @@
+{
+  "key": "ad01df89-29fe-44c7-a133-91425f8ff09c",
+  "name": "Fake Your Own Death",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Until end of turn, target creature gets +2/+0 and gains \"When this creature dies, return it to the battlefield tapped under its owner's control and you create a Treasure token.\" (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "manaCost": "{1}{B}",
+    "colors": [
+      "B"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Until end of turn, target creature gets +2/+0",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "const",
+            "value": 2
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 0
+          },
+          "duration": "endOfTurn"
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "and gains \"When this creature dies, return it to the battlefield tapped under its owner's control and you create a Treasure token.\"",
+      "reason": "a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent",
+      "proposal": {
+        "name": "grantAbility.scope",
+        "description": "Validate and run an ability granted by grantAbility in the scope of the object that gains it, so its self, triggered captures and zones refer to that permanent.",
+        "exampleParams": {
+          "kind": "grantAbility",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "duration": "endOfTurn",
+          "ability": {
+            "kind": "triggered",
+            "on": {
+              "kind": "dies",
+              "object": {
+                "self": true
+              }
+            },
+            "zones": [
+              "battlefield",
+              "graveyard"
+            ],
+            "effects": [
+              {
+                "kind": "putOntoBattlefield",
+                "target": {
+                  "kind": "triggered",
+                  "var": "object"
+                },
+                "tapped": true
+              },
+              {
+                "kind": "createToken",
+                "token": "token:treasure",
+                "count": {
+                  "kind": "const",
+                  "value": 1
+                },
+                "controller": {
+                  "kind": "controller"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "and gains \"When this creature dies, return it to the battlefield tapped under its owner's control and you create a Treasure token.\": a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "f3afe7c181d3d967816276b1f27cf2a5ea570656a156e91b9fbad64b59fc861f"
+  }
+}

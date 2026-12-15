@@ -1,0 +1,56 @@
+{
+  "key": "01f06642-015f-40b4-a940-af576ad9e82c",
+  "name": "Goblin Gathering",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Create a number of 1/1 red Goblin creature tokens equal to two plus the number of cards named Goblin Gathering in your graveyard.",
+    "manaCost": "{2}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Create a number of 1/1 red Goblin creature tokens equal to two plus the number of cards named Goblin Gathering in your graveyard.",
+      "effects": [
+        {
+          "kind": "createToken",
+          "token": "token:goblin",
+          "controller": {
+            "kind": "controller"
+          },
+          "count": {
+            "kind": "add",
+            "left": {
+              "kind": "const",
+              "value": 2
+            },
+            "right": {
+              "kind": "count",
+              "of": {
+                "zone": "graveyard",
+                "controller": {
+                  "kind": "you"
+                },
+                "named": "Goblin Gathering"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "5d1a2ea40e2c8c341926b8c70a19739196f4e44cb4bedf04babae783d0ac6f85"
+  }
+}

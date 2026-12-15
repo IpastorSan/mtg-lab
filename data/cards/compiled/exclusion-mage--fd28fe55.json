@@ -1,0 +1,64 @@
+{
+  "key": "fd28fe55-36cd-4242-8dd4-edb58fbb9895",
+  "name": "Exclusion Mage",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Human Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When this creature enters, return target creature an opponent controls to its owner's hand.",
+    "manaCost": "{2}{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, return target creature an opponent controls to its owner's hand.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "opponent"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "returnToHand",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "a648db81ca9478a8417546043a0c07c3b2cff81cb155bac95e275ca947265f62"
+  }
+}

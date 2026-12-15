@@ -1,0 +1,63 @@
+{
+  "key": "6ac470a1-c2be-4971-a5ca-10bb189ebe4d",
+  "name": "Frenzied Goblin",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Goblin Berserker",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.",
+    "manaCost": "{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin",
+      "Berserker"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.",
+      "reason": "no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")",
+      "proposal": {
+        "name": "mayPay",
+        "description": "An effect that asks a player whether to pay a cost and runs its effects only if they did.",
+        "exampleParams": {
+          "kind": "mayPay",
+          "cost": [
+            {
+              "kind": "mana",
+              "mana": "{R}"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "cantBlock",
+              "target": {
+                "kind": "target",
+                "index": 0
+              },
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.: no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "b8a639ed25c2a2e3933ed88bbbfeae52ca98f9727ff45ab2fec83a990b99632a"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Goblin Boarders has the characteristics it prints",
+  "card": "4c64feae-95d7-426d-9e42-d3b0841d2054",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4c64feae-95d7-426d-9e42-d3b0841d2054",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 2
+    }
+  ]
+}
