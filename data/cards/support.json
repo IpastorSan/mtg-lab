@@ -21,6 +21,10 @@
     "name": "Chart a Course",
     "status": "supported"
   },
+  "0715e860-3b3b-4331-9718-207973e94fee": {
+    "name": "Tatyova, Benthic Druid",
+    "status": "supported"
+  },
   "0f5a3a09-2f07-4774-9e0f-e99d9a444166": {
     "name": "Aurelia, the Warleader",
     "status": "partial",
@@ -35,6 +39,13 @@
   "1489551f-5714-471b-a0e6-f40bc3085afc": {
     "name": "Moment of Craving",
     "status": "supported"
+  },
+  "1729c6f2-2452-4fbc-a1bc-3e625f2ad8e1": {
+    "name": "Sun-Blessed Healer",
+    "status": "partial",
+    "reasons": [
+      "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.: ObjectSelector cannot say \"nonland permanent card\": no type exclusion and no permanent-type disjunction"
+    ]
   },
   "1734e777-d34a-4526-ae24-ef034f147cc5": {
     "name": "Raid Bombardment",
@@ -51,9 +62,24 @@
     "name": "Bake into a Pie",
     "status": "supported"
   },
+  "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8": {
+    "name": "Snakeskin Veil",
+    "status": "supported"
+  },
   "1eb9e401-8975-447b-839d-f7cd23897465": {
     "name": "Gleaming Barrier",
     "status": "supported"
+  },
+  "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67": {
+    "name": "Scavenging Ooze",
+    "status": "supported"
+  },
+  "206539a6-0e60-4986-bc57-c2b89e08b9f2": {
+    "name": "Siege Dragon",
+    "status": "partial",
+    "reasons": [
+      "Whenever this creature attacks, if defending player controls no Walls, it deals 2 damage to each creature without flying that player controls.: ObjectSelector cannot exclude a keyword (\"creature without flying\")"
+    ]
   },
   "270d14b2-07bc-46bc-918f-658102265ccf": {
     "name": "Empyrean Eagle",
@@ -78,6 +104,10 @@
     "name": "Rampaging Baloths",
     "status": "supported"
   },
+  "2f4ad084-2062-44c0-9975-15f100204531": {
+    "name": "Swiftwater Cliffs",
+    "status": "needs-review"
+  },
   "2f810936-2ba6-4c2b-84a0-ff4c1deb026b": {
     "name": "Fencing Ace",
     "status": "supported"
@@ -101,6 +131,10 @@
     "name": "Rumbling Baloth",
     "status": "supported"
   },
+  "33b9b3bd-33ca-46f3-b8bb-a978bc3d1085": {
+    "name": "Temple of Deceit",
+    "status": "needs-review"
+  },
   "361f534b-39d1-4421-b5a8-d3813c62f86d": {
     "name": "Rakdos Guildgate",
     "status": "needs-review"
@@ -109,12 +143,23 @@
     "name": "Battlesong Berserker",
     "status": "supported"
   },
+  "39cae244-96e1-4ea3-899a-3aa871cca31c": {
+    "name": "Slumbering Cerberus",
+    "status": "partial",
+    "reasons": [
+      "This creature doesn't untap during your untap step.: no static effect stops a permanent untapping during its controller's untap step"
+    ]
+  },
   "3a2bb47d-228d-499e-a34b-9e10d99e9b2c": {
     "name": "Fog Bank",
     "status": "partial",
     "reasons": [
       "Prevent all combat damage that would be dealt to and dealt by this creature.: no replacement event for damage about to be dealt BY an object; wouldBeDealtDamage only watches the recipient"
     ]
+  },
+  "3baa8e38-ef93-435d-b63e-f781d5bfcc68": {
+    "name": "Temple of Abandon",
+    "status": "needs-review"
   },
   "3f008b57-6471-4785-9571-3b90193da7e2": {
     "name": "Ashroot Animist",
@@ -206,6 +251,10 @@
     "name": "Orzhov Guildgate",
     "status": "needs-review"
   },
+  "5d1b0eee-3a7a-4f22-a40d-7658a368962a": {
+    "name": "Ruby, Daring Tracker",
+    "status": "supported"
+  },
   "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330": {
     "name": "Pacifism",
     "status": "supported"
@@ -225,6 +274,13 @@
   "6640c234-8863-4670-a61f-ba6f59b60d69": {
     "name": "Dawnwing Marshal",
     "status": "supported"
+  },
+  "6883e79e-0b4f-4fb8-aee3-a3905246a408": {
+    "name": "Spinner of Souls",
+    "status": "partial",
+    "reasons": [
+      "Whenever another nontoken creature you control dies, you may reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.: no effect reveals cards from the top of a library until one matches a selector"
+    ]
   },
   "68954295-54e3-4303-a6bc-fc4547a4e3a3": {
     "name": "Llanowar Elves",
@@ -254,6 +310,10 @@
       "• You gain 4 life.: Mode of a modal trigger; needs `modal`."
     ]
   },
+  "6a83768e-672e-4fec-8931-853f5e96d43d": {
+    "name": "Stasis Snare",
+    "status": "supported"
+  },
   "6a92b011-fd01-4b6a-a17c-73ac1967ff98": {
     "name": "Axgard Cavalry",
     "status": "supported"
@@ -265,9 +325,17 @@
       "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.: no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")"
     ]
   },
+  "6c922206-6e68-4dcd-9559-88da1074f2c4": {
+    "name": "Rugged Highlands",
+    "status": "needs-review"
+  },
   "713332c1-5bd8-400f-bfff-c1ca0697a043": {
     "name": "Opt",
     "status": "supported"
+  },
+  "75b235d3-595a-4859-be45-9559d8445db5": {
+    "name": "Selesnya Guildgate",
+    "status": "needs-review"
   },
   "79cd09e8-d738-47c0-9473-b6281bec6935": {
     "name": "Goblin Surprise",
@@ -281,6 +349,10 @@
   "79d99305-b3dd-4687-af69-bf4b28704aae": {
     "name": "Goblin Gang Leader",
     "status": "supported"
+  },
+  "79f94050-d850-41ca-b1db-5ae0cf743f0a": {
+    "name": "Temple of Epiphany",
+    "status": "needs-review"
   },
   "7bff8d4a-1c7d-48b8-b3e3-737dd6f01823": {
     "name": "Quick Study",
@@ -309,9 +381,17 @@
     "name": "Dismal Backwater",
     "status": "needs-review"
   },
+  "86ec0b56-497f-481c-a03a-c4e64e8e7404": {
+    "name": "Searslicer Goblin",
+    "status": "supported"
+  },
   "898da62e-d29a-4ddc-be69-2ddec54614f5": {
     "name": "Cackling Prowler",
     "status": "supported"
+  },
+  "89f43e27-790b-4ca1-8ba7-0882b31e0783": {
+    "name": "Temple of Enlightenment",
+    "status": "needs-review"
   },
   "8a7183cc-161c-444d-a889-a17519c8061b": {
     "name": "Arcanis the Omnipotent",
@@ -389,6 +469,10 @@
     "name": "Crow of Dark Tidings",
     "status": "supported"
   },
+  "a8fdbcdf-479d-4582-9ad5-9fbd4c740c29": {
+    "name": "Spectral Sailor",
+    "status": "supported"
+  },
   "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d": {
     "name": "Shock",
     "status": "supported"
@@ -435,6 +519,10 @@
     "name": "Forest",
     "status": "supported"
   },
+  "b4ee6843-bb79-4665-9763-83f656863dc5": {
+    "name": "Stab",
+    "status": "supported"
+  },
   "b52824f9-7897-46b7-a4e5-a0261861cb5b": {
     "name": "Magnigoth Sentry",
     "status": "supported"
@@ -446,6 +534,10 @@
       "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.: an ObjectSelector cannot exclude a subtype (\"non-Bear\")"
     ]
   },
+  "b81a748b-f7a6-4ec4-8b18-40a1819745f6": {
+    "name": "Sanguine Syphoner",
+    "status": "supported"
+  },
   "b909ff27-423f-4e84-887b-7840149a85be": {
     "name": "Nest Robber",
     "status": "supported"
@@ -453,6 +545,13 @@
   "b97d21b4-d730-479f-872f-3e1645b66751": {
     "name": "Release the Dogs",
     "status": "supported"
+  },
+  "ba5a2689-3578-4b1a-99d6-6b6d2356330e": {
+    "name": "Strongbox Raider",
+    "status": "partial",
+    "reasons": [
+      "Raid — When this creature enters, if you attacked this turn, exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.: no effect exiles cards from the top of a library and lets their owner play one of them for a duration"
+    ]
   },
   "bbfd0de0-3558-4833-bae4-8efae44b7fff": {
     "name": "Dreadwing Scavenger",
@@ -505,9 +604,20 @@
     "name": "Dragon Fodder",
     "status": "supported"
   },
+  "d14f313c-fea6-49c4-8197-5b74ee584a6b": {
+    "name": "Scorching Dragonfire",
+    "status": "partial",
+    "reasons": [
+      "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.: ObjectSelector cannot say \"creature or planeswalker\" (fields only conjoin), and no effect sets up a replacement on a target for the rest of the turn"
+    ]
+  },
   "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3": {
     "name": "Fanatical Firebrand",
     "status": "supported"
+  },
+  "d37f858e-03c8-4594-9b92-cd03699a1591": {
+    "name": "Scoured Barrens",
+    "status": "needs-review"
   },
   "d437ecc2-2fd3-4ad3-b23e-217f55e58dae": {
     "name": "Eaten Alive",
@@ -543,13 +653,25 @@
     "name": "Beast-Kin Ranger",
     "status": "supported"
   },
+  "dc55421f-dee8-4263-9df0-2365df5f14bb": {
+    "name": "Temple of Malady",
+    "status": "needs-review"
+  },
   "dfec65a0-6fb6-463d-aa62-e84a427db217": {
     "name": "Arahbo, the First Fang",
+    "status": "supported"
+  },
+  "e5223a09-f732-4747-8914-e6546ab0ef4c": {
+    "name": "Rise of the Dark Realms",
     "status": "supported"
   },
   "e666bae7-dd51-4921-8b89-7e8d423caba0": {
     "name": "Gigantosaurus",
     "status": "supported"
+  },
+  "e8705df9-6439-4930-91b6-229f818559af": {
+    "name": "Simic Guildgate",
+    "status": "needs-review"
   },
   "ea384b0d-3091-4d50-b15f-1f6763647b7c": {
     "name": "Crusader of Odric",

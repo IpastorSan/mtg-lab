@@ -1,0 +1,64 @@
+{
+  "key": "b81a748b-f7a6-4ec4-8b18-40a1819745f6",
+  "name": "Sanguine Syphoner",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Vampire Warlock",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever this creature attacks, each opponent loses 1 life and you gain 1 life.",
+    "manaCost": "{1}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Vampire",
+      "Warlock"
+    ],
+    "power": "1",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature attacks, each opponent loses 1 life and you gain 1 life.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "loseLife",
+          "player": {
+            "kind": "eachOpponent"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        },
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d8cc687235b471d616b850c4ea38cd0de2dd0046ce2bbe436db9cccabd2df1e3"
+  }
+}

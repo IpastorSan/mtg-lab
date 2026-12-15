@@ -1,0 +1,39 @@
+{
+  "name": "Spectral Sailor has the characteristics it prints",
+  "card": "a8fdbcdf-479d-4582-9ad5-9fbd4c740c29",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "a8fdbcdf-479d-4582-9ad5-9fbd4c740c29",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flash"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

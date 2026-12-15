@@ -1,0 +1,69 @@
+{
+  "key": "a8fdbcdf-479d-4582-9ad5-9fbd4c740c29",
+  "name": "Spectral Sailor",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Spirit Pirate",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nFlying\n{3}{U}: Draw a card.",
+    "manaCost": "{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Spirit",
+      "Pirate"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flash",
+      "keyword": {
+        "kind": "flash"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "activated",
+      "text": "{3}{U}: Draw a card.",
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{3}{U}"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ],
+      "isManaAbility": false
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "b8fafa18177fe2ba45c712fe3be5dea9c9e2963817b77c2774649b2231763b30"
+  }
+}

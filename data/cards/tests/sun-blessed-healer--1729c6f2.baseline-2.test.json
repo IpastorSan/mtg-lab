@@ -1,0 +1,32 @@
+{
+  "name": "Sun-Blessed Healer has the characteristics it prints",
+  "card": "1729c6f2-2452-4fbc-a1bc-3e625f2ad8e1",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "1729c6f2-2452-4fbc-a1bc-3e625f2ad8e1",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "key": "5d1b0eee-3a7a-4f22-a40d-7658a368962a",
+  "name": "Ruby, Daring Tracker",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Legendary Creature — Human Scout",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Haste (This creature can attack and {T} as soon as it comes under your control.)\nWhenever Ruby attacks while you control a creature with power 4 or greater, Ruby gets +2/+2 until end of turn.\n{T}: Add {R} or {G}.",
+    "manaCost": "{R}{G}",
+    "colors": [
+      "G",
+      "R"
+    ],
+    "subtypes": [
+      "Human",
+      "Scout"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "1",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Haste",
+      "keyword": {
+        "kind": "haste"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever Ruby attacks while you control a creature with power 4 or greater, Ruby gets +2/+2 until end of turn.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "condition": {
+        "kind": "exists",
+        "selector": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "you"
+          },
+          "power": {
+            "op": "ge",
+            "value": {
+              "kind": "const",
+              "value": 4
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "self"
+          },
+          "power": {
+            "kind": "const",
+            "value": 2
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 2
+          },
+          "duration": "endOfTurn"
+        }
+      ]
+    },
+    {
+      "kind": "activated",
+      "text": "{T}: Add {R} or {G}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{R/G}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "525f68aada17c92d33a755115912fa8e7cff8bfac16115e5ab863c3a5d00a240"
+  }
+}

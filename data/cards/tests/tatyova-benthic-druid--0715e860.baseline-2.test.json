@@ -1,0 +1,25 @@
+{
+  "name": "Tatyova, Benthic Druid has the characteristics it prints",
+  "card": "0715e860-3b3b-4331-9718-207973e94fee",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "0715e860-3b3b-4331-9718-207973e94fee",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 3
+    }
+  ]
+}

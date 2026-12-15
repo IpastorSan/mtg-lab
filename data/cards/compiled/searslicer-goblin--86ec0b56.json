@@ -1,0 +1,67 @@
+{
+  "key": "86ec0b56-497f-481c-a03a-c4e64e8e7404",
+  "name": "Searslicer Goblin",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Goblin Warrior",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Raid — At the beginning of your end step, if you attacked this turn, create a 1/1 red Goblin creature token.",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin",
+      "Warrior"
+    ],
+    "power": "2",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Raid — At the beginning of your end step, if you attacked this turn, create a 1/1 red Goblin creature token.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "endStep",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "interveningIf": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "attacks",
+          "object": {
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:goblin",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "5e8e7582aa0085d9e438537288831b15c0e78d0a71f74fcbedeb26fb26c3d019"
+  }
+}

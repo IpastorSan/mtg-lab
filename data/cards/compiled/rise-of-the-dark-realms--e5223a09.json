@@ -1,0 +1,54 @@
+{
+  "key": "e5223a09-f732-4747-8914-e6546ab0ef4c",
+  "name": "Rise of the Dark Realms",
+  "printed": {
+    "manaValue": 9,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Put all creature cards from all graveyards onto the battlefield under your control.",
+    "manaCost": "{7}{B}{B}",
+    "colors": [
+      "B"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Put all creature cards from all graveyards onto the battlefield under your control.",
+      "effects": [
+        {
+          "kind": "forEach",
+          "bind": "card",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "zone": "graveyard"
+          },
+          "effects": [
+            {
+              "kind": "putOntoBattlefield",
+              "target": {
+                "kind": "var",
+                "name": "card"
+              },
+              "controller": {
+                "kind": "controller"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "e09aa0c5257a12275527db9cbff7d9a526fc6d17361c75349fc35fb6ca3838ad"
+  }
+}

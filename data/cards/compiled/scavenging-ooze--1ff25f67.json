@@ -1,0 +1,97 @@
+{
+  "key": "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67",
+  "name": "Scavenging Ooze",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Ooze",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.",
+    "manaCost": "{1}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Ooze"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.",
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{G}"
+        }
+      ],
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "zone": "graveyard"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "exile",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "matches",
+            "object": {
+              "kind": "target",
+              "index": 0
+            },
+            "selector": {
+              "types": [
+                "creature"
+              ]
+            }
+          },
+          "then": [
+            {
+              "kind": "addCounters",
+              "counter": "+1/+1",
+              "amount": {
+                "kind": "const",
+                "value": 1
+              },
+              "target": {
+                "kind": "self"
+              }
+            },
+            {
+              "kind": "gainLife",
+              "player": {
+                "kind": "controller"
+              },
+              "amount": {
+                "kind": "const",
+                "value": 1
+              }
+            }
+          ]
+        }
+      ],
+      "isManaAbility": false
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d1bc7f40ac70c803626b7ab74a107836f366a6ad86538eb4d0704450335fc6cf"
+  }
+}

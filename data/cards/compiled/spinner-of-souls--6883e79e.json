@@ -1,0 +1,82 @@
+{
+  "key": "6883e79e-0b4f-4fb8-aee3-a3905246a408",
+  "name": "Spinner of Souls",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Spider Spirit",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Reach\nWhenever another nontoken creature you control dies, you may reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.",
+    "manaCost": "{2}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Spider",
+      "Spirit"
+    ],
+    "power": "4",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Reach",
+      "keyword": {
+        "kind": "reach"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Whenever another nontoken creature you control dies, you may reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.",
+      "reason": "no effect reveals cards from the top of a library until one matches a selector",
+      "proposal": {
+        "name": "revealUntil",
+        "description": "Reveal cards from the top of a player's library until one matching a selector is revealed; put that one in a zone and the rest on the bottom in a random order.",
+        "exampleParams": {
+          "on": {
+            "kind": "dies",
+            "object": {
+              "types": [
+                "creature"
+              ],
+              "controller": {
+                "kind": "you"
+              },
+              "other": true,
+              "token": false
+            }
+          },
+          "optional": true,
+          "effects": [
+            {
+              "kind": "revealUntil",
+              "player": {
+                "kind": "controller"
+              },
+              "selector": {
+                "types": [
+                  "creature"
+                ]
+              },
+              "to": "hand",
+              "rest": "bottomRandom"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Whenever another nontoken creature you control dies, you may reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.: no effect reveals cards from the top of a library until one matches a selector"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "08587bd1e868f83ef8cb43e5a56cfe6725fde5df7d7898784aa807f7806c4d6d"
+  }
+}

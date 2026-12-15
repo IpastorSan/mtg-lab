@@ -1,0 +1,25 @@
+{
+  "name": "Strongbox Raider has the characteristics it prints",
+  "card": "ba5a2689-3578-4b1a-99d6-6b6d2356330e",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "ba5a2689-3578-4b1a-99d6-6b6d2356330e",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 2
+    }
+  ]
+}

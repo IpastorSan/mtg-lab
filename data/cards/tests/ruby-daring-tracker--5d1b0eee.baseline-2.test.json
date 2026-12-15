@@ -1,0 +1,32 @@
+{
+  "name": "Ruby, Daring Tracker has the characteristics it prints",
+  "card": "5d1b0eee-3a7a-4f22-a40d-7658a368962a",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "5d1b0eee-3a7a-4f22-a40d-7658a368962a",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "haste"
+      }
+    }
+  ]
+}

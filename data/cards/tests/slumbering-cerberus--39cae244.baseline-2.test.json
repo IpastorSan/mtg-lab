@@ -1,0 +1,25 @@
+{
+  "name": "Slumbering Cerberus has the characteristics it prints",
+  "card": "39cae244-96e1-4ea3-899a-3aa871cca31c",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "39cae244-96e1-4ea3-899a-3aa871cca31c",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 2
+    }
+  ]
+}

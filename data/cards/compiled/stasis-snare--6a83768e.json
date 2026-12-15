@@ -1,0 +1,66 @@
+{
+  "key": "6a83768e-672e-4fec-8931-853f5e96d43d",
+  "name": "Stasis Snare",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Enchantment",
+    "types": [
+      "enchantment"
+    ],
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield.",
+    "manaCost": "{1}{W}{W}",
+    "colors": [
+      "W"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flash",
+      "keyword": {
+        "kind": "flash"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "opponent"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "exile",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "until": "sourceLeaves"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "043f62195ec9c0af4f7c0b70d244558618bce9c5837c9567e984f1d54e71de1f"
+  }
+}

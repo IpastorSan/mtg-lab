@@ -1,0 +1,32 @@
+{
+  "name": "Siege Dragon has the characteristics it prints",
+  "card": "206539a6-0e60-4986-bc57-c2b89e08b9f2",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "206539a6-0e60-4986-bc57-c2b89e08b9f2",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 5
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}
