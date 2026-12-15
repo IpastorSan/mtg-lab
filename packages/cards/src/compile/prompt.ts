@@ -62,7 +62,7 @@ export const PROMPT_DIR = join(import.meta.dirname, '..', '..', 'prompts');
  * Five, covering one shape each: a keyword creature, a targeted spell, an Aura's
  * statics, a spell that makes a token, and a dies-trigger.
  */
-const EXAMPLE_CARDS = [
+export const EXAMPLE_CARDS = [
   'serra-angel',
   'shock',
   'pacifism',

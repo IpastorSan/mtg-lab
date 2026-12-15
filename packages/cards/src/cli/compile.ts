@@ -31,8 +31,7 @@ import {
   DEFAULT_MODEL,
   MODEL_PRICES,
 } from '../compile/compiler.js';
-import { bundleDirName, writeAgentBundles } from '../compile/agent-bundles.js';
-import { buildBundle, withFewShots } from '../compile/bundle.js';
+import { agentBundleItems, bundleDirName, writeAgentBundles } from '../compile/agent-bundles.js';
 import { loadCorpus, type CompiledCorpus } from '../compile/corpus.js';
 import { distinctCards, readDeck } from '../compile/decks.js';
 import {
@@ -370,19 +369,7 @@ function exportBundles(
   outcomes: readonly CardOutcome[],
   context: { source: CardSource; corpus: CompiledCorpus; dryRun: boolean },
 ): string {
-  const items = outcomes
-    .filter((outcome) => outcome.route === 'would-ask')
-    .flatMap((outcome) => {
-      const input = context.source.get(outcome.name);
-      return input === null
-        ? []
-        : [
-            {
-              bundle: withFewShots(buildBundle(input), context.corpus),
-              blockers: outcome.blockers,
-            },
-          ];
-    });
+  const items = agentBundleItems(outcomes, context.source, context.corpus);
   const names = items.map((item) =>
     bundleDirName(item.bundle.input.name, item.bundle.input.oracleId),
   );

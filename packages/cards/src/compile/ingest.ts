@@ -28,7 +28,12 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { join, relative } from 'node:path';
 
-import { cardDefViolations, type CardDef, type Violation } from '@mtg-lab/engine-client';
+import {
+  cardDefViolations,
+  schemaBundle,
+  type CardDef,
+  type Violation,
+} from '@mtg-lab/engine-client';
 
 import {
   BUNDLE_FILE,
@@ -104,7 +109,7 @@ export function checkAgentCard(
   schemaVersion: number,
 ): Checked {
   const shape = cardDefViolations(parsed);
-  if (shape.length > 0) return { card: null, violations: shape };
+  if (shape.length > 0) return { card: null, violations: [...inventedKinds(parsed), ...shape] };
   const written = parsed as CardDef;
 
   const meta = metaFrom(agentMetaOptions(sourceHash(input), schemaVersion));
@@ -130,6 +135,35 @@ export function checkAgentCard(
   const violations = [...copied, ...oracleTextViolations(written.abilities, input.oracleText)];
   if (violations.length > 0) return { card: null, violations };
   return { card: assembleCard(input, written.abilities, meta), violations: [] };
+}
+
+/** Every `kind` the schema spells anywhere, for naming an invented one. */
+let knownKinds: ReadonlySet<string> | undefined;
+
+/**
+ * The `kind`s in a card that the vocabulary has never heard of, by path.
+ *
+ * `ajv` does report them, but as a `oneOf` miss against every variant at once —
+ * a dozen lines per bad `kind`, none of which says "this word is made up". This
+ * goes first so the line that names the problem is the one that is read.
+ */
+export function inventedKinds(value: unknown, path = ''): Violation[] {
+  knownKinds ??= new Set(
+    [...JSON.stringify(schemaBundle().cardDef).matchAll(/"kind":\{[^{}]*"const":"([^"]+)"/g)].map(
+      (match) => match[1] ?? '',
+    ),
+  );
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => inventedKinds(item, `${path}[${String(index)}]`));
+  }
+  if (value === null || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, inner]) => {
+    const at = path === '' ? key : `${path}.${key}`;
+    if (key === 'kind' && typeof inner === 'string' && !knownKinds?.has(inner)) {
+      return [{ path: at, message: `${JSON.stringify(inner)} is not a kind in the vocabulary` }];
+    }
+    return inventedKinds(inner, at);
+  });
 }
 
 /**
