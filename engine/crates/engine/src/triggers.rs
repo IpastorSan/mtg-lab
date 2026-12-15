@@ -260,13 +260,13 @@ fn occurrences(
             let Some(watched) = watched else { return Vec::new() };
             // A source is described wherever it is: a burn spell deals its
             // damage from the stack, and "a source you control" means it too.
-            let selector =
-                if dealt && it.object.zone.is_none() && world.object(watched).zone == Zone::Stack {
-                    &ObjectSelector { zone: Some(Zone::Stack), ..it.object.clone() }
-                } else {
-                    &it.object
-                };
-            if !object_matches(selector, watched) {
+            let matched = if dealt && it.object.zone.is_none() {
+                layers::matches_fields(cards, world, scope, &it.object, watched, !scope.printed)
+                    .unwrap_or(false)
+            } else {
+                object_matches(&it.object, watched)
+            };
+            if !matched {
                 return Vec::new();
             }
             let mut env = Env::new();

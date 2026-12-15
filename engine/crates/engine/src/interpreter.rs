@@ -181,11 +181,12 @@ impl Run<'_> {
             // CR 120.3: another object deals it, with its own abilities and its
             // own controller; one that has left deals nothing.
             Some(dealer) => match self.objects(dealer)?.first() {
-                Some(&id) => DamageSource::new(
-                    self.state.object(id).reference(),
+                Some(&id) => DamageSource::of(
+                    self.cards,
+                    self.state,
+                    Some(id),
                     controller_of(self.state, id),
-                    &characteristics(self.cards, self.state, id)?,
-                ),
+                )?,
                 None => return Ok(Flow::Next),
             },
         };

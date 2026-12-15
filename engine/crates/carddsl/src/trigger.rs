@@ -146,8 +146,8 @@ pub struct DamageEvent {
     /// What dealt or was dealt the damage, depending on the variant.
     ///
     /// For `dealsDamage` this is the source, wherever it is: a selector with no
-    /// `zone` also matches a spell on the stack, so "a source you control"
-    /// counts the controller's burn spells.
+    /// `zone` matches it in any zone, so "a source you control" counts the
+    /// controller's burn spells on the stack too.
     #[serde(default)]
     pub object: ObjectSelector,
     /// Whether only combat damage counts.

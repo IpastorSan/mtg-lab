@@ -243,21 +243,25 @@ fn spell_ability(ability: &Ability) -> Option<&carddsl::ability::SpellAbility> {
 }
 
 /// The modes of a spell or of one of a card's abilities, when it is modal.
-fn modal_of(card: &CardDef, ability: Option<usize>) -> Option<Modal> {
+///
+/// Read off the printed abilities: [`abilities_of`] keeps their indices and
+/// only appends what keywords grant, and no keyword grants a modal ability.
+fn modal_of(card: &CardDef, ability: Option<usize>) -> Option<&Modal> {
     match ability {
-        Some(index) => abilities_of(card).get(index).and_then(|it| it.modal().cloned()),
-        None => card.abilities.iter().find(|it| matches!(it, Ability::Spell(_)))?.modal().cloned(),
+        Some(index) => card.abilities.get(index)?.modal(),
+        None => card.abilities.iter().find(|it| matches!(it, Ability::Spell(_)))?.modal(),
     }
 }
 
-/// The memory key the nth chosen mode is remembered under.
-fn mode_key(nth: usize) -> String {
-    format!("mode:{nth}")
-}
+/// What a mode's option id, and the memory key of the nth chosen mode, start
+/// with: `mode:1`.
+pub const MODE_PREFIX: &str = "mode:";
 
-/// The option id a mode is offered and answered by.
-fn mode_id(index: usize) -> String {
-    format!("mode:{index}")
+/// The option id a mode is offered and answered by, and the memory key the
+/// nth chosen mode is remembered under: the same shape, `mode:<n>`.
+#[must_use]
+pub fn mode_id(n: usize) -> String {
+    format!("{MODE_PREFIX}{n}")
 }
 
 /// The modes a stack object chose, in printed order (CR 700.2).
@@ -267,7 +271,7 @@ fn mode_id(index: usize) -> String {
 #[must_use]
 pub fn chosen_modes(memory: &Env) -> Vec<usize> {
     (0..)
-        .map_while(|nth| match memory.get(&mode_key(nth)) {
+        .map_while(|nth| match memory.get(&mode_id(nth)) {
             Some(EnvValue::Number { value }) => usize::try_from(*value).ok(),
             _ => None,
         })
@@ -320,7 +324,7 @@ fn targets_allow(
 ) -> Result<bool, EngineError> {
     match modal_of(card, ability) {
         Some(modal) => {
-            Ok(available_modes(cards, state, player, source, &modal)?.len() >= modal.min as usize)
+            Ok(available_modes(cards, state, player, source, modal)?.len() >= modal.min as usize)
         }
         None => all_targets_available(cards, state, player, source, &target_specs(card, ability)),
     }
@@ -771,7 +775,7 @@ pub fn advance_casting(
         match casting.stage {
             CastStage::Modes => match modal_of(&card, casting.ability) {
                 None => set_stage(state, after_modes(&casting)),
-                Some(modal) => match ask_for_modes(cards, state, &casting, &modal)? {
+                Some(modal) => match ask_for_modes(cards, state, &casting, modal)? {
                     Modes::Asked => return Ok(()),
                     Modes::Chosen => set_stage(state, after_modes(&casting)),
                     // CR 603.3c: a modal trigger with no mode it could
@@ -874,7 +878,7 @@ fn ask_for_modes(
     let source = source_of(state, casting.object);
     let available = available_modes(cards, state, casting.player, source, modal)?;
     let min = modal.min as usize;
-    if available.len() < min || available.is_empty() {
+    if available.len() < min {
         return Ok(Modes::None);
     }
     if available.len() == min {
@@ -904,7 +908,7 @@ fn remember_modes(state: &mut GameState, object: ObjectId, modes: &[usize]) {
     let memory = &mut state.object_mut(object).memory;
     for (nth, index) in sorted.into_iter().enumerate() {
         let value = i32::try_from(index).unwrap_or(i32::MAX);
-        memory.insert(mode_key(nth), EnvValue::Number { value });
+        memory.insert(mode_id(nth), EnvValue::Number { value });
     }
 }
 
@@ -941,7 +945,7 @@ pub(crate) fn modes_in(
     distinct_offered(&request.options, ids, span, "modes", "CR 700.2d")?;
     ids.iter()
         .map(|id| {
-            id.strip_prefix("mode:").and_then(|it| it.parse::<usize>().ok()).ok_or_else(|| {
+            id.strip_prefix(MODE_PREFIX).and_then(|it| it.parse::<usize>().ok()).ok_or_else(|| {
                 EngineError::IllegalDecision {
                     id: id.clone(),
                     reason: format!("{id} is not a mode id"),
@@ -1596,12 +1600,13 @@ fn push_mode_frames(
     for index in chosen_modes(env) {
         let Some(mode) = modal.modes.get(index) else { continue };
         let mut own = shared.clone();
-        for slot in 0..u32::try_from(mode.targets.len()).unwrap_or(u32::MAX) {
+        let slots = u32::try_from(mode.targets.len()).unwrap_or(u32::MAX);
+        for slot in 0..slots {
             if let Some(chosen) = env.get(&target_key(offset + slot)) {
                 own.insert(target_key(slot), chosen.clone());
             }
         }
-        offset += u32::try_from(mode.targets.len()).unwrap_or(u32::MAX);
+        offset += slots;
         frames.push(Frame::for_source(mode.effects.clone(), controller, source, own));
     }
     state.frames.extend(frames.into_iter().rev());

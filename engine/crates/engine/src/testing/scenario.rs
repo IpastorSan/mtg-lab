@@ -310,7 +310,12 @@ impl<'a> Runner<'a> {
                     }
                     let ids = modes
                         .iter()
-                        .map(|mode| self.choice_named(&format!("mode:{mode}"), &request.options))
+                        .map(|mode| {
+                            self.choice_named(
+                                &crate::cast::mode_id(*mode as usize),
+                                &request.options,
+                            )
+                        })
                         .collect::<Result<Vec<_>, _>>()?;
                     Decision::ChooseMode(crate::decision::IdsDecision { ids })
                 }
