@@ -1477,6 +1477,14 @@ export type TargetSpec =
        * What the chosen object has to be.
        */
       selector: ObjectSelector;
+      /**
+       * "Up to N target …": the player chooses between none and this many
+       * different objects, and `{"kind": "target", "index": i}` then names all
+       * of them — an effect on it happens to each. Absent means exactly one.
+       * A slot with nothing to choose never stops the spell being cast, and one
+       * left empty is not a target the spell can lose (CR 115.3, 608.2b).
+       */
+      upTo?: number | null;
     }
   | {
       kind: "player";

@@ -223,6 +223,33 @@ pub enum TargetSpec {
 pub struct ObjectTarget {
     /// What the chosen object has to be.
     pub selector: ObjectSelector,
+    /// "Up to N target …": the player chooses between none and this many
+    /// different objects, and `{"kind": "target", "index": i}` then names all
+    /// of them — an effect on it happens to each. Absent means exactly one.
+    /// A slot with nothing to choose never stops the spell being cast, and one
+    /// left empty is not a target the spell can lose (CR 115.3, 608.2b).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub up_to: Option<std::num::NonZeroU32>,
+}
+
+impl ObjectTarget {
+    /// The fewest and most objects this slot is filled with.
+    #[must_use]
+    pub fn counts(&self) -> (u32, u32) {
+        self.up_to.map_or((1, 1), |most| (0, most.get()))
+    }
+}
+
+impl TargetSpec {
+    /// The fewest and most things this slot is filled with: one and one,
+    /// except for an "up to" object slot.
+    #[must_use]
+    pub fn counts(&self) -> (u32, u32) {
+        match self {
+            Self::Object(it) => it.counts(),
+            Self::Player(_) | Self::Any => (1, 1),
+        }
+    }
 }
 
 /// Choose a player.

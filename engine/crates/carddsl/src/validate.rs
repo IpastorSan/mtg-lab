@@ -871,7 +871,10 @@ mod tests {
         let ability = Ability::Spell(SpellAbility {
             modal: None,
             text: "Destroy it.".to_owned(),
-            targets: vec![TargetSpec::Object(ObjectTarget { selector: ObjectSelector::default() })],
+            targets: vec![TargetSpec::Object(ObjectTarget {
+                selector: ObjectSelector::default(),
+                up_to: None,
+            })],
             additional_costs: Vec::new(),
             effects: vec![Effect::Destroy(crate::effect::Destroy {
                 target: Ref::Var(VarRef { name: "chosen".to_owned() }),
@@ -938,6 +941,7 @@ mod tests {
             modal: None,
             text: "Destroy target creature.".to_owned(),
             targets: vec![TargetSpec::Object(ObjectTarget {
+                up_to: None,
                 selector: ObjectSelector { this: Some(true), ..ObjectSelector::default() },
             })],
             additional_costs: Vec::new(),
@@ -965,6 +969,7 @@ mod tests {
             ..ObjectSelector::default()
         };
         spell.targets = vec![TargetSpec::Object(ObjectTarget {
+            up_to: None,
             selector: ObjectSelector { any_of: vec![alternative], ..ObjectSelector::default() },
         })];
         let violations = validate(&card(&[], vec![Ability::Spell(spell)]));

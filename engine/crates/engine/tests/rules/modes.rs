@@ -168,6 +168,7 @@ fn a_modal_trigger_chooses_its_mode_as_it_goes_on_the_stack() {
                 mode(
                     "Put two +1/+1 counters on target creature you control.",
                     vec![carddsl::selector::TargetSpec::Object(carddsl::selector::ObjectTarget {
+                        up_to: None,
                         selector: carddsl::selector::ObjectSelector {
                             types: vec![CardType::Creature],
                             controller: Some(PlayerSelector::You),

@@ -367,7 +367,7 @@ fn bounce_on_arrival(table: &mut Table) -> String {
         2,
         vec![Ability::Triggered(carddsl::ability::TriggeredAbility {
             modal: None,
-            targets: vec![TargetSpec::Object(ObjectTarget { selector: theirs })],
+            targets: vec![TargetSpec::Object(ObjectTarget { selector: theirs, up_to: None })],
             ..arrival
         })],
     ))

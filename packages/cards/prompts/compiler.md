@@ -79,6 +79,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
 14. **"Non-" is an `excluding` field.** "Nonland permanent" is `{"excludingTypes": ["land"]}`,
     "non-Bear creature" `{"types": ["creature"], "excludingSubtypes": ["Bear"]}`, "creature without
     flying" `{"types": ["creature"], "excludingKeywords": [{"kind": "flying"}]}`.
+15. **"Up to N target …" is `upTo: N` on the object target.** The player picks none to N different
+    objects, and that one `{"kind": "target", "index": i}` names them all: one `addCounters` on it puts
+    a counter on each. Plain "target" is exactly one and has no `upTo`; "up to one target" is
+    `upTo: 1`.
 
 ## Worked examples
 

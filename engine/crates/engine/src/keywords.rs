@@ -94,6 +94,7 @@ fn equip_ability(cost: &[Cost]) -> Ability {
         text: format!("{EQUIP} (attach to target creature you control)"),
         costs: cost.to_vec(),
         targets: vec![TargetSpec::Object(ObjectTarget {
+            up_to: None,
             selector: ObjectSelector {
                 zone: Some(Zone::Battlefield),
                 controller: Some(PlayerSelector::You),

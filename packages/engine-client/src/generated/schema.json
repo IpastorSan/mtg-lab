@@ -4887,6 +4887,14 @@
                   }
                 ],
                 "description": "What the chosen object has to be."
+              },
+              "upTo": {
+                "description": "\"Up to N target …\": the player chooses between none and this many\ndifferent objects, and `{\"kind\": \"target\", \"index\": i}` then names all\nof them — an effect on it happens to each. Absent means exactly one.\nA slot with nothing to choose never stops the spell being cast, and one\nleft empty is not a target the spell can lose (CR 115.3, 608.2b).",
+                "minimum": 1,
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "required": [

@@ -366,6 +366,12 @@ fn validate(pending: &Pending, decision: &Decision) -> Result<Action, EngineErro
         (DecisionRequest::ChooseMode(request), Decision::ChooseMode(answer)) => {
             cast::modes_in(request, &answer.ids).map(|_| Action::Resume)
         }
+        // So is an "up to" target answer: how many, and whether one is twice.
+        (DecisionRequest::ChooseTargets(request), Decision::ChooseTargets(answer))
+            if cast::is_up_to(request) =>
+        {
+            cast::targets_in(request, &answer.ids).map(|()| Action::Resume)
+        }
         // Every other kind was parked by a cast or by a frame, which is the only
         // code that knows what shape of answer it asked for.
         _ => Ok(Action::Resume),

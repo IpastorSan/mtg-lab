@@ -106,6 +106,7 @@ Ability  = Keyword{keyword, params?} | Spell{targets?, additional_costs?, effect
          (modal = {min = 1, max = 1, modes: [{text, targets?, effects}]}: chosen before targets, CR 700.2; a mode's Target{index} counts in its own targets)
          | Static{effect: StaticEffect, condition?} | Replacement{event, condition?, replace_with: Vec<Effect> | Prevent}
          | Unsupported{text, reason, proposal?{name, description, example_params}}
+TargetSpec = Object{selector, upTo?} | Player{who} | Any   (upTo = N: none to N different objects, one Target{index} naming them all)
 Ref      = Self | Controller | Opponent | EachPlayer | EachOpponent | Target{index} | Triggered{var} | Enchanted | Equipped | Var{name} | TargetController…
 ObjectSelector { zone?, controller?, types?, subtypes?, supertypes?, colors?, keywords?, excludingTypes?, excludingSubtypes?, excludingKeywords?, anyOf?: [ObjectSelector], tapped?, token?, attacking?, other?, self?, power/toughness/mana_value cmp?, with_counters?, named?, entered_this_turn?, attached_to? }
 Amount   = Const(n) | X | Var | Count{of} | CountersOn | PowerOf | Life | HandSize | TriggeredAmount | Add/Sub/Mul/Max/Min | Half

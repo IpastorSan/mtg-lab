@@ -24,6 +24,7 @@ mod selectors;
 mod state_based;
 mod support;
 mod triggers;
+mod up_to;
 
 /// The fixtures are cards, so they have to be cards the engine would load.
 ///

@@ -605,6 +605,7 @@ pub fn target_creature() -> carddsl::selector::TargetSpec {
 /// "Target <type>", for the other half.
 pub fn target_object(card_type: CardType) -> carddsl::selector::TargetSpec {
     carddsl::selector::TargetSpec::Object(carddsl::selector::ObjectTarget {
+        up_to: None,
         selector: carddsl::selector::ObjectSelector { types: vec![card_type], ..selector() },
     })
 }

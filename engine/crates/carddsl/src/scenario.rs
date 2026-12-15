@@ -256,7 +256,8 @@ pub struct CastStep {
     pub modes: Vec<u32>,
     /// What it targets, in the order the spell asks: a label for an object, or
     /// `"player:0"` for a seat. For a modal spell, the chosen modes' targets
-    /// one after the other, in the modes' printed order.
+    /// one after the other, in the modes' printed order. An "up to" slot takes
+    /// the one label given for it; one with no label left is a `decide` step's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<String>,
     /// The value to choose for `{X}`.

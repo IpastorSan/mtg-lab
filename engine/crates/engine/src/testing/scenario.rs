@@ -316,6 +316,11 @@ impl<'a> Runner<'a> {
                 }
                 Some(DecisionRequest::ChooseTargets(request)) => {
                     let index = request.index as usize;
+                    // An "up to" slot the step names nothing for is for a
+                    // `decide` step to fill, with as many as it likes.
+                    if crate::cast::is_up_to(request) && targets.get(index).is_none() {
+                        return Ok(());
+                    }
                     let wanted = targets.get(index).ok_or_else(|| {
                         format!(
                             "the spell asks for target {index} and the step names {} target(s)",

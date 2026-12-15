@@ -17,7 +17,7 @@ const ANTHEM: &str = "fixture:anthem-of-champions";
 fn destroy(table: &mut Table, selector: ObjectSelector) -> engine::state::ObjectId {
     let key = table.define(test_instant(
         "test:destroy",
-        vec![TargetSpec::Object(ObjectTarget { selector })],
+        vec![TargetSpec::Object(ObjectTarget { selector, up_to: None })],
         vec![Effect::Destroy(Destroy { target: target(0) })],
     ));
     table.hand(YOU, &key)

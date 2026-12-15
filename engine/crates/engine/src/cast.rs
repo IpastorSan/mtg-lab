@@ -228,7 +228,9 @@ pub fn target_specs(card: &CardDef, ability: Option<usize>) -> Vec<TargetSpec> {
     }
     layers::enchant_selectors(card)
         .into_iter()
-        .map(|selector| TargetSpec::Object(ObjectTarget { selector: selector.clone() }))
+        .map(|selector| {
+            TargetSpec::Object(ObjectTarget { selector: selector.clone(), up_to: None })
+        })
         .collect()
 }
 
@@ -546,7 +548,7 @@ fn all_targets_available(
     specs: &[TargetSpec],
 ) -> Result<bool, EngineError> {
     for spec in specs {
-        if legal_targets(cards, state, player, source, spec)?.is_empty() {
+        if spec.counts().0 > 0 && legal_targets(cards, state, player, source, spec)?.is_empty() {
             return Ok(false);
         }
     }
@@ -798,12 +800,14 @@ pub fn advance_casting(
                 let memory = &state.object(casting.object).memory;
                 let specs = chosen_specs(&card, casting.ability, memory);
                 match specs.get(index as usize) {
-                    Some(spec) => {
-                        if !ask_for_targets(cards, state, &casting, index, spec)? {
+                    Some(spec) => match ask_for_targets(cards, state, &casting, index, spec)? {
+                        Slot::Asked => return Ok(()),
+                        Slot::Empty => set_stage(state, CastStage::Targets { index: index + 1 }),
+                        Slot::Unfillable => {
                             remove_untargeted_trigger(cards, state, events, &casting);
+                            return Ok(());
                         }
-                        return Ok(());
-                    }
+                    },
                     None => set_stage(state, CastStage::Pay),
                 }
             }
@@ -904,31 +908,63 @@ fn remember_modes(state: &mut GameState, object: ObjectId, modes: &[usize]) {
     }
 }
 
+/// Check a many-ids answer: as many as `min..=max`, all on offer, none twice.
+fn distinct_offered(
+    offered: &[Choice],
+    ids: &[String],
+    (min, max): (u32, u32),
+    what: &str,
+    twice: &str,
+) -> Result<(), EngineError> {
+    let illegal = |reason: String| EngineError::IllegalDecision { id: ids.join(","), reason };
+    let count = u32::try_from(ids.len()).unwrap_or(u32::MAX);
+    if count < min || count > max {
+        return Err(illegal(format!("choose between {min} and {max} {what}")));
+    }
+    for (nth, id) in ids.iter().enumerate() {
+        if !offered.iter().any(|it| it.id == *id) {
+            return Err(illegal(format!("{id} is not one of the {what} offered")));
+        }
+        if ids[..nth].contains(id) {
+            return Err(illegal(format!("{id} is chosen twice ({twice})")));
+        }
+    }
+    Ok(())
+}
+
 /// Read a mode answer: distinct ids, all on offer, as many as the request said.
 pub(crate) fn modes_in(
     request: &ChooseModeRequest,
     ids: &[String],
 ) -> Result<Vec<usize>, EngineError> {
-    let illegal = |reason: String| EngineError::IllegalDecision { id: ids.join(","), reason };
-    let count = u32::try_from(ids.len()).unwrap_or(u32::MAX);
-    if count < request.min || count > request.max {
-        return Err(illegal(format!("choose between {} and {} modes", request.min, request.max)));
-    }
-    let mut chosen = Vec::new();
-    for id in ids {
-        if !request.options.iter().any(|it| it.id == *id) {
-            return Err(illegal(format!("{id} is not one of the modes offered")));
-        }
-        let index = id
-            .strip_prefix("mode:")
-            .and_then(|it| it.parse::<usize>().ok())
-            .ok_or_else(|| illegal(format!("{id} is not a mode id")))?;
-        if chosen.contains(&index) {
-            return Err(illegal(format!("{id} is chosen twice (CR 700.2d)")));
-        }
-        chosen.push(index);
-    }
-    Ok(chosen)
+    let span = (request.min, request.max);
+    distinct_offered(&request.options, ids, span, "modes", "CR 700.2d")?;
+    ids.iter()
+        .map(|id| {
+            id.strip_prefix("mode:").and_then(|it| it.parse::<usize>().ok()).ok_or_else(|| {
+                EngineError::IllegalDecision {
+                    id: id.clone(),
+                    reason: format!("{id} is not a mode id"),
+                }
+            })
+        })
+        .collect()
+}
+
+/// Read a target answer for an "up to" slot: distinct objects, all on offer,
+/// no more than the slot holds (CR 115.3: one object is not chosen twice for
+/// the same word "target").
+pub(crate) fn targets_in(
+    request: &ChooseTargetsRequest,
+    ids: &[String],
+) -> Result<(), EngineError> {
+    let span = (request.min, request.max);
+    distinct_offered(&request.legal, ids, span, "targets", "CR 115.3")
+}
+
+/// Whether a target request is for an "up to" slot rather than exactly one.
+pub(crate) const fn is_up_to(request: &ChooseTargetsRequest) -> bool {
+    !(request.min == 1 && request.max == 1)
 }
 
 /// Ask for a value for `{X}`.
@@ -993,24 +1029,41 @@ fn ask_for_additional(
 /// The option id that takes a kicker.
 pub const KICKER: &str = "kicker";
 
+/// What asking for one target slot came to.
+enum Slot {
+    /// A question was parked.
+    Asked,
+    /// An "up to" slot with nothing to choose, bound as chosen-nothing.
+    Empty,
+    /// A trigger's required slot with nothing to choose.
+    Unfillable,
+}
+
 /// Ask for one target slot.
 ///
-/// `false` when a trigger has nothing it could target, and nothing was asked:
-/// a request with an empty `legal` list has no answer `one_of` would take. A
-/// spell never gets here empty-handed, because [`begin`] refuses one whose
-/// targets are not all available (CR 601.2c) — a trigger nobody chose to put
-/// on the stack has no such gate in front of it.
+/// A required slot with nothing legal is [`Slot::Unfillable`], and nothing is
+/// asked: a request with an empty `legal` list has no answer `one_of` would
+/// take. A spell never gets there, because [`begin`] refuses one whose
+/// required targets are not all available (CR 601.2c) — a trigger nobody
+/// chose to put on the stack has no such gate in front of it. An "up to" slot
+/// with nothing legal is simply left empty.
 fn ask_for_targets(
     cards: &CardIndex,
     state: &mut GameState,
     casting: &Casting,
     index: u32,
     spec: &TargetSpec,
-) -> Result<bool, EngineError> {
+) -> Result<Slot, EngineError> {
     let source = source_of(state, casting.object);
     let targets = legal_targets(cards, state, casting.player, source, spec)?;
+    let (min, max) = spec.counts();
+    if targets.is_empty() && min == 0 {
+        let empty = EnvValue::Objects { objects: Vec::new() };
+        state.object_mut(casting.object).memory.insert(target_key(index), empty);
+        return Ok(Slot::Empty);
+    }
     if targets.is_empty() && casting.trigger {
-        return Ok(false);
+        return Ok(Slot::Unfillable);
     }
     let legal = targets
         .iter()
@@ -1022,10 +1075,10 @@ fn ask_for_targets(
         source,
         index,
         legal,
-        min: 1,
-        max: 1,
+        min,
+        max: max.min(u32::try_from(targets.len()).unwrap_or(u32::MAX)),
     }));
-    Ok(true)
+    Ok(Slot::Asked)
 }
 
 /// CR 603.3d: a triggered ability with no legal choice for a target is removed
@@ -1174,23 +1227,39 @@ pub fn resume(
             set_stage(state, CastStage::Targets { index: 0 });
         }
         (DecisionRequest::ChooseTargets(request), Decision::ChooseTargets(answer)) => {
-            let chosen = one_of(&request.legal, &answer.ids)?;
-            let target = target_in_id(state, &chosen)?;
-            state
-                .object_mut(casting.object)
-                .memory
-                .insert(target_key(request.index), target.env_value());
+            let (chosen, value) = if is_up_to(request) {
+                targets_in(request, &answer.ids)?;
+                let chosen = answer.ids.iter().map(|id| target_in_id(state, id)).collect::<Result<
+                    Vec<_>,
+                    _,
+                >>(
+                )?;
+                let objects = chosen
+                    .iter()
+                    .filter_map(|it| match it {
+                        Target::Object(object) => Some(*object),
+                        Target::Player(_) => None,
+                    })
+                    .collect();
+                (chosen, EnvValue::Objects { objects })
+            } else {
+                let target = target_in_id(state, &one_of(&request.legal, &answer.ids)?)?;
+                (vec![target], target.env_value())
+            };
+            state.object_mut(casting.object).memory.insert(target_key(request.index), value);
             // CR 603.2: "whenever this becomes the target of a spell" — ward is
             // built on it — is announced as the choice is made, not later.
-            if let Target::Object(object) = target {
-                let source = state.object(casting.object).reference();
-                let player = casting.player;
-                events::emit(
-                    cards,
-                    state,
-                    events,
-                    GameEvent::BecameTarget { object, source, player },
-                );
+            for target in chosen {
+                if let Target::Object(object) = target {
+                    let source = state.object(casting.object).reference();
+                    let player = casting.player;
+                    events::emit(
+                        cards,
+                        state,
+                        events,
+                        GameEvent::BecameTarget { object, source, player },
+                    );
+                }
             }
             set_stage(state, CastStage::Targets { index: request.index + 1 });
         }
@@ -1415,7 +1484,7 @@ pub fn resolve_top(
 
     // CR 608.2b: a spell or ability with targets, none of which is still legal,
     // is removed from the stack without doing anything at all.
-    if !specs.is_empty() && !any_target_legal(cards, state, id, controller, &specs, &env)? {
+    if all_targets_illegal(cards, state, id, controller, &specs, &env)? {
         let object = state.object(id).reference();
         events::emit(cards, state, events, GameEvent::Fizzled { object });
         state.resolving = Some(id);
@@ -1546,8 +1615,10 @@ fn memory_env(state: &GameState, id: ObjectId) -> Env {
     state.object(id).memory.clone()
 }
 
-/// Whether at least one of a spell's targets is still legal (CR 608.2b).
-fn any_target_legal(
+/// Whether a spell chose targets and every one of them is now illegal, which
+/// is what makes it do nothing (CR 608.2b). One whose "up to" slots were all
+/// left empty has no targets to lose.
+fn all_targets_illegal(
     cards: &CardIndex,
     state: &GameState,
     id: ObjectId,
@@ -1556,19 +1627,27 @@ fn any_target_legal(
     env: &Env,
 ) -> Result<bool, EngineError> {
     let source = source_ref(state, id).and_then(|it| state.resolve(it)).map_or(id, |it| it.id);
+    let mut chose_any = false;
     for (index, spec) in specs.iter().enumerate() {
         let key = target_key(u32::try_from(index).unwrap_or(u32::MAX));
         let chosen = match env.get(&key) {
-            Some(EnvValue::Object { object }) => Target::Object(*object),
-            Some(EnvValue::Player { player }) => Target::Player(*player),
+            Some(EnvValue::Object { object }) => vec![Target::Object(*object)],
+            Some(EnvValue::Objects { objects }) => {
+                objects.iter().map(|it| Target::Object(*it)).collect()
+            }
+            Some(EnvValue::Player { player }) => vec![Target::Player(*player)],
             _ => continue,
         };
+        if chosen.is_empty() {
+            continue;
+        }
+        chose_any = true;
         let legal = legal_targets(cards, state, controller, Some(source), spec)?;
-        if legal.contains(&chosen) {
-            return Ok(true);
+        if chosen.iter().any(|it| legal.contains(it)) {
+            return Ok(false);
         }
     }
-    Ok(false)
+    Ok(chose_any)
 }
 
 /// A permanent spell resolves: it becomes a permanent (CR 608.3).
