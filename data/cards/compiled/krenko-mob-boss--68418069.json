@@ -1,0 +1,64 @@
+{
+  "key": "68418069-f615-40ef-ae0d-764192acae00",
+  "name": "Krenko, Mob Boss",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Legendary Creature — Goblin Warrior",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{T}: Create X 1/1 red Goblin creature tokens, where X is the number of Goblins you control.",
+    "manaCost": "{2}{R}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin",
+      "Warrior"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "3",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{T}: Create X 1/1 red Goblin creature tokens, where X is the number of Goblins you control.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:goblin",
+          "count": {
+            "kind": "count",
+            "of": {
+              "subtypes": [
+                "Goblin"
+              ],
+              "controller": {
+                "kind": "you"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "358f81e4be3389a6b3dadaed8e44617196af8ab3130b462d7128a41e79a870ef"
+  }
+}

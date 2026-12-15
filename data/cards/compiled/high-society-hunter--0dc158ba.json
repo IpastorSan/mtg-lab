@@ -1,0 +1,140 @@
+{
+  "key": "0dc158ba-7ec8-4558-91f5-0a87ef8380d4",
+  "name": "High-Society Hunter",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Vampire Noble",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhenever this creature attacks, you may sacrifice another creature. If you do, put a +1/+1 counter on this creature.\nWhenever another nontoken creature dies, draw a card.",
+    "manaCost": "{3}{B}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Vampire",
+      "Noble"
+    ],
+    "power": "5",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature attacks, you may sacrifice another creature. If you do, put a +1/+1 counter on this creature.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "exists",
+            "selector": {
+              "types": [
+                "creature"
+              ],
+              "controller": {
+                "kind": "you"
+              },
+              "other": true
+            }
+          },
+          "then": [
+            {
+              "kind": "may",
+              "prompt": "Sacrifice another creature to put a +1/+1 counter on this creature?",
+              "effects": [
+                {
+                  "kind": "choose",
+                  "player": {
+                    "kind": "controller"
+                  },
+                  "count": {
+                    "kind": "const",
+                    "value": 1
+                  },
+                  "bind": "victim",
+                  "selector": {
+                    "types": [
+                      "creature"
+                    ],
+                    "controller": {
+                      "kind": "you"
+                    },
+                    "other": true
+                  },
+                  "effects": [
+                    {
+                      "kind": "sacrifice",
+                      "target": {
+                        "kind": "var",
+                        "name": "victim"
+                      }
+                    },
+                    {
+                      "kind": "addCounters",
+                      "target": {
+                        "kind": "self"
+                      },
+                      "counter": "+1/+1",
+                      "amount": {
+                        "kind": "const",
+                        "value": 1
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever another nontoken creature dies, draw a card.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "types": [
+            "creature"
+          ],
+          "token": false,
+          "other": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "7d9ca5d41ffd075d52c3b705d73c1862ca296d29d7dcdbad99db8f1aa3676d2c"
+  }
+}

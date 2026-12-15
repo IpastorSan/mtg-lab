@@ -1,0 +1,69 @@
+{
+  "key": "5fcc057e-e6c2-4e37-a786-9a5ef94926e1",
+  "name": "Inescapable Blaze",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "This spell can't be countered.\nInescapable Blaze deals 6 damage to any target.",
+    "manaCost": "{4}{R}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "This spell can't be countered.",
+      "reason": "no static saying a spell can't be countered",
+      "proposal": {
+        "name": "cantBeCountered",
+        "description": "Static that works on the stack: this spell can't be countered by spells or abilities.",
+        "exampleParams": {
+          "kind": "cantBeCountered",
+          "affects": {
+            "kind": "object",
+            "object": {
+              "kind": "self"
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "spell",
+      "text": "Inescapable Blaze deals 6 damage to any target.",
+      "targets": [
+        {
+          "kind": "any"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "dealDamage",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "amount": {
+            "kind": "const",
+            "value": 6
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "This spell can't be countered.: no static saying a spell can't be countered"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "fcbfd012de154f136aec1a46f4900de47a7519ad28a2e2862c58744729ad0f85"
+  }
+}

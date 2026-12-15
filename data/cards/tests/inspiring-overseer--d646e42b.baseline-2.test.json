@@ -1,0 +1,32 @@
+{
+  "name": "Inspiring Overseer has the characteristics it prints",
+  "card": "d646e42b-5635-4798-b633-29c093b66a55",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "d646e42b-5635-4798-b633-29c093b66a55",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

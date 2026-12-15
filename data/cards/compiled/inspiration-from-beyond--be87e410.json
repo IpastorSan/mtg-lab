@@ -1,0 +1,111 @@
+{
+  "key": "be87e410-4302-43ee-b880-56eedf2b3648",
+  "name": "Inspiration from Beyond",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Mill three cards, then return an instant or sorcery card from your graveyard to your hand.\nFlashback {5}{U}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "manaCost": "{2}{U}",
+    "colors": [
+      "U"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Mill three cards",
+      "effects": [
+        {
+          "kind": "mill",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 3
+          }
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "then return an instant or sorcery card from your graveyard to your hand.",
+      "reason": "\"an instant or sorcery card\": an ObjectSelector's types must all hold, there is no either-of",
+      "proposal": {
+        "name": "anyOf",
+        "description": "An ObjectSelector field matching objects that satisfy at least one of several selectors, so 'instant or sorcery card' can be chosen from the graveyard.",
+        "exampleParams": {
+          "kind": "choose",
+          "player": {
+            "kind": "controller"
+          },
+          "count": {
+            "kind": "const",
+            "value": 1
+          },
+          "bind": "card",
+          "selector": {
+            "zone": "graveyard",
+            "controller": {
+              "kind": "you"
+            },
+            "anyOf": [
+              {
+                "types": [
+                  "instant"
+                ]
+              },
+              {
+                "types": [
+                  "sorcery"
+                ]
+              }
+            ]
+          },
+          "effects": [
+            {
+              "kind": "returnToHand",
+              "target": {
+                "kind": "var",
+                "name": "card"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Flashback {5}{U}{U}",
+      "reason": "Flashback is not a keyword the engine implements (casting from the graveyard, then exiling).",
+      "proposal": {
+        "name": "flashback",
+        "description": "Keyword: the card may be cast from its owner's graveyard for the given cost, and is exiled instead of going anywhere else afterwards.",
+        "exampleParams": {
+          "kind": "flashback",
+          "cost": [
+            {
+              "kind": "mana",
+              "mana": "{5}{U}{U}"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "then return an instant or sorcery card from your graveyard to your hand.: \"an instant or sorcery card\": an ObjectSelector's types must all hold, there is no either-of",
+      "Flashback {5}{U}{U}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "88fe667c69e293a0e23d1b9770426f80dd4a076e068657c7460e15d5d27c6480"
+  }
+}

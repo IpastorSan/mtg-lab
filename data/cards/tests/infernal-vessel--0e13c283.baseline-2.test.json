@@ -1,0 +1,25 @@
+{
+  "name": "Infernal Vessel has the characteristics it prints",
+  "card": "0e13c283-f462-441f-a8a5-0c75a59ff1d9",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "0e13c283-f462-441f-a8a5-0c75a59ff1d9",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 1
+    }
+  ]
+}

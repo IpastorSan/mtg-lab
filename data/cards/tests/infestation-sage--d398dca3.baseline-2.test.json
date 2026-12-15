@@ -1,0 +1,25 @@
+{
+  "name": "Infestation Sage has the characteristics it prints",
+  "card": "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

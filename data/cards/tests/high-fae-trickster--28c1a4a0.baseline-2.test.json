@@ -1,0 +1,39 @@
+{
+  "name": "High Fae Trickster has the characteristics it prints",
+  "card": "28c1a4a0-f58c-4d07-a918-51ff8a74f050",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "28c1a4a0-f58c-4d07-a918-51ff8a74f050",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flash"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

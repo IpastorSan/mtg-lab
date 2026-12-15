@@ -1,0 +1,25 @@
+{
+  "name": "Loot, Exuberant Explorer has the characteristics it prints",
+  "card": "f6476884-f73f-465f-8e7f-ea312a5b306d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "f6476884-f73f-465f-8e7f-ea312a5b306d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 4
+    }
+  ]
+}

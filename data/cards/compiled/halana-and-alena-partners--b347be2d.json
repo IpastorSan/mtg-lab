@@ -1,0 +1,104 @@
+{
+  "key": "b347be2d-9aa1-42a9-b652-8fb032832f09",
+  "name": "Halana and Alena, Partners",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Legendary Creature — Human Ranger",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Reach (This creature can block creatures with flying.)\nFirst strike (This creature deals combat damage before creatures without first strike.)\nAt the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is Halana and Alena's power. That creature gains haste until end of turn.",
+    "manaCost": "{2}{R}{G}",
+    "colors": [
+      "G",
+      "R"
+    ],
+    "subtypes": [
+      "Human",
+      "Ranger"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "2",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Reach",
+      "keyword": {
+        "kind": "reach"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "First strike",
+      "keyword": {
+        "kind": "firstStrike"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "At the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is Halana and Alena's power. That creature gains haste until end of turn.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "beginningOfCombat",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            },
+            "other": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addCounters",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "powerOf",
+            "object": {
+              "kind": "self"
+            }
+          }
+        },
+        {
+          "kind": "gainKeyword",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "keywords": [
+            {
+              "kind": "haste"
+            }
+          ],
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "5181611c42f92d56c619f46731b829e8967ba096c35845bfd25b6eeff5552522"
+  }
+}

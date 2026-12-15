@@ -1,0 +1,101 @@
+{
+  "key": "93cf50cf-0ecc-4d3e-abea-778c1ebacec4",
+  "name": "Massacre Wurm",
+  "printed": {
+    "manaValue": 6,
+    "typeLine": "Creature — Phyrexian Wurm",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When this creature enters, creatures your opponents control get -2/-2 until end of turn.\nWhenever a creature an opponent controls dies, that player loses 2 life.",
+    "manaCost": "{3}{B}{B}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Phyrexian",
+      "Wurm"
+    ],
+    "power": "6",
+    "toughness": "5"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, creatures your opponents control get -2/-2 until end of turn.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "forEach",
+          "bind": "it",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "opponent"
+            }
+          },
+          "effects": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "var",
+                "name": "it"
+              },
+              "power": {
+                "kind": "const",
+                "value": -2
+              },
+              "toughness": {
+                "kind": "const",
+                "value": -2
+              },
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever a creature an opponent controls dies, that player loses 2 life.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "opponent"
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "loseLife",
+          "player": {
+            "kind": "opponent"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d17fc33e989a50a6e5fb99b04780c7c7a3da9377c7057da458d95f44d7557a32"
+  }
+}

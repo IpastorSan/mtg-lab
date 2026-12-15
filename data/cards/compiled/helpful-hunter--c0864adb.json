@@ -1,0 +1,53 @@
+{
+  "key": "c0864adb-e9aa-40b6-91ff-a0646193e887",
+  "name": "Helpful Hunter",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Cat",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When this creature enters, draw a card.",
+    "manaCost": "{1}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Cat"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, draw a card.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "dbdae81ccc3913554e1757eb2e008efa13b2ee0ede61466195d49a36d96b3b84"
+  }
+}

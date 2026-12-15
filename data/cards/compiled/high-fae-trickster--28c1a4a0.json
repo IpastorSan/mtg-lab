@@ -1,0 +1,61 @@
+{
+  "key": "28c1a4a0-f58c-4d07-a918-51ff8a74f050",
+  "name": "High Fae Trickster",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Faerie Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nFlying\nYou may cast spells as though they had flash.",
+    "manaCost": "{3}{U}",
+    "colors": [
+      "U"
+    ],
+    "subtypes": [
+      "Faerie",
+      "Wizard"
+    ],
+    "power": "4",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flash",
+      "keyword": {
+        "kind": "flash"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "static",
+      "text": "You may cast spells as though they had flash.",
+      "effect": {
+        "kind": "hasFlash",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "3170ae29e88e99e5b65ac48e4f2e83d67baed00d33d92da04e490dec8f770390"
+  }
+}

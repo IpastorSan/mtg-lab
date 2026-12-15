@@ -1,0 +1,71 @@
+{
+  "key": "d646e42b-5635-4798-b633-29c093b66a55",
+  "name": "Inspiring Overseer",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Angel Cleric",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhen this creature enters, you gain 1 life and draw a card.",
+    "manaCost": "{2}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Angel",
+      "Cleric"
+    ],
+    "power": "2",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, you gain 1 life and draw a card.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        },
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "5719ad302212594c97ca9c694ce962017bd7c92b5c944767189fac8427a65499"
+  }
+}

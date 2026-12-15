@@ -1,0 +1,25 @@
+{
+  "name": "Krenko, Mob Boss has the characteristics it prints",
+  "card": "68418069-f615-40ef-ae0d-764192acae00",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "68418069-f615-40ef-ae0d-764192acae00",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 3
+    }
+  ]
+}

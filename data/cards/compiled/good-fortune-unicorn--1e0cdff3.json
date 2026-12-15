@@ -1,0 +1,62 @@
+{
+  "key": "1e0cdff3-3ec5-41fc-8053-f072bae156b3",
+  "name": "Good-Fortune Unicorn",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Unicorn",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever another creature you control enters, put a +1/+1 counter on that creature.",
+    "manaCost": "{1}{G}{W}",
+    "colors": [
+      "G",
+      "W"
+    ],
+    "subtypes": [
+      "Unicorn"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever another creature you control enters, put a +1/+1 counter on that creature.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "you"
+          },
+          "other": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "target": {
+            "kind": "triggered",
+            "var": "object"
+          },
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "915aef9f6adf63d2029d5d9d913b5837e7c5cd858ee581f452b340898aa4b1d9"
+  }
+}

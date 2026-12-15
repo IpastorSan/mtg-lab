@@ -1,0 +1,89 @@
+{
+  "key": "de1e1352-adb2-4ac1-bb2a-ee654d5c727d",
+  "name": "Leonin Vanguard",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Cat Soldier",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "At the beginning of combat on your turn, if you control three or more creatures, this creature gets +1/+1 until end of turn and you gain 1 life.",
+    "manaCost": "{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Cat",
+      "Soldier"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "At the beginning of combat on your turn, if you control three or more creatures, this creature gets +1/+1 until end of turn and you gain 1 life.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "beginningOfCombat",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "interveningIf": {
+        "kind": "compare",
+        "left": {
+          "kind": "count",
+          "of": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            }
+          }
+        },
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 3
+        }
+      },
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "self"
+          },
+          "power": {
+            "kind": "const",
+            "value": 1
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 1
+          },
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "be81f599ffd8c0304a7c65f39b3773fae57f49b9729b436d4421ddab2666a3cc"
+  }
+}

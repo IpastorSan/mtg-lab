@@ -1,0 +1,106 @@
+{
+  "key": "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0",
+  "name": "Heartfire Immolator",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Human Wizard",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\n{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "Prowess",
+      "reason": "prowess is not a keyword the engine implements",
+      "proposal": {
+        "name": "prowess",
+        "description": "Keyword: whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.",
+        "exampleParams": {
+          "kind": "prowess"
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.",
+      "reason": "a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of",
+      "proposal": {
+        "name": "anyOf",
+        "description": "An ObjectSelector field matching objects that satisfy at least one of several selectors, so 'creature or planeswalker' is one target. The amount also needs the sacrificed source's last-known power.",
+        "exampleParams": {
+          "kind": "activated",
+          "costs": [
+            {
+              "kind": "mana",
+              "mana": "{R}"
+            },
+            {
+              "kind": "sacrifice",
+              "what": {
+                "kind": "self"
+              }
+            }
+          ],
+          "targets": [
+            {
+              "kind": "object",
+              "selector": {
+                "anyOf": [
+                  {
+                    "types": [
+                      "creature"
+                    ]
+                  },
+                  {
+                    "types": [
+                      "planeswalker"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "dealDamage",
+              "target": {
+                "kind": "target",
+                "index": 0
+              },
+              "amount": {
+                "kind": "powerOf",
+                "object": {
+                  "kind": "self"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Prowess: prowess is not a keyword the engine implements",
+      "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.: a target that may be a creature or a planeswalker: an ObjectSelector's types must all hold, there is no either-of"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "9e7495e90c6c33b66e1fbc66cf0e50ad431e4bdb28b6844565effabb89e9da50"
+  }
+}

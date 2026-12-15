@@ -1,0 +1,59 @@
+{
+  "key": "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf",
+  "name": "Infestation Sage",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Elf Warlock",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When this creature dies, create a 1/1 black and green Insect creature token with flying.",
+    "manaCost": "{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Elf",
+      "Warlock"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature dies, create a 1/1 black and green Insect creature token with flying.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:insect",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ],
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "939cf8bc5440da4927bc5ca88fa3a7d4371d0ad1d57c2ea28cace41ecd173be0"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "name": "Loot, Exuberant Explorer is cast for its printed cost and resolves",
+  "card": "f6476884-f73f-465f-8e7f-ea312a5b306d",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "f6476884-f73f-465f-8e7f-ea312a5b306d",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "mine"
+          },
+          {
+            "card": "95e94dea-5ac0-4d6f-adec-ca147aee861f"
+          },
+          {
+            "card": "17ce2c17-b69b-4ebf-9c3c-c64e771af101"
+          },
+          {
+            "card": "6a381121-9134-489c-8c7e-44be1936b0e2"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}
