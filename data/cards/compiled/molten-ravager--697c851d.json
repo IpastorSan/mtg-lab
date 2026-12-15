@@ -1,0 +1,58 @@
+{
+  "key": "697c851d-8475-479e-8783-cebdbe9a892d",
+  "name": "Molten Ravager",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Elemental",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "{R}: This creature gets +1/+0 until end of turn.",
+    "manaCost": "{2}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Elemental"
+    ],
+    "power": "0",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "activated",
+      "text": "{R}: This creature gets +1/+0 until end of turn.",
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{R}"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "self"
+          },
+          "power": {
+            "kind": "const",
+            "value": 1
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 0
+          },
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p1-caa45e7e",
+    "schemaVersion": 2,
+    "sourceHash": "86e860622695de9559858717437b7ec70dea6f9ed1635f780b10458bb8de8658"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Molten Ravager has the characteristics it prints",
+  "card": "697c851d-8475-479e-8783-cebdbe9a892d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "697c851d-8475-479e-8783-cebdbe9a892d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 0,
+      "toughness": 4
+    }
+  ]
+}
