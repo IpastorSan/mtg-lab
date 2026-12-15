@@ -482,7 +482,7 @@ The affected objects can't be the target of some spells and abilities — how he
 
 Spells and abilities cost more or less to play.
 
-- `affects`: `ObjectSelector` — Which spells this applies to, selected as the cards they are cast from.
+- `affects`: `ObjectSelector` — Which spells this applies to, selected as the cards they are cast from. `{"self": true}` is "this spell costs … less": the card's own cost, read from wherever it is cast, with "you" as its caster and the ability's `condition` asked as the cost is worked out.
 - `caster?`: `PlayerSelector` — Whose spells; every player's when absent.
 - `generic`: `Amount` — How much generic mana is added to the cost; negative makes it cheaper, and a reduction never takes a cost below its coloured pips (CR 601.2f).
 

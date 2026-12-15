@@ -99,6 +99,11 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     additional cost to cast this spell, sacrifice a creature or pay {3}{B}" goes in the spell's
     `additionalCosts` as
     `{"kind": "oneOf", "options": [[{"kind": "sacrifice", "selector": {"types": ["creature"]}}], [{"kind": "mana", "mana": "{3}{B}"}]]}`.
+19. **"This spell costs {1} less" is a `costModification` on itself.** A `static` whose effect is
+    `costModification` with `"affects": {"self": true}` changes the card's own cost from the hand;
+    "for each instant and sorcery card in your graveyard" is `generic` as
+    `{"kind": "mul", "left": {"kind": "const", "value": -1}, "right": {"kind": "count", "of": …}}`,
+    and "if you control a Wizard" is the static's `condition`.
 
 ## Worked examples
 

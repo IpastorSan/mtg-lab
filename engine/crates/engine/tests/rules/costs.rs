@@ -3,16 +3,21 @@
 //! in the middle of a resolution (CR 118.12).
 
 use carddsl::ability::{Ability, ActivatedAbility};
+use carddsl::amount::{Amount, BinaryAmount, CountAmount};
 use carddsl::card::CardType;
+use carddsl::condition::{Condition, ExistsCondition};
 use carddsl::cost::{Cost, ManaCost, OneOfCost, SacrificeCost};
 use carddsl::effect::{Effect, PlayerAmount, UnlessPays};
-use carddsl::selector::{ObjectSelector, Ref};
+use carddsl::selector::{ObjectSelector, PlayerSelector, Ref};
+use carddsl::static_effect::{CostModification, StaticEffect};
 use engine::decision::{
     Decision, DecisionRequest, IdsDecision, YesNoDecision, activate_id, card_id, cast_id,
 };
 use engine::state::{ObjectId, Zone};
 
-use crate::support::{THEM, Table, YOU, amount, test_card, test_creature, test_instant};
+use crate::support::{
+    THEM, Table, YOU, amount, statically, test_card, test_creature, test_instant,
+};
 
 const BEARS: &str = "fixture:grizzly-bears";
 const FOREST: &str = "fixture:forest";
@@ -207,4 +212,88 @@ fn a_sacrifice_naming_nothing_is_refused() {
         })],
     );
     assert!(!carddsl::validate(&card).is_empty());
+}
+
+/// A {3}{G} 4/4 that costs {1} less with this static on it.
+fn discounted(
+    table: &mut Table,
+    key: &str,
+    generic: Amount,
+    condition: Option<Condition>,
+) -> ObjectId {
+    let mut ability = statically(StaticEffect::CostModification(CostModification {
+        affects: ObjectSelector { this: Some(true), ..ObjectSelector::default() },
+        caster: None,
+        generic,
+    }));
+    if let Ability::Static(it) = &mut ability {
+        it.condition = condition;
+    }
+    let mut card = test_creature(key, 4, 4, vec![ability]);
+    card.printed.mana_cost = Some("{3}{G}".to_owned());
+    card.printed.mana_value = 4;
+    let key = table.define(card);
+    table.hand(YOU, &key)
+}
+
+#[test]
+fn a_spell_counts_its_own_discount_from_the_hand() {
+    // CR 601.2f: "This spell costs {1} less to cast for each instant card in
+    // your graveyard."
+    let mut table = Table::new();
+    let each_instant = Amount::Mul(BinaryAmount {
+        left: Box::new(amount(-1)),
+        right: Box::new(Amount::Count(CountAmount {
+            of: ObjectSelector {
+                zone: Some(Zone::Graveyard),
+                controller: Some(PlayerSelector::You),
+                types: vec![CardType::Instant],
+                ..ObjectSelector::default()
+            },
+        })),
+    });
+    let terror = discounted(&mut table, "test:terror", each_instant, None);
+    table.lands(YOU, FOREST, 2);
+    assert!(!table.can(&cast_id(terror)), "three and a green from two lands");
+
+    table.with_state(|state| {
+        state.add_object("fixture:giant-growth".to_owned(), YOU, Zone::Graveyard, false);
+        state.add_object("fixture:giant-growth".to_owned(), YOU, Zone::Graveyard, false);
+        // The opponent's graveyard is not "your graveyard".
+        state.add_object("fixture:giant-growth".to_owned(), THEM, Zone::Graveyard, false);
+    });
+    table.cast(terror).resolve();
+    assert_eq!(table.zone(terror), Some(Zone::Battlefield), "two instants, so two cheaper");
+}
+
+#[test]
+fn a_conditional_discount_is_asked_as_the_cost_is_worked_out() {
+    // "This spell costs {1} less to cast if you control a Bear."
+    let mut table = Table::new();
+    let condition = Condition::Exists(ExistsCondition {
+        selector: ObjectSelector {
+            controller: Some(PlayerSelector::You),
+            subtypes: vec!["Bear".to_owned()],
+            ..ObjectSelector::default()
+        },
+    });
+    let spell = discounted(&mut table, "test:wise", amount(-1), Some(condition));
+    table.lands(YOU, FOREST, 3);
+    table.board(THEM, BEARS);
+    assert!(!table.can(&cast_id(spell)), "their Bear does not count");
+
+    table.board(YOU, BEARS);
+    table.cast(spell).resolve();
+    assert_eq!(table.zone(spell), Some(Zone::Battlefield));
+}
+
+#[test]
+fn a_permanents_own_discount_does_not_reach_other_spells() {
+    let mut table = Table::new();
+    let first = discounted(&mut table, "test:wise", amount(-1), None);
+    let key = table.state.object(first).card.clone();
+    table.board(YOU, &key);
+    let second = table.hand(YOU, BEARS);
+    table.lands(YOU, FOREST, 1);
+    assert!(!table.can(&cast_id(second)), "Grizzly Bears still costs two");
 }

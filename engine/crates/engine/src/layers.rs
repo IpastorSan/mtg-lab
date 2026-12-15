@@ -407,6 +407,37 @@ pub fn cost_modification(
             total += amount(cards, state, scope, &it.generic)?;
         }
     }
+    total += own_cost_modification(cards, state, caster, spell)?;
+    Ok(total)
+}
+
+/// "This spell costs {1} less to cast …": the card's own cost statics, which
+/// work from wherever it is being cast from (CR 601.2f) rather than from the
+/// battlefield, read with "you" as its caster.
+///
+/// One is told apart by its `affects` being `self: true`; a condition on it
+/// ("if you control a Wizard") is asked at the moment the cost is worked out.
+fn own_cost_modification(
+    cards: &CardIndex,
+    state: &GameState,
+    caster: PlayerId,
+    spell: ObjectId,
+) -> Result<i32, EngineError> {
+    let scope = Scope::new(Some(spell), caster);
+    let mut total = 0;
+    for ability in &state.card_of(cards, spell)?.abilities {
+        let Ability::Static(it) = ability else { continue };
+        let StaticEffect::CostModification(cost) = &it.effect else { continue };
+        if cost.affects.this != Some(true) {
+            continue;
+        }
+        if let Some(condition) = &it.condition
+            && !crate::interpreter::eval_condition(cards, state, scope, &Env::new(), condition)?
+        {
+            continue;
+        }
+        total += amount(cards, state, scope, &cost.generic)?;
+    }
     Ok(total)
 }
 

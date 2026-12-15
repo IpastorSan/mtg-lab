@@ -1685,6 +1685,9 @@ export type StaticEffect =
   | {
       /**
        * Which spells this applies to, selected as the cards they are cast from.
+       * `{"self": true}` is "this spell costs … less": the card's own cost,
+       * read from wherever it is cast, with "you" as its caster and the
+       * ability's `condition` asked as the cost is worked out.
        */
       affects: ObjectSelector;
       /**

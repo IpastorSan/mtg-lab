@@ -68,7 +68,9 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   — are walked by one module, `engine/src/costs.rs`, for both callers: a cast parks the answers in
   the stack object's memory under `cost:<path>`, a resolution ("unless they sacrifice a creature")
   in its frame. Only alternatives the payer could pay, mana included, are offered, and a spell or
-  ability with no payable way is not offered at all. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  ability with no payable way is not offered at all. "This spell costs {1} less" is a
+  `costModification` whose `affects` is `self: true`: `layers::cost_modification` reads it off the
+  card being cast, wherever it is, with its `condition` asked then. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,

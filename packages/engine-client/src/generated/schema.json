@@ -4698,7 +4698,7 @@
                     "$ref": "#/$defs/ObjectSelector"
                   }
                 ],
-                "description": "Which spells this applies to, selected as the cards they are cast from."
+                "description": "Which spells this applies to, selected as the cards they are cast from.\n`{\"self\": true}` is \"this spell costs … less\": the card's own cost,\nread from wherever it is cast, with \"you\" as its caster and the\nability's `condition` asked as the cost is worked out."
               },
               "caster": {
                 "anyOf": [
