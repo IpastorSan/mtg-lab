@@ -6,7 +6,7 @@
  * or saves:
  *
  * - The **system block** is `prompts/compiler.md` with the DSL vocabulary and
- *   six hand-written worked examples rendered into it. It is forty thousand
+ *   the hand-written worked examples rendered into it. It is forty thousand
  *   characters, it is identical for every card in a run, and it carries
  *   `cache_control`. Everything in it is read off disk from committed files, so
  *   there is no clock, no id and no set iteration order in it that could quietly

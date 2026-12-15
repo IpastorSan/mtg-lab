@@ -399,8 +399,9 @@ pub fn fixture_decks(cards: &CardIndex) -> Vec<DeckConfig> {
 /// running against them — an invariant only catches a bug in code the random
 /// pilots actually reach.
 ///
-/// Since MTG-50 each of the last two also carries a trigger about the creature
-/// it is printed on — one for entering, one for attacking, one for dying.
+/// Since MTG-50 they also carry three triggers about the creature they are
+/// printed on: `curious-scholar` entering, `eager-charger` attacking and
+/// `doomed-footsoldier` dying.
 const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
     (
         "Selesnya Beasts",

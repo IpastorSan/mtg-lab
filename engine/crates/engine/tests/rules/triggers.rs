@@ -12,7 +12,12 @@ use engine::state::Zone as EngineZone;
 use crate::support::{THEM, Table, YOU, amount, selector, test_creature, test_instant, triggered};
 
 const BEARS: &str = "fixture:grizzly-bears";
+const CHARGER: &str = "fixture:eager-charger";
+const FOOTSOLDIER: &str = "fixture:doomed-footsoldier";
+const FOREST: &str = "fixture:forest";
+const ISLAND: &str = "fixture:island";
 const MOUNTAIN: &str = "fixture:mountain";
+const SCHOLAR: &str = "fixture:curious-scholar";
 const SERGEANT: &str = "fixture:muster-sergeant";
 const SOLDIER: &str = "token:soldier";
 const STRIKE: &str = "fixture:lightning-strike";
@@ -230,11 +235,6 @@ fn a_delayed_trigger_goes_off_at_the_moment_it_named() {
     assert_eq!(table.state.player(YOU).life, 23, "603.7: it went off at the end step");
 }
 
-const CHARGER: &str = "fixture:eager-charger";
-const FOOTSOLDIER: &str = "fixture:doomed-footsoldier";
-const ISLAND: &str = "fixture:island";
-const SCHOLAR: &str = "fixture:curious-scholar";
-
 #[test]
 fn an_enters_trigger_on_self_goes_off_for_its_own_arrival_only() {
     let mut table = Table::new();
@@ -246,7 +246,7 @@ fn an_enters_trigger_on_self_goes_off_for_its_own_arrival_only() {
     assert_eq!(table.state.player(YOU).hand.len(), 1, "it drew on its own arrival");
 
     let bears = table.hand(YOU, BEARS);
-    table.lands(YOU, "fixture:forest", 2);
+    table.lands(YOU, FOREST, 2);
     table.cast(bears).resolve();
     assert_eq!(table.state.player(YOU).hand.len(), 1, "another creature entering is not it");
 }

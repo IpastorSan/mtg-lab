@@ -64,7 +64,8 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     `{"self": true}` and nothing else, never an empty selector, which would watch every creature.
     `other: true` is its opposite and never goes beside it. "This creature or another creature you
     control" is neither: drop both and filter on the controller, as Vengeful Bloodwitch does. What
-    the effect does to the card itself is still `{"kind": "self"}`. Pulse Tracker below is the
+    the effect does to the card itself is still `{"kind": "self"}`, and so is a static ability's
+    `affects` when it means the card alone — never a `matching` selector with `self` in it. Pulse Tracker below is the
     shape.
 
 ## Worked examples

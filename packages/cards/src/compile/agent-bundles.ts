@@ -50,7 +50,7 @@ export const README_FILE = 'README.md';
 /** Once per export directory: the DSL, as `mtg-engine schema --vocabulary` prints it. */
 export const VOCABULARY_FILE = 'VOCABULARY.md';
 
-/** Once per export directory: the six hand-written cards the API's system prompt shows. */
+/** Once per export directory: the hand-written cards the API's system prompt shows. */
 export const EXAMPLES_FILE = 'EXAMPLES.md';
 
 /** Once per export directory: the token catalogue `createToken` names. */
@@ -134,7 +134,7 @@ function renderBundle(item: AgentBundleItem, schemaVersion: number, exportDir: s
     heading,
     '',
     `Translate this card's oracle text into the card DSL and write the result to`,
-    `\`${dirName}/${CARD_FILE}\`, next to this file. The DSL is \`../${VOCABULARY_FILE}\`, six`,
+    `\`${dirName}/${CARD_FILE}\`, next to this file. The DSL is \`../${VOCABULARY_FILE}\`, the`,
     `worked examples are \`../${EXAMPLES_FILE}\`, the tokens you may create are`,
     `\`../${TOKENS_FILE}\`, and the batch protocol is \`../${README_FILE}\`.`,
     ...facts,
@@ -274,7 +274,7 @@ function renderReadme(dirNames: readonly string[], exportDir: string): string {
   ].join('\n');
 }
 
-/** The six worked examples the API's system prompt shows, as a subagent writes them. */
+/** The worked examples the API's system prompt shows, as a subagent writes them. */
 function renderExamples(): string {
   return [
     '# Worked examples',
