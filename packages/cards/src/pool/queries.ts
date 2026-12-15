@@ -313,7 +313,7 @@ const RARITY_RANK = `CASE c.rarity_best ${CARD_RARITIES.map(
  * usually wants Counterspell before the forty cards that put counters on things.
  * FTS5 returns bm25 as a negative number, best first, so plain `ASC` is right.
  */
-const RELEVANCE = 'bm25(cards_fts, 10.0, 2.0, 1.0, 1.0)';
+export const RELEVANCE = 'bm25(cards_fts, 10.0, 2.0, 1.0, 1.0)';
 
 function orderBy(sort: CardSortKey, direction: SortDirection): string {
   const dir = direction.toUpperCase();

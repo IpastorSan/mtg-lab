@@ -9,3 +9,5 @@
 export * from './build.js';
 export * from './embed.js';
 export * from './vec.js';
+export * from './filters.js';
+export * from './search.js';
