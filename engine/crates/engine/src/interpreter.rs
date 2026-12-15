@@ -1485,6 +1485,11 @@ pub fn players_of(
             }
             _ => Vec::new(),
         },
+        // CR 506.3: whom that creature is attacking, while it is.
+        Ref::DefenderOf(it) => objects_of(state, scope, env, &it.object)?
+            .into_iter()
+            .filter_map(|id| state.combat.as_ref()?.attack_by(id).map(|attack| attack.defender))
+            .collect(),
         // These name objects; a caller that accepts either asks through `hits_of`.
         Ref::This | Ref::Enchanted | Ref::Equipped => Vec::new(),
     })
@@ -1540,7 +1545,9 @@ fn refs_of(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Vec<O
         | Ref::Opponent
         | Ref::EachPlayer
         | Ref::EachOpponent
-        | Ref::TargetController(_) => Vec::new(),
+        | Ref::TargetController(_)
+        // Planeswalkers and battles are not defenders yet, so a defender is a player.
+        | Ref::DefenderOf(_) => Vec::new(),
     }
 }
 

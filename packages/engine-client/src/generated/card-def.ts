@@ -302,6 +302,13 @@ export type Ref =
        * The name the binding effect gave it.
        */
       name: string;
+    }
+  | {
+      kind: "defenderOf";
+      /**
+       * The attacking creature, usually `{"kind": "triggered", "var": "object"}`.
+       */
+      object: Ref;
     };
 /**
  * The five colors, spelled with their Scryfall letters.
@@ -1335,9 +1342,23 @@ export type TriggerEvent =
       combatOnly?: boolean;
       kind: "dealsDamage";
       /**
+       * Whether only damage that is not combat damage counts.
+       */
+      noncombat?: boolean;
+      /**
        * What dealt or was dealt the damage, depending on the variant.
+       *
+       * For `dealsDamage` this is the source, wherever it is: a selector with no
+       * `zone` also matches a spell on the stack, so "a source you control"
+       * counts the controller's burn spells.
        */
       object?: ObjectSelector;
+      /**
+       * When set, only damage dealt to one of these players counts: "deals combat
+       * damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent"
+       * `{"kind": "opponent"}`.
+       */
+      toPlayer?: PlayerSelector | null;
     }
   | {
       /**
@@ -1346,9 +1367,23 @@ export type TriggerEvent =
       combatOnly?: boolean;
       kind: "dealtDamage";
       /**
+       * Whether only damage that is not combat damage counts.
+       */
+      noncombat?: boolean;
+      /**
        * What dealt or was dealt the damage, depending on the variant.
+       *
+       * For `dealsDamage` this is the source, wherever it is: a selector with no
+       * `zone` also matches a spell on the stack, so "a source you control"
+       * counts the controller's burn spells.
        */
       object?: ObjectSelector;
+      /**
+       * When set, only damage dealt to one of these players counts: "deals combat
+       * damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent"
+       * `{"kind": "opponent"}`.
+       */
+      toPlayer?: PlayerSelector | null;
     }
   | {
       kind: "lifeGained";
@@ -1747,9 +1782,23 @@ export type ReplacementEvent =
       combatOnly?: boolean;
       kind: "wouldBeDealtDamage";
       /**
+       * Whether only damage that is not combat damage counts.
+       */
+      noncombat?: boolean;
+      /**
        * What dealt or was dealt the damage, depending on the variant.
+       *
+       * For `dealsDamage` this is the source, wherever it is: a selector with no
+       * `zone` also matches a spell on the stack, so "a source you control"
+       * counts the controller's burn spells.
        */
       object?: ObjectSelector;
+      /**
+       * When set, only damage dealt to one of these players counts: "deals combat
+       * damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent"
+       * `{"kind": "opponent"}`.
+       */
+      toPlayer?: PlayerSelector | null;
     }
   | {
       kind: "wouldDie";
@@ -1896,6 +1945,12 @@ export interface ObjectSelector {
    * "noncreature spell".
    */
   excludingTypes?: CardType[];
+  /**
+   * The one object it must be: `{"kind": "equipped"}` for "equipped
+   * creature", `{"kind": "enchanted"}` for "enchanted creature". Only those two
+   * and `self` are allowed, because a selector is read with no choices made.
+   */
+  is?: Ref | null;
   /**
    * Keywords it must all have.
    */

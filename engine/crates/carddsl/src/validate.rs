@@ -208,6 +208,11 @@ fn check(
                 "`self` and `other` contradict each other: one is only the source, the \
                  other everything but it",
             )),
+            Found::IsNeedsChoices => violations.push(Violation::new(
+                path,
+                "a selector's `is` may only be `self`, `enchanted` or `equipped`: a selector \
+                 is read when no target or variable has been chosen",
+            )),
             Found::AlternativeZone => violations.push(Violation::new(
                 path,
                 "an `anyOf` alternative is looked for in the zone of the selector around it; \
@@ -265,6 +270,8 @@ enum Found {
     ThisAndOther,
     /// An `anyOf` alternative with a `zone` of its own, which is never read.
     AlternativeZone,
+    /// A selector `is` naming something only a resolving ability knows.
+    IsNeedsChoices,
 }
 
 /// Collects every mention worth checking, tagged with where it was found.
@@ -755,6 +762,13 @@ impl Walk {
         if let Some(attached_to) = &selector.attached_to {
             self.reference(&format!("{path}.attachedTo"), attached_to);
         }
+        if let Some(is) = &selector.is {
+            let path = format!("{path}.is");
+            match is {
+                Ref::This | Ref::Enchanted | Ref::Equipped => self.reference(&path, is),
+                _ => self.found.push((path, Found::IsNeedsChoices)),
+            }
+        }
         for (index, alternative) in selector.any_of.iter().enumerate() {
             let path = format!("{path}.anyOf[{index}]");
             if alternative.zone.is_some() {
@@ -771,6 +785,10 @@ impl Walk {
             Ref::Triggered(it) => Found::TriggerValue(it.var.clone()),
             Ref::Enchanted => Found::Enchanted,
             Ref::Equipped => Found::Equipped,
+            Ref::DefenderOf(it) => {
+                self.reference(&format!("{path}.object"), &it.object);
+                return;
+            }
             Ref::This | Ref::Controller | Ref::Opponent | Ref::EachPlayer | Ref::EachOpponent => {
                 return;
             }
@@ -979,6 +997,21 @@ mod tests {
         })];
         let violations = validate(&card(&[], vec![Ability::Spell(spell)]));
         assert_eq!(paths(&violations), ["abilities[0].targets[0].selector.anyOf[0].zone"]);
+    }
+
+    #[test]
+    fn a_selectors_is_names_only_what_needs_no_choice() {
+        let Ability::Spell(mut spell) = bolt(1, 0) else { unreachable!("bolt is a spell") };
+        let named = |is| ObjectSelector { is: Some(is), ..ObjectSelector::default() };
+        spell.targets = vec![
+            TargetSpec::Object(ObjectTarget {
+                selector: named(Ref::Target(TargetRef { index: 0 })),
+                up_to: None,
+            }),
+            TargetSpec::Object(ObjectTarget { selector: named(Ref::This), up_to: None }),
+        ];
+        let violations = validate(&card(&[], vec![Ability::Spell(spell)]));
+        assert_eq!(paths(&violations), ["abilities[0].targets[0].selector.is"]);
     }
 
     /// A modal spell whose modes each deal 1 damage to their target at `index`.

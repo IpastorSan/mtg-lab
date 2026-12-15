@@ -863,6 +863,38 @@ fn matches_with(
     matches_fields(cards, state, scope, selector, id, resolved)
 }
 
+/// `is`: "equipped creature" is exactly the one object the source is attached to.
+fn matches_named(
+    state: &GameState,
+    scope: Scope,
+    selector: &ObjectSelector,
+    id: ObjectId,
+) -> Result<bool, EngineError> {
+    let Some(is) = &selector.is else { return Ok(true) };
+    let named = crate::interpreter::objects_of(state, scope, &crate::frames::Env::new(), is)?;
+    Ok(named.contains(&id))
+}
+
+/// `anyOf`: no alternatives, or at least one that matches.
+fn matches_an_alternative(
+    cards: &CardIndex,
+    state: &GameState,
+    scope: Scope,
+    selector: &ObjectSelector,
+    id: ObjectId,
+    resolved: bool,
+) -> Result<bool, EngineError> {
+    if selector.any_of.is_empty() {
+        return Ok(true);
+    }
+    for alternative in &selector.any_of {
+        if matches_fields(cards, state, scope, alternative, id, resolved)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Every selector field but `zone`, which an `anyOf` alternative inherits from
 /// the selector around it rather than saying again.
 fn matches_fields(
@@ -875,20 +907,11 @@ fn matches_fields(
 ) -> Result<bool, EngineError> {
     let object = state.object(id);
     let card = state.card_of(cards, id)?;
-    if !selector.supertypes.iter().all(|want| card.printed.supertypes.contains(want)) {
+    if !selector.supertypes.iter().all(|want| card.printed.supertypes.contains(want))
+        || !matches_named(state, scope, selector, id)?
+        || !matches_an_alternative(cards, state, scope, selector, id, resolved)?
+    {
         return Ok(false);
-    }
-    if !selector.any_of.is_empty() {
-        let mut any = false;
-        for alternative in &selector.any_of {
-            if matches_fields(cards, state, scope, alternative, id, resolved)? {
-                any = true;
-                break;
-            }
-        }
-        if !any {
-            return Ok(false);
-        }
     }
     if let Some(who) = &selector.controller {
         if !is_player(state, scope, who, controller_of(state, id)) {

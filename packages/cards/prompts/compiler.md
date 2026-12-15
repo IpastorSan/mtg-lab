@@ -87,6 +87,12 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     it, with its own lifelink and deathtouch: "target creature you control deals damage equal to its
     power to target creature you don't control" is `source` and `amount.powerOf` on target 0 and
     `target` on target 1. A fight, where both deal damage, is still `fight`.
+17. **Damage triggers say whom and how.** "Deals combat damage to a player" is `dealsDamage` with
+    `"combatOnly": true, "toPlayer": {"kind": "eachPlayer"}`; "noncombat damage to an opponent" is
+    `"noncombat": true, "toPlayer": {"kind": "opponent"}`. "Equipped creature" and "enchanted
+    creature" in a selector are `{"is": {"kind": "equipped"}}` and `{"is": {"kind": "enchanted"}}`.
+    "The player that creature is attacking" is
+    `{"kind": "defenderOf", "object": {"kind": "triggered", "var": "object"}}`.
 
 ## Worked examples
 

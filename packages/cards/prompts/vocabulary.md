@@ -570,14 +570,18 @@ An attacking creature became blocked. Captures `object`.
 Something dealt damage. Captures `source`, `amount` and `object` or `player`, whichever was hit.
 
 - `combatOnly?`: `boolean` — Whether only combat damage counts.
-- `object?`: `ObjectSelector` — What dealt or was dealt the damage, depending on the variant.
+- `noncombat?`: `boolean` — Whether only damage that is not combat damage counts.
+- `object?`: `ObjectSelector` — What dealt or was dealt the damage, depending on the variant. For `dealsDamage` this is the source, wherever it is: a selector with no `zone` also matches a spell on the stack, so "a source you control" counts the controller's burn spells.
+- `toPlayer?`: `PlayerSelector` — When set, only damage dealt to one of these players counts: "deals combat damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent" `{"kind": "opponent"}`.
 
 ### `dealtDamage`
 
 Something was dealt damage. Captures `source`, `amount` and the same.
 
 - `combatOnly?`: `boolean` — Whether only combat damage counts.
-- `object?`: `ObjectSelector` — What dealt or was dealt the damage, depending on the variant.
+- `noncombat?`: `boolean` — Whether only damage that is not combat damage counts.
+- `object?`: `ObjectSelector` — What dealt or was dealt the damage, depending on the variant. For `dealsDamage` this is the source, wherever it is: a selector with no `zone` also matches a spell on the stack, so "a source you control" counts the controller's burn spells.
+- `toPlayer?`: `PlayerSelector` — When set, only damage dealt to one of these players counts: "deals combat damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent" `{"kind": "opponent"}`.
 
 ### `lifeGained`
 
@@ -681,7 +685,9 @@ A replacement is not a trigger: it does not use the stack and it does not wait f
 Damage about to be dealt to something.
 
 - `combatOnly?`: `boolean` — Whether only combat damage counts.
-- `object?`: `ObjectSelector` — What dealt or was dealt the damage, depending on the variant.
+- `noncombat?`: `boolean` — Whether only damage that is not combat damage counts.
+- `object?`: `ObjectSelector` — What dealt or was dealt the damage, depending on the variant. For `dealsDamage` this is the source, wherever it is: a selector with no `zone` also matches a spell on the stack, so "a source you control" counts the controller's burn spells.
+- `toPlayer?`: `PlayerSelector` — When set, only damage dealt to one of these players counts: "deals combat damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent" `{"kind": "opponent"}`.
 
 ### `wouldDie`
 
@@ -1010,6 +1016,12 @@ Something bound earlier in the same ability by a binding effect.
 
 - `name`: `string` — The name the binding effect gave it.
 
+### `defenderOf`
+
+The player an attacking creature is attacking: "the player or planeswalker that creature is attacking" (CR 506.3). Names nothing once that creature is not attacking.
+
+- `object`: `Ref` — The attacking creature, usually `{"kind": "triggered", "var": "object"}`.
+
 ## TargetSpec
 
 One choice a player makes when putting a spell or ability on the stack.
@@ -1048,6 +1060,7 @@ Every field is optional and all of them must hold, so `{}` matches every object 
 - `excludingKeywords?`: list of `Keyword` — Keywords it must have none of: "creature without flying".
 - `excludingSubtypes?`: list of `string` — Subtypes it must have none of, as Scryfall spells them: "non-Bear".
 - `excludingTypes?`: list of `CardType` — Card types it must have none of: the "non" in "nonland permanent" and "noncreature spell".
+- `is?`: `Ref` — The one object it must be: `{"kind": "equipped"}` for "equipped creature", `{"kind": "enchanted"}` for "enchanted creature". Only those two and `self` are allowed, because a selector is read with no choices made.
 - `keywords?`: list of `Keyword` — Keywords it must all have.
 - `manaValue?`: `Comparison` — A comparison its mana value must satisfy.
 - `named?`: `any` — The exact card name it must have.

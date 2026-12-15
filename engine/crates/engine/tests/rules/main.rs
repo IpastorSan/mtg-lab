@@ -15,6 +15,7 @@ mod casting;
 mod combat_damage;
 mod combat_declaration;
 mod damage_source;
+mod damage_triggers;
 mod fizzling;
 mod keywords;
 mod layering;

@@ -107,8 +107,8 @@ Ability  = Keyword{keyword, params?} | Spell{targets?, additional_costs?, effect
          | Static{effect: StaticEffect, condition?} | Replacement{event, condition?, replace_with: Vec<Effect> | Prevent}
          | Unsupported{text, reason, proposal?{name, description, example_params}}
 TargetSpec = Object{selector, upTo?} | Player{who} | Any   (upTo = N: none to N different objects, one Target{index} naming them all)
-Ref      = Self | Controller | Opponent | EachPlayer | EachOpponent | Target{index} | Triggered{var} | Enchanted | Equipped | Var{name} | TargetController…
-ObjectSelector { zone?, controller?, types?, subtypes?, supertypes?, colors?, keywords?, excludingTypes?, excludingSubtypes?, excludingKeywords?, anyOf?: [ObjectSelector], tapped?, token?, attacking?, other?, self?, power/toughness/mana_value cmp?, with_counters?, named?, entered_this_turn?, attached_to? }
+Ref      = Self | Controller | Opponent | EachPlayer | EachOpponent | Target{index} | Triggered{var} | Enchanted | Equipped | Var{name} | TargetController | DefenderOf{object}…
+ObjectSelector { zone?, controller?, types?, subtypes?, supertypes?, colors?, keywords?, excludingTypes?, excludingSubtypes?, excludingKeywords?, anyOf?: [ObjectSelector], tapped?, token?, attacking?, other?, self?, power/toughness/mana_value cmp?, with_counters?, named?, entered_this_turn?, attached_to?, is?: Self|Enchanted|Equipped }
 Amount   = Const(n) | X | Var | Count{of} | CountersOn | PowerOf | ToughnessOf | Life | HandSize | TriggeredAmount | Add/Sub/Mul/Max/Min | Half
 Condition= Compare | Exists | IsYourTurn | Phase | WasKicked | Matches | ThisTurn{event} | Not/And/Or | SelfIsAttacking…
 Effect   (42) DealDamage{source?}, Destroy, Exile{until?}, ReturnToHand, PutOntoBattlefield, Sacrifice, Tap/Untap, Attach, Fight, Counter{unless_pays?},
@@ -117,7 +117,7 @@ Effect   (42) DealDamage{source?}, Destroy, Exile{until?}, ReturnToHand, PutOnto
          If, ForEach, Let, Choose, May, Repeat, DelayedTrigger, UnlessPays          (with `duration` where a floating effect is created)
 StaticEffect: ModifyPT, SetPT, GrantKeywords, GrantAbility, AddTypes, CDA, CantAttack, CantBlock, CantBeBlockedBy, MustAttack, CantBeTargeted,
          CostModification, EntersTapped, EntersWithCounters, HasFlash, AdditionalLandDrop, MaxHandSize, CantGainLife
-TriggerEvent (~25): EntersBattlefield, LeavesBattlefield, Dies, Attacks, Blocks, BecomesBlocked, DealsDamage, DealtDamage, LifeGained, LifeLost,
+TriggerEvent (~25): EntersBattlefield, LeavesBattlefield, Dies, Attacks, Blocks, BecomesBlocked, DealsDamage/DealtDamage{object, combatOnly?, noncombat?, toPlayer?}, LifeGained, LifeLost,
          SpellCast, CounterPlaced, Draws, Discards, Sacrificed, Tapped, TokenCreated, PhaseStep{step, whose}, LandPlayed, BecomesTarget, OneOrMore{…}
 ReplacementEvent: WouldBeDealtDamage, WouldDie, WouldEnterBattlefield, WouldDraw, WouldGainLife, WouldBePutIntoGraveyard
 Duration: EndOfTurn | YourNextTurn | Permanent | WhileAttached | WhileSourceOnBattlefield | ThisTurn

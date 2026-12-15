@@ -686,6 +686,7 @@ function selectorBlocker(selector: {
   readonly keywords?: unknown;
   readonly withCounters?: unknown;
   readonly attachedTo?: unknown;
+  readonly is?: unknown;
   readonly token?: unknown;
   readonly tapped?: unknown;
   readonly attacking?: unknown;
@@ -717,6 +718,7 @@ function selectorBlocker(selector: {
     selector.keywords !== undefined ||
     selector.withCounters !== undefined ||
     selector.attachedTo !== undefined ||
+    selector.is !== undefined ||
     selector.token !== undefined ||
     selector.tapped !== undefined ||
     selector.attacking !== undefined ||

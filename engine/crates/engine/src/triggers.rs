@@ -233,22 +233,40 @@ fn occurrences(
         },
         TriggerEvent::DealsDamage(it) | TriggerEvent::DealtDamage(it) => {
             let dealt = matches!(trigger, TriggerEvent::DealsDamage(_));
-            if it.combat_only
-                && !matches!(world.turn.step, Step::FirstStrikeDamage | Step::CombatDamage)
+            let (source, victim, hit_player, amount) = match event {
+                GameEvent::ObjectDamaged { object, amount, source } => {
+                    (*source, Some(*object), None, *amount)
+                }
+                GameEvent::PlayerDamaged { player, amount, source } => {
+                    (*source, None, Some(*player), *amount)
+                }
+                _ => return Vec::new(),
+            };
+            // CR 510.2: combat damage is what the damage step itself deals.
+            // Anything else in that step comes from a spell or ability
+            // resolving, and that is noncombat damage.
+            let combat = matches!(world.turn.step, Step::FirstStrikeDamage | Step::CombatDamage)
+                && world.resolving.is_none();
+            if (it.combat_only && !combat) || (it.noncombat && combat) {
+                return Vec::new();
+            }
+            if let Some(who) = &it.to_player
+                && !hit_player.is_some_and(|player| layers::is_player(world, scope, who, player))
             {
                 return Vec::new();
             }
-            let (source, victim, amount) = match event {
-                GameEvent::ObjectDamaged { object, amount, source } => {
-                    (*source, Some(*object), *amount)
-                }
-                GameEvent::PlayerDamaged { amount, source, .. } => (*source, None, *amount),
-                _ => return Vec::new(),
-            };
             // `dealsDamage` filters on who dealt it; `dealtDamage` on who took it.
             let watched = if dealt { source.map(|it| it.id) } else { victim.map(|it| it.id) };
             let Some(watched) = watched else { return Vec::new() };
-            if !object_matches(&it.object, watched) {
+            // A source is described wherever it is: a burn spell deals its
+            // damage from the stack, and "a source you control" means it too.
+            let selector =
+                if dealt && it.object.zone.is_none() && world.object(watched).zone == Zone::Stack {
+                    &ObjectSelector { zone: Some(Zone::Stack), ..it.object.clone() }
+                } else {
+                    &it.object
+                };
+            if !object_matches(selector, watched) {
                 return Vec::new();
             }
             let mut env = Env::new();

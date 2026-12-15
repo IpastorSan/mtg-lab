@@ -144,11 +144,23 @@ pub struct ObjectEvent {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct DamageEvent {
     /// What dealt or was dealt the damage, depending on the variant.
+    ///
+    /// For `dealsDamage` this is the source, wherever it is: a selector with no
+    /// `zone` also matches a spell on the stack, so "a source you control"
+    /// counts the controller's burn spells.
     #[serde(default)]
     pub object: ObjectSelector,
     /// Whether only combat damage counts.
     #[serde(default, skip_serializing_if = "crate::is_false")]
     pub combat_only: bool,
+    /// Whether only damage that is not combat damage counts.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    pub noncombat: bool,
+    /// When set, only damage dealt to one of these players counts: "deals combat
+    /// damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent"
+    /// `{"kind": "opponent"}`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_player: Option<PlayerSelector>,
 }
 
 /// An event about a player and a number.

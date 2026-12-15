@@ -3551,6 +3551,17 @@
             },
             "type": "array"
           },
+          "is": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Ref"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The one object it must be: `{\"kind\": \"equipped\"}` for \"equipped\ncreature\", `{\"kind\": \"enchanted\"}` for \"enchanted creature\". Only those two\nand `self` are allowed, because a selector is read with no choices made."
+          },
           "keywords": {
             "description": "Keywords it must all have.",
             "items": {
@@ -4029,6 +4040,29 @@
               "name"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The player an attacking creature is attacking: \"the player or\nplaneswalker that creature is attacking\" (CR 506.3). Names nothing once\nthat creature is not attacking.",
+            "properties": {
+              "kind": {
+                "const": "defenderOf",
+                "type": "string"
+              },
+              "object": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "The attacking creature, usually `{\"kind\": \"triggered\", \"var\": \"object\"}`."
+              }
+            },
+            "required": [
+              "kind",
+              "object"
+            ],
+            "type": "object"
           }
         ],
         "title": "Ref"
@@ -4089,6 +4123,10 @@
                 "const": "wouldBeDealtDamage",
                 "type": "string"
               },
+              "noncombat": {
+                "description": "Whether only damage that is not combat damage counts.",
+                "type": "boolean"
+              },
               "object": {
                 "allOf": [
                   {
@@ -4096,7 +4134,18 @@
                   }
                 ],
                 "default": {},
-                "description": "What dealt or was dealt the damage, depending on the variant."
+                "description": "What dealt or was dealt the damage, depending on the variant.\n\nFor `dealsDamage` this is the source, wherever it is: a selector with no\n`zone` also matches a spell on the stack, so \"a source you control\"\ncounts the controller's burn spells."
+              },
+              "toPlayer": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/PlayerSelector"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "When set, only damage dealt to one of these players counts: \"deals combat\ndamage to a player\" is `{\"kind\": \"eachPlayer\"}`, \"to an opponent\"\n`{\"kind\": \"opponent\"}`."
               }
             },
             "required": [
@@ -5129,6 +5178,10 @@
                 "const": "dealsDamage",
                 "type": "string"
               },
+              "noncombat": {
+                "description": "Whether only damage that is not combat damage counts.",
+                "type": "boolean"
+              },
               "object": {
                 "allOf": [
                   {
@@ -5136,7 +5189,18 @@
                   }
                 ],
                 "default": {},
-                "description": "What dealt or was dealt the damage, depending on the variant."
+                "description": "What dealt or was dealt the damage, depending on the variant.\n\nFor `dealsDamage` this is the source, wherever it is: a selector with no\n`zone` also matches a spell on the stack, so \"a source you control\"\ncounts the controller's burn spells."
+              },
+              "toPlayer": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/PlayerSelector"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "When set, only damage dealt to one of these players counts: \"deals combat\ndamage to a player\" is `{\"kind\": \"eachPlayer\"}`, \"to an opponent\"\n`{\"kind\": \"opponent\"}`."
               }
             },
             "required": [
@@ -5156,6 +5220,10 @@
                 "const": "dealtDamage",
                 "type": "string"
               },
+              "noncombat": {
+                "description": "Whether only damage that is not combat damage counts.",
+                "type": "boolean"
+              },
               "object": {
                 "allOf": [
                   {
@@ -5163,7 +5231,18 @@
                   }
                 ],
                 "default": {},
-                "description": "What dealt or was dealt the damage, depending on the variant."
+                "description": "What dealt or was dealt the damage, depending on the variant.\n\nFor `dealsDamage` this is the source, wherever it is: a selector with no\n`zone` also matches a spell on the stack, so \"a source you control\"\ncounts the controller's burn spells."
+              },
+              "toPlayer": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/PlayerSelector"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "When set, only damage dealt to one of these players counts: \"deals combat\ndamage to a player\" is `{\"kind\": \"eachPlayer\"}`, \"to an opponent\"\n`{\"kind\": \"opponent\"}`."
               }
             },
             "required": [

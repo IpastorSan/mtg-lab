@@ -48,6 +48,18 @@ pub enum Ref {
     Equipped,
     /// Something bound earlier in the same ability by a binding effect.
     Var(VarRef),
+    /// The player an attacking creature is attacking: "the player or
+    /// planeswalker that creature is attacking" (CR 506.3). Names nothing once
+    /// that creature is not attacking.
+    DefenderOf(DefenderOfRef),
+}
+
+/// The defender of an attacking creature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DefenderOfRef {
+    /// The attacking creature, usually `{"kind": "triggered", "var": "object"}`.
+    pub object: Box<Ref>,
 }
 
 /// A position in the ability's `targets` list.
@@ -181,6 +193,11 @@ pub struct ObjectSelector {
     /// Something it must be attached to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attached_to: Option<Ref>,
+    /// The one object it must be: `{"kind": "equipped"}` for "equipped
+    /// creature", `{"kind": "enchanted"}` for "enchanted creature". Only those two
+    /// and `self` are allowed, because a selector is read with no choices made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is: Option<Ref>,
 }
 
 /// The zones of a game of Magic.
