@@ -22,11 +22,12 @@ import {
   ftsWords,
   listCards,
   RELEVANCE,
+  type CardFilter as PoolCardFilter,
   type CardSummary,
   type Param,
 } from '../pool/queries.js';
 import { createEmbedder, type Embedder } from './embed.js';
-import { filterSql, toPoolFilter, type CardFilter, type FilterContext } from './filters.js';
+import { poolFilterSql, toPoolFilter, type CardFilter, type FilterContext } from './filters.js';
 import { vectorBlob } from './vec.js';
 
 /** The RRF constant: how little rank 1 is worth over rank 10. 60 is the paper's. */
@@ -58,6 +59,12 @@ export interface SearchOptions extends FilterContext {
   /** What to look for, in words. Empty lists the filter. */
   readonly query?: string;
   readonly filter?: CardFilter;
+  /**
+   * The pool's own filter, used as it is in place of `filter`: for a caller
+   * that already speaks it, as the catalogue does. Its `text` is not read — the
+   * query is `query`.
+   */
+  readonly poolFilter?: PoolCardFilter;
   readonly limit?: number;
   readonly weights?: SearchWeights;
   /**
@@ -98,13 +105,13 @@ export async function searchCards(
   db: DatabaseSync,
   options: SearchOptions = {},
 ): Promise<SearchResult> {
-  const filter = options.filter ?? {};
+  const filter = options.poolFilter ?? toPoolFilter(options.filter ?? {}, options);
   const limit = Math.max(1, Math.trunc(options.limit ?? DEFAULT_SEARCH_LIMIT));
   const query = options.query?.trim() ?? '';
 
   if (query === '') {
     const page = listCards(db, {
-      filter: toPoolFilter(filter, options),
+      filter: { ...filter, text: '' },
       sort: 'mana-value',
       pageSize: limit,
     });
@@ -114,7 +121,7 @@ export async function searchCards(
     };
   }
 
-  const { where, params } = filterSql(filter, options);
+  const { where, params } = poolFilterSql(filter);
   const textList = textRanking(db, query, where, params);
 
   const model = embeddingModel(db);

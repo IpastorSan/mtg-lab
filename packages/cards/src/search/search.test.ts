@@ -180,6 +180,25 @@ describe('searchCards', () => {
     expect(found.sort()).toEqual(['Doom Blade', 'Ornithopter']);
   });
 
+  it("takes the pool's own filter as it is, defaults and all left to the caller", async () => {
+    const embedder = stubEmbedder(axis(SHOCK));
+    // `any`: Mortify shares black, which a mono-black deck's filter refuses.
+    const found = await names({
+      query: 'destroy target creature',
+      poolFilter: { colors: ['B'], colorMatch: 'any', standardOnly: true },
+      embedder,
+    });
+    const deck = await names({
+      query: 'destroy target creature',
+      filter: { colors: ['B'] },
+      embedder,
+    });
+
+    expect(found).not.toContain('Shock');
+    expect(found).toContain('Mortify');
+    expect(deck).not.toContain('Mortify');
+  });
+
   it('lists the filter by mana value, then name, when there is no query', async () => {
     const embedder = stubEmbedder(axis(0));
     const result = await searchCards(db, { filter: { colors: ['W', 'B'] }, embedder });
