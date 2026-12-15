@@ -196,9 +196,9 @@ export function baselineScenarios(card: CardDef, board: BaselineBoard): Baseline
 
   if (card.printed.types.includes('land')) {
     scenarios.push(landScenario(card));
-    for (const mana of manaScenarios(card, board)) {
-      if (typeof mana.scenario === 'string') skip(`mana[${mana.colour}]`, mana.scenario);
-      else scenarios.push(mana.scenario);
+    for (const [colour, mana] of manaScenarios(card, board)) {
+      if (typeof mana === 'string') skip(`mana[${colour}]`, mana);
+      else scenarios.push(mana);
     }
   }
 
@@ -263,90 +263,69 @@ function castScenario(
   const answers = resolutionAnswers(effects);
   if (typeof answers === 'string') return answers;
 
+  const index = targets.indexOf(SPELL);
+  const stack = index < 0 ? null : spellToTarget(effects, index, board);
+  if (typeof stack === 'string') return stack;
+
   const expect: Expectation[] = [{ kind: 'stackEmpty' }];
   const zone = resolutionZone(card);
   if (zone !== null) expect.unshift({ kind: 'zone', card: CARD, zone });
+  if (stack?.countered === true) expect.unshift({ kind: 'zone', card: SPELL, zone: 'graveyard' });
 
-  if (targets.includes(SPELL)) {
-    return counterScenario(card, { manaCost, lands, targets, effects, answers, expect }, board);
-  }
-
+  const mine = {
+    hand: [placement(card.key, CARD)],
+    battlefield: [...lands, ...candidates(board, MINE)],
+  };
+  const at = stack === null ? '' : 'at a creature spell ';
   return {
-    name: assuming(`${card.name} is cast for its printed cost and resolves`, answers),
+    name: assuming(`${card.name} is cast ${at}for its printed cost and resolves`, answers),
     card: card.key,
-    setup: setupOf(
-      {
-        hand: [placement(card.key, CARD)],
-        battlefield: [...lands, ...candidates(board, MINE)],
-      },
-      seatOne(board),
-    ),
-    steps: [cast(CARD, targets, manaCost), ...resolving(answers)],
+    setup:
+      stack === null
+        ? setupOf(mine, seatOne(board))
+        : { ...setupOf(mine, stack.theirs), active: 1 },
+    steps: [
+      ...(stack === null ? [] : [cast(SPELL, [], '')]),
+      cast(CARD, targets, manaCost),
+      ...resolving(answers),
+    ],
     expect,
   };
 }
 
-/** What `castScenario` has already worked out, for a spell that targets a spell. */
-interface CastParts {
-  readonly manaCost: string;
-  readonly lands: readonly CardPlacement[];
-  readonly targets: readonly string[];
-  readonly effects: readonly Effect[];
-  readonly answers: Answers;
-  readonly expect: readonly Expectation[];
-}
-
 /**
- * Cast a spell that targets a spell: the opponent's creature spell goes on the
- * stack first, and is left there.
+ * The spell a spell's target points at: seat 1's creature spell, cast first and
+ * left on the stack.
  *
  * Seat 1 is the active player, so a creature is a spell it may cast; it casts
  * a probe, and the `cast` step for the card under test passes priority until
  * seat 0 is offered the cast. A creature spell is what the probe is, so it
  * meets both "target creature spell" and "target spell". When the card
- * *counters* that target, the probe ends in its owner's graveyard instead of on
- * the battlefield, and that is asserted; a spell that does anything else to a
- * spell is only asserted to resolve.
+ * *counters* that target the probe ends in its owner's graveyard, and that is
+ * asserted; a spell that does anything else to a spell is only asserted to
+ * resolve.
  */
-function counterScenario(card: CardDef, parts: CastParts, board: BaselineBoard): Scenario | string {
-  const [probe] = [...board.probes].flatMap(([colour, key]) => {
-    const land = board.lands.get(colour);
-    return land === undefined ? [] : [{ key, land }];
-  });
-  if (probe === undefined) {
-    return 'the target is a creature spell, and the index has no one-mana creature to cast as one';
-  }
-  const index = parts.targets.indexOf(SPELL);
-  const counter = parts.effects.find(
-    (effect) =>
+function spellToTarget(
+  effects: readonly Effect[],
+  index: number,
+  board: BaselineBoard,
+): { theirs: PlayerSetup; countered: boolean } | string {
+  const counter = effects.find(
+    (effect): effect is Extract<Effect, { kind: 'counter' }> =>
       effect.kind === 'counter' && effect.target.kind === 'target' && effect.target.index === index,
   );
-  if (counter?.kind === 'counter' && (counter.unlessPays ?? []).length > 0) {
+  if ((counter?.unlessPays ?? []).length > 0) {
     return "the target's controller is asked whether to pay, and the scenario cannot answer for seat 1";
   }
-  const expect = [...parts.expect];
-  if (counter !== undefined) expect.unshift({ kind: 'zone', card: SPELL, zone: 'graveyard' });
-
-  return {
-    name: assuming(
-      `${card.name} is cast at a creature spell for its printed cost and resolves`,
-      parts.answers,
-    ),
-    card: card.key,
-    setup: {
-      active: 1,
-      players: [
-        { hand: [placement(card.key, CARD)], battlefield: [...parts.lands] },
-        { hand: [placement(probe.key, SPELL)], battlefield: [placement(probe.land)] },
-      ],
-    },
-    steps: [
-      cast(SPELL, [], ''),
-      cast(CARD, parts.targets, parts.manaCost),
-      ...resolving(parts.answers),
-    ],
-    expect,
-  };
+  for (const [colour, key] of board.probes) {
+    const land = landsFor(`{${colour}}`, [], board);
+    if (typeof land === 'string') continue;
+    return {
+      theirs: { hand: [placement(key, SPELL)], battlefield: land },
+      countered: counter !== undefined,
+    };
+  }
+  return 'the target is a creature spell, and the index has no one-mana creature to cast as one';
 }
 
 /** A permanent's printed power and toughness, and the keywords on it. */
@@ -391,7 +370,7 @@ function characteristicsScenario(
 function landScenario(card: CardDef): Scenario {
   const tapped = entersTapped(card);
   return {
-    name: `${card.name} is played from hand${tapped === true ? ' and enters tapped' : ''}`,
+    name: `${card.name} is played from hand${tapped ? ' and enters tapped' : ''}`,
     card: card.key,
     setup: setupOf({ hand: [placement(card.key, CARD)] }, {}),
     steps: [{ kind: 'playLand', card: CARD }],
@@ -408,19 +387,14 @@ function entersTapped(card: CardDef): boolean | null {
     if (ability.kind !== 'static' || ability.effect.kind !== 'entersTapped') continue;
     const affects = ability.effect.affects;
     if (affects.kind !== 'object' || affects.object.kind !== 'self') continue;
-    return (ability.condition ?? null) === null ? true : null;
+    return ability.condition == null ? true : null;
   }
   return false;
 }
 
-/** One colour a land's mana ability claims, and its scenario or why there is none. */
-interface ManaCheck {
-  readonly colour: string;
-  readonly scenario: Scenario | string;
-}
-
 /**
- * Spend each colour a land's mana abilities claim, one scenario per colour.
+ * Spend each colour a land's mana abilities claim: by colour, a scenario or why
+ * there is none.
  *
  * The land is the only mana source on the board, untapped, and a creature that
  * costs exactly one mana of the colour is cast: the auto-tapper can pay only by
@@ -429,7 +403,7 @@ interface ManaCheck {
  * never on offer. Only a `{T}`-only ability is read, since that is the shape
  * the engine taps for mana; colourless mana has no one-pip spell to spend it on.
  */
-function manaScenarios(card: CardDef, board: BaselineBoard): ManaCheck[] {
+function manaScenarios(card: CardDef, board: BaselineBoard): Map<string, Scenario | string> {
   const colours = new Set<string>();
   for (const ability of card.abilities) {
     if (ability.kind !== 'activated' || ability.isManaAbility !== true) continue;
@@ -439,32 +413,31 @@ function manaScenarios(card: CardDef, board: BaselineBoard): ManaCheck[] {
       for (const letter of effect.mana.toUpperCase().match(/[WUBRG]/g) ?? []) colours.add(letter);
     }
   }
-  return [...colours].map((colour) => {
-    const probe = board.probes.get(colour);
-    if (probe === undefined) {
-      return {
+  return new Map(
+    [...colours].map((colour): [string, Scenario | string] => {
+      const probe = board.probes.get(colour);
+      if (probe === undefined) {
+        return [colour, `the index has no one-mana creature costing {${colour}} to spend it on`];
+      }
+      return [
         colour,
-        scenario: `the index has no one-mana creature costing {${colour}} to spend it on`,
-      };
-    }
-    return {
-      colour,
-      scenario: {
-        name: `${card.name} pays {${colour}} with its mana ability`,
-        card: card.key,
-        setup: setupOf(
-          { hand: [placement(probe, SPELL)], battlefield: [placement(card.key, CARD)] },
-          {},
-        ),
-        steps: [cast(SPELL, [], ''), { kind: 'resolveStack' }],
-        expect: [
-          { kind: 'zone', card: SPELL, zone: 'battlefield' },
-          { kind: 'tapped', card: CARD, tapped: true },
-          { kind: 'stackEmpty' },
-        ],
-      },
-    };
-  });
+        {
+          name: `${card.name} pays {${colour}} with its mana ability`,
+          card: card.key,
+          setup: setupOf(
+            { hand: [placement(probe, SPELL)], battlefield: [placement(card.key, CARD)] },
+            {},
+          ),
+          steps: [cast(SPELL, [], ''), { kind: 'resolveStack' }],
+          expect: [
+            { kind: 'zone', card: SPELL, zone: 'battlefield' },
+            { kind: 'tapped', card: CARD, tapped: true },
+            { kind: 'stackEmpty' },
+          ],
+        },
+      ];
+    }),
+  );
 }
 
 /**
@@ -497,6 +470,9 @@ function activatedScenario(
 
   const targets = targetsFor(card, ability, board);
   if (typeof targets === 'string') return targets;
+  if (targets.includes(SPELL)) {
+    return 'the ability targets a spell, and only a cast puts one on the stack for it yet';
+  }
 
   const answers = resolutionAnswers(ability.effects);
   if (typeof answers === 'string') return answers;

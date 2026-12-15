@@ -81,21 +81,22 @@ export const ingestCommand: CliCommand = {
 export function render(results: readonly IngestedCard[]): string {
   const width = Math.max(...results.map((result) => result.dir.length));
   const statusWidth = Math.max(...results.map((result) => result.status.length));
+  let untested = 0;
   const rows = results.map((result) => {
-    const detail = detailOf(result);
+    const none = result.review === null ? null : uncommittedReason(result.review);
+    if (none !== null) untested += 1;
+    const detail = detailOf(result, none);
     return `  ${result.dir.padEnd(width)}  ${result.status.padEnd(statusWidth)}  ${detail}`;
   });
   const counts = INGEST_STATUSES.map(
     (status) => `${String(results.filter((result) => result.status === status).length)} ${status}`,
   );
-  const untested = results.filter(
-    (result) => result.review !== null && uncommittedReason(result.review) !== null,
-  ).length;
   if (untested > 0) counts.push(`${String(untested)} with no committed scenario`);
   return [...rows, '', `  ${counts.join(', ')}`].join('\n');
 }
 
-function detailOf(result: IngestedCard): string {
+/** A row's detail; `none` is why the card has no committed scenario, if it has none. */
+function detailOf(result: IngestedCard, none: string | null): string {
   if (result.status === 'rejected') {
     const first = result.violations[0];
     const more = result.violations.length > 1 ? ` (+${String(result.violations.length - 1)})` : '';
@@ -104,7 +105,6 @@ function detailOf(result: IngestedCard): string {
   const scenarios = result.review?.scenarios ?? [];
   const passed = scenarios.filter((scenario) => scenario.passed).length;
   const wrong = result.review === null ? 0 : generatorWrong(result.review).size;
-  const none = result.review === null ? null : uncommittedReason(result.review);
   return (
     `${String(passed)}/${String(scenarios.length)} scenarios` +
     (wrong === 0 ? '' : ` (${String(wrong)} the generator wrote wrong, not written)`) +

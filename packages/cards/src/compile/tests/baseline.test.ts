@@ -474,6 +474,22 @@ describe('lands, mana and counterspells', () => {
     expect(noncreature.skipped.find((it) => it.what === 'cast')?.why).toContain('creature spell');
     const taxing = baselineScenarios(counterspell({}, [{ kind: 'mana', mana: '{3}' }]), PROBED);
     expect(taxing.skipped.find((it) => it.what === 'cast')?.why).toContain('whether to pay');
+    const ability = baselineScenarios(
+      card({
+        name: 'Mage',
+        abilities: [
+          {
+            kind: 'activated',
+            text: '{T}: Counter target spell.',
+            costs: [{ kind: 'tap' }],
+            targets: [{ kind: 'object', selector: { zone: 'stack' } }],
+            effects: [{ kind: 'counter', target: { kind: 'target', index: 0 } }],
+          },
+        ],
+      }),
+      PROBED,
+    );
+    expect(ability.skipped.find((it) => it.what === 'activated[0]')?.why).toContain('spell');
     const unprobed = baselineScenarios(counterspell({}), BOARD);
     expect(unprobed.skipped.find((it) => it.what === 'cast')?.why).toContain('one-mana creature');
   });
