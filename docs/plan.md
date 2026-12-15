@@ -428,6 +428,19 @@ the first anthem; per-card tests are the only defence against text↔behaviour d
 generation lands with the compiler; keep the bridge surface small so Rust learning happens in the
 engine, not in plumbing.
 
+## Reactivation — 2026-12-15
+
+Decisions taken when the project resumed after a pause since 2026-09-18:
+
+| Question | Decision |
+|---|---|
+| Manual learning track (MTG-5…13, 40, 41) | **Dropped.** Every issue is agent work now. |
+| Card compilation | **No Anthropic API key.** Claude Code subagents on the subscription translate oracle text into DSL JSON from exported bundles (MTG-45 `cards compile --agent-bundles` + `cards ingest`); the validators, tests and review loop stay the gate. The API route stays in the code. Full pool in waves, the 239 starter cards first (MTG-36). |
+| Pilots | **Decision models instead of LLMs.** TypeSafe's Jev answers each `DecisionRequest` as typed probabilities over the legal ids the request already carries (MTG-46); a comparison benchmark greedy/random/Jev (MTG-47); then Jev is distilled into a small native policy pilot (MTG-48) and improved by self-play on the native runner at ~2,500 games/s (MTG-49). The QLoRA-a-7B flywheel (MTG-32–34) is canceled. Decisions may leave the machine. |
+| Publishing | `main` pushed to the public repo `IpastorSan/mtg-lab`. |
+
+Order of work: (1) MTG-45 → MTG-36 unblocks real benchmarks; (2) deck builder MTG-5…13 + 30 in parallel waves; (3) web MTG-40, 41, then 31 split into replay viewer + dashboard and chat panel; (4) pilots MTG-46 → 47 → 29, then 48 → 49; MTG-27/28 from MTG-36's gap ranking; MTG-44 when the engine is open anyway.
+
 ## Execution protocol (Opus does the work)
 
 1. On approval: create `~/Work/moveseventyeight/mtg-lab`, copy this plan to `docs/plan.md` (engine
