@@ -29,6 +29,7 @@ Three more, after only, for the surfaces a grid shot cannot show:
 | The art view, Swamp — the same wall by the darkest light, images at full fidelity, undimmed | `screenshots/after-art-swamp.png` |
 | The deck panel, Plains — § 5.2 at panel width beside the grid: name, `n/60`, curve, pips against sources, the list in three sections (MTG-41) | `screenshots/after-deck-panel-plains.png` |
 | The deck panel, Swamp — the same deck by the darkest light; the identity bar is the wash at deck scale | `screenshots/after-deck-panel-swamp.png` |
+| A hybrid search, Island — "kills anything it touches", the `hybrid` badge beside the count, and Ranks on: each tile's BM25 rank, vector rank and fused score under a dashed rule (MTG-40) | `screenshots/after-search-island.png` |
 
 The five preview screenshots from MTG-38 (`screenshots/{plains,island,…}.png`) are the
 design's own, not the app's, and are left alone.
@@ -138,6 +139,18 @@ render and the cold load flash-free. It costs no requests: a lazy image in a `di
 subtree is never in a viewport, so the hidden pane fetches nothing, and `pnpm web e2e` asserts
 exactly that, because the text tile's third argument depends on it.
 
+### The search shows its working (MTG-40)
+
+The search box runs the hybrid search, and the toolbar says which one answered: an outline
+`Badge` reading `hybrid` or `text` in the gap of the count's type-line rule — a fact about the
+results, so a badge, and outline, so it is never mistaken for a filter. Its ranks are a
+learning aid and stay out of the way until asked for: a `Ranks` toggle beside the view switcher
+(in the URL as `?ranks=1`, like the view) adds one line of Plex Mono under each tile, behind a
+dashed rule that starts at the text inset so it never crosses the wash. The drawer writes the
+reciprocal-rank-fusion sum out in full whenever the open card is a hit, since opening a card is
+already asking about it. A search that fails reuses the empty plate as an alert: what failed,
+verbatim, and the command that fixes it.
+
 ### The wash is a bleed, not a fill
 
 The preview drew the wash across 46% of the tile with `--muted-foreground` type over it.
@@ -217,7 +230,9 @@ that went grey at dusk would be a different identity.
 
 ## Checks
 
-- `pnpm web e2e` — 16 passed since MTG-41 added three on the deck panel (a legal sixty built by
+- `pnpm web e2e` — 19 passed since MTG-40 added three on the search box (a paraphrase reaches a
+  deathtouch card in the top ten, skipped on a pool with no vectors; an exact name stays first
+  under either mode; the Ranks toggle and the drawer's RRF sum). Before that, 16 passed since MTG-41 added three on the deck panel (a legal sixty built by
   clicking, saved, exported and re-read through `fromArenaText`; a starter read-only and its
   duplicate editable; the panel folded at 400px with no sideways scroll). Before that, 13 passed: the four MTG-37 smoke tests, unchanged and still green, one
   contrast test per land, and MTG-43's four on the art view (it draws Scryfall images, it
