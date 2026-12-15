@@ -43,6 +43,7 @@ describe('migrate', () => {
         'abilities',
         'owned',
         'card_tags',
+        'card_embed_meta',
         'meta',
         'cards_fts',
       ]),

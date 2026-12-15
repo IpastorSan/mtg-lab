@@ -44,6 +44,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "catalog:",
-    "@mtg-lab/engine-client": "workspace:*"
+    "@huggingface/transformers": "^4.3.2",
+    "@mtg-lab/engine-client": "workspace:*",
+    "sqlite-vec": "0.1.9"
   }
 }

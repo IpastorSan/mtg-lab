@@ -23,7 +23,11 @@ minimumReleaseAgeExclude:
 # Native postinstall scripts, refused on purpose. `unrs-resolver` (through
 # eslint-import-resolver-typescript) and `sharp` (through Next's image
 # optimiser, which apps/web turns off) both ship a prebuilt binary for this
-# platform and work without their build step.
+# platform and work without their build step. `onnxruntime-node` (through
+# @huggingface/transformers) ships its CPU binary in the tarball — its script
+# only fetches CUDA libraries — and `protobufjs`'s only checks its version.
 allowBuilds:
+  onnxruntime-node: false
+  protobufjs: false
   sharp: false
   unrs-resolver: false
