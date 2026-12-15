@@ -30,6 +30,8 @@ mise exec -- pnpm cards coverage --deck data/decks/starters/keep-the-peace.json
 | `--deck <file>`                  | every distinct card of a deck list                                      |
 | `--card <name>`                  | one card; repeatable                                                    |
 | `--all-missing [--limit n]`      | every Standard-legal card with no compiled file yet                     |
+| `--set <CODE>`                   | every card of the pool printed in one set                               |
+| `--agent-bundles <dir>`          | no model: write a bundle per card it would ask about; see below         |
 | `--dry-run`                      | say fast path or model per card, and estimate the cost. No API call     |
 | `--force`                        | recompile even when the file on disk matches the cache key              |
 | `--model <id>`                   | defaults to `claude-sonnet-5`                                           |
@@ -69,6 +71,82 @@ apart from plain input tokens, because they are billed at about 1.25× and 0.1×
 
 Re-running the same deck costs nothing at all: the compiled card carries the cache key in its
 `meta`, and a match is a skip.
+
+## The agent route: Claude Code subagents instead of the API
+
+There is no API key, and the cards are compiled anyway: a Claude Code subagent on the subscription
+reads an exported bundle and writes the card by hand, and `cards ingest` holds what it wrote to
+exactly what the API route holds a model's answer to. It is a second **transport**, not a second
+compiler — the facts, the neighbours, the rules, the validators, the test generator and the
+review classification are all the API route's own functions.
+
+```bash
+mise exec -- pnpm cards compile --agent-bundles /tmp/wave-1 --deck data/decks/starters/goblins-everywhere.json --dry-run
+mise exec -- pnpm cards compile --agent-bundles /tmp/wave-1 --deck data/decks/starters/goblins-everywhere.json
+# … a subagent translates every bundle in /tmp/wave-1 …
+mise exec -- pnpm cards ingest /tmp/wave-1            # exit 1 while any card is not accepted
+mise exec -- pnpm cards ingest /tmp/wave-1 --card molten-ravager--697c851d
+```
+
+**Export** (`compile/agent-bundles.ts`) runs the ordinary compile first — the fast path writes what
+it can and a card already compiled by either route under the current prompt is skipped — and then
+writes, for every card it would have asked the model about:
+
+| File | Once per | What it holds |
+| --- | --- | --- |
+| `<slug>--<id8>/bundle.md` | card | the printed facts, the oracle text verbatim and as numbered lines, the faces, MTGA's per-line classification, the lines that kept it off the fast path, the rules section of `prompts/compiler.md` verbatim plus the agent's own rules, up to five neighbours as full JSON (the same `CompiledCorpus.neighbours` the API turn carries), and the `card.json` skeleton to fill in — `key`, `name`, `printed` and `meta` already written, `abilities` empty |
+| `VOCABULARY.md` | batch | `prompts/vocabulary.md`, which `prompt.test.ts` gates against `mtg-engine schema --vocabulary` |
+| `EXAMPLES.md` | batch | the five hand-written cards the API's system block shows as worked examples |
+| `TOKENS.md` | batch | the token catalogue `createToken` names, one row per token |
+| `README.md` | batch | the protocol below, and the list of card directories |
+
+`meta` is `{compilerVersion: "agent-p<promptVersion>", schemaVersion, sourceHash}` and no `model`,
+because a subagent's model is whatever the session runs on. The prompt version is the API route's,
+so an edit to `compiler.md` makes both routes' cards stale at once. The export is deterministic: no
+clock and no set order, so the same cards export to the same bytes. A `card.json` already in a
+directory survives a re-export; `bundle.md` is rewritten.
+
+**Ingest** (`compile/ingest.ts`) takes every `card.json` and runs, in order: `ajv` (with a first line
+naming any `kind` the vocabulary has never heard of, which `ajv` alone buries in a dozen `oneOf`
+misses); the check that `key`, `name`, `printed` and `meta` are the bundle's — the one check the API
+route never needs, because there the model only writes `abilities`; `text ⊂ oracle`; and the
+bridge's `validate_card`. The card written to `data/cards/compiled/` is re-assembled from the card
+source, so only `abilities` is ever the subagent's word. Then the review session runs with no
+compiler attached: baseline scenarios over `run_scenario`, the four-way classification, the files in
+`data/cards/tests/` and `data/cards/review/`, and the verdict into `support.json` — `needs-review` when
+a failure is the translation's, otherwise the card's own `supported` or `partial`. A card that is
+rejected or `needs-review` gets its reasons — the violations, or each failing scenario with what the
+engine said and the scenario JSON — written under `## Last ingest failures` at the end of its
+`bundle.md`, replacing the last ones, so the next pass reads them in the bundle. A repair is the
+subagent's next pass, not a model call.
+
+### Batches and waves
+
+Hand a subagent **about 25 cards**. A bundle is 1.5–3.5k tokens with its neighbours (the goblins
+batch: 6–13 kB each) and `VOCABULARY.md` another ~10k read once, so 25 cards is under 100k tokens
+of reading and leaves room for a second pass over the rejects inside one context. It is also a
+deck's worth of distinct cards, so a starter deck is one batch.
+
+The protocol in each `README.md`, which the pool-wide compile (MTG-36) follows:
+
+1. The coordinator exports one batch per subagent (`--deck`, `--set` or `--all-missing --limit 25`),
+   each into its own directory, and starts the subagents in parallel — one batch each, nothing
+   shared but the repository.
+2. A subagent reads `VOCABULARY.md`, `EXAMPLES.md` and `TOKENS.md` once, writes a `card.json` for
+   every bundle (a line it cannot express is `unsupported` with a `proposal`, never a skipped card),
+   and runs `cards ingest <dir>`.
+3. It fixes what ingest appended to each rejected or `needs-review` bundle and runs ingest again,
+   until it exits 0 or a card has failed three passes, which it leaves and names in its report.
+4. The coordinator ingests every directory once more on the merged tree — `support.json` and the
+   corpus are shared state, so the last word on them is a sequential run — runs `cards gaps` over the
+   proposals, and commits the wave. The next wave is exported **after** that commit, so its
+   neighbours include everything the last wave compiled.
+
+What translating the first bundles by hand turned up: "When this creature enters" and "When this
+creature dies" cannot be said exactly — an `ObjectSelector` has no field for the source itself, so
+only "this creature *or another* you control" is expressible — and a spell that scries stops its
+cast scenario at an `arrangeCards` question the baseline generator does not answer, so such a card's
+only scenario is left uncommitted.
 
 ## How it is wired
 

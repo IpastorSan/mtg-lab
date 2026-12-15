@@ -94,7 +94,14 @@ mise exec -- pnpm cards import-collection <exporter.json> [--anchor "Name:count"
 mise exec -- pnpm cards compile --deck data/decks/starters/<one>.json --dry-run
 mise exec -- pnpm cards compile --deck data/decks/starters/<one>.json
 mise exec -- pnpm cards coverage --deck data/decks/starters/<one>.json
+mise exec -- pnpm cards compile --agent-bundles <dir> --deck <file> [--dry-run]  # bundles for subagents
+mise exec -- pnpm cards ingest <dir> [--card <slug--id8>]  # validate + test their card.json; exit 1 if any fail
 ```
+
+With no API key, cards are compiled by Claude Code subagents: `--agent-bundles` writes one
+`bundle.md` per card the fast path cannot take, a subagent (~25 cards each) writes `card.json` next
+to each, and `ingest` runs the API route's own validators and tests on them. `docs/compiler.md` §
+"The agent route" has the protocol.
 
 `compile` turns oracle text into the card DSL: a no-LLM fast path for the cards whose every line is
 an engine keyword, a bare mana ability or a line already translated elsewhere (38.9% of the copies in
