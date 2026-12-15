@@ -21,6 +21,10 @@
       "types": "./src/tags/clef.ts",
       "default": "./dist/tags/clef.js"
     },
+    "./tags": {
+      "types": "./src/tags/tagger.ts",
+      "default": "./dist/tags/tagger.js"
+    },
     "./support": {
       "types": "./src/compile/cache.ts",
       "default": "./dist/compile/cache.js"

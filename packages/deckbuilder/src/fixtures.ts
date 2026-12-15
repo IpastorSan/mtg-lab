@@ -12,13 +12,14 @@ import { openPool } from './pool.js';
 
 let grpId = 1000;
 
-interface FixtureCard extends Partial<PoolCard> {
+export interface FixtureCard extends Partial<PoolCard> {
   readonly name: string;
   readonly set?: string;
   readonly number?: string;
 }
 
-function card({ set = 'FDN', number, ...over }: FixtureCard): PoolCard {
+/** A pool card with test defaults: a common FDN instant with no text, unless told otherwise. */
+export function fixtureCard({ set = 'FDN', number, ...over }: FixtureCard): PoolCard {
   grpId += 1;
   return {
     oracleId: `oracle-${over.name.toLowerCase().replace(/[^a-z]+/g, '-')}`,
@@ -60,28 +61,33 @@ function card({ set = 'FDN', number, ...over }: FixtureCard): PoolCard {
 }
 
 export const FIXTURE_CARDS: readonly PoolCard[] = [
-  card({ name: 'Shock', manaCost: '{R}', manaValue: 1, number: '88' }),
-  card({ name: 'Murder', manaCost: '{1}{B}{B}', manaValue: 3, number: '65' }),
-  card({ name: "Healer's Hawk", manaCost: '{W}', manaValue: 1, typeLine: 'Creature — Bird' }),
-  card({
+  fixtureCard({ name: 'Shock', manaCost: '{R}', manaValue: 1, number: '88' }),
+  fixtureCard({ name: 'Murder', manaCost: '{1}{B}{B}', manaValue: 3, number: '65' }),
+  fixtureCard({
+    name: "Healer's Hawk",
+    manaCost: '{W}',
+    manaValue: 1,
+    typeLine: 'Creature — Bird',
+  }),
+  fixtureCard({
     name: 'Boros Recruit',
     manaCost: '{R/W}',
     manaValue: 1,
     typeLine: 'Creature — Goblin Soldier',
   }),
-  card({
+  fixtureCard({
     name: 'Serra Angel',
     manaCost: '{3}{W}{W}',
     manaValue: 5,
     typeLine: 'Creature — Angel',
   }),
-  card({
+  fixtureCard({
     name: 'Colossal Dreadmaw',
     manaCost: '{4}{G}{G}{G}{G}',
     manaValue: 8,
     typeLine: 'Creature — Dinosaur',
   }),
-  card({
+  fixtureCard({
     name: 'Fable of the Mirror-Breaker // Reflection of Kiki-Jiki',
     manaCost: '{2}{R} // ',
     manaValue: 3,
@@ -90,42 +96,42 @@ export const FIXTURE_CARDS: readonly PoolCard[] = [
     set: 'NEO',
     number: '141',
   }),
-  card({ name: 'Plains', typeLine: 'Basic Land — Plains', number: '272' }),
-  card({
+  fixtureCard({ name: 'Plains', typeLine: 'Basic Land — Plains', number: '272' }),
+  fixtureCard({
     name: 'Mountain',
     typeLine: 'Basic Land — Mountain',
     oracleText: '({T}: Add {R}.)',
     number: '279',
   }),
-  card({
+  fixtureCard({
     name: 'Blossoming Sands',
     typeLine: 'Land',
     oracleText:
       'Blossoming Sands enters tapped.\nWhen Blossoming Sands enters, you gain 1 life.\n{T}: Add {G} or {W}.',
     number: '257',
   }),
-  card({
+  fixtureCard({
     name: 'Cascading Cataracts',
     typeLine: 'Indestructible Land',
     oracleText:
       'Indestructible\n{T}: Add {C}.\n{5}, {T}: Add five mana in any combination of colors.',
     number: '240',
   }),
-  card({
+  fixtureCard({
     name: 'Command Tower',
     typeLine: 'Land',
     oracleText: '{T}: Add one mana of any color in your commander’s color identity.',
     number: '351',
   }),
-  card({
+  fixtureCard({
     name: 'Relentless Rats',
     manaCost: '{1}{B}{B}',
     manaValue: 3,
     typeLine: 'Creature — Rat',
     oracleText: 'A deck can have any number of cards named Relentless Rats.',
   }),
-  card({ name: 'Ancient Relic', manaCost: '{2}', manaValue: 2, legalStandard: false }),
-  card({
+  fixtureCard({ name: 'Ancient Relic', manaCost: '{2}', manaValue: 2, legalStandard: false }),
+  fixtureCard({
     name: 'Cloud, Midgar Mercenary',
     manaCost: '{W}{W}',
     manaValue: 2,
@@ -136,12 +142,17 @@ export const FIXTURE_CARDS: readonly PoolCard[] = [
   }),
 ];
 
-/** The fixture cards in a fresh `:memory:` database, left open for the caller. */
-export function fixtureDb(): DatabaseSync {
+/** These cards in a fresh `:memory:` database, left open for the caller. */
+export function poolDbOf(cards: readonly PoolCard[]): DatabaseSync {
   const db = openPoolDb(':memory:');
   migrate(db);
-  writePool(db, FIXTURE_CARDS);
+  writePool(db, cards);
   return db;
+}
+
+/** The fixture cards in a fresh `:memory:` database, left open for the caller. */
+export function fixtureDb(): DatabaseSync {
+  return poolDbOf(FIXTURE_CARDS);
 }
 
 /** The fixture pool, freshly written. */
