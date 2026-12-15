@@ -43,6 +43,10 @@ export interface CardFilter {
   readonly excludeUb?: boolean;
   /** Only cards `support.json` marks `supported`. Needs a `SupportIndex`. */
   readonly supported?: boolean;
+  /** Cards tagged with these roles (`removal-creature`…), by `cards tag`. */
+  readonly roles?: readonly string[];
+  /** `any` (the default): one of `roles` is enough. `all`: every one of them. */
+  readonly rolesMatch?: 'any' | 'all';
 }
 
 export interface FilterContext {
@@ -73,6 +77,8 @@ export function toPoolFilter(filter: CardFilter, context: FilterContext = {}): P
     ...(filter.subtypes === undefined ? {} : { subtypes: filter.subtypes }),
     ...(filter.keywords === undefined ? {} : { keywords: filter.keywords }),
     ...(filter.rarity === undefined ? {} : { rarities: filter.rarity }),
+    ...(filter.roles === undefined ? {} : { tags: filter.roles }),
+    ...(filter.rolesMatch === undefined ? {} : { tagMatch: filter.rolesMatch }),
     ownedOnly: filter.ownedOnly ?? false,
     standardOnly: filter.legalStandard ?? true,
     excludeUb: filter.excludeUb ?? true,

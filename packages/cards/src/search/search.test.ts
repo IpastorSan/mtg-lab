@@ -228,6 +228,30 @@ describe('searchCards', () => {
     }
   });
 
+  it('keeps cards with any of the roles, or with all of them when asked', async () => {
+    const tag = db.prepare(
+      "INSERT INTO card_tags (oracle_id, tag, source, confidence) VALUES (?, ?, 'clef', 0.9)",
+    );
+    tag.run('Murder', 'removal-creature');
+    tag.run('Mortify', 'removal-creature');
+    tag.run('Mortify', 'removal-noncreature');
+    tag.run('Divination', 'card-advantage');
+
+    const roles = ['removal-noncreature', 'card-advantage'];
+    expect(await names({ filter: { roles } })).toEqual(['Divination', 'Mortify']);
+    expect(await names({ filter: { roles: ['removal-creature'], maxManaValue: 2 } })).toEqual([]);
+    expect(
+      await names({
+        filter: { roles: ['removal-creature', 'removal-noncreature'], rolesMatch: 'all' },
+      }),
+    ).toEqual(['Mortify']);
+    const embedder = stubEmbedder(axis(SHOCK));
+    expect(
+      await names({ query: 'destroy', embedder, filter: { roles: ['removal-creature'] } }),
+    ).toEqual(expect.arrayContaining(['Murder', 'Mortify']));
+    expect(await names({ query: 'destroy', embedder, filter: { roles: ['sweeper'] } })).toEqual([]);
+  });
+
   it('stops at the limit', async () => {
     expect(
       await names({ query: 'creature', limit: 2, embedder: stubEmbedder(axis(0)) }),

@@ -75,6 +75,10 @@ export interface CardFilter {
    * actually simulate (`data/cards/support.json`); nothing here knows that.
    */
   readonly oracleIds?: readonly string[];
+  /** Cards carrying these `card_tags` tags, from any source. */
+  readonly tags?: readonly string[];
+  /** `any` (the default): one of `tags` is enough. `all`: every one of them. */
+  readonly tagMatch?: 'any' | 'all';
 }
 
 export interface ListCardsOptions {
@@ -291,6 +295,17 @@ export function filterConditions(filter: CardFilter, match = ''): Conditions {
   }
   if (filter.standardOnly === true) clauses.push('c.legal_standard = 1');
   if (filter.excludeUb === true) clauses.push('c.is_ub = 0');
+
+  const tags = filter.tags ?? [];
+  if (tags.length > 0) {
+    const all = filter.tagMatch === 'all';
+    clauses.push(
+      `c.oracle_id IN (SELECT oracle_id FROM card_tags WHERE tag IN (${placeholders(tags.length)})` +
+        (all ? ' GROUP BY oracle_id HAVING COUNT(DISTINCT tag) = ?)' : ')'),
+    );
+    params.push(...tags);
+    if (all) params.push(new Set(tags).size);
+  }
 
   const oracleIds = filter.oracleIds;
   if (oracleIds !== undefined) {

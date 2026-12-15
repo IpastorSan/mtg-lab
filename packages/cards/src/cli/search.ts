@@ -6,6 +6,7 @@ import { CARD_COLORS } from '../pool/options.js';
 import type { Color } from '../search/filters.js';
 import { searchCards, type SearchResult } from '../search/search.js';
 import { openVecDb } from '../search/vec.js';
+import { isRole, ROLES } from '../tags/tagger.js';
 import { DB_OPTION, type CliCommand } from './command.js';
 
 const DECK_COLORS: readonly string[] = CARD_COLORS.filter((color) => color !== 'C');
@@ -18,6 +19,19 @@ export function parseColors(text: string): Color[] {
     throw new Error(`--colors takes letters from WUBRG, not '${unknown.join('')}'`);
   }
   return [...new Set(letters as Color[])];
+}
+
+/** `removal-creature,sweeper` → the roles, refusing one `cards tag` never writes. */
+export function parseRoles(text: string): string[] {
+  const roles = text
+    .split(',')
+    .map((role) => role.trim())
+    .filter((role) => role !== '');
+  const unknown = roles.filter((role) => !isRole(role));
+  if (unknown.length > 0) {
+    throw new Error(`--roles knows ${ROLES.join(', ')} — not '${unknown.join(', ')}'`);
+  }
+  return [...new Set(roles)];
 }
 
 function parseManaValue(flag: string, text: string | undefined): number | undefined {
@@ -51,7 +65,7 @@ export const searchCommand: CliCommand = {
   name: 'search',
   describe:
     'hybrid search over the pool: search "<text>" [--colors WB] [--min-mv n] [--max-mv n] ' +
-    '[--type T]… [--owned] [--limit 20] [--json] [--db <path>]',
+    '[--type T]… [--roles r1,r2 [--all-roles]] [--owned] [--limit 20] [--json] [--db <path>]',
 
   async run(argv) {
     const { values, positionals } = parseArgs({
@@ -63,6 +77,8 @@ export const searchCommand: CliCommand = {
         'min-mv': { type: 'string' },
         'max-mv': { type: 'string' },
         type: { type: 'string', multiple: true },
+        roles: { type: 'string' },
+        'all-roles': { type: 'boolean', default: false },
         owned: { type: 'boolean', default: false },
         limit: { type: 'string', default: '20' },
         json: { type: 'boolean', default: false },
@@ -86,6 +102,12 @@ export const searchCommand: CliCommand = {
           ...(minManaValue === undefined ? {} : { minManaValue }),
           ...(maxManaValue === undefined ? {} : { maxManaValue }),
           ...(values.type === undefined ? {} : { types: values.type }),
+          ...(values.roles === undefined
+            ? {}
+            : {
+                roles: parseRoles(values.roles),
+                rolesMatch: values['all-roles'] ? 'all' : 'any',
+              }),
           ownedOnly: values.owned,
         },
       });
