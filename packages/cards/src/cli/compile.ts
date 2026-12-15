@@ -31,7 +31,9 @@ import {
   DEFAULT_MODEL,
   MODEL_PRICES,
 } from '../compile/compiler.js';
-import { loadCorpus } from '../compile/corpus.js';
+import { bundleDirName, writeAgentBundles } from '../compile/agent-bundles.js';
+import { buildBundle, withFewShots } from '../compile/bundle.js';
+import { loadCorpus, type CompiledCorpus } from '../compile/corpus.js';
 import { distinctCards, readDeck } from '../compile/decks.js';
 import {
   runCompile,
@@ -53,6 +55,8 @@ const OPTIONS = {
   deck: { type: 'string' },
   card: { type: 'string', multiple: true },
   'all-missing': { type: 'boolean', default: false },
+  set: { type: 'string' },
+  'agent-bundles': { type: 'string' },
   force: { type: 'boolean', default: false },
   'dry-run': { type: 'boolean', default: false },
   'no-tests': { type: 'boolean', default: false },
@@ -104,11 +108,16 @@ function limitOf(values: Values): number | undefined {
 
 /** The cards to compile, from whichever of the three selectors was given. */
 function targetsOf(values: Values, source: CardSource, compiled: ReadonlySet<string>): Target[] {
-  const chosen = [values.deck, values.card, values['all-missing'] ? '' : undefined].filter(
-    (value) => value !== undefined,
-  );
+  const chosen = [
+    values.deck,
+    values.card,
+    values.set,
+    values['all-missing'] ? '' : undefined,
+  ].filter((value) => value !== undefined);
   if (chosen.length !== 1) {
-    throw new Error('give exactly one of --deck <file>, --card <name> (repeatable), --all-missing');
+    throw new Error(
+      'give exactly one of --deck <file>, --card <name> (repeatable), --set <CODE>, --all-missing',
+    );
   }
 
   if (values.deck !== undefined) {
@@ -119,6 +128,14 @@ function targetsOf(values: Values, source: CardSource, compiled: ReadonlySet<str
   }
   if (values.card !== undefined) {
     return values.card.map((name) => ({ name, copies: 1 }));
+  }
+  if (values.set !== undefined) {
+    if (source.setCards === undefined) {
+      throw new Error(`--set needs a source that knows the pool; ${source.kind} does not`);
+    }
+    const cards = source.setCards(values.set);
+    if (cards.length === 0) throw new Error(`no card of the pool is printed in ${values.set}`);
+    return cards.map((card) => ({ name: card.name, copies: 1 }));
   }
   return allMissing(source, compiled, limitOf(values));
 }
@@ -247,18 +264,20 @@ function engineOrNull(): EngineClient | null {
 export const compileCommand: CliCommand = {
   name: 'compile',
   describe:
-    'oracle text → card DSL [--deck <file> | --card <name> | --all-missing] ' +
-    '[--force] [--dry-run] [--model] [--source pool|scryfall-cache]',
+    'oracle text → card DSL [--deck <file> | --card <name> | --set <CODE> | --all-missing] ' +
+    '[--force] [--dry-run] [--model] [--source pool|scryfall-cache] [--agent-bundles <dir>]',
 
   async run(argv) {
     const { values } = parseArgs({ args: [...argv], options: OPTIONS });
     const root = repoRoot();
     const dryRun = values['dry-run'];
+    const agentDir = values['agent-bundles'];
     const { source, close } = openSource(values);
 
     // No client and no bridge on a dry run: it must work with no credentials
-    // and no engine built, or it is not worth having.
-    const client = dryRun ? null : new Anthropic();
+    // and no engine built, or it is not worth having. The agent route asks no
+    // model either: what the fast path cannot take becomes a bundle instead.
+    const client = dryRun || agentDir !== undefined ? null : new Anthropic();
     const engine = dryRun ? null : engineOrNull();
     if (!dryRun && engine === null) {
       console.log('No `mtg-engine` binary: skipping the bridge check (`ajv` still runs).');
@@ -288,8 +307,12 @@ export const compileCommand: CliCommand = {
         .map((outcome) => outcome.card)
         .filter((card): card is CardDef => card !== null);
 
+      if (agentDir !== undefined) {
+        console.log(exportBundles(agentDir, outcomes, { source, corpus, dryRun }));
+      }
+
       if (dryRun) {
-        console.log(render(outcomes, dryRun, values.model, source));
+        if (agentDir === undefined) console.log(render(outcomes, dryRun, values.model, source));
         return;
       }
 
@@ -298,9 +321,12 @@ export const compileCommand: CliCommand = {
       // tests said; a run without one — no engine built — still writes what the
       // compiler produced, because a card that is `needs-review` only because
       // nobody could test it would be a lie.
+      // The agent route's own table was printed above; the model's cost
+      // estimate would only be noise next to it.
+      const summary = agentDir === undefined ? render(outcomes, dryRun, values.model, source) : '';
       if (values['no-tests'] || engine === null || written.length === 0) {
         writeSupport(join(root, SUPPORT_PATH), written);
-        console.log(render(outcomes, dryRun, values.model, source));
+        if (summary !== '') console.log(summary);
         return;
       }
 
@@ -324,7 +350,7 @@ export const compileCommand: CliCommand = {
       for (const card of written) results.push(await tests.test(card));
       tests.writeSupport(results);
 
-      console.log(render(outcomes, dryRun, values.model, source));
+      if (summary !== '') console.log(summary);
       console.log('', reviewSummary(results));
     } finally {
       close();
@@ -332,6 +358,73 @@ export const compileCommand: CliCommand = {
     }
   },
 };
+
+/**
+ * Write one agent bundle per card the run left for the model, or with
+ * `--dry-run` only list them. Run after `runCompile`, so the fast path has
+ * written what it can, and so the neighbours come from a corpus that already
+ * holds every card the run compiled.
+ */
+function exportBundles(
+  dir: string,
+  outcomes: readonly CardOutcome[],
+  context: { source: CardSource; corpus: CompiledCorpus; dryRun: boolean },
+): string {
+  const items = outcomes
+    .filter((outcome) => outcome.route === 'would-ask')
+    .flatMap((outcome) => {
+      const input = context.source.get(outcome.name);
+      return input === null
+        ? []
+        : [
+            {
+              bundle: withFewShots(buildBundle(input), context.corpus),
+              blockers: outcome.blockers,
+            },
+          ];
+    });
+  const names = items.map((item) =>
+    bundleDirName(item.bundle.input.name, item.bundle.input.oracleId),
+  );
+  if (!context.dryRun) writeAgentBundles(dir, items, schemaBundle().schemaVersion);
+
+  const lines = [
+    table([
+      ['cards', String(outcomes.length)],
+      ['already compiled', String(outcomes.filter((it) => it.route === 'cached').length)],
+      [
+        'fast path',
+        String(
+          outcomes.filter((it) => it.route === 'fastpath' || it.route === 'would-fastpath').length,
+        ),
+      ],
+      [context.dryRun ? 'bundles that would be written' : 'bundles written', String(names.length)],
+    ]),
+  ];
+  if (names.length > 0) {
+    lines.push(
+      '',
+      preview(context.dryRun ? `Would export to ${dir}` : `Exported to ${dir}`, names, Infinity),
+    );
+  }
+  const unknown = outcomes.filter((outcome) => outcome.route === 'unknown');
+  if (unknown.length > 0) {
+    lines.push(
+      '',
+      preview(
+        'Not exported',
+        unknown.map((it) => `${it.name}: ${it.error ?? ''}`),
+      ),
+    );
+  }
+  if (!context.dryRun && names.length > 0) {
+    lines.push(
+      '',
+      `Next: translate them (see ${dir}/README.md), then \`pnpm cards ingest ${dir}\`.`,
+    );
+  }
+  return lines.join('\n');
+}
 
 /** What the review loop made of a compile run's cards. */
 function reviewSummary(results: readonly TestedCard[]): string {

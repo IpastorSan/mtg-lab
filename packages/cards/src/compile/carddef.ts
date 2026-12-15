@@ -40,6 +40,17 @@ export function llmCompilerVersion(promptVersion: string): string {
   return `llm-p${promptVersion}`;
 }
 
+/**
+ * How the agent route names itself: the same contract, a different transport.
+ *
+ * A Claude Code subagent translating an exported bundle answers to the same
+ * prompt version as the API route, so a contract edit invalidates both; the
+ * prefix only says which door the card came in by.
+ */
+export function agentCompilerVersion(promptVersion: string): string {
+  return `agent-p${promptVersion}`;
+}
+
 /** The printed characteristics, copied across and never invented. */
 export function printedFrom(input: CompileInput): Printed {
   const printed: Printed = {

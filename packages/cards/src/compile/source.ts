@@ -113,6 +113,8 @@ export interface CardSource {
    * than the caller testing for a concrete class.
    */
   standardCards?(): readonly PoolEntry[];
+  /** Every card of the pool with a printing in one set, for `--set`. Same caveat. */
+  setCards?(setCode: string): readonly PoolEntry[];
 }
 
 /**
@@ -212,6 +214,7 @@ export class PoolCardSource implements CardSource {
   #byName: StatementSync | undefined;
   #abilities: StatementSync | undefined;
   #standard: StatementSync | undefined;
+  #set: StatementSync | undefined;
 
   constructor(db: DatabaseSync, fallback: CardSource | null = null) {
     this.#db = db;
@@ -233,6 +236,18 @@ export class PoolCardSource implements CardSource {
     );
     return this.#standard
       .all()
+      .map((row) => ({ oracleId: str(row, 'oracle_id'), name: str(row, 'name') }));
+  }
+
+  /** Every card with a printing in `setCode`, by name; the code is matched case-blind. */
+  setCards(setCode: string): PoolEntry[] {
+    this.#set ??= this.#db.prepare(
+      `SELECT DISTINCT c.oracle_id, c.name FROM cards c
+       JOIN printings p ON p.oracle_id = c.oracle_id
+       WHERE p.set_code = ? COLLATE NOCASE ORDER BY c.name`,
+    );
+    return this.#set
+      .all(setCode)
       .map((row) => ({ oracleId: str(row, 'oracle_id'), name: str(row, 'name') }));
   }
 

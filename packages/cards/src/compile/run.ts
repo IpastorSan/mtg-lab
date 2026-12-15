@@ -5,7 +5,8 @@
  * cheapest-first on purpose:
  *
  * 1. **Is it already compiled under this key?** Then skip it, without touching
- *    the model *or* the bridge. This is what makes a second run free.
+ *    the model *or* the bridge. A card the agent route (`ingest.ts`) wrote under
+ *    the current prompt counts. This is what makes a second run free.
  * 2. **Does the fast path take it?** Then write it, still without an API call.
  * 3. **Is this a dry run?** Then say what it *would* have cost and stop.
  * 4. Otherwise ask the model, validate, and write.
@@ -18,6 +19,7 @@
 
 import { cardDefViolations, type CardDef } from '@mtg-lab/engine-client';
 
+import { agentMetaOptions } from './agent-bundles.js';
 import { approximateTokens, buildBundle, withFewShots } from './bundle.js';
 import {
   cacheKey,
@@ -140,13 +142,19 @@ export async function runCompile(
     const fast = compileFastPath(bundle, corpus, options.schemaVersion);
     // The key a card *would* be written under, asked of whichever route is about
     // to write it — each route owns its own `meta`, and this reads it back.
-    const key =
+    // A card the agent route wrote under the current contract is as current as
+    // one the API wrote: the two are transports for one compiler, and paying the
+    // API to redo a card a subagent already translated would buy nothing.
+    const keys =
       fast.card !== null
-        ? cacheKeyOf(fast.card)
-        : cacheKey(llmMetaOptions(bundle.sourceHash, options.schemaVersion, model));
+        ? [cacheKeyOf(fast.card)]
+        : [
+            cacheKey(llmMetaOptions(bundle.sourceHash, options.schemaVersion, model)),
+            cacheKey(agentMetaOptions(bundle.sourceHash, options.schemaVersion)),
+          ];
 
     const existing = options.force === true ? null : readCompiled(path);
-    if (existing !== null && isFresh(existing, key)) {
+    if (existing !== null && keys.some((key) => isFresh(existing, key))) {
       corpus.add(existing, input);
       outcomes.push({ ...blank(target, 'cached', null), card: existing });
       continue;

@@ -15,6 +15,7 @@ import { embedCommand } from './embed.js';
 import { evalCommand } from './eval.js';
 import { gapsCommand } from './gaps.js';
 import { importCollectionCommand } from './import-collection.js';
+import { ingestCommand } from './ingest.js';
 import { statsCommand } from './stats.js';
 import { testCommand } from './tests.js';
 import type { CliCommand } from './command.js';
@@ -30,6 +31,7 @@ const COMMANDS: readonly CliCommand[] = [
   coverageCommand,
   gapsCommand,
   evalCommand,
+  ingestCommand,
 ];
 
 function usage(): string {
