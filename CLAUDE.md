@@ -283,7 +283,7 @@ the browser is missing: `mise exec -- playwright install chromium`.
 
 ## The deck builder in pi
 
-The chat deck builder is a pi (`/usr/bin/pi`, pi-coding-agent) extension, `packages/deckbuilder/pi/index.ts`,
+The chat deck builder is a pi (pi-coding-agent) extension, `packages/deckbuilder/pi/index.ts`,
 which `.pi/extensions/deckbuilder.ts` loads for any `pi` started in the repo once the project is
 trusted (`--approve` trusts it for one run):
 
