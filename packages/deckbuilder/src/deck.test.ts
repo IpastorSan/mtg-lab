@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addCard,
+  cardGroup,
   colorPips,
   colorSources,
   createDeck,
@@ -87,6 +88,20 @@ describe('editing', () => {
     expect(totalCards(deck, 'sideboard')).toBe(2);
   });
 });
+
+describe('cardGroup', () => {
+  it('prints a card by its front face: land, creature or spell', () => {
+    const group = (name: string) => cardGroup(pool.byId(ref(name).oracleId) ?? fail(name));
+    expect(group('Plains')).toBe('lands');
+    expect(group('Serra Angel')).toBe('creatures');
+    expect(group('Shock')).toBe('spells');
+    expect(group('Fable of the Mirror-Breaker // Reflection of Kiki-Jiki')).toBe('spells');
+  });
+});
+
+function fail(name: string): never {
+  throw new Error(`no ${name} in the fixture pool`);
+}
 
 describe('measuring', () => {
   let deck = createDeck('Measure', { now });

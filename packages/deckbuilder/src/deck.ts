@@ -167,6 +167,18 @@ export function isLand(card: CardFacts): boolean {
   return /\bLand\b/.test(frontFaceName(card.typeLine));
 }
 
+/** The three sections a decklist is printed in, in the order it is printed. */
+export type CardGroup = 'creatures' | 'spells' | 'lands';
+
+/**
+ * Which section of a decklist a card is printed in, judged by its front face
+ * like {@link isLand}: lands, then creatures, and everything else a spell.
+ */
+export function cardGroup(card: CardFacts): CardGroup {
+  if (isLand(card)) return 'lands';
+  return /\bCreature\b/.test(frontFaceName(card.typeLine)) ? 'creatures' : 'spells';
+}
+
 /** The highest mana value {@link curve} gives a bucket of its own. */
 export const CURVE_TOP = 7;
 

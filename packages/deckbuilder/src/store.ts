@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { repoRoot } from '@mtg-lab/engine-client';
 
-import { slugify, type Deck, type DeckEntry } from './deck.js';
+import { createDeck, slugify, type Deck, type DeckEntry } from './deck.js';
 
 /** Where built decks live, relative to the repository root. */
 export const BUILT_DIR = 'data/decks/built';
@@ -26,9 +26,23 @@ export interface SaveOptions extends StoreOptions {
 /** A slug is a file name, so it is kept to one that cannot leave the directory. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** Whether a string is a slug a deck could be stored under — safe to use as a file name. */
+export function isDeckSlug(slug: string): boolean {
+  return SLUG.test(slug);
+}
+
 function deckPath(slug: string, root: string): string {
-  if (!SLUG.test(slug)) throw new Error(`${JSON.stringify(slug)} is not a deck slug`);
+  if (!isDeckSlug(slug)) throw new Error(`${JSON.stringify(slug)} is not a deck slug`);
   return join(root, BUILT_DIR, `${slug}.json`);
+}
+
+/**
+ * The file a deck is stored in, absolute.
+ *
+ * @throws if the slug is not a plain file name
+ */
+export function deckFile(slug: string, options: StoreOptions = {}): string {
+  return deckPath(slug, options.root ?? repoRoot());
 }
 
 /** Write a deck under its slug, stamping `updatedAt`, and return what was written. */
@@ -74,6 +88,32 @@ export function unusedName(name: string, options: StoreOptions = {}): string {
     const candidate = n === 1 ? name : `${name} ${String(n)}`;
     if (!existsSync(deckPath(slugify(candidate), root))) return candidate;
   }
+}
+
+/**
+ * Save a copy of a deck — its cards, strategy and notes — as a new deck under
+ * the first free form of `name`, and return the copy.
+ */
+export function copyDeck(deck: Deck, name: string, options: SaveOptions = {}): Deck {
+  const fresh = createDeck(unusedName(name, options), {
+    strategy: deck.strategy,
+    notes: deck.notes,
+    ...(options.now === undefined ? {} : { now: options.now }),
+  });
+  return saveDeck({ ...fresh, main: deck.main, sideboard: deck.sideboard }, options);
+}
+
+/**
+ * Rename a saved deck. A name that slugs the same rewrites the file in place;
+ * any other moves it to the first free form of the new name's slug and
+ * deletes the old file, so a rename never overwrites another deck.
+ */
+export function renameDeck(deck: Deck, name: string, options: SaveOptions = {}): Deck {
+  if (slugify(name) === deck.slug) return saveDeck({ ...deck, name }, options);
+  const free = unusedName(name, options);
+  const saved = saveDeck({ ...deck, name: free, slug: slugify(free) }, options);
+  deleteDeck(deck.slug, options);
+  return saved;
 }
 
 /** Every saved deck, by slug. */

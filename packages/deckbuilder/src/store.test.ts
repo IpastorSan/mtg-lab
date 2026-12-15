@@ -6,7 +6,18 @@ import { describe, expect, it } from 'vitest';
 
 import { addCard, createDeck } from './deck.js';
 import { ref } from './fixtures.js';
-import { BUILT_DIR, deleteDeck, listDecks, loadDeck, saveDeck, unusedName } from './store.js';
+import {
+  BUILT_DIR,
+  copyDeck,
+  deckFile,
+  deleteDeck,
+  isDeckSlug,
+  listDecks,
+  loadDeck,
+  renameDeck,
+  saveDeck,
+  unusedName,
+} from './store.js';
 
 function tempRoot(): string {
   return mkdtempSync(join(tmpdir(), 'deckbuilder-store-'));
@@ -65,5 +76,33 @@ describe('the deck store', () => {
     saveDeck(createDeck('Mono Red 2'), { root });
     expect(unusedName('Mono Red', { root })).toBe('Mono Red 3');
     expect(() => unusedName('!!!', { root })).toThrow('is not a deck slug');
+  });
+
+  it('copies a deck under a free name, cards and notes and all', () => {
+    const root = tempRoot();
+    const original = saveDeck(
+      { ...addCard(createDeck('Burn', { strategy: 'go face' }), ref('Shock'), 4), notes: 'n' },
+      { root },
+    );
+    const copy = copyDeck(original, 'Burn', { root });
+    expect(copy).toMatchObject({ name: 'Burn 2', slug: 'burn-2', strategy: 'go face', notes: 'n' });
+    expect(copy.main).toEqual(original.main);
+    expect(loadDeck('burn-2', { root })).toEqual(copy);
+  });
+
+  it('renames in place when the slug holds, and moves the file when it does not', () => {
+    const root = tempRoot();
+    const deck = saveDeck(createDeck('Burn'), { root });
+    saveDeck(createDeck('Zoo'), { root });
+    expect(renameDeck(deck, 'BURN', { root }).slug).toBe('burn');
+    const moved = renameDeck(loadDeck('burn', { root }), 'Zoo', { root });
+    expect(moved).toMatchObject({ name: 'Zoo 2', slug: 'zoo-2' });
+    expect(listDecks({ root }).map((saved) => saved.slug)).toEqual(['zoo', 'zoo-2']);
+  });
+
+  it('says which slugs are file names, and where they live', () => {
+    expect(isDeckSlug('mono-red')).toBe(true);
+    expect(isDeckSlug('../x')).toBe(false);
+    expect(deckFile('mono-red', { root: '/r' })).toBe(join('/r', BUILT_DIR, 'mono-red.json'));
   });
 });
