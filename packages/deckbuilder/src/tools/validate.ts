@@ -8,9 +8,9 @@
  */
 import type { SupportIndex } from '@mtg-lab/cards/support';
 
-import type { Deck } from '../deck.js';
+import { cardOf, type Deck } from '../deck.js';
 import type { CardPool } from '../pool.js';
-import { isLegal, validateDeck, type Violation } from '../validate.js';
+import { validateDeck, type Violation } from '../validate.js';
 import { simulatable, type ToolContext } from './context.js';
 import { failure, ok, type ToolOutput } from './result.js';
 
@@ -43,7 +43,7 @@ export interface ValidationReport {
 function coverage(deck: Deck, pool: CardPool, support: SupportIndex): Coverage {
   const counts = new Map<string, { name: string; count: number }>();
   for (const entry of [...deck.main, ...deck.sideboard]) {
-    const card = entry.oracleId === null ? undefined : pool.byId(entry.oracleId);
+    const card = cardOf(entry, pool);
     if (card === undefined) continue;
     const seen = counts.get(card.oracleId) ?? { name: card.name, count: 0 };
     seen.count += entry.count;
@@ -64,9 +64,10 @@ export function validationReport(
   support: SupportIndex,
 ): ValidationReport {
   const violations = validateDeck(deck, pool);
+  const errors = violations.filter((found) => found.severity === 'error');
   return {
-    legal: isLegal(violations),
-    errors: violations.filter((found) => found.severity === 'error'),
+    legal: errors.length === 0,
+    errors,
     warnings: violations.filter((found) => found.severity === 'warning'),
     coverage: coverage(deck, pool, support),
   };
@@ -84,7 +85,7 @@ export function formatValidation(report: ValidationReport): string {
     ...warnings.map((found) => `  warning: ${found.message}`),
     unsimulated.length === 0
       ? `Engine: all ${String(covered.cards)} cards can be simulated.`
-      : `Engine: ${String(unsimulated.length)} of ${String(covered.cards)} cards (${String(copies)} copies) not yet simulatable:`,
+      : `Engine: ${String(unsimulated.length)} of ${String(covered.cards)} cards (${String(copies)} ${copies === 1 ? 'copy' : 'copies'}) not yet simulatable:`,
     ...unsimulated.map((card) => `  ${String(card.count)} ${card.name} (${card.status})`),
   ].join('\n');
 }

@@ -9,6 +9,8 @@
  */
 import {
   averageManaValue,
+  BASIC_TYPES,
+  cardOf,
   colorPips,
   colorSources,
   COLORS,
@@ -16,20 +18,25 @@ import {
   isLand,
   type Color,
   type Deck,
+  type DeckEntry,
 } from '../deck.js';
-import type { CardPool } from '../pool.js';
+import { frontFaceName, type CardFacts, type CardPool } from '../pool.js';
 import type { ToolContext } from './context.js';
 import { failure, ok, type ToolOutput } from './result.js';
 import { suggestLandCount } from './stats.js';
 
-/** The basic land that makes each colour. */
-export const BASIC_LANDS: Readonly<Record<Color, string>> = {
-  W: 'Plains',
-  U: 'Island',
-  B: 'Swamp',
-  R: 'Mountain',
-  G: 'Forest',
-};
+/** The basic land that makes each colour: `BASIC_TYPES` turned round. */
+export const BASIC_LANDS = Object.fromEntries(
+  Object.entries(BASIC_TYPES).map(([name, color]) => [color, name]),
+) as Readonly<Record<Color, string>>;
+
+/** The colour a basic land makes, by its basic land type, so a snow basic counts too. */
+function basicColor(card: CardFacts): Color | undefined {
+  return frontFaceName(card.typeLine)
+    .split(/\s+/)
+    .map((word) => BASIC_TYPES[word])
+    .find((color) => color !== undefined);
+}
 
 export interface BasicCount {
   readonly color: Color;
@@ -90,17 +97,20 @@ export function suggestLands(deck: Deck, pool: CardPool, lands?: number): LandSu
   const target = lands ?? suggestLandCount(averageManaValue(deck, pool));
 
   const current: Record<Color, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
-  const nonbasic = deck.main.filter((entry) => {
-    const card = entry.oracleId === null ? undefined : pool.byId(entry.oracleId);
-    if (card === undefined || !isLand(card)) return false;
-    if (!isBasicLand(card)) return true;
-    const color = COLORS.find((each) => BASIC_LANDS[each] === card.name);
-    if (color !== undefined) current[color] += entry.count;
-    return false;
-  });
+  const nonbasic: DeckEntry[] = [];
+  for (const entry of deck.main) {
+    const card = cardOf(entry, pool);
+    if (card === undefined || !isLand(card)) continue;
+    if (!isBasicLand(card)) nonbasic.push(entry);
+    else {
+      const color = basicColor(card);
+      if (color !== undefined) current[color] += entry.count;
+    }
+  }
   const kept = nonbasic.reduce((sum, entry) => sum + entry.count, 0);
   const split = splitBasics(target - kept, pips);
-  const nonbasicSources = colorSources({ ...deck, main: nonbasic }, pool);
+  const sources = colorSources({ ...deck, main: nonbasic }, pool);
+  for (const color of COLORS) sources[color] += split[color];
 
   return {
     lands: target,
@@ -113,9 +123,7 @@ export function suggestLands(deck: Deck, pool: CardPool, lands?: number): LandSu
       current: current[color],
     })),
     pips,
-    sources: Object.fromEntries(
-      COLORS.map((color) => [color, nonbasicSources[color] + split[color]]),
-    ) as Record<Color, number>,
+    sources,
   };
 }
 

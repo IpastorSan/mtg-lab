@@ -48,11 +48,10 @@ export function deckExport(
   if (deck === null || deck.main.length === 0) {
     return { deck, output: failure('There is no deck to export yet. Add cards with deck_add.') };
   }
-  let next = deck;
-  if (format === 'json') next = saveDeck(deck, options);
-  else saveArenaText(deck, options);
-  const file = `${BUILT_DIR}/${deck.slug}.${format === 'json' ? 'json' : 'txt'}`;
+  const next = format === 'json' ? saveDeck(deck, options) : deck;
   const arenaText = toArenaText(next);
+  if (format === 'arena') saveArenaText(deck, arenaText, options);
+  const file = `${BUILT_DIR}/${deck.slug}.${format === 'json' ? 'json' : 'txt'}`;
   const legal = isLegal(validateDeck(next, ctx.pool));
   const text = [
     `Wrote ${file}.${legal ? '' : ' The deck is not Standard-legal yet: deck_validate says why.'}`,

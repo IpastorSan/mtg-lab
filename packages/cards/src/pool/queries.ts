@@ -438,7 +438,9 @@ export function cardTags(db: DatabaseSync, oracleIds: readonly string[]): Map<st
     .all(...oracleIds);
   for (const row of rows) {
     const oracleId = str(row, 'oracle_id');
-    tags.set(oracleId, [...(tags.get(oracleId) ?? []), str(row, 'tag')]);
+    const list = tags.get(oracleId) ?? [];
+    list.push(str(row, 'tag'));
+    tags.set(oracleId, list);
   }
   return tags;
 }

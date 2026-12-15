@@ -154,9 +154,14 @@ export function totalCards(deck: Deck, zone: Zone = 'main'): number {
 /** The pool's facts for each main-deck entry it knows, with the entry's copies. */
 function known(deck: Deck, pool: CardPool): { card: CardFacts; count: number }[] {
   return deck.main.flatMap((entry) => {
-    const card = entry.oracleId === null ? undefined : pool.byId(entry.oracleId);
+    const card = cardOf(entry, pool);
     return card === undefined ? [] : [{ card, count: entry.count }];
   });
+}
+
+/** The pool's facts for a deck entry, or `undefined` when the pool does not know it. */
+export function cardOf(entry: DeckEntry, pool: CardPool): CardFacts | undefined {
+  return entry.oracleId === null ? undefined : pool.byId(entry.oracleId);
 }
 
 /**
@@ -250,7 +255,7 @@ export function landCount(deck: Deck, pool: CardPool): number {
 }
 
 /** Which colour each basic land type taps for, whatever its text says. */
-const BASIC_TYPES: Readonly<Record<string, Color>> = {
+export const BASIC_TYPES: Readonly<Record<string, Color>> = {
   Plains: 'W',
   Island: 'U',
   Swamp: 'B',

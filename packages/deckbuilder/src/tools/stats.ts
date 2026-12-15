@@ -9,6 +9,7 @@ import { cardTags, hasCardTags } from '@mtg-lab/cards';
 
 import {
   averageManaValue,
+  cardOf,
   colorPips,
   colorSources,
   COLORS,
@@ -110,7 +111,7 @@ function countRoles(
 ): RoleCount[] {
   const roles = new Map<string, { count: number; cards: string[] }>();
   for (const entry of deck.main) {
-    const card = entry.oracleId === null ? undefined : pool.byId(entry.oracleId);
+    const card = cardOf(entry, pool);
     if (card === undefined) continue;
     for (const role of roleTags(tags.get(card.oracleId) ?? [], card)) {
       const seen = roles.get(role) ?? { count: 0, cards: [] };

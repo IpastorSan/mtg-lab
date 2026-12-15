@@ -9,7 +9,6 @@ import { join } from 'node:path';
 import { repoRoot } from '@mtg-lab/engine-client';
 
 import { createDeck, slugify, type Deck, type DeckEntry } from './deck.js';
-import { toArenaText } from './formats.js';
 
 /** Where built decks live, relative to the repository root. */
 export const BUILT_DIR = 'data/decks/built';
@@ -56,14 +55,14 @@ export function saveDeck(deck: Deck, options: SaveOptions = {}): Deck {
 }
 
 /**
- * Write a deck's Arena import text beside its JSON, as `<slug>.txt`, and
+ * Write a deck's Arena import text (`toArenaText`) beside its JSON, as `<slug>.txt`, and
  * return the file's absolute path. Only the `.json` is the deck: the text is
  * an export, rewritten whenever the deck is exported again.
  */
-export function saveArenaText(deck: Deck, options: StoreOptions = {}): string {
+export function saveArenaText(deck: Deck, text: string, options: StoreOptions = {}): string {
   const path = deckPath(deck.slug, options.root ?? repoRoot(), 'txt');
   mkdirSync(join(path, '..'), { recursive: true });
-  writeFileSync(path, toArenaText(deck));
+  writeFileSync(path, text);
   return path;
 }
 
