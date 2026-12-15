@@ -1,0 +1,67 @@
+{
+  "key": "ea384b0d-3091-4d50-b15f-1f6763647b7c",
+  "name": "Crusader of Odric",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Human Soldier",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Crusader of Odric's power and toughness are each equal to the number of creatures you control.",
+    "manaCost": "{2}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Human",
+      "Soldier"
+    ],
+    "power": "*",
+    "toughness": "*"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Crusader of Odric's power and toughness are each equal to the number of creatures you control.",
+      "effect": {
+        "kind": "cda",
+        "power": {
+          "kind": "count",
+          "of": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          }
+        },
+        "toughness": {
+          "kind": "count",
+          "of": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          }
+        },
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "613c1f1e34c2f69e34b5df721a6151bbcf699f32bfb148e1d8a4e03cc36aaeea"
+  }
+}

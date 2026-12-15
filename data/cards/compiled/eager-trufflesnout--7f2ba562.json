@@ -1,0 +1,60 @@
+{
+  "key": "7f2ba562-8d5e-4915-967e-54916c3c5876",
+  "name": "Eager Trufflesnout",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Boar",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nWhenever this creature deals combat damage to a player, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")",
+    "manaCost": "{2}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Boar"
+    ],
+    "power": "4",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Trample",
+      "keyword": {
+        "kind": "trample"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Whenever this creature deals combat damage to a player, create a Food token.",
+      "reason": "dealsDamage cannot be restricted to damage dealt to a player; it also fires on damage to creatures",
+      "proposal": {
+        "name": "dealsDamageTo",
+        "description": "A field on dealsDamage/dealtDamage saying what was hit: a player, an object, or either.",
+        "exampleParams": {
+          "on": {
+            "kind": "dealsDamage",
+            "combatOnly": true,
+            "object": {
+              "self": true
+            },
+            "to": "player"
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Whenever this creature deals combat damage to a player, create a Food token.: dealsDamage cannot be restricted to damage dealt to a player; it also fires on damage to creatures"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "6a2930bedb258e094e449e28116a20ff9da6e2b177da96d0aff08f2b68c9116b"
+  }
+}

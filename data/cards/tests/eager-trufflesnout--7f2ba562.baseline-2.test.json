@@ -1,0 +1,32 @@
+{
+  "name": "Eager Trufflesnout has the characteristics it prints",
+  "card": "7f2ba562-8d5e-4915-967e-54916c3c5876",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "7f2ba562-8d5e-4915-967e-54916c3c5876",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "trample"
+      }
+    }
+  ]
+}

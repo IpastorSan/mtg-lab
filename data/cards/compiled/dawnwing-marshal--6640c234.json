@@ -1,0 +1,81 @@
+{
+  "key": "6640c234-8863-4670-a61f-ba6f59b60d69",
+  "name": "Dawnwing Marshal",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Cat Soldier",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\n{4}{W}: Creatures you control get +1/+1 until end of turn.",
+    "manaCost": "{1}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Cat",
+      "Soldier"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "activated",
+      "text": "{4}{W}: Creatures you control get +1/+1 until end of turn.",
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{4}{W}"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "forEach",
+          "bind": "creature",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          },
+          "effects": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "var",
+                "name": "creature"
+              },
+              "power": {
+                "kind": "const",
+                "value": 1
+              },
+              "toughness": {
+                "kind": "const",
+                "value": 1
+              },
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "af049e1ca4bdd245053e739c35199fefcfa737b4860827797ca80dcf46b4c63c"
+  }
+}

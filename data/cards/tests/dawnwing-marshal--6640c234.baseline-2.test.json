@@ -1,0 +1,32 @@
+{
+  "name": "Dawnwing Marshal has the characteristics it prints",
+  "card": "6640c234-8863-4670-a61f-ba6f59b60d69",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "6640c234-8863-4670-a61f-ba6f59b60d69",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

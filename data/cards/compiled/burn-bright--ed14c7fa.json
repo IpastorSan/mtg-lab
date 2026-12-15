@@ -1,0 +1,62 @@
+{
+  "key": "ed14c7fa-632c-47ee-9db0-8c492771121a",
+  "name": "Burn Bright",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Creatures you control get +2/+0 until end of turn.",
+    "manaCost": "{2}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Creatures you control get +2/+0 until end of turn.",
+      "effects": [
+        {
+          "kind": "forEach",
+          "bind": "creature",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          },
+          "effects": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "var",
+                "name": "creature"
+              },
+              "power": {
+                "kind": "const",
+                "value": 2
+              },
+              "toughness": {
+                "kind": "const",
+                "value": 0
+              },
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "c1720a71c23f18cbc32de45470389adb40ec3cd89cd94d30f435ee0e8f28202c"
+  }
+}

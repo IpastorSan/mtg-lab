@@ -1,0 +1,74 @@
+{
+  "key": "97b2fb8b-0c69-4ed2-b2d0-8a780f9b5b97",
+  "name": "Dauntless Veteran",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Human Soldier",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever this creature attacks, creatures you control get +1/+1 until end of turn.",
+    "manaCost": "{1}{W}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Human",
+      "Soldier"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature attacks, creatures you control get +1/+1 until end of turn.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "forEach",
+          "bind": "creature",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ]
+          },
+          "effects": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "var",
+                "name": "creature"
+              },
+              "power": {
+                "kind": "const",
+                "value": 1
+              },
+              "toughness": {
+                "kind": "const",
+                "value": 1
+              },
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "df667cd201e2d852615965c948e4655b200a600a2c8a6b790af53549facc2e24"
+  }
+}

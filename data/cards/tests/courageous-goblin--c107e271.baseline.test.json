@@ -1,0 +1,64 @@
+{
+  "name": "Courageous Goblin is cast for its printed cost and resolves",
+  "card": "c107e271-5741-4a84-bfc4-3bc322972d0d",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "c107e271-5741-4a84-bfc4-3bc322972d0d",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+            "label": "mine"
+          },
+          {
+            "card": "52f1b5a4-62ff-44de-80da-503d4e52d312"
+          },
+          {
+            "card": "f84d1291-1f82-4b67-a26e-b79624b4ce1d"
+          },
+          {
+            "card": "c107e271-5741-4a84-bfc4-3bc322972d0d"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

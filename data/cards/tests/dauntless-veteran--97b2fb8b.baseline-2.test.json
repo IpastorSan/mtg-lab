@@ -1,0 +1,25 @@
+{
+  "name": "Dauntless Veteran has the characteristics it prints",
+  "card": "97b2fb8b-0c69-4ed2-b2d0-8a780f9b5b97",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "97b2fb8b-0c69-4ed2-b2d0-8a780f9b5b97",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

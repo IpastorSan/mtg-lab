@@ -1,0 +1,98 @@
+{
+  "key": "52f1b5a4-62ff-44de-80da-503d4e52d312",
+  "name": "Cat Collector",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Human Citizen",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When this creature enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\nWhenever you gain life for the first time during each of your turns, create a 1/1 white Cat creature token.",
+    "manaCost": "{2}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Human",
+      "Citizen"
+    ],
+    "power": "3",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, create a Food token.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:food",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "Whenever you gain life for the first time during each of your turns, create a 1/1 white Cat creature token.",
+      "on": {
+        "kind": "lifeGained",
+        "player": {
+          "kind": "you"
+        }
+      },
+      "condition": {
+        "kind": "and",
+        "conditions": [
+          {
+            "kind": "isYourTurn"
+          },
+          {
+            "kind": "not",
+            "condition": {
+              "kind": "thisTurn",
+              "event": {
+                "kind": "lifeGained",
+                "player": {
+                  "kind": "you"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:cat",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "75c2316e2c17fe915b83918932fbe18a5e8c4abe3b9723263c51c7e85cf2cfe8"
+  }
+}

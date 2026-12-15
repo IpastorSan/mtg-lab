@@ -1,0 +1,25 @@
+{
+  "name": "Diregraf Ghoul has the characteristics it prints",
+  "card": "6048fc70-0dcc-4b54-977d-16e240225f82",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "6048fc70-0dcc-4b54-977d-16e240225f82",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

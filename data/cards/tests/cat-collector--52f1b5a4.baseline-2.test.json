@@ -1,0 +1,25 @@
+{
+  "name": "Cat Collector has the characteristics it prints",
+  "card": "52f1b5a4-62ff-44de-80da-503d4e52d312",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "52f1b5a4-62ff-44de-80da-503d4e52d312",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 2
+    }
+  ]
+}

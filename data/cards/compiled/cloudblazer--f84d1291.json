@@ -1,0 +1,72 @@
+{
+  "key": "f84d1291-1f82-4b67-a26e-b79624b4ce1d",
+  "name": "Cloudblazer",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Human Scout",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhen this creature enters, you gain 2 life and draw two cards.",
+    "manaCost": "{3}{W}{U}",
+    "colors": [
+      "U",
+      "W"
+    ],
+    "subtypes": [
+      "Human",
+      "Scout"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, you gain 2 life and draw two cards.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        },
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "2840832768e783f9afa0d98f65cb5619cbeb04487fb52a11d35f14561116f284"
+  }
+}

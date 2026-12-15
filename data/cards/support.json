@@ -1,4 +1,8 @@
 {
+  "05878e49-93ad-4144-9c50-a0bb86126c2e": {
+    "name": "Chart a Course",
+    "status": "supported"
+  },
   "1b9ec782-0ba1-41f1-bc39-d3302494ecb3": {
     "name": "Bake into a Pie",
     "status": "supported"
@@ -11,9 +15,27 @@
     "name": "Fencing Ace",
     "status": "supported"
   },
+  "2f990b54-fbf3-4949-85bb-9ba39710e72a": {
+    "name": "Dive Down",
+    "status": "supported"
+  },
+  "30afacd9-4680-4aac-8c22-584f9418822d": {
+    "name": "Circuitous Route",
+    "status": "partial",
+    "reasons": [
+      "Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.: ObjectSelector can neither say \"basic\" (no supertype field) nor \"X or Y\" (fields only conjoin)"
+    ]
+  },
   "3191c6ca-4d25-4ba3-bfe1-4aeab1295573": {
     "name": "Rumbling Baloth",
     "status": "supported"
+  },
+  "499d76c1-97ff-4006-922c-be1684a7754c": {
+    "name": "Claws Out",
+    "status": "partial",
+    "reasons": [
+      "Affinity for Cats: no affinity keyword, and a costModification cannot point at the spell itself while it is being cast"
+    ]
   },
   "4b7ac066-e5c7-43e6-9e7e-2739b24a905d": {
     "name": "Serra Angel",
@@ -23,8 +45,29 @@
     "name": "Vengeful Bloodwitch",
     "status": "supported"
   },
+  "4de0ccab-bb5d-4c7c-827e-36aa1d00b182": {
+    "name": "Drake Hatcher",
+    "status": "partial",
+    "reasons": [
+      "prowess: prowess is not a keyword the engine implements",
+      "Whenever this creature deals combat damage to a player, put that many incubation counters on it.: CounterKind has no incubation counter; and dealsDamage cannot be restricted to damage dealt to a player",
+      "Remove three incubation counters from this creature: Create a 2/2 blue Drake creature token with flying.: CounterKind has no incubation counter"
+    ]
+  },
+  "4f1b68d7-7d16-4bb1-af5f-f1708b23ca73": {
+    "name": "Celestial Armor",
+    "status": "supported"
+  },
   "4fb9c040-c684-4ba8-970e-58313af5584a": {
     "name": "Wildwood Patrol",
+    "status": "supported"
+  },
+  "52d14717-0cbc-4d7e-b546-54ea91580338": {
+    "name": "Dimir Guildgate",
+    "status": "needs-review"
+  },
+  "52f1b5a4-62ff-44de-80da-503d4e52d312": {
+    "name": "Cat Collector",
     "status": "supported"
   },
   "56719f6a-1a6c-4c0a-8d21-18f7d7350b68": {
@@ -35,8 +78,16 @@
     "name": "Pacifism",
     "status": "supported"
   },
+  "6048fc70-0dcc-4b54-977d-16e240225f82": {
+    "name": "Diregraf Ghoul",
+    "status": "supported"
+  },
   "60ba93eb-39e6-4af2-9c66-cd38f72daff2": {
     "name": "Savannah Lions",
+    "status": "supported"
+  },
+  "6640c234-8863-4670-a61f-ba6f59b60d69": {
+    "name": "Dawnwing Marshal",
     "status": "supported"
   },
   "68954295-54e3-4303-a6bc-fc4547a4e3a3": {
@@ -55,6 +106,37 @@
     "name": "Goblin Gang Leader",
     "status": "supported"
   },
+  "7de464e3-fae3-44cc-8233-776fc727c00a": {
+    "name": "Dazzling Angel",
+    "status": "supported"
+  },
+  "7f2ba562-8d5e-4915-967e-54916c3c5876": {
+    "name": "Eager Trufflesnout",
+    "status": "partial",
+    "reasons": [
+      "Whenever this creature deals combat damage to a player, create a Food token.: dealsDamage cannot be restricted to damage dealt to a player; it also fires on damage to creatures"
+    ]
+  },
+  "865a2194-fca0-446e-aae3-ca475cd66e00": {
+    "name": "Dismal Backwater",
+    "status": "needs-review"
+  },
+  "898da62e-d29a-4ddc-be69-2ddec54614f5": {
+    "name": "Cackling Prowler",
+    "status": "supported"
+  },
+  "97b2fb8b-0c69-4ed2-b2d0-8a780f9b5b97": {
+    "name": "Dauntless Veteran",
+    "status": "supported"
+  },
+  "9938d178-0ce6-45c0-b317-fd5c54231579": {
+    "name": "Curator of Destinies",
+    "status": "partial",
+    "reasons": [
+      "This spell can't be countered.: no static saying a spell can't be countered",
+      "When this creature enters, look at the top five cards of your library and separate them into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard.: no effect to look at cards, split them into piles and let a player pick a pile"
+    ]
+  },
   "994db177-03f5-43dd-bf7b-2994e8d430d3": {
     "name": "Volcanic Dragon",
     "status": "supported"
@@ -69,6 +151,10 @@
   },
   "a3fb7228-e76b-4e96-a40e-20b5fed75685": {
     "name": "Mountain",
+    "status": "supported"
+  },
+  "a4ffe297-5e82-43f9-91a4-7aa3d8dd3b4a": {
+    "name": "Crow of Dark Tidings",
     "status": "supported"
   },
   "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d": {
@@ -99,9 +185,45 @@
     "name": "Nest Robber",
     "status": "supported"
   },
+  "bbfd0de0-3558-4833-bae4-8efae44b7fff": {
+    "name": "Dreadwing Scavenger",
+    "status": "supported"
+  },
   "bc71ebf6-2056-41f7-be35-b2e5c34afa99": {
     "name": "Plains",
     "status": "supported"
+  },
+  "bfd614d5-4c7f-416b-9cb2-bb167c0893a0": {
+    "name": "Elenda, Saint of Dusk",
+    "status": "partial",
+    "reasons": [
+      "hexproof from instants: hexproof is all-or-nothing; no \"hexproof from\" a card type"
+    ]
+  },
+  "c107e271-5741-4a84-bfc4-3bc322972d0d": {
+    "name": "Courageous Goblin",
+    "status": "supported"
+  },
+  "c61374e5-a7f6-455e-a40b-a481751b536b": {
+    "name": "Bushwhack",
+    "status": "partial",
+    "reasons": [
+      "Choose one —: no modal-spell shape: the DSL cannot let the caster pick one mode",
+      "• Search your library for a basic land card, reveal it, put it into your hand, then shuffle.: a mode of a modal spell; also ObjectSelector has no supertype field for \"basic\"",
+      "• Target creature you control fights target creature you don't control.: a mode of a modal spell (the fight itself is expressible)"
+    ]
+  },
+  "d0d2c45b-b6e3-4999-bdab-976e8f0d6617": {
+    "name": "Dragon Fodder",
+    "status": "supported"
+  },
+  "d437ecc2-2fd3-4ad3-b23e-217f55e58dae": {
+    "name": "Eaten Alive",
+    "status": "partial",
+    "reasons": [
+      "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.: additionalCosts is a conjunction; there is no choice between two costs",
+      "Exile target creature or planeswalker.: ObjectSelector fields only conjoin; \"creature or planeswalker\" needs a disjunction"
+    ]
   },
   "d481630c-83c4-47d2-a770-db331154d2b9": {
     "name": "Skyraker Giant",
@@ -115,6 +237,14 @@
     "name": "Gigantosaurus",
     "status": "supported"
   },
+  "ea384b0d-3091-4d50-b15f-1f6763647b7c": {
+    "name": "Crusader of Odric",
+    "status": "supported"
+  },
+  "ed14c7fa-632c-47ee-9db0-8c492771121a": {
+    "name": "Burn Bright",
+    "status": "supported"
+  },
   "f0748ff2-94b1-45a9-8d56-8459bd86704a": {
     "name": "Storm Strike",
     "status": "supported"
@@ -125,6 +255,10 @@
   },
   "f84c30e7-2ea8-43ff-9356-1f907558cfd9": {
     "name": "Aegis Turtle",
+    "status": "supported"
+  },
+  "f84d1291-1f82-4b67-a26e-b79624b4ce1d": {
+    "name": "Cloudblazer",
     "status": "supported"
   },
   "feb244f8-bcb1-44cf-9940-2719221a7309": {

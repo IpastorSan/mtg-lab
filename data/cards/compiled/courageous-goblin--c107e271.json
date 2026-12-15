@@ -1,0 +1,88 @@
+{
+  "key": "c107e271-5741-4a84-bfc4-3bc322972d0d",
+  "name": "Courageous Goblin",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Goblin",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever this creature attacks while you control a creature with power 4 or greater, this creature gets +1/+0 and gains menace until end of turn. (It can't be blocked except by two or more creatures.)",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature attacks while you control a creature with power 4 or greater, this creature gets +1/+0 and gains menace until end of turn.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "self"
+          },
+          "power": {
+            "kind": "const",
+            "value": 1
+          },
+          "toughness": {
+            "kind": "const",
+            "value": 0
+          },
+          "duration": "endOfTurn"
+        },
+        {
+          "kind": "gainKeyword",
+          "target": {
+            "kind": "self"
+          },
+          "keywords": [
+            {
+              "kind": "menace"
+            }
+          ],
+          "duration": "endOfTurn"
+        }
+      ],
+      "condition": {
+        "kind": "exists",
+        "selector": {
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ],
+          "power": {
+            "op": "ge",
+            "value": {
+              "kind": "const",
+              "value": 4
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "33eda3575d401c2f85569f094474114ca1652f69c4088feb4e9ca1d3f9546262"
+  }
+}

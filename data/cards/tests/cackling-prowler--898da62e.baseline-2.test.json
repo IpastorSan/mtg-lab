@@ -1,0 +1,25 @@
+{
+  "name": "Cackling Prowler has the characteristics it prints",
+  "card": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "898da62e-d29a-4ddc-be69-2ddec54614f5",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 3
+    }
+  ]
+}

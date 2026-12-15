@@ -1,0 +1,43 @@
+{
+  "key": "d0d2c45b-b6e3-4999-bdab-976e8f0d6617",
+  "name": "Dragon Fodder",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Create two 1/1 red Goblin creature tokens.",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Create two 1/1 red Goblin creature tokens.",
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:goblin",
+          "count": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "5525e9b97f901969c2c8c220c83d7313d05eb02e4841353539a8b996330beea7"
+  }
+}
