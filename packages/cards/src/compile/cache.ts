@@ -179,8 +179,7 @@ export function applySupport(path: string, verdicts: readonly SupportVerdict[]):
     // compile of it: a card recompiled once the vocabulary grew has to be able
     // to leave `partial` behind.
     const compiled = verdict.card.support.status;
-    const status =
-      compiled === 'partial' || compiled === 'unsupported' ? compiled : verdict.status;
+    const status = compiled === 'partial' || compiled === 'unsupported' ? compiled : verdict.status;
     const reasons = verdict.reasons ?? [];
     index[verdict.card.key] = {
       name: verdict.card.name,
