@@ -1,13 +1,15 @@
 /**
  * The deck builder as a pi extension: `search_cards`, `get_card`, `deck_add`,
  * `deck_remove`, `deck_show`, `deck_stats`, `deck_validate`,
- * `deck_suggest_lands` and `deck_export`, plus `/deck new|load|show|save`.
+ * `deck_suggest_lands`, `deck_export`, `simulate_deck` and
+ * `compile_missing_cards`, plus `/deck new|load|show|save`.
  *
  * Only wiring lives here. The tools are the plain functions in `src/tools/`,
  * tested against the fixture pool; this file holds the session's deck, opens
  * the pool once a session (read-only, on first use), persists the deck as a
  * `deck` custom entry after every change and restores the last one on
  * `session_start`, so a reloaded or resumed session carries on where it was.
+ * The last simulation is kept the same way, as a `simulation` entry.
  *
  * It also brings the `deck-building` skill in `skills/` (the method, loaded
  * as `/skill:deck-building` or when the model reads it) and adds the tool
@@ -22,11 +24,13 @@ import { fileURLToPath } from 'node:url';
 
 import type { ExtensionAPI, ExtensionContext, Theme } from '@earendil-works/pi-coding-agent';
 import { Text } from '@earendil-works/pi-tui';
+import type { PilotName } from '@mtg-lab/arena';
 import { Type } from 'typebox';
 
 import { createDeck, type Deck } from '../src/deck.js';
-import { BUILT_DIR, listDeckSlugs, loadDeck, saveDeck } from '../src/store.js';
+import { BUILT_DIR, listDeckSlugs, loadDeck, rootOf, saveDeck } from '../src/store.js';
 import {
+  arenaSimulator,
   DECK_ENTRY,
   deckAdd,
   deckExport,
@@ -40,9 +44,14 @@ import {
   getCardTool,
   guarded,
   latestDeck,
+  latestSimulation,
   openToolContext,
   renamed,
   searchCardsTool,
+  SIMULATION_ENTRY,
+  SIMULATIONS_DIR,
+  simulateDeck,
+  type Simulation,
   type DeckView,
   type ExportFormat,
   type Paint,
@@ -78,6 +87,7 @@ function themed(theme: Theme): Paint {
 
 export default function deckbuilder(pi: ExtensionAPI): void {
   let deck: Deck | null = null;
+  let simulation: Simulation | null = null;
   let tools: ToolContext | null = null;
   const toolNames: string[] = [];
   const registerTool: ExtensionAPI['registerTool'] = (tool) => {
@@ -96,7 +106,9 @@ export default function deckbuilder(pi: ExtensionAPI): void {
   // A resumed or reloaded session, or a jump elsewhere in its tree, takes the
   // deck as it stood at that point of the branch.
   const restore = (_event: unknown, ctx: ExtensionContext): void => {
-    deck = latestDeck(ctx.sessionManager.getBranch());
+    const branch = ctx.sessionManager.getBranch();
+    deck = latestDeck(branch);
+    simulation = latestSimulation(branch);
   };
   pi.on('session_start', restore);
   pi.on('session_tree', restore);
@@ -298,7 +310,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     promptSnippet: 'Show the deck being built, grouped by type with its curve',
     parameters: Type.Object({}),
     execute(_id, _params, _signal, _onUpdate, ctx) {
-      return run(ctx.cwd, (tools) => deckShow(tools, deck));
+      return run(ctx.cwd, (tools) => deckShow(tools, deck, simulation));
     },
     renderResult(result, _options, theme) {
       const view = result.details as DeckView | null;
@@ -307,6 +319,59 @@ export default function deckbuilder(pi: ExtensionAPI): void {
         return new Text(theme.fg('error', first?.type === 'text' ? first.text : ''), 0, 0);
       }
       return new Text(formatDeck(view, themed(theme)), 0, 0);
+    },
+  });
+
+  registerTool({
+    name: 'simulate_deck',
+    label: 'Simulate deck',
+    description:
+      'Play the deck being built against Arena starter decks in the rules engine and report the ' +
+      'win rate per opponent, mean turns, games lost to the turn limit and the most-lost ' +
+      'matchups. Cards the engine cannot simulate yet are left out and named. Free and quick ' +
+      'with the default greedy pilot (10 games against each of 3 starters in a few seconds).',
+    promptSnippet: 'Play the deck against starter decks in the engine and read its win rates',
+    promptGuidelines: [
+      'Use simulate_deck once deck_validate passes, and again after each change, to compare.',
+    ],
+    parameters: Type.Object({
+      games: Type.Optional(
+        Type.Number({ description: 'Games against each opponent, default 10, at most 100' }),
+      ),
+      starters: Type.Optional(
+        Type.Number({ description: 'How many starter decks to play, in name order; default 3' }),
+      ),
+      opponents: Type.Optional(
+        Type.Array(Type.String(), {
+          description: 'Starter decks by name ("Cat Attack"), instead of the first N',
+        }),
+      ),
+      pilot: Type.Optional(
+        Type.Unsafe<PilotName>({
+          type: 'string',
+          enum: ['greedy', 'random', 'clef'],
+          description:
+            'Who plays both decks: "greedy" (default, free), "random", or "clef" (a model, slower)',
+        }),
+      ),
+    }),
+    executionMode: 'sequential',
+    execute(_id, params, signal, onUpdate, ctx) {
+      return run(ctx.cwd, async (tools) => {
+        const done = await simulateDeck(tools, deck, params, {
+          simulator: () =>
+            arenaSimulator(tools.classifier === undefined ? {} : { classifier: tools.classifier }),
+          outRoot: join(rootOf(), SIMULATIONS_DIR),
+          onProgress: (line) =>
+            onUpdate?.({ content: [{ type: 'text', text: line }], details: null }),
+          ...(signal === undefined ? {} : { signal }),
+        });
+        if (done.details !== null) {
+          simulation = done.details;
+          pi.appendEntry(SIMULATION_ENTRY, done.details);
+        }
+        return done;
+      });
     },
   });
 
@@ -330,7 +395,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     const [sub = 'show', ...rest] = args.trim().split(/\s+/).filter(Boolean);
     const arg = rest.join(' ');
     const show = (current: Deck): void => {
-      const shown = deckShow(open(cwd), current);
+      const shown = deckShow(open(cwd), current, simulation);
       say(shown.text, shown.details ?? undefined);
     };
     try {

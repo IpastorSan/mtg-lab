@@ -17,6 +17,7 @@ import { validateDeck } from '../validate.js';
 import type { ToolContext } from './context.js';
 import { resolveCard } from './resolve.js';
 import { failure, ok, type ToolOutput } from './result.js';
+import { simulationLine, type Simulation } from './simulate.js';
 import { deckView, formatDeck, type DeckView } from './view.js';
 
 /** What a deck tool did: the deck after it, and its result. */
@@ -134,12 +135,19 @@ export function deckRemove(
   };
 }
 
-export function deckShow(ctx: ToolContext, deck: Deck | null): ToolOutput<DeckView> {
+/** The deck grouped by type, and a line on the session's last simulation when there is one. */
+export function deckShow(
+  ctx: ToolContext,
+  deck: Deck | null,
+  simulation: Simulation | null = null,
+): ToolOutput<DeckView> {
   if (deck === null) {
     return failure(
       'No deck is open. Add a card with deck_add, or ask the user to /deck new <name>.',
     );
   }
   const view = deckView(deck, ctx.pool);
-  return ok(formatDeck(view), view);
+  const shown =
+    simulation === null ? view : { ...view, simulation: simulationLine(simulation, deck) };
+  return ok(formatDeck(shown), shown);
 }

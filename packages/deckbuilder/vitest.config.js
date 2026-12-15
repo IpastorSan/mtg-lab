@@ -20,6 +20,8 @@ export default defineConfig({
       { find: '@mtg-lab/cards/decks', replacement: join(packages, 'cards/src/compile/decks.ts') },
       { find: '@mtg-lab/cards/starters', replacement: join(packages, 'cards/src/cli/starters.ts') },
       { find: '@mtg-lab/engine-client', replacement: join(packages, 'engine-client/src/index.ts') },
+      { find: '@mtg-lab/arena', replacement: join(packages, 'arena/src/index.ts') },
+      { find: '@mtg-lab/pilots', replacement: join(packages, 'pilots/src/index.ts') },
     ],
   },
 });

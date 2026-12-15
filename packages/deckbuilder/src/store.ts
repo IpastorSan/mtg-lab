@@ -23,7 +23,7 @@ export interface StoreOptions {
  * which moves every front end's decks at once, so a scripted run can write
  * somewhere it throws away — else this checkout.
  */
-function rootOf(options: StoreOptions): string {
+export function rootOf(options: StoreOptions = {}): string {
   const fromEnv = process.env['MTG_LAB_DECKS_ROOT'];
   return options.root ?? (fromEnv === undefined || fromEnv === '' ? repoRoot() : fromEnv);
 }

@@ -41,6 +41,8 @@ export interface DeckView {
   readonly groups: readonly ViewGroup[];
   /** Spells by mana value; the last bucket holds 7 and up. */
   readonly curve: readonly number[];
+  /** The session's last `simulate_deck`, in a line, when there was one. */
+  readonly simulation?: string;
 }
 
 const GROUP_PATTERNS = GROUPS.map((type) => [type, new RegExp(`\\b${type}\\b`)] as const);
@@ -130,5 +132,6 @@ export function formatDeck(view: DeckView, paint: Paint = PLAIN): string {
         `  ${String(card.count)} ${card.name}${card.manaCost === '' ? '' : ` ${paint.dim(card.manaCost)}`}`,
     ),
   ]);
-  return [title, ...groups, ...curveLines(view.curve, paint)].join('\n');
+  const simulation = view.simulation === undefined ? [] : [paint.dim(view.simulation)];
+  return [title, ...groups, ...curveLines(view.curve, paint), ...simulation].join('\n');
 }

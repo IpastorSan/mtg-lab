@@ -12,6 +12,7 @@ export * from './resolve.js';
 export * from './result.js';
 export * from './search.js';
 export * from './session.js';
+export * from './simulate.js';
 export * from './stats.js';
 export * from './validate.js';
 export * from './view.js';

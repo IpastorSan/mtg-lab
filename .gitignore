@@ -41,3 +41,8 @@ design/candidates/
 # hundreds of kilobytes each, and a match is twenty of them. The summary and the
 # support report beside them are what a diff should show.
 data/benchmarks/**/game-*.json
+
+# What the deck builder writes for itself: simulate_deck's games, rewritten every
+# run, and compile_missing_cards' agent bundles, which a Claude Code session fills in.
+data/decks/simulations/
+data/cards/review/bundles/

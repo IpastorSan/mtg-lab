@@ -24,8 +24,10 @@
     "eval": "vitest run --config vitest.eval.config.js"
   },
   "dependencies": {
+    "@mtg-lab/arena": "workspace:*",
     "@mtg-lab/cards": "workspace:*",
-    "@mtg-lab/engine-client": "workspace:*"
+    "@mtg-lab/engine-client": "workspace:*",
+    "@mtg-lab/pilots": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.8.0",

@@ -277,12 +277,18 @@ importers:
 
   packages/deckbuilder:
     dependencies:
+      '@mtg-lab/arena':
+        specifier: workspace:*
+        version: link:../arena
       '@mtg-lab/cards':
         specifier: workspace:*
         version: link:../cards
       '@mtg-lab/engine-client':
         specifier: workspace:*
         version: link:../engine-client
+      '@mtg-lab/pilots':
+        specifier: workspace:*
+        version: link:../pilots
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 1.8.0
