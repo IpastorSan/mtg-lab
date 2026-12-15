@@ -18,7 +18,6 @@ export interface CachedClassification {
   readonly answers: Readonly<Record<string, Answer>>;
   /** What this call cost; 0 when it came from the cache. */
   readonly costUsd: number;
-  readonly cached: boolean;
 }
 
 /** What one cache file holds; `state` is kept to read a file by eye. */
@@ -39,12 +38,12 @@ export async function classifyCached(
     .digest('hex');
   const path = join(cacheDir, `${key}.json`);
   const hit = await readEntry(path);
-  if (hit !== null) return { answers: hit.answers, costUsd: 0, cached: true };
+  if (hit !== null) return { answers: hit.answers, costUsd: 0 };
   const result = await classifier.classify(state, questions);
   const entry: CacheEntry = { state, answers: result.answers };
   await mkdir(cacheDir, { recursive: true });
   await writeFile(path, JSON.stringify(entry));
-  return { answers: result.answers, costUsd: result.costUsd, cached: false };
+  return { answers: result.answers, costUsd: result.costUsd };
 }
 
 async function readEntry(path: string): Promise<CacheEntry | null> {

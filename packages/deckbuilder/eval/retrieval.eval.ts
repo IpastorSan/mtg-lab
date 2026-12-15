@@ -13,17 +13,15 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { cardTags, hasCardTags } from '@mtg-lab/cards';
 import { clefFromEnv, type Classifier } from '@mtg-lab/cards/clef';
 import { openVecDb } from '@mtg-lab/cards/search';
 import { describe, expect, it } from 'vitest';
 
-import { addCard, createDeck, type Deck } from '../src/deck.js';
-import { openPool, type CardPool } from '../src/pool.js';
-import { deckContext, type DeckContext } from '../src/retrieval/deck.js';
+import { fromArenaText } from '../src/formats.js';
+import { openPool } from '../src/pool.js';
+import { deckContextOf, type DeckContext } from '../src/retrieval/deck.js';
 import { retrieve, type RetrieveOptions } from '../src/retrieval/retrieve.js';
 import { poolDbPath } from '../src/tools/context.js';
-import { deckStats } from '../src/tools/stats.js';
 
 interface Case {
   readonly ask: string;
@@ -63,17 +61,6 @@ function tryOrNull<T>(make: () => T): T | null {
 const clef = tryOrNull(() => clefFromEnv());
 const dbPath = tryOrNull(() => poolDbPath(process.cwd()));
 
-function buildDeck(pool: CardPool, spec: NonNullable<Case['deck']>): Deck {
-  let deck = createDeck(spec.name, { strategy: spec.strategy });
-  for (const line of spec.cards) {
-    const [, count, name] = /^(\d+) (.+)$/.exec(line) ?? [];
-    const card = name === undefined ? undefined : pool.byName(name);
-    if (card === undefined) throw new Error(`deck card not in the pool: ${line}`);
-    deck = addCard(deck, card, Number(count));
-  }
-  return deck;
-}
-
 describe.skipIf(clef === null || dbPath === null)('retrieval eval', () => {
   it('reports recall@10 per configuration', { timeout: 600_000 }, async () => {
     if (clef === null || dbPath === null) return;
@@ -99,10 +86,12 @@ describe.skipIf(clef === null || dbPath === null)('retrieval eval', () => {
       const contexts = new Map<string, DeckContext>();
       for (const item of CASES) {
         if (item.deck === undefined) continue;
-        const deck = buildDeck(pool, item.deck);
-        const ids = deck.main.flatMap((entry) => (entry.oracleId === null ? [] : [entry.oracleId]));
-        const tags = hasCardTags(db) ? cardTags(db, ids) : null;
-        contexts.set(item.ask, deckContext(deckStats(deck, pool, tags), deck.strategy));
+        const { name, strategy, cards } = item.deck;
+        const deck = fromArenaText(cards.join('\n'), pool, { name, strategy });
+        const unknown = deck.main.filter((entry) => entry.oracleId === null);
+        expect(unknown, 'every deck card is in the pool').toEqual([]);
+        const context = deckContextOf({ db, pool }, deck);
+        if (context !== null) contexts.set(item.ask, context);
       }
 
       const lines: string[] = [];
@@ -123,8 +112,8 @@ describe.skipIf(clef === null || dbPath === null)('retrieval eval', () => {
             limit: K,
             deck: config.clef ? (contexts.get(item.ask) ?? null) : null,
             classifier: config.clef ? counted : null,
-            intentCacheDir: join(cacheRoot, String(index), 'intent'),
-            rerankCacheDir: join(cacheRoot, String(index), 'rerank'),
+            // A cache per configuration, so each one's cost and latency are cold calls.
+            cacheRoot: join(cacheRoot, String(index)),
             ...config.options,
           });
           times.push(performance.now() - started);

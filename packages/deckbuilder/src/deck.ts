@@ -246,6 +246,12 @@ export function colorPips(deck: Deck, pool: CardPool): Record<Color, number> {
   return pips;
 }
 
+/** The colours a deck is in: those its costs have a pip of, WUBRG order. */
+export function deckColors(deck: Deck, pool: CardPool): Color[] {
+  const pips = colorPips(deck, pool);
+  return COLORS.filter((color) => pips[color] > 0);
+}
+
 /** Lands in the main deck, copies counted. */
 export function landCount(deck: Deck, pool: CardPool): number {
   return known(deck, pool).reduce(

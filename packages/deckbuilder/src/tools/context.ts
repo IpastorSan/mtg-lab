@@ -63,7 +63,7 @@ export function poolDbPath(cwd: string, env: NodeJS.ProcessEnv = process.env): s
  */
 export function openToolContext(cwd: string, env: NodeJS.ProcessEnv = process.env): ToolContext {
   const db = openVecDb(poolDbPath(cwd, env), { readOnly: true });
-  let clef: Classifier | undefined;
+  let clef: Classifier | Error | undefined;
   try {
     const supportPath = findUp(cwd, SUPPORT_PATH);
     return {
@@ -71,8 +71,19 @@ export function openToolContext(cwd: string, env: NodeJS.ProcessEnv = process.en
       pool: openPool(db),
       support: supportPath === null ? {} : readSupport(supportPath),
       // Made on first search, so a session without credentials only loses the
-      // Clef steps — and says so — rather than failing to open.
-      classifier: () => (clef ??= clefFromEnv({ cwd })),
+      // Clef steps — and says so — rather than failing to open. A failure is
+      // kept too: the credentials do not appear mid-session.
+      classifier: () => {
+        if (clef === undefined) {
+          try {
+            clef = clefFromEnv({ cwd });
+          } catch (error) {
+            clef = error instanceof Error ? error : new Error(String(error));
+          }
+        }
+        if (clef instanceof Error) throw clef;
+        return clef;
+      },
     };
   } catch (error) {
     db.close();

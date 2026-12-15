@@ -62,7 +62,6 @@ describe('intentFromAnswers', () => {
     );
     expect(intent.filter).toEqual({ roles: ['removal-creature'], colors: ['B'], maxManaValue: 2 });
     expect(intent.boosts['removal-creature']).toBeCloseTo(0.7);
-    expect(intent.colorsFrom).toBe('ask');
   });
 
   it('keeps an unsure role out of the filter but still boosts it', () => {
@@ -72,10 +71,7 @@ describe('intentFromAnswers', () => {
   });
 
   it('falls back to the deck colours only when the ask names none', () => {
-    expect(intentFromAnswers(answersFor({}), ['W', 'R'])).toMatchObject({
-      filter: { colors: ['W', 'R'] },
-      colorsFrom: 'deck',
-    });
+    expect(intentFromAnswers(answersFor({}), ['W', 'R']).filter.colors).toEqual(['W', 'R']);
     expect(intentFromAnswers(answersFor({}, ['G']), ['W', 'R']).filter.colors).toEqual(['G']);
   });
 
@@ -93,13 +89,13 @@ describe('classifyAsk', () => {
   it('asks once with the deck beside the ask, then answers from the cache for free', async () => {
     const clef = stubClassifier(intentAnswers({ role: ['counterspell', 0.9] }));
     const first = await classifyAsk(clef, 'counterspells under 3', { deck: DECK, cacheDir });
-    expect(first).toMatchObject({ cached: false, filter: { roles: ['counterspell'] } });
+    expect(first).toMatchObject({ filter: { roles: ['counterspell'] } });
     expect(first.costUsd).toBeGreaterThan(0);
     expect(clef.states).toEqual([intentState('counterspells under 3', DECK)]);
     expect(clef.states[0]).toContain('colours WR');
 
     const again = await classifyAsk(clef, 'counterspells under 3', { deck: DECK, cacheDir });
-    expect(again).toMatchObject({ cached: true, costUsd: 0, filter: first.filter });
+    expect(again).toMatchObject({ costUsd: 0, filter: first.filter });
     expect(clef.states).toHaveLength(1);
   });
 });
@@ -156,7 +152,7 @@ describe('rerank', () => {
       ['a', 0.4],
       ['b', 0.4],
     ]);
-    expect(result.calls).toBe(1);
+    expect(clef.states).toHaveLength(1);
   });
 
   it('batches thirty hits into three calls, each one numbering its own cards', async () => {
@@ -167,14 +163,15 @@ describe('rerank', () => {
       batchSize: 10,
       cacheDir,
     });
-    expect(result.calls).toBe(3);
+    expect(clef.states).toHaveLength(3);
     expect(result.hits).toHaveLength(30);
     expect(result.hits[0]?.card.name).toBe('card29');
     expect(clef.states[2]).toBe(rerankState('ask', DECK, hitsFor(names).slice(20, 30)));
-    expect(clef.states[2]).toContain('#10 card29 {1} — Instant');
+    expect(clef.states[2]).toContain('#10 card29. Instant. {1}. card29 text');
 
     const again = await rerank(clef, hitsFor(names), 'ask', { deck: DECK, cacheDir });
-    expect(again).toMatchObject({ calls: 0, costUsd: 0 });
+    expect(again.costUsd).toBe(0);
+    expect(clef.states).toHaveLength(3);
   });
 });
 
@@ -230,8 +227,7 @@ describe('retrieve', () => {
       query: 'murder shock',
       limit: 2,
       classifier: clef,
-      intentCacheDir: join(cacheDir, 'intent'),
-      rerankCacheDir: join(cacheDir, 'rerank'),
+      cacheRoot: cacheDir,
     });
     expect(result.filter.roles).toEqual(['removal-creature']);
     // Only Murder carries the role; Shock comes back from the wider search.
@@ -252,7 +248,7 @@ describe('retrieve', () => {
       filter: { colors: ['R'], maxManaValue: 3 },
       classifier: clef,
       rerank: false,
-      intentCacheDir: cacheDir,
+      cacheRoot: cacheDir,
     });
     expect(result.filter).toMatchObject({ colors: ['R'], maxManaValue: 3 });
     expect(result.reranked).toBe(false);
@@ -274,7 +270,10 @@ describe('retrieve', () => {
 });
 
 describe('synergy', () => {
-  const tribes = new Map([['Elf', /\b(?:elves|elf(?:e?s)?)\b/]]);
+  const tribes = new Map([
+    ['elf', 'Elf'],
+    ['elves', 'Elf'],
+  ]);
 
   it('reads tribes, keywords and mechanics, leaving reminder text out', () => {
     const features = cardFeatures(

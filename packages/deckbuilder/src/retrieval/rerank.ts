@@ -18,12 +18,12 @@
 import { join } from 'node:path';
 
 import type { Classifier, Question } from '@mtg-lab/cards/clef';
-import type { SearchHit } from '@mtg-lab/cards/search';
+import { cardDocument, type SearchHit } from '@mtg-lab/cards/search';
 
 import { classifyCached, RETRIEVAL_CACHE_ROOT } from './cache.js';
 import type { DeckContext } from './deck.js';
 
-export const DEFAULT_RERANK_CACHE_DIR = join(RETRIEVAL_CACHE_ROOT, 'rerank');
+const DEFAULT_RERANK_CACHE_DIR = join(RETRIEVAL_CACHE_ROOT, 'rerank');
 
 /** The most hits worth reranking: past thirty the search's own order is noise anyway. */
 export const MAX_RERANK = 30;
@@ -39,24 +39,12 @@ export type Reranked<H> = H & {
 export interface RerankResult<H> {
   readonly hits: readonly Reranked<H>[];
   readonly costUsd: number;
-  /** Calls made to Clef; cached batches are not counted. */
-  readonly calls: number;
 }
 
 export interface RerankOptions {
   readonly deck?: DeckContext | null;
   readonly batchSize?: number;
   readonly cacheDir?: string;
-}
-
-/** One candidate as Clef reads it: its number, name, cost, type and text. */
-function candidateText(index: number, hit: SearchHit): string {
-  const { card } = hit;
-  const head = `#${String(index + 1)} ${card.name} ${card.manaCost} — ${card.typeLine}`.replace(
-    /\s+—/,
-    ' —',
-  );
-  return card.oracleText === '' ? head : `${head}\n${card.oracleText}`;
 }
 
 /** The text one batch is read as. */
@@ -70,7 +58,8 @@ export function rerankState(
     ...(deck === null ? [] : [deck.summary]),
     '',
     'Candidate cards:',
-    ...batch.map((hit, index) => candidateText(index, hit)),
+    // The text the tagger read each card as, numbered.
+    ...batch.map((hit, index) => `#${String(index + 1)} ${cardDocument(hit.card)}`),
   ].join('\n');
 }
 
@@ -117,18 +106,13 @@ export async function rerank<H extends SearchHit>(
         const answer = result.answers[`c${String(index + 1)}`];
         return { ...hit, explain: answer?.type === 'noul' ? answer.noul : 0 };
       });
-      return { scored, costUsd: result.costUsd, called: !result.cached };
+      return { scored, costUsd: result.costUsd };
     }),
   );
 
-  const reranked = answered
-    .flatMap((batch) => batch.scored)
-    .map((hit, index) => ({ hit, index }))
-    .sort((a, b) => b.hit.explain - a.hit.explain || a.index - b.index)
-    .map(({ hit }) => hit);
   return {
-    hits: reranked,
+    // `sort` is stable, so ties keep the search's order.
+    hits: answered.flatMap((batch) => batch.scored).sort((a, b) => b.explain - a.explain),
     costUsd: answered.reduce((total, batch) => total + batch.costUsd, 0),
-    calls: answered.filter((batch) => batch.called).length,
   };
 }

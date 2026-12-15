@@ -24,7 +24,7 @@ import { COLORS, type Color } from '../deck.js';
 import { classifyCached, RETRIEVAL_CACHE_ROOT } from './cache.js';
 import type { DeckContext } from './deck.js';
 
-export const DEFAULT_INTENT_CACHE_DIR = join(RETRIEVAL_CACHE_ROOT, 'intent');
+const DEFAULT_INTENT_CACHE_DIR = join(RETRIEVAL_CACHE_ROOT, 'intent');
 
 /** The probability a choice needs before it becomes a filter. */
 export const CHOICE_FLOOR = 0.35;
@@ -119,13 +119,10 @@ export interface Intent {
   readonly filter: CardFilter;
   /** Roles worth a nudge in the order, with how sure Clef is of each. */
   readonly boosts: Readonly<Partial<Record<Role, number>>>;
-  /** Whether the colours came from the ask (`ask`), the deck (`deck`), or neither. */
-  readonly colorsFrom: 'ask' | 'deck' | null;
 }
 
 export interface ClassifiedAsk extends Intent {
   readonly costUsd: number;
-  readonly cached: boolean;
 }
 
 /** The text Clef reads: the ask, then the deck when there is one. */
@@ -180,7 +177,6 @@ export function intentFromAnswers(
       ...(owned?.type === 'noul' && owned.noul >= COLOR_FLOOR ? { ownedOnly: true } : {}),
     },
     boosts,
-    colorsFrom: askColors.length > 0 ? 'ask' : deckColors.length > 0 ? 'deck' : null,
   };
 }
 
@@ -205,6 +201,5 @@ export async function classifyAsk(
   return {
     ...intentFromAnswers(result.answers, deck?.colors ?? []),
     costUsd: result.costUsd,
-    cached: result.cached,
   };
 }

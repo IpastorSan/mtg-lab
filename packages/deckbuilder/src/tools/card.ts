@@ -6,7 +6,7 @@
  */
 import { getCard, type CardDetail } from '@mtg-lab/cards';
 
-import { colorPips, COLORS, type Deck } from '../deck.js';
+import { deckColors, type Deck } from '../deck.js';
 import type { CardFacts } from '../pool.js';
 import { pairsWellWith, synergyIndex, type Pairing } from '../retrieval/synergy.js';
 import { simulatable, type ToolContext } from './context.js';
@@ -63,9 +63,7 @@ function legality(card: CardFacts): string {
  * otherwise the card's own (`undefined` lets `pairsWellWith` read them).
  */
 function partnerColors(ctx: ToolContext, deck: Deck | null): string[] | undefined {
-  if (deck === null) return undefined;
-  const pips = colorPips(deck, ctx.pool);
-  const colors = COLORS.filter((color) => pips[color] > 0);
+  const colors = deck === null ? [] : deckColors(deck, ctx.pool);
   return colors.length === 0 ? undefined : colors;
 }
 

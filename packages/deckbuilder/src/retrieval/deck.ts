@@ -4,8 +4,9 @@
  * strategy — that Clef reads beside the ask, so "removal" in a mono-black
  * aggro deck and in a blue-white control deck are different asks.
  */
-import type { Color } from '../deck.js';
-import type { DeckStats } from '../tools/stats.js';
+import { deckColors, type Color, type Deck } from '../deck.js';
+import type { ToolContext } from '../tools/context.js';
+import { statsOf } from '../tools/stats.js';
 
 export interface DeckContext {
   /** Colours the deck has coloured pips in, WUBRG order. */
@@ -16,9 +17,15 @@ export interface DeckContext {
 
 const ROLES_SHOWN = 6;
 
-/** The context a deck's stats give; `strategy` is the deck's own note, if any. */
-export function deckContext(stats: DeckStats, strategy = ''): DeckContext {
-  const colors = stats.colors.filter((color) => color.pips > 0).map((color) => color.color);
+/** The context an open deck gives, or `null` for an empty one, which says nothing. */
+export function deckContextOf(
+  ctx: Pick<ToolContext, 'db' | 'pool'>,
+  deck: Deck,
+): DeckContext | null {
+  if (deck.main.length === 0) return null;
+  const stats = statsOf(ctx, deck);
+  const colors = deckColors(deck, ctx.pool);
+  const strategy = deck.strategy;
   const curve = stats.curve
     .map((count, manaValue) =>
       count === 0

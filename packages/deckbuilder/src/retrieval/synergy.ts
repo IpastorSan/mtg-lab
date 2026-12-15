@@ -75,14 +75,18 @@ interface Row {
   readonly is_ub: number;
 }
 
-/** `Elf` → the words oracle text names it by: `elf`, `elfs`, `elves`, `elfes`. */
-function tribeWords(subtype: string): RegExp {
-  const word = subtype.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const stem = word.endsWith('f') ? `${word.slice(0, -1)}ves|` : '';
-  return new RegExp(`\\b(?:${stem}${word}(?:e?s)?)\\b`);
+/** Lower-case word → creature type, for every way oracle text names one. */
+export type TribeWords = ReadonlyMap<string, string>;
+
+/** Add the words oracle text names `Elf` by: `elf`, `elfs`, `elfes`, `elves`. */
+function addTribeWords(words: Map<string, string>, subtype: string): void {
+  const word = subtype.toLowerCase();
+  const forms = [word, `${word}s`, `${word}es`];
+  if (word.endsWith('f')) forms.push(`${word.slice(0, -1)}ves`);
+  for (const form of forms) if (!words.has(form)) words.set(form, subtype);
 }
 
-/** The features of one card. `tribes` are the pool's creature types and how to spot them. */
+/** The features of one card. `tribes` names the pool's creature types, word by word. */
 export function cardFeatures(
   card: {
     readonly name: string;
@@ -91,7 +95,7 @@ export function cardFeatures(
     readonly keywords: readonly string[];
     readonly oracleText: string;
   },
-  tribes: ReadonlyMap<string, RegExp>,
+  tribes: TribeWords,
 ): Set<string> {
   const features = new Set<string>();
   const text = card.oracleText
@@ -100,9 +104,15 @@ export function cardFeatures(
     .toLowerCase();
   const isLand = /\bLand\b/.test(card.typeLine);
   if (!isLand) {
-    for (const subtype of card.subtypes) if (tribes.has(subtype)) features.add(subtype);
+    for (const subtype of card.subtypes) {
+      if (tribes.get(subtype.toLowerCase()) === subtype) features.add(subtype);
+    }
   }
-  for (const [tribe, pattern] of tribes) if (pattern.test(text)) features.add(tribe);
+  // One pass over the words, not one regex per creature type.
+  for (const word of text.match(/[a-z][a-z'-]*/g) ?? []) {
+    const tribe = tribes.get(word);
+    if (tribe !== undefined) features.add(tribe);
+  }
   for (const keyword of card.keywords) features.add(`kw:${keyword}`);
   for (const [name, pattern] of MECHANICS) if (pattern.test(text)) features.add(name);
   if (card.keywords.includes('Lifelink')) features.add('life gain');
@@ -127,12 +137,10 @@ export function synergyIndex(db: DatabaseSync): SynergyIndex {
     )
     .all() as unknown as Row[];
 
-  const tribes = new Map<string, RegExp>();
+  const tribes = new Map<string, string>();
   for (const row of rows) {
     if (!/\bCreature\b/.test(row.type_line)) continue;
-    for (const subtype of parseList(row.subtypes)) {
-      if (!tribes.has(subtype)) tribes.set(subtype, tribeWords(subtype));
-    }
+    for (const subtype of parseList(row.subtypes)) addTribeWords(tribes, subtype);
   }
 
   const cards = rows.map((row) => ({

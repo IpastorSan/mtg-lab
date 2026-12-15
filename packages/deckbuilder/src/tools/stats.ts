@@ -195,12 +195,17 @@ export function formatStats(stats: DeckStats): string {
   ].join('\n');
 }
 
+/** The stats of a deck, with the role tags the pool holds for its cards. */
+export function statsOf(ctx: Pick<ToolContext, 'db' | 'pool'>, deck: Deck): DeckStats {
+  const ids = deck.main.flatMap((entry) => (entry.oracleId === null ? [] : [entry.oracleId]));
+  const tags = hasCardTags(ctx.db) ? cardTags(ctx.db, ids) : null;
+  return deckStats(deck, ctx.pool, tags);
+}
+
 export function deckStatsTool(ctx: ToolContext, deck: Deck | null): ToolOutput<DeckStats> {
   if (deck === null || deck.main.length === 0) {
     return failure('No cards to count yet. Add some with deck_add.');
   }
-  const ids = deck.main.flatMap((entry) => (entry.oracleId === null ? [] : [entry.oracleId]));
-  const tags = hasCardTags(ctx.db) ? cardTags(ctx.db, ids) : null;
-  const stats = deckStats(deck, ctx.pool, tags);
+  const stats = statsOf(ctx, deck);
   return ok(formatStats(stats), stats);
 }

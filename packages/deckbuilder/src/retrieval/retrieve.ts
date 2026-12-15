@@ -14,6 +14,7 @@
  * builder's own filter and the colours, so a wrong guess costs order, not
  * cards.
  */
+import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { cardTags } from '@mtg-lab/cards';
@@ -27,6 +28,7 @@ import {
   type SearchMode,
 } from '@mtg-lab/cards/search';
 
+import { RETRIEVAL_CACHE_ROOT } from './cache.js';
 import type { DeckContext } from './deck.js';
 import { classifyAsk, type Intent } from './intent.js';
 import { MAX_RERANK, rerank } from './rerank.js';
@@ -52,8 +54,8 @@ export interface RetrieveOptions {
   readonly rerank?: boolean;
   readonly batchSize?: number;
   readonly embedder?: Embedder;
-  readonly intentCacheDir?: string;
-  readonly rerankCacheDir?: string;
+  /** Where Clef's answers are cached, `intent/` and `rerank/` under it. */
+  readonly cacheRoot?: string;
 }
 
 export type RetrievedHit = SearchHit & {
@@ -86,9 +88,10 @@ export function applyBoosts<H extends SearchHit>(
     hit.score +
     BOOST_WEIGHT *
       (tags.get(hit.card.oracleId) ?? []).reduce((total, tag) => total + (boosts[tag] ?? 0), 0);
+  // `sort` is stable, so ties keep the search's order.
   return hits
-    .map((hit, index) => ({ hit, index, score: boosted(hit) }))
-    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((hit) => ({ hit, score: boosted(hit) }))
+    .sort((a, b) => b.score - a.score)
     .map(({ hit }) => hit);
 }
 
@@ -101,45 +104,38 @@ export async function retrieve(
   const deck = options.deck ?? null;
   const deckColors: CardFilter =
     deck !== null && deck.colors.length > 0 ? { colors: deck.colors } : {};
+  const cacheRoot = options.cacheRoot ?? RETRIEVAL_CACHE_ROOT;
   let clefError: string | null = null;
   let costUsd = 0;
 
-  let made: Classifier | null = null;
-  const connect = (): Classifier | null => {
-    const source = options.classifier ?? null;
-    if (source === null || typeof source !== 'function') return source;
-    if (made === null) {
-      try {
-        made = source();
-      } catch (error) {
-        clefError = error instanceof Error ? error.message : String(error);
-        return null;
-      }
+  // Made once, and only when there is a query for it to read.
+  let classifier: Classifier | null = null;
+  const source = options.classifier ?? null;
+  if (query !== '' && source !== null) {
+    try {
+      classifier = typeof source === 'function' ? source() : source;
+    } catch (error) {
+      clefError = messageOf(error);
     }
-    return made;
-  };
-  const wantsClef = query !== '' && options.classifier != null;
+  }
 
   let intent: Intent | null = null;
-  if (wantsClef && options.intent !== false) {
-    const classifier = connect();
-    if (classifier !== null) {
-      try {
-        const read = await classifyAsk(classifier, query, {
-          deck,
-          ...(options.intentCacheDir === undefined ? {} : { cacheDir: options.intentCacheDir }),
-        });
-        intent = read;
-        costUsd += read.costUsd;
-      } catch (error) {
-        clefError = error instanceof Error ? error.message : String(error);
-      }
+  if (classifier !== null && options.intent !== false) {
+    try {
+      const read = await classifyAsk(classifier, query, {
+        deck,
+        cacheDir: join(cacheRoot, 'intent'),
+      });
+      intent = read;
+      costUsd += read.costUsd;
+    } catch (error) {
+      clefError = messageOf(error);
     }
   }
 
   const wide: CardFilter = { ...deckColors, ...colorsOf(intent?.filter), ...explicit };
   const filter: CardFilter = { ...deckColors, ...intent?.filter, ...explicit };
-  const doRerank = wantsClef && options.rerank !== false;
+  const doRerank = classifier !== null && options.rerank !== false;
   const depth = doRerank ? Math.max(options.limit, MAX_RERANK) : options.limit;
   const search = (with_: CardFilter) =>
     searchCards(db, {
@@ -169,21 +165,18 @@ export async function retrieve(
 
   let out: RetrievedHit[] = hits;
   let reranked = false;
-  if (doRerank && hits.length > 1) {
-    const classifier = connect();
-    if (classifier !== null) {
-      try {
-        const ordered = await rerank(classifier, hits, query, {
-          deck,
-          ...(options.batchSize === undefined ? {} : { batchSize: options.batchSize }),
-          ...(options.rerankCacheDir === undefined ? {} : { cacheDir: options.rerankCacheDir }),
-        });
-        out = [...ordered.hits];
-        costUsd += ordered.costUsd;
-        reranked = true;
-      } catch (error) {
-        clefError = error instanceof Error ? error.message : String(error);
-      }
+  if (classifier !== null && doRerank && hits.length > 1) {
+    try {
+      const ordered = await rerank(classifier, hits, query, {
+        deck,
+        cacheDir: join(cacheRoot, 'rerank'),
+        ...(options.batchSize === undefined ? {} : { batchSize: options.batchSize }),
+      });
+      out = [...ordered.hits];
+      costUsd += ordered.costUsd;
+      reranked = true;
+    } catch (error) {
+      clefError = messageOf(error);
     }
   }
 
@@ -197,6 +190,10 @@ export async function retrieve(
     costUsd,
     clefError,
   };
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function colorsOf(filter: CardFilter | undefined): CardFilter {

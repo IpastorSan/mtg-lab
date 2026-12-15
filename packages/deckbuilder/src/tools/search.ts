@@ -10,18 +10,14 @@
  * the `fit` column. `retrieval/retrieve.ts` has the steps; the arguments the
  * model sets by hand always win over what was read from the query.
  */
-import { join } from 'node:path';
-
-import { cardTags, hasCardTags } from '@mtg-lab/cards';
 import { CARD_TYPES } from '@mtg-lab/cards/options';
 import type { CardFilter, SearchMode } from '@mtg-lab/cards/search';
 
 import { COLORS, type Color, type Deck } from '../deck.js';
-import { deckContext, type DeckContext } from '../retrieval/deck.js';
+import { deckContextOf } from '../retrieval/deck.js';
 import { retrieve } from '../retrieval/retrieve.js';
 import { simulatable, type ToolContext } from './context.js';
 import { ok, type ToolOutput } from './result.js';
-import { deckStats } from './stats.js';
 
 export interface SearchParams {
   readonly query: string;
@@ -190,14 +186,6 @@ function fitCell(explain: number | null): string {
   return explain === null ? '-' : `${String(Math.round(explain * 100))}%`;
 }
 
-/** The deck as retrieval reads it, or `null` when there is no deck worth reading. */
-function contextOf(ctx: ToolContext, deck: Deck | null): DeckContext | null {
-  if (deck === null || deck.main.length === 0) return null;
-  const ids = deck.main.flatMap((entry) => (entry.oracleId === null ? [] : [entry.oracleId]));
-  const tags = hasCardTags(ctx.db) ? cardTags(ctx.db, ids) : null;
-  return deckContext(deckStats(deck, ctx.pool, tags), deck.strategy);
-}
-
 export async function searchCardsTool(
   ctx: ToolContext,
   params: SearchParams,
@@ -207,19 +195,15 @@ export async function searchCardsTool(
   // A filter it cannot read throws a sentence naming the argument; the caller's
   // `guarded` turns that into the answer.
   const filter = toFilter(params);
-  const context = params.useDeckContext === false ? null : contextOf(ctx, deck);
+  const context =
+    params.useDeckContext === false || deck === null ? null : deckContextOf(ctx, deck);
   const result = await retrieve(ctx.db, {
     query: params.query,
     filter,
     limit,
     deck: context,
     classifier: ctx.classifier ?? null,
-    ...(ctx.cacheRoot === undefined
-      ? {}
-      : {
-          intentCacheDir: join(ctx.cacheRoot, 'intent'),
-          rerankCacheDir: join(ctx.cacheRoot, 'rerank'),
-        }),
+    ...(ctx.cacheRoot === undefined ? {} : { cacheRoot: ctx.cacheRoot }),
     ...(params.rerank === undefined ? {} : { rerank: params.rerank }),
   });
   const details: SearchDetails = {
