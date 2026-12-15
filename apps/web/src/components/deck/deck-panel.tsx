@@ -1,16 +1,17 @@
 'use client';
 
-import { CheckIcon, ChevronDownIcon, CopyIcon, MinusIcon, PlusIcon, XIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, CopyIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
 import { duplicateDeck, renameDeck } from '@/app/actions/deck';
 import { ManaCost } from '@/components/catalogue/mana-cost';
+import { CountStepper } from '@/components/deck/deck-card-controls';
 import { DeckCurve, DeckIdentity } from '@/components/deck/deck-stats';
 import { useDeck } from '@/components/deck/deck-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DECK_GROUPS, DECK_SIZE, type DeckLine, type DeckView } from '@/lib/deck-view';
+import { DECK_GROUPS, type DeckLine, type DeckView } from '@/lib/deck-view';
 import { cn } from '@/lib/utils';
 
 /**
@@ -28,9 +29,8 @@ import { cn } from '@/lib/utils';
  * theirs.
  */
 export function DeckPanel() {
-  const context = useDeck();
+  const { deck, saving, error } = useDeck();
   const [open, setOpen] = useState(false);
-  const deck = context?.deck ?? null;
 
   return (
     <section
@@ -50,8 +50,8 @@ export function DeckPanel() {
         <span className="flex min-w-0 items-baseline gap-2">
           Deck
           {deck !== null && (
-            <span className="font-data text-muted-foreground truncate text-xs">
-              {deck.name} · {deck.total}/{DECK_SIZE}
+            <span className="font-data text-muted-foreground truncate text-xs lg:hidden">
+              {deck.name} · {deck.total}/{deck.size}
             </span>
           )}
         </span>
@@ -61,10 +61,10 @@ export function DeckPanel() {
       </Button>
 
       <div className={cn('mt-3 space-y-5 lg:block', open ? 'block' : 'hidden')}>
-        {deck === null ? <NoDeck /> : <OpenDeck deck={deck} saving={context?.saving ?? false} />}
-        {context?.error != null && (
+        {deck === null ? <NoDeck /> : <OpenDeck deck={deck} saving={saving} />}
+        {error !== null && (
           <p role="alert" className="text-destructive text-sm">
-            {context.error}
+            {error}
           </p>
         )}
       </div>
@@ -83,6 +83,11 @@ function NoDeck() {
   );
 }
 
+function status(deck: DeckView, saving: boolean): string {
+  if (deck.readOnly) return 'Starter, read-only';
+  return saving ? 'Saving…' : 'Saved';
+}
+
 function OpenDeck({ deck, saving }: { deck: DeckView; saving: boolean }) {
   return (
     <>
@@ -97,7 +102,7 @@ function OpenDeck({ deck, saving }: { deck: DeckView; saving: boolean }) {
 
         <p className="font-data flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
           <span data-testid="deck-total" className="text-foreground text-sm">
-            {deck.total}/{DECK_SIZE}
+            {deck.total}/{deck.size}
           </span>
           <span className="text-muted-foreground">{deck.lands} lands</span>
           <span
@@ -113,8 +118,7 @@ function OpenDeck({ deck, saving }: { deck: DeckView; saving: boolean }) {
         </p>
 
         <p className="text-muted-foreground font-data truncate text-xs" title={deck.path}>
-          {deck.readOnly ? 'Starter, read-only · ' : saving ? 'Saving… · ' : 'Saved · '}
-          {deck.path}
+          {status(deck, saving)} · {deck.path}
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -182,7 +186,6 @@ function OpenDeck({ deck, saving }: { deck: DeckView; saving: boolean }) {
 
 /** The deck's name, edited in place: Enter or leaving the field renames the file. */
 function DeckName({ name }: { name: string }) {
-  const context = useDeck();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -200,7 +203,6 @@ function DeckName({ name }: { name: string }) {
         name="name"
         data-testid="deck-name"
         defaultValue={name}
-        disabled={context === null}
         className="font-display h-9 text-lg"
         onBlur={(event) => {
           if (event.currentTarget.value.trim() !== name) event.currentTarget.form?.requestSubmit();
@@ -212,11 +214,8 @@ function DeckName({ name }: { name: string }) {
 }
 
 function DeckLineRow({ line, readOnly }: { line: DeckLine; readOnly: boolean }) {
-  const context = useDeck();
-  const card =
-    line.oracleId === null
-      ? null
-      : { oracleId: line.oracleId, name: line.name, manaCost: line.manaCost, group: line.group };
+  const { remove } = useDeck();
+  const { oracleId } = line;
 
   return (
     <li className="group/line py-0.5" data-testid="deck-line" data-card-name={line.name}>
@@ -231,34 +230,15 @@ function DeckLineRow({ line, readOnly }: { line: DeckLine; readOnly: boolean }) 
           {line.name}
         </span>
         <ManaCost cost={line.manaCost} className="shrink-0" />
-        {!readOnly && card !== null && context !== null && (
+        {!readOnly && oracleId !== null && (
           <span className="flex shrink-0 items-center opacity-60 transition-opacity group-hover/line:opacity-100 focus-within:opacity-100">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Remove a copy of ${line.name}`}
-              onClick={() => {
-                context.change(card, -1);
-              }}
-            >
-              <MinusIcon />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Add a copy of ${line.name}`}
-              onClick={() => {
-                context.change(card, 1);
-              }}
-            >
-              <PlusIcon />
-            </Button>
+            <CountStepper card={{ ...line, oracleId }} variant="ghost" size="icon-xs" />
             <Button
               variant="ghost"
               size="icon-xs"
               aria-label={`Take ${line.name} out of the deck`}
               onClick={() => {
-                context.remove(card);
+                remove({ ...line, oracleId });
               }}
             >
               <XIcon />

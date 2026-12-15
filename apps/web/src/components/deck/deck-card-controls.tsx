@@ -12,12 +12,49 @@ import type { DeckCard } from '@/lib/deck-view';
  * when it holds none, so the grid only marks what is in the deck.
  */
 export function InDeckCount({ oracleId }: { oracleId: string }) {
-  const count = useDeck()?.countOf(oracleId) ?? 0;
+  const count = useDeck().countOf(oracleId);
   if (count === 0) return null;
   return (
     <Badge variant="secondary" data-testid="in-deck-count">
       {count} in deck
     </Badge>
+  );
+}
+
+/** `−` and `+` for one card: the drawer's and every deck line's. */
+export function CountStepper({
+  card,
+  variant = 'outline',
+  size = 'icon-sm',
+}: {
+  card: DeckCard;
+  variant?: 'outline' | 'ghost';
+  size?: 'icon-sm' | 'icon-xs';
+}) {
+  const { change } = useDeck();
+  return (
+    <>
+      <Button
+        variant={variant}
+        size={size}
+        aria-label={`Remove a copy of ${card.name}`}
+        onClick={() => {
+          change(card, -1);
+        }}
+      >
+        <MinusIcon />
+      </Button>
+      <Button
+        variant={variant}
+        size={size}
+        aria-label={`Add a copy of ${card.name}`}
+        onClick={() => {
+          change(card, 1);
+        }}
+      >
+        <PlusIcon />
+      </Button>
+    </>
   );
 }
 
@@ -27,19 +64,18 @@ export function InDeckCount({ oracleId }: { oracleId: string }) {
  * never edited, so with one open the button says why it will not work.
  */
 export function DeckCardControls({ card }: { card: DeckCard | null }) {
-  const context = useDeck();
-  const readOnly = context?.deck?.readOnly ?? false;
-  const count = card === null ? 0 : (context?.countOf(card.oracleId) ?? 0);
-  const enabled = card !== null && context !== null && !readOnly;
+  const { deck, countOf, change } = useDeck();
+  const readOnly = deck?.readOnly ?? false;
+  const count = card === null ? 0 : countOf(card.oracleId);
 
   return (
     <div className="space-y-2">
       <Button
         className="w-full"
-        disabled={!enabled}
+        disabled={card === null || readOnly}
         data-testid="add-to-deck"
         onClick={() => {
-          if (enabled) context.change(card, 1);
+          if (card !== null) change(card, 1);
         }}
       >
         <PlusIcon />
@@ -51,32 +87,13 @@ export function DeckCardControls({ card }: { card: DeckCard | null }) {
           it.
         </p>
       )}
-      {enabled && count > 0 && (
+      {card !== null && !readOnly && count > 0 && (
         <div className="flex items-center justify-between gap-2">
           <span className="font-data text-sm" data-testid="drawer-deck-count">
             {count} in deck
           </span>
           <span className="flex gap-1">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              aria-label={`Remove a copy of ${card.name}`}
-              onClick={() => {
-                context.change(card, -1);
-              }}
-            >
-              <MinusIcon />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              aria-label={`Add a copy of ${card.name}`}
-              onClick={() => {
-                context.change(card, 1);
-              }}
-            >
-              <PlusIcon />
-            </Button>
+            <CountStepper card={card} />
           </span>
         </div>
       )}

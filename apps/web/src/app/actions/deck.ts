@@ -15,10 +15,11 @@
 
 import {
   addCard,
+  copyDeck,
   createDeck,
   deleteDeck as deleteDeckFile,
-  loadDeck,
   removeCard,
+  renameDeck as renameDeckFile,
   saveDeck,
   setCount,
   slugify,
@@ -37,12 +38,12 @@ import {
   storeOptions,
   type DeckId,
 } from '@/lib/decks';
+import { UNTITLED_DECK } from '@/lib/deck-view';
 import { queryDeckPool } from '@/lib/pool';
 
 /** What an action that can fail says back; `undefined` is success. */
 export type ActionResult = { readonly error: string } | undefined;
 
-const UNTITLED = 'Untitled deck';
 const YEAR = 60 * 60 * 24 * 365;
 
 async function currentId(): Promise<DeckId | null> {
@@ -61,16 +62,9 @@ async function open(id: DeckId | null): Promise<void> {
   }
 }
 
-/** A deck under a name no saved deck has, written and opened. */
-async function createAndOpen(name: string, from?: Deck): Promise<Deck> {
-  const free = unusedName(name, storeOptions());
-  const fresh = createDeck(free, from === undefined ? {} : { strategy: from.strategy });
-  const saved = saveDeck(
-    from === undefined
-      ? fresh
-      : { ...fresh, notes: from.notes, main: from.main, sideboard: from.sideboard },
-    storeOptions(),
-  );
+/** An empty deck under a name no saved deck has, written and opened. */
+async function createAndOpen(name: string): Promise<Deck> {
+  const saved = saveDeck(createDeck(unusedName(name, storeOptions())), storeOptions());
   await open({ kind: 'built', slug: saved.slug });
   return saved;
 }
@@ -101,7 +95,7 @@ export async function changeCount(oracleId: string, delta: number): Promise<Acti
     return { error: 'starter decks are read-only: duplicate this one to edit it' };
   }
   let deck = id === null ? null : readDeck(id);
-  deck ??= await createAndOpen(UNTITLED);
+  deck ??= await createAndOpen(UNTITLED_DECK);
 
   // The primary printing rides along, so the Arena export names one.
   const ref = {
@@ -128,7 +122,7 @@ export async function removeLine(oracleId: string): Promise<ActionResult> {
 
 /** Start an empty deck under the name the form gives, and open it in the catalogue. */
 export async function newDeck(form: FormData): Promise<void> {
-  await createAndOpen(nameFrom(form) ?? UNTITLED);
+  await createAndOpen(nameFrom(form) ?? UNTITLED_DECK);
   redirect('/catalogue');
 }
 
@@ -144,15 +138,16 @@ export async function duplicateDeck(form: FormData): Promise<void> {
   const id = idFrom(form);
   const deck = id === null ? null : readDeck(id);
   if (deck === null) return;
-  await createAndOpen(id?.kind === 'starter' ? deck.name : `${deck.name} copy`, deck);
+  const copy = copyDeck(
+    deck,
+    id?.kind === 'starter' ? deck.name : `${deck.name} copy`,
+    storeOptions(),
+  );
+  await open({ kind: 'built', slug: copy.slug });
   redirect('/catalogue');
 }
 
-/**
- * Rename the open deck. The slug is the file name, so a new slug is a save
- * under it and a delete of the old file; a name that slugs the same only
- * rewrites the name.
- */
+/** Rename the open deck; the deck builder moves the file if the slug changes. */
 export async function renameDeck(form: FormData): Promise<ActionResult> {
   const name = nameFrom(form);
   const id = await currentId();
@@ -161,15 +156,9 @@ export async function renameDeck(form: FormData): Promise<ActionResult> {
   if (name === null) return { error: 'a deck name needs at least one letter or digit' };
   if (name === deck.name) return undefined;
 
-  if (slugify(name) === deck.slug) {
-    saveDeck({ ...deck, name }, storeOptions());
-  } else {
-    const free = unusedName(name, storeOptions());
-    const saved = saveDeck({ ...deck, name: free, slug: slugify(free) }, storeOptions());
-    deleteDeckFile(deck.slug, storeOptions());
-    await open({ kind: 'built', slug: saved.slug });
-  }
-  refresh();
+  const saved = renameDeckFile(deck, name, storeOptions());
+  if (saved.slug === deck.slug) refresh();
+  else await open({ kind: 'built', slug: saved.slug });
   return undefined;
 }
 
@@ -178,7 +167,6 @@ export async function deleteDeck(form: FormData): Promise<void> {
   const id = idFrom(form);
   if (id?.kind !== 'built') return;
   try {
-    loadDeck(id.slug, storeOptions());
     deleteDeckFile(id.slug, storeOptions());
   } catch {
     // Already gone: the list re-renders without it either way.

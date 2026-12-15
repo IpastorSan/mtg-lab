@@ -65,10 +65,7 @@ export default async function DecksPage() {
             Nothing built yet. Start one above, or duplicate a starter below.
           </p>
         ) : (
-          <DeckTable
-            current={current}
-            decks={built.map((deck) => ({ id: { kind: 'built', slug: deck.slug }, deck }))}
-          />
+          <DeckTable current={current} decks={built} />
         )}
       </section>
 
@@ -125,7 +122,7 @@ function DeckTable({
                   {legal ? 'Legal' : 'Not legal'}
                 </td>
                 <td className="py-2">
-                  <div className="flex justify-end gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
                     <form action={openDeck}>
                       <input type="hidden" name="id" value={value} />
                       <Button type="submit" variant="outline" size="sm">

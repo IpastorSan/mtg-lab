@@ -11,17 +11,18 @@ import 'server-only';
  */
 
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 
+import { STARTERS_DIR } from '@mtg-lab/cards/starters';
 import {
-  BUILT_DIR,
+  cardGroup,
   colorPips,
   colorSources,
-  CURVE_TOP,
   curve,
-  frontFaceName,
+  deckFile,
+  DECK_SIZE,
   fromListJson,
-  isLand,
+  isDeckSlug,
   isLegal,
   landCount,
   listDecks,
@@ -29,20 +30,16 @@ import {
   totalCards,
   toArenaText,
   validateDeck,
-  type CardFacts,
   type Deck,
   type StoreOptions,
 } from '@mtg-lab/deckbuilder';
 
-import type { DeckCard, DeckGroup, DeckView } from './deck-view';
+import type { DeckCard, DeckView } from './deck-view';
 import { queryDeckPool } from './pool';
 import { repoFile } from './repo';
 
 /** The cookie the open deck rides in, so the catalogue and the Decks page agree. */
 export const CURRENT_DECK_COOKIE = 'mtg-lab.deck';
-
-const STARTERS_DIR = 'data/decks/starters';
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface DeckId {
   readonly kind: 'built' | 'starter';
@@ -56,60 +53,84 @@ export function formatDeckId(id: DeckId): string {
 /** `built:<slug>` or `starter:<slug>`; anything else is no deck. */
 export function parseDeckId(value: string | undefined): DeckId | null {
   const [kind, slug] = value?.split(':', 2) ?? [];
-  if ((kind !== 'built' && kind !== 'starter') || slug === undefined || !SLUG.test(slug)) {
+  if ((kind !== 'built' && kind !== 'starter') || slug === undefined || !isDeckSlug(slug)) {
     return null;
   }
   return { kind, slug };
+}
+
+/** The repository, found the way the pool is: up from the working directory. */
+function repoRoot(): string {
+  return dirname(repoFile('pnpm-workspace.yaml'));
 }
 
 /**
  * Where built decks are written. `MTG_LAB_DECKS_ROOT` moves them — the e2e
  * suite points it at a scratch directory so a test run never writes into
  * `data/decks/built/` — and otherwise it is the repository the TUI reads.
+ *
+ * The root is always passed, never left to the deck builder's default: that
+ * default finds the repo from the package's own file, and the bundler does not
+ * keep a file location for it to start from.
  */
 export function storeOptions(): StoreOptions {
   const root = process.env['MTG_LAB_DECKS_ROOT'];
-  return root === undefined || root === '' ? {} : { root };
+  return { root: root === undefined || root === '' ? repoRoot() : root };
+}
+
+const handle = globalThis as typeof globalThis & {
+  __mtgLabStarters?: ReadonlyMap<string, Deck>;
+};
+
+/**
+ * The starter decks by slug, resolved against the pool once per process: they
+ * are the benchmark's fixed corpus, and they change only when the scraper is
+ * re-run — after which the server is restarted, like after `cards build`.
+ *
+ * Listed here rather than through `listStarterDecks`, which finds the repo
+ * from its own file's location, for the reason {@link storeOptions} gives.
+ */
+function starters(): ReadonlyMap<string, Deck> {
+  handle.__mtgLabStarters ??= new Map(
+    readdirSync(repoFile(STARTERS_DIR))
+      .filter((file) => file.endsWith('.json'))
+      .sort()
+      .map((file) => [
+        basename(file, '.json'),
+        fromListJson(join(repoFile(STARTERS_DIR), file), queryDeckPool()),
+      ]),
+  );
+  return handle.__mtgLabStarters;
 }
 
 /** The deck under this id, or `null` when its file has gone. */
 export function readDeck(id: DeckId): Deck | null {
+  if (id.kind === 'starter') return starters().get(id.slug) ?? null;
   try {
-    if (id.kind === 'built') return loadDeck(id.slug, storeOptions());
-    return fromListJson(repoFile(`${STARTERS_DIR}/${id.slug}.json`), queryDeckPool());
+    return loadDeck(id.slug, storeOptions());
   } catch {
     return null;
   }
 }
 
 /** Every built deck, by slug. */
-export function builtDecks(): Deck[] {
-  return listDecks(storeOptions());
+export function builtDecks(): { id: DeckId; deck: Deck }[] {
+  return listDecks(storeOptions()).map((deck) => ({
+    id: { kind: 'built', slug: deck.slug },
+    deck,
+  }));
 }
 
 /** Every starter deck, by file name. They are the benchmark, so they are only ever read. */
 export function starterDecks(): { id: DeckId; deck: Deck }[] {
-  const dir = repoFile(STARTERS_DIR);
-  return readdirSync(dir)
-    .filter((file) => file.endsWith('.json'))
-    .sort()
-    .map((file) => ({ kind: 'starter' as const, slug: file.replace(/\.json$/, '') }))
-    .flatMap((id) => {
-      const deck = readDeck(id);
-      return deck === null ? [] : [{ id, deck }];
-    });
-}
-
-function groupOf(card: CardFacts): DeckGroup {
-  if (isLand(card)) return 'lands';
-  return /\bCreature\b/.test(frontFaceName(card.typeLine)) ? 'creatures' : 'spells';
+  return [...starters()].map(([slug, deck]) => ({ id: { kind: 'starter', slug }, deck }));
 }
 
 /** A card as a deck line would show it, or `null` when the pool does not know it. */
 export function deckCard(oracleId: string): DeckCard | null {
   const card = queryDeckPool().byId(oracleId);
   if (card === undefined) return null;
-  return { oracleId, name: card.name, manaCost: card.manaCost, group: groupOf(card) };
+  return { oracleId, name: card.name, manaCost: card.manaCost, group: cardGroup(card) };
 }
 
 /** A count and a legality at a glance, for the Decks list. */
@@ -120,6 +141,14 @@ export function deckSummary(deck: Deck): { total: number; legal: boolean } {
   };
 }
 
+/** The file a deck lives in, relative to the repository when it is inside it. */
+function displayPath(id: DeckId): string {
+  if (id.kind === 'starter') return `${STARTERS_DIR}/${id.slug}.json`;
+  const file = deckFile(id.slug, storeOptions());
+  const inside = relative(repoRoot(), file);
+  return inside.startsWith('..') ? file : inside;
+}
+
 /**
  * Everything the panel draws, worked out once on the server: the lines with
  * their problems attached, the curve, pips against sources, and the export.
@@ -127,22 +156,15 @@ export function deckSummary(deck: Deck): { total: number; legal: boolean } {
 export function deckView(deck: Deck, id: DeckId): DeckView {
   const pool = queryDeckPool();
   const violations = validateDeck(deck, pool);
-  const problemsOf = (name: string): string[] =>
-    violations.filter((found) => found.card === name).map((found) => found.message);
-
-  const root = storeOptions().root;
-  const path =
-    id.kind === 'starter'
-      ? `${STARTERS_DIR}/${id.slug}.json`
-      : join(root ?? '', BUILT_DIR, `${id.slug}.json`);
-
   const buckets = curve(deck, pool);
+
   return {
     id: formatDeckId(id),
     name: deck.name,
     slug: deck.slug,
     readOnly: id.kind === 'starter',
-    path,
+    path: displayPath(id),
+    size: DECK_SIZE,
     lines: deck.main.map((entry) => {
       const card = entry.oracleId === null ? undefined : pool.byId(entry.oracleId);
       const name = card?.name ?? entry.name;
@@ -150,16 +172,16 @@ export function deckView(deck: Deck, id: DeckId): DeckView {
         oracleId: entry.oracleId,
         name,
         manaCost: card?.manaCost ?? '',
-        group: card === undefined ? 'spells' : groupOf(card),
+        group: card === undefined ? 'spells' : cardGroup(card),
         count: entry.count,
-        problems: problemsOf(name),
+        problems: violations.filter((found) => found.card === name).map((found) => found.message),
       };
     }),
     total: totalCards(deck),
     lands: landCount(deck, pool),
     // The panel stops at 6+: a seven-drop bar of its own is a bar of zeros in
     // almost every Standard deck.
-    curve: [...buckets.slice(0, 6), buckets.slice(6, CURVE_TOP + 1).reduce((a, b) => a + b, 0)],
+    curve: [...buckets.slice(0, 6), buckets.slice(6).reduce((a, b) => a + b, 0)],
     pips: colorPips(deck, pool),
     sources: colorSources(deck, pool),
     legal: isLegal(violations),
