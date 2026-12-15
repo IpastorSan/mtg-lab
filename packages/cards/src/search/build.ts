@@ -143,7 +143,8 @@ export async function embedPool(
   };
 }
 
-function inTransaction(db: DatabaseSync, write: () => void): void {
+/** Run `write` in one transaction, rolled back if it throws. */
+export function inTransaction(db: DatabaseSync, write: () => void): void {
   db.exec('BEGIN');
   try {
     write();
