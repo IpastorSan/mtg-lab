@@ -30,13 +30,17 @@ function render(dbPath: string, stats: PoolStats): string {
   if (stats.owned.printings > 0) {
     lines.push(
       '',
-      'Collection',
+      `Collection  ${stats.owned.file ?? '?'}  imported ${stats.owned.importedAt ?? '?'}`,
       table([
         ['printings owned', String(stats.owned.printings)],
         ['copies', String(stats.owned.copies)],
         [
-          'pool coverage',
-          `${String(stats.owned.cardsCovered)} (${percent(stats.owned.cardsCovered, stats.cards)})`,
+          'copies in the pool',
+          `${String(stats.owned.poolCopies)} (${percent(stats.owned.poolCopies, stats.owned.copies)})`,
+        ],
+        [
+          'pool cards owned',
+          `${String(stats.owned.cardsCovered)} / ${String(stats.cards)} (${percent(stats.owned.cardsCovered, stats.cards)})`,
         ],
       ]),
     );

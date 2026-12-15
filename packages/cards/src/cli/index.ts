@@ -13,13 +13,16 @@ import { compileCommand } from './compile.js';
 import { coverageCommand } from './coverage.js';
 import { evalCommand } from './eval.js';
 import { gapsCommand } from './gaps.js';
+import { importCollectionCommand } from './import-collection.js';
 import { statsCommand } from './stats.js';
 import { testCommand } from './tests.js';
 import type { CliCommand } from './command.js';
+import { CliExit } from './command.js';
 
 const COMMANDS: readonly CliCommand[] = [
   buildCommand,
   statsCommand,
+  importCollectionCommand,
   compileCommand,
   testCommand,
   coverageCommand,
@@ -50,6 +53,7 @@ async function main(argv: readonly string[]): Promise<number> {
     await command.run(rest);
     return 0;
   } catch (error) {
+    if (error instanceof CliExit) return error.code;
     console.error(`cards ${name}: ${error instanceof Error ? error.message : String(error)}`);
     return 1;
   }

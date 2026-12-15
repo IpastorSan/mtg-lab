@@ -21,8 +21,13 @@ export interface OwnedStats {
   /** Distinct printings held in at least one copy. */
   readonly printings: number;
   readonly copies: number;
+  /** Copies of printings in the pool — `copies` less the cards outside Standard. */
+  readonly poolCopies: number;
   /** Oracle cards of which at least one printing is owned. */
   readonly cardsCovered: number;
+  /** The file the collection was imported from, and when. */
+  readonly file: string | null;
+  readonly importedAt: string | null;
 }
 
 export interface PoolStats {
@@ -75,7 +80,14 @@ export function readPoolStats(db: DatabaseSync): PoolStats {
     owned: {
       printings: count(db, 'SELECT COUNT(*) AS n FROM owned WHERE count > 0'),
       copies: count(db, 'SELECT COALESCE(SUM(count), 0) AS n FROM owned'),
+      poolCopies: count(
+        db,
+        `SELECT COALESCE(SUM(w.count), 0) AS n
+         FROM owned w JOIN printings p ON p.grp_id = w.grp_id`,
+      ),
       cardsCovered: countOwnedCards(db),
+      file: readMeta(db, 'collection_file'),
+      importedAt: readMeta(db, 'collection_imported_at'),
     },
   };
 }

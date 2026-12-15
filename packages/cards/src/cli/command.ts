@@ -16,3 +16,18 @@ export interface CliCommand {
  * touches the pool takes it, and they must agree on the default.
  */
 export const DB_OPTION = { db: { type: 'string', default: DEFAULT_DB_PATH } } as const;
+
+/**
+ * A failure with an exit code of its own, for a command whose callers tell
+ * failures apart — `import-collection`'s 14 is the exporter's anchor mismatch.
+ * Throw it once the output is printed; the dispatcher exits with `code` and
+ * prints nothing more.
+ */
+export class CliExit extends Error {
+  constructor(
+    readonly code: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}

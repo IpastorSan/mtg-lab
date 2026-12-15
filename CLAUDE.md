@@ -90,6 +90,7 @@ mise exec -- pnpm cards                    # usage
 mise exec -- pnpm cards build              # (re)build data/cards.sqlite, ~1 s on a warm cache
 mise exec -- pnpm cards build --refresh    # ... fetching the Scryfall pool again first
 mise exec -- pnpm cards stats [--json]     # pool size, per-set counts, legality, collection
+mise exec -- pnpm cards import-collection <exporter.json> [--anchor "Name:count"]…  # exit 14 on a bad anchor
 mise exec -- pnpm cards compile --deck data/decks/starters/<one>.json --dry-run
 mise exec -- pnpm cards compile --deck data/decks/starters/<one>.json
 mise exec -- pnpm cards coverage --deck data/decks/starters/<one>.json
