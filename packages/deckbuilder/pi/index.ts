@@ -151,9 +151,19 @@ export default function deckbuilder(pi: ExtensionAPI): void {
       ),
       ownedOnly: Type.Optional(Type.Boolean({ description: 'Only cards in the collection' })),
       limit: Type.Optional(Type.Number({ description: 'How many rows, default 10, at most 30' })),
+      useDeckContext: Type.Optional(
+        Type.Boolean({
+          description: 'Read the open deck (colours, curve, roles) into the search; default true',
+        }),
+      ),
+      rerank: Type.Optional(
+        Type.Boolean({
+          description: 'Order the hits by how well each fits the query (fit column); default true',
+        }),
+      ),
     }),
     execute(_id, params, _signal, _onUpdate, ctx) {
-      return run(ctx.cwd, (tools) => searchCardsTool(tools, params));
+      return run(ctx.cwd, (tools) => searchCardsTool(tools, params, deck));
     },
   });
 
@@ -166,7 +176,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     promptSnippet: 'Read one card’s full oracle text, ownership and legality',
     parameters: Type.Object({ name: Type.String({ description: 'Card name; a prefix is fine' }) }),
     execute(_id, params, _signal, _onUpdate, ctx) {
-      return run(ctx.cwd, (tools) => getCardTool(tools, params));
+      return run(ctx.cwd, (tools) => getCardTool(tools, params, deck));
     },
   });
 

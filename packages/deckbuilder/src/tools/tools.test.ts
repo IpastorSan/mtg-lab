@@ -1,12 +1,13 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { addCard, createDeck, type Deck } from '../deck.js';
-import { fixtureDb, ref } from '../fixtures.js';
+import { fixtureCard, fixtureDb, poolDbOf, ref } from '../fixtures.js';
 import { openPool } from '../pool.js';
+import { choice, stubClassifier } from '../retrieval/stub.js';
 import {
   deckAdd,
   deckRemove,
@@ -130,6 +131,64 @@ describe('search_cards', () => {
   });
 });
 
+describe('search_cards with Clef', () => {
+  let cacheRoot: string;
+
+  beforeEach(() => {
+    cacheRoot = mkdtempSync(join(tmpdir(), 'mtg-lab-search-'));
+  });
+
+  afterEach(() => {
+    rmSync(cacheRoot, { recursive: true, force: true });
+  });
+
+  /** Reads every ask as "any", and likes Serra Angel best. */
+  const clef = () =>
+    stubClassifier((_id, question) =>
+      question.type === 'choice'
+        ? choice(question, Object.hasOwn(question.criteria, 'none') ? 'none' : 'any', 0.9)
+        : { type: 'noul', noul: question.instructions.includes('Serra Angel') ? 0.87 : 0.05 },
+    );
+
+  it('reads the open deck, orders the hits and shows the fit', async () => {
+    const classifier = clef();
+    const deck = addCard(createDeck('Angels'), ref('Serra Angel'), 4);
+    const result = await searchCardsTool(
+      { ...ctx, classifier, cacheRoot },
+      { query: 'angel hawk' },
+      deck,
+    );
+    expect(result.details).toMatchObject({ reranked: true, deckContext: true, note: null });
+    expect(result.text).toContain('read against the open deck; ordered by Clef');
+    expect(result.text).toContain('fit | name | cost');
+    expect(result.text).toContain('87% | Serra Angel | {3}{W}{W}');
+    expect(classifier.states[0]).toContain('Deck being built: 4 cards, colours W.');
+  });
+
+  it('leaves the deck and the order alone when told to', async () => {
+    const classifier = clef();
+    const deck = addCard(createDeck('Angels'), ref('Serra Angel'), 4);
+    const result = await searchCardsTool(
+      { ...ctx, classifier, cacheRoot },
+      { query: 'angel hawk', useDeckContext: false, rerank: false },
+      deck,
+    );
+    expect(result.details).toMatchObject({ reranked: false, deckContext: false });
+    expect(result.text).toContain('name | cost | type');
+    expect(result.text).not.toContain('fit |');
+    expect(classifier.states[0]).not.toContain('Deck being built');
+  });
+
+  it('says why when Clef cannot run, and searches anyway', async () => {
+    const classifier = () => {
+      throw new Error('Clef needs CLOUDFLARE_API_TOKEN');
+    };
+    const result = await searchCardsTool({ ...ctx, classifier, cacheRoot }, { query: 'shock' });
+    expect(result.text).toContain('Clef skipped: Clef needs CLOUDFLARE_API_TOKEN');
+    expect(result.details?.hits[0]?.name).toBe('Shock');
+  });
+});
+
 describe('get_card', () => {
   it('gives the card in full with owned count and legality', () => {
     const result = getCardTool(ctx, { name: 'shock' });
@@ -143,6 +202,27 @@ describe('get_card', () => {
 
   it('answers an unknown name as text', () => {
     expect(getCardTool(ctx, { name: 'Nope' })).toMatchObject({ isError: true, details: null });
+  });
+
+  it('names the cards it pairs well with and what they share', () => {
+    const cat = (name: string, oracleText: string) =>
+      fixtureCard({ name, typeLine: 'Creature — Cat', subtypes: ['Cat'], oracleText });
+    const db = poolDbOf([
+      cat('Pridemate', 'Whenever you gain life, put a +1/+1 counter on this creature.'),
+      cat('Lion Cub', 'When this creature enters, you gain 2 life.'),
+      ...Array.from({ length: 10 }, (_, index) =>
+        fixtureCard({ name: `Filler ${'abcdefghij'[index] ?? ''}` }),
+      ),
+    ]);
+    try {
+      const result = getCardTool({ db, pool: openPool(db), support: {} }, { name: 'Pridemate' });
+      expect(result.text).toMatch(
+        /\nPairs well with: Lion Cub \((Cat, life gain|life gain, Cat)\)$/,
+      );
+      expect(result.details?.pairs.map((pair) => pair.name)).toEqual(['Lion Cub']);
+    } finally {
+      db.close();
+    }
   });
 });
 

@@ -9,6 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { DEFAULT_DB_PATH } from '@mtg-lab/cards';
+import { clefFromEnv, type Classifier } from '@mtg-lab/cards/clef';
 import { openVecDb } from '@mtg-lab/cards/search';
 import { readSupport, SUPPORT_PATH, type SupportIndex } from '@mtg-lab/cards/support';
 
@@ -19,6 +20,13 @@ export interface ToolContext {
   readonly db: DatabaseSync;
   readonly pool: CardPool;
   readonly support: SupportIndex;
+  /**
+   * Clef, for reading asks and ordering hits — or a function making it on
+   * first use. Absent, search is the plain hybrid search.
+   */
+  readonly classifier?: Classifier | (() => Classifier);
+  /** Where Clef's answers are cached (`intent/`, `rerank/` under it); `~/.cache/mtg-lab` by default. */
+  readonly cacheRoot?: string;
 }
 
 /** The nearest `<ancestor>/<relativePath>` that exists, searching up from `from`. */
@@ -55,12 +63,16 @@ export function poolDbPath(cwd: string, env: NodeJS.ProcessEnv = process.env): s
  */
 export function openToolContext(cwd: string, env: NodeJS.ProcessEnv = process.env): ToolContext {
   const db = openVecDb(poolDbPath(cwd, env), { readOnly: true });
+  let clef: Classifier | undefined;
   try {
     const supportPath = findUp(cwd, SUPPORT_PATH);
     return {
       db,
       pool: openPool(db),
       support: supportPath === null ? {} : readSupport(supportPath),
+      // Made on first search, so a session without credentials only loses the
+      // Clef steps — and says so — rather than failing to open.
+      classifier: () => (clef ??= clefFromEnv({ cwd })),
     };
   } catch (error) {
     db.close();
