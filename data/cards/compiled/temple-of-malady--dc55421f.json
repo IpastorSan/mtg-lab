@@ -69,7 +69,7 @@
     "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "fastpath",
     "schemaVersion": 2,
     "sourceHash": "9e206ce38022af4619a6f1f2b151a611c78f49d0439d44415106f36aea263e15"
   }

@@ -1,0 +1,35 @@
+{
+  "name": "Wind-Scarred Crag is played from hand and enters tapped",
+  "card": "b0af0c54-2a59-4075-8543-d41ff20c4c87",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "b0af0c54-2a59-4075-8543-d41ff20c4c87",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

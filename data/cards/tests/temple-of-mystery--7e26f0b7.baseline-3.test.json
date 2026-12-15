@@ -1,0 +1,47 @@
+{
+  "name": "Temple of Mystery pays {U} with its mana ability",
+  "card": "7e26f0b7-20e6-46d5-8130-d98c14d6aa29",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "7e26f0b7-20e6-46d5-8130-d98c14d6aa29",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

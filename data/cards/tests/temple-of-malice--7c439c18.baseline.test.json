@@ -1,0 +1,35 @@
+{
+  "name": "Temple of Malice is played from hand and enters tapped",
+  "card": "7c439c18-31dc-41fe-b03d-3fca06e6fc0b",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "7c439c18-31dc-41fe-b03d-3fca06e6fc0b",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

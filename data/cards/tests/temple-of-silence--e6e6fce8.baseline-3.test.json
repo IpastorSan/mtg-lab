@@ -1,0 +1,47 @@
+{
+  "name": "Temple of Silence pays {B} with its mana ability",
+  "card": "e6e6fce8-0f6a-4b84-865e-d4e4a4182f9f",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d6ee6cc1-902d-4f56-afa5-6fa4813bfbbc",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "e6e6fce8-0f6a-4b84-865e-d4e4a4182f9f",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

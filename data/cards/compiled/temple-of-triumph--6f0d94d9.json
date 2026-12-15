@@ -1,0 +1,76 @@
+{
+  "key": "6f0d94d9-64bb-4175-83bc-301e8f79f54f",
+  "name": "Temple of Triumph",
+  "printed": {
+    "manaValue": 0,
+    "typeLine": "Land",
+    "types": [
+      "land"
+    ],
+    "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {R} or {W}."
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "This land enters tapped.",
+      "effect": {
+        "kind": "entersTapped",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        }
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this land enters, scry 1.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "scry",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "activated",
+      "text": "{T}: Add {R} or {W}.",
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addMana",
+          "mana": "{R/W}",
+          "player": {
+            "kind": "controller"
+          }
+        }
+      ],
+      "isManaAbility": true
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "fastpath",
+    "schemaVersion": 2,
+    "sourceHash": "19bd4f4db17f33a120698e3e42e1bad7575adbfbd27ffa04485d9ceddbf0666d"
+  }
+}

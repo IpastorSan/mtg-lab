@@ -1,0 +1,47 @@
+{
+  "name": "Tranquil Cove pays {W} with its mana ability",
+  "card": "5d641bf6-0f93-4189-8dc1-ec7ea446dade",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "5d641bf6-0f93-4189-8dc1-ec7ea446dade",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

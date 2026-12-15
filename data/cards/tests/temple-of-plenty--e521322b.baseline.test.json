@@ -1,0 +1,35 @@
+{
+  "name": "Temple of Plenty is played from hand and enters tapped",
+  "card": "e521322b-0e83-458c-8936-7021a80ee279",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "e521322b-0e83-458c-8936-7021a80ee279",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

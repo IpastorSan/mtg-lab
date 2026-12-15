@@ -1,0 +1,47 @@
+{
+  "name": "Temple of Plenty pays {W} with its mana ability",
+  "card": "e521322b-0e83-458c-8936-7021a80ee279",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "28a52ba1-95da-44e1-8ac5-0dc23c902394",
+            "label": "spell"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "e521322b-0e83-458c-8936-7021a80ee279",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "spell"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "spell",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

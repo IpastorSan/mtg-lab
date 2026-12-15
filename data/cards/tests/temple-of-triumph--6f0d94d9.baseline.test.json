@@ -1,0 +1,35 @@
+{
+  "name": "Temple of Triumph is played from hand and enters tapped",
+  "card": "6f0d94d9-64bb-4175-83bc-301e8f79f54f",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "6f0d94d9-64bb-4175-83bc-301e8f79f54f",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Thornwood Falls is played from hand and enters tapped",
+  "card": "ec96cde2-f1e6-495c-94e2-3e8ae79e556c",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "ec96cde2-f1e6-495c-94e2-3e8ae79e556c",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}

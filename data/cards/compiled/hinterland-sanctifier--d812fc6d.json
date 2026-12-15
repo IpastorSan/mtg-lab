@@ -26,13 +26,13 @@
       "on": {
         "kind": "entersBattlefield",
         "object": {
-          "types": [
-            "creature"
-          ],
+          "other": true,
           "controller": {
             "kind": "you"
           },
-          "other": true
+          "types": [
+            "creature"
+          ]
         }
       },
       "effects": [
@@ -53,7 +53,7 @@
     "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "fastpath",
     "schemaVersion": 2,
     "sourceHash": "2e6da9eac907df8a5728927771ef8481c87004328cbd779d2004a4e5c0397c49"
   }

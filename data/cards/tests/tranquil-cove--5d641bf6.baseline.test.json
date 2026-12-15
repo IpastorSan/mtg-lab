@@ -1,0 +1,35 @@
+{
+  "name": "Tranquil Cove is played from hand and enters tapped",
+  "card": "5d641bf6-0f93-4189-8dc1-ec7ea446dade",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "5d641bf6-0f93-4189-8dc1-ec7ea446dade",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "playLand",
+      "card": "card"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "card",
+      "tapped": true
+    }
+  ]
+}
