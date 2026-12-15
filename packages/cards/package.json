@@ -17,6 +17,10 @@
       "types": "./src/pool/options.ts",
       "default": "./dist/pool/options.js"
     },
+    "./clef": {
+      "types": "./src/tags/clef.ts",
+      "default": "./dist/tags/clef.js"
+    },
     "./support": {
       "types": "./src/compile/cache.ts",
       "default": "./dist/compile/cache.js"
