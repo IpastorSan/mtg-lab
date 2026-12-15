@@ -107,12 +107,7 @@
   },
   "1f938353-9081-4dc1-b8e7-d18ece038bd4": {
     "name": "Valorous Stance",
-    "status": "partial",
-    "reasons": [
-      "Choose one —: No modal shape: the DSL cannot offer a choice between modes.",
-      "• Target creature gains indestructible until end of turn.: Mode of a modal spell; needs `modal` to be offered as one choice.",
-      "• Destroy target creature with toughness 4 or greater.: Mode of a modal spell; needs `modal` to be offered as one choice."
-    ]
+    "status": "partial"
   },
   "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67": {
     "name": "Scavenging Ooze",
@@ -414,12 +409,7 @@
   },
   "6a381121-9134-489c-8c7e-44be1936b0e2": {
     "name": "Apothecary Stomper",
-    "status": "partial",
-    "reasons": [
-      "When this creature enters, choose one —: No modal shape: a trigger cannot offer a choice between modes.",
-      "• Put two +1/+1 counters on target creature you control.: Mode of a modal trigger; needs `modal`.",
-      "• You gain 4 life.: Mode of a modal trigger; needs `modal`."
-    ]
+    "status": "partial"
   },
   "6a83768e-672e-4fec-8931-853f5e96d43d": {
     "name": "Stasis Snare",
@@ -466,12 +456,7 @@
   },
   "79cd09e8-d738-47c0-9473-b6281bec6935": {
     "name": "Goblin Surprise",
-    "status": "partial",
-    "reasons": [
-      "Choose one —: no modal spell shape: a spell's effects always all happen",
-      "• Creatures you control get +2/+0 until end of turn.: a mode of a modal spell, which has no shape (see \"Choose one —\")",
-      "• Create two 1/1 red Goblin creature tokens.: a mode of a modal spell, which has no shape (see \"Choose one —\")"
-    ]
+    "status": "partial"
   },
   "79d99305-b3dd-4687-af69-bf4b28704aae": {
     "name": "Goblin Gang Leader",
@@ -969,12 +954,7 @@
   },
   "f9db72dc-9a5b-48a4-a86e-7464d9a2166a": {
     "name": "Abrade",
-    "status": "partial",
-    "reasons": [
-      "Choose one —: No modal shape: the DSL cannot offer a choice between modes.",
-      "• Abrade deals 3 damage to target creature.: Mode of a modal spell; needs `modal` to be offered as one choice.",
-      "• Destroy target artifact.: Mode of a modal spell; needs `modal` to be offered as one choice."
-    ]
+    "status": "partial"
   },
   "fa2da325-6859-45bb-b185-35526b01bcc1": {
     "name": "Golgari Guildgate",
@@ -982,12 +962,7 @@
   },
   "fa7d09aa-2ebc-4571-81da-836cd80cf554": {
     "name": "Wardens of the Cycle",
-    "status": "partial",
-    "reasons": [
-      "Morbid — At the beginning of your end step, if a creature died this turn, choose one —: No modal shape: the DSL cannot offer a choice between modes; the trigger itself (endStep, interveningIf thisTurn dies) is expressible.",
-      "• You gain 2 life.: Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
-      "• You draw a card and you lose 1 life.: Mode of a modal triggered ability; needs `modal` to be offered as one choice."
-    ]
+    "status": "partial"
   },
   "faa01ed1-ccfa-4e58-951f-cd81f9068027": {
     "name": "Mortify",

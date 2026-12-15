@@ -27,82 +27,73 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "When this creature enters, choose one —",
-      "reason": "No modal shape: a trigger cannot offer a choice between modes.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
         }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• Put two +1/+1 counters on target creature you control.",
-      "reason": "Mode of a modal trigger; needs `modal`.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• You gain 4 life.",
-      "reason": "Mode of a modal trigger; needs `modal`.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
+      },
+      "effects": [],
+      "modal": {
+        "min": 1,
+        "max": 1,
+        "modes": [
+          {
+            "text": "Put two +1/+1 counters on target creature you control.",
+            "targets": [
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "creature"
+                  ],
+                  "controller": {
+                    "kind": "you"
+                  }
+                }
+              }
+            ],
+            "effects": [
+              {
+                "kind": "addCounters",
+                "target": {
+                  "kind": "target",
+                  "index": 0
+                },
+                "counter": "+1/+1",
+                "amount": {
+                  "kind": "const",
+                  "value": 2
+                }
+              }
+            ]
+          },
+          {
+            "text": "You gain 4 life.",
+            "effects": [
+              {
+                "kind": "gainLife",
+                "player": {
+                  "kind": "controller"
+                },
+                "amount": {
+                  "kind": "const",
+                  "value": 4
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "When this creature enters, choose one —: No modal shape: a trigger cannot offer a choice between modes.",
-      "• Put two +1/+1 counters on target creature you control.: Mode of a modal trigger; needs `modal`.",
-      "• You gain 4 life.: Mode of a modal trigger; needs `modal`."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-b456098a",
     "schemaVersion": 2,
     "sourceHash": "58400da9f1f7c26d3661fd7624da9dcc34a7c6668d752a62a10a43f920ed017f"
   }

@@ -15,82 +15,79 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "spell",
       "text": "Choose one —",
-      "reason": "No modal shape: the DSL cannot offer a choice between modes.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• Target creature gains indestructible until end of turn.",
-      "reason": "Mode of a modal spell; needs `modal` to be offered as one choice.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• Destroy target creature with toughness 4 or greater.",
-      "reason": "Mode of a modal spell; needs `modal` to be offered as one choice.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
+      "effects": [],
+      "modal": {
+        "min": 1,
+        "max": 1,
+        "modes": [
+          {
+            "text": "Target creature gains indestructible until end of turn.",
+            "targets": [
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "creature"
+                  ]
+                }
+              }
+            ],
+            "effects": [
+              {
+                "kind": "gainKeyword",
+                "target": {
+                  "kind": "target",
+                  "index": 0
+                },
+                "keywords": [
+                  {
+                    "kind": "indestructible"
+                  }
+                ],
+                "duration": "endOfTurn"
+              }
+            ]
+          },
+          {
+            "text": "Destroy target creature with toughness 4 or greater.",
+            "targets": [
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "creature"
+                  ],
+                  "toughness": {
+                    "op": "ge",
+                    "value": {
+                      "kind": "const",
+                      "value": 4
+                    }
+                  }
+                }
+              }
+            ],
+            "effects": [
+              {
+                "kind": "destroy",
+                "target": {
+                  "kind": "target",
+                  "index": 0
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Choose one —: No modal shape: the DSL cannot offer a choice between modes.",
-      "• Target creature gains indestructible until end of turn.: Mode of a modal spell; needs `modal` to be offered as one choice.",
-      "• Destroy target creature with toughness 4 or greater.: Mode of a modal spell; needs `modal` to be offered as one choice."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-b456098a",
     "schemaVersion": 2,
     "sourceHash": "81831827eaca512b37c493b67eb9efedcfd8ea939c010c7cdf95b529fafeaef3"
   }

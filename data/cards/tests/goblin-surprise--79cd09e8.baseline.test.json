@@ -48,7 +48,10 @@
   "steps": [
     {
       "kind": "cast",
-      "card": "card"
+      "card": "card",
+      "modes": [
+        0
+      ]
     },
     {
       "kind": "resolveStack"

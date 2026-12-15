@@ -15,82 +15,70 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "spell",
       "text": "Choose one —",
-      "reason": "No modal shape: the DSL cannot offer a choice between modes.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• Abrade deals 3 damage to target creature.",
-      "reason": "Mode of a modal spell; needs `modal` to be offered as one choice.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• Destroy target artifact.",
-      "reason": "Mode of a modal spell; needs `modal` to be offered as one choice.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
+      "effects": [],
+      "modal": {
+        "min": 1,
+        "max": 1,
+        "modes": [
+          {
+            "text": "Abrade deals 3 damage to target creature.",
+            "targets": [
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "creature"
+                  ]
+                }
+              }
+            ],
+            "effects": [
+              {
+                "kind": "dealDamage",
+                "target": {
+                  "kind": "target",
+                  "index": 0
+                },
+                "amount": {
+                  "kind": "const",
+                  "value": 3
+                }
+              }
+            ]
+          },
+          {
+            "text": "Destroy target artifact.",
+            "targets": [
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "artifact"
+                  ]
+                }
+              }
+            ],
+            "effects": [
+              {
+                "kind": "destroy",
+                "target": {
+                  "kind": "target",
+                  "index": 0
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Choose one —: No modal shape: the DSL cannot offer a choice between modes.",
-      "• Abrade deals 3 damage to target creature.: Mode of a modal spell; needs `modal` to be offered as one choice.",
-      "• Destroy target artifact.: Mode of a modal spell; needs `modal` to be offered as one choice."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-b456098a",
     "schemaVersion": 2,
     "sourceHash": "3642bbef13f3d977e0fca506f1ce5836ff9405bb2388e352d52c37ed90f320fd"
   }

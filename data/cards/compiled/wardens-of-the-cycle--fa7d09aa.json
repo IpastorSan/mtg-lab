@@ -22,82 +22,80 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Morbid — At the beginning of your end step, if a creature died this turn, choose one —",
-      "reason": "No modal shape: the DSL cannot offer a choice between modes; the trigger itself (endStep, interveningIf thisTurn dies) is expressible.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
+      "on": {
+        "kind": "phaseStep",
+        "step": "endStep",
+        "whose": {
+          "kind": "you"
         }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• You gain 2 life.",
-      "reason": "Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
+      },
+      "interveningIf": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "dies",
+          "object": {
+            "types": [
+              "creature"
+            ]
+          }
         }
-      }
-    },
-    {
-      "kind": "unsupported",
-      "text": "• You draw a card and you lose 1 life.",
-      "reason": "Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
-      "proposal": {
-        "name": "modal",
-        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
-        "exampleParams": {
-          "choose": 1,
-          "modes": [
-            {
-              "targets": [
-                "..."
-              ],
-              "effects": [
-                "..."
-              ]
-            }
-          ]
-        }
+      },
+      "effects": [],
+      "modal": {
+        "min": 1,
+        "max": 1,
+        "modes": [
+          {
+            "text": "You gain 2 life.",
+            "effects": [
+              {
+                "kind": "gainLife",
+                "player": {
+                  "kind": "controller"
+                },
+                "amount": {
+                  "kind": "const",
+                  "value": 2
+                }
+              }
+            ]
+          },
+          {
+            "text": "You draw a card and you lose 1 life.",
+            "effects": [
+              {
+                "kind": "draw",
+                "player": {
+                  "kind": "controller"
+                },
+                "amount": {
+                  "kind": "const",
+                  "value": 1
+                }
+              },
+              {
+                "kind": "loseLife",
+                "player": {
+                  "kind": "controller"
+                },
+                "amount": {
+                  "kind": "const",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Morbid — At the beginning of your end step, if a creature died this turn, choose one —: No modal shape: the DSL cannot offer a choice between modes; the trigger itself (endStep, interveningIf thisTurn dies) is expressible.",
-      "• You gain 2 life.: Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
-      "• You draw a card and you lose 1 life.: Mode of a modal triggered ability; needs `modal` to be offered as one choice."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-b456098a",
     "schemaVersion": 2,
     "sourceHash": "02325fd8c9e15995f7c9c5b6d294f9abce232192c7a19b5e95c2a78c98db9f0f"
   }

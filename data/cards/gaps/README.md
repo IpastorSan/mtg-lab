@@ -9,7 +9,6 @@ be played.
 | Waiting | Cards | Gap | What it would do |
 | --- | --- | --- | --- |
 | 12 | 6 | `anyOf` | An ObjectSelector field holding alternative selectors, any one of which may match, plus a supertypes field. |
-| 12 | 15 | `modal` | A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects. |
 | 8 | 1 | `dealDamage.source` | An optional source on dealDamage so another object deals the damage, with its lifelink, deathtouch and colour (one-sided fight, CR 120.3). |
 | 5 | 2 | `costChoice` | A Cost variant offering alternatives, one of which the player pays. |
 | 5 | 2 | `selfCostModification` | A cost change that applies to the card itself while it is being cast, gated by a condition. |
@@ -32,7 +31,7 @@ be played.
 | 2 | 1 | `excludingKeywords` | ObjectSelector field listing keywords the object must not have, for "without flying" and the like. |
 | 2 | 1 | `exileTopMayPlay` | Exile the top N cards of a player's library; the player chooses some of them and may play those until a duration ends (impulse draw). |
 | 2 | 1 | `mayPay` | An effect that asks a player whether to pay a cost and runs its effects only if they did. |
-| 2 | 3 | `modes` | A spell or ability with modes, each its own targets and effects, of which the caster chooses N as it is cast (CR 700.2). |
+| 2 | 3 | `modal` | A modal spell: the caster chooses one (or more) of several modes as it is cast, and only the chosen modes' targets and effects apply. |
 | 2 | 1 | `ObjectSelector.excludingSubtypes` | A selector field listing subtypes the object must not have, for "non-Bear", "non-Human" and the like. |
 | 2 | 1 | `reflexiveTrigger` | An effect that, when the preceding effects happened, puts a triggered ability with its own targets on the stack ("When you do, …", CR 603.12). |
 | 2 | 1 | `revealUntil` | Reveal cards from the top of a player's library until one matching a selector is revealed; put that one in a zone and the rest on the bottom in a random order. |

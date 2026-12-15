@@ -1,0 +1,81 @@
+{
+  "name": "Apothecary Stomper's enters trigger asks for a mode, and the counters mode grows the creature chosen",
+  "card": "6a381121-9134-489c-8c7e-44be1936b0e2",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "6a381121-9134-489c-8c7e-44be1936b0e2",
+            "label": "stomper"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "stomper"
+    },
+    {
+      "kind": "pass"
+    },
+    {
+      "kind": "pass"
+    },
+    {
+      "kind": "decide",
+      "decision": "chooseMode",
+      "ids": [
+        "mode:0"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "counters",
+      "card": "stomper",
+      "counter": "+1/+1",
+      "count": 2
+    },
+    {
+      "kind": "pt",
+      "card": "stomper",
+      "power": 6,
+      "toughness": 6
+    },
+    {
+      "kind": "life",
+      "player": 0,
+      "value": 20
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}
