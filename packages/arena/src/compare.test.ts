@@ -92,6 +92,7 @@ const CONTEXT = {
   droppedCards: { A: 3 },
   startedAt: '2026-12-15T22:00:00.000Z',
   seconds: 90,
+  skippedMatches: 0,
 };
 
 describe('the round-robin', () => {

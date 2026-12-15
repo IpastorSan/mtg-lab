@@ -93,6 +93,7 @@ const COMPARE_OPTIONS = {
   pilots: { type: 'string', default: 'greedy,random' },
   games: { type: 'string', default: '10' },
   'paid-games': { type: 'string' },
+  'max-cost': { type: 'string' },
   parallelism: { type: 'string', default: '8' },
 } as const;
 
@@ -252,6 +253,8 @@ async function compareCommand(argv: readonly string[]): Promise<void> {
     loadDeck(path, source, compiled),
   );
   const outDir = values.out ?? benchmarkDir(repoRoot(), 'pilots');
+  const maxCost =
+    values['max-cost'] === undefined ? {} : { maxCostUsd: dollarsOf(values['max-cost']) };
 
   console.log(
     `${String(decks.length)} decks, pilots ${pilots.join(', ')}: ${String(games)} games per ` +
@@ -273,6 +276,7 @@ async function compareCommand(argv: readonly string[]): Promise<void> {
     cardsDir: source.cardsDir,
     turnLimit,
     allowPartial,
+    ...maxCost,
     onMatch: (match) => {
       spent += match.costUsd;
       console.log(
@@ -369,6 +373,15 @@ function count(value: string, flag: string): number {
   return parsed;
 }
 
+/** A dollar amount the user typed. */
+function dollarsOf(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw new Error(`--max-cost wants a positive number of dollars, not ${JSON.stringify(value)}`);
+  }
+  return parsed;
+}
+
 /** A pilot name the user typed. */
 function pilotName(value: string, flag: string): PilotName {
   if (!isPilotName(value)) {
@@ -400,7 +413,8 @@ function usage(): string {
     '        [--cards <dir>] [--support <file>] [--allow-partial]',
     '',
     'compare: [--decks starters|<deck file>,…] [--pilots greedy,random,clef] [--games N]',
-    '        [--paid-games N] [--seed S] [--parallelism N] [--concurrency N] [--turn-limit N]',
+    '        [--paid-games N] [--max-cost USD] [--seed S] [--parallelism N] [--concurrency N]',
+    '        [--turn-limit N]',
     '        [--out <dir>] [--cards <dir>] [--support <file>] [--allow-partial]',
     '',
     'verify: <dir|file> [--cards <dir>] [--quiet]',

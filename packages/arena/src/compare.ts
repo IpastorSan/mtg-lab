@@ -90,6 +90,11 @@ export interface CompareOptions {
   readonly turnLimit?: number;
   /** Run even with cards the engine cannot play, and say so in the report. */
   readonly allowPartial?: boolean;
+  /**
+   * Start no further match once the run has spent this much, in dollars. The
+   * matches already playing finish, so the bill can pass it by what they cost.
+   */
+  readonly maxCostUsd?: number;
   /** Called as each match finishes, for a progress line. */
   readonly onMatch?: (match: MatchRow) => void;
 }
@@ -158,6 +163,8 @@ export interface ComparisonReport {
   readonly startedAt: string;
   readonly seconds: number;
   readonly totalCostUsd: number;
+  /** Matches not started because `maxCostUsd` was reached; zero for a whole comparison. */
+  readonly skippedMatches: number;
   readonly pairs: readonly PairResult[];
   readonly pilotResults: readonly PilotResult[];
   readonly matches: readonly MatchRow[];
@@ -325,6 +332,8 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
   const startedAt = new Date();
   const started = performance.now();
   const tally = new ComparisonTally();
+  let spent = 0;
+  let skipped = 0;
 
   for (const pair of pilotPairs(pilots)) {
     const games = gamesFor(pair, options.games, options.paidGames);
@@ -336,6 +345,10 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
     await Promise.all(
       deckPairs(options.decks).map(([deckA, deckB]) =>
         pool.run(async () => {
+          if (spent >= (options.maxCostUsd ?? Infinity)) {
+            skipped += 1;
+            return;
+          }
           const { summary, files } = await runMatch({
             deckA,
             deckB,
@@ -365,6 +378,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
             meanTurns: summary.turns.mean,
             costUsd: summary.costUsd,
           };
+          spent += row.costUsd;
           tally.addMatch(pair, row);
           options.onMatch?.(row);
         }),
@@ -387,6 +401,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
     droppedCards: dropped,
     startedAt: startedAt.toISOString(),
     seconds: (performance.now() - started) / 1000,
+    skippedMatches: skipped,
   });
   writeJson(join(options.outDir, 'summary.json'), report);
   writeFileSync(join(options.outDir, 'README.md'), renderComparison(report));
@@ -485,6 +500,13 @@ export function renderComparison(report: ComparisonReport): string {
       `\`${report.seed}\`, turn limit ${String(report.turnLimit)}, ` +
       `${(report.seconds / 60).toFixed(1)} min, ${dollars(report.totalCostUsd)} in all.`,
     ...partial,
+    ...(report.skippedMatches === 0
+      ? []
+      : [
+          '',
+          `**Stopped at the budget.** ${String(report.skippedMatches)} match(es) were not ` +
+            `started because the run had spent its \`--max-cost\`.`,
+        ]),
     '',
     '## Win rate, row pilot against column pilot',
     '',
