@@ -78,7 +78,11 @@ export interface NoulAnswer {
 
 export interface ScoreAnswer {
   readonly type: 'score';
-  /** Between 0 (`criteria[0]`) and 1 (the last criterion). */
+  /**
+   * The index of the chosen criterion: 0 for `criteria[0]` up to
+   * `criteria.length - 1`, as observed from Workers AI (MTG-13), not a 0–1
+   * fraction. Divide by `criteria.length - 1` for a fraction.
+   */
   readonly score: number;
   readonly probabilities: Readonly<Record<string, number>>;
   readonly confidence: number;
