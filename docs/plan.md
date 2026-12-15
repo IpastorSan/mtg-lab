@@ -216,6 +216,24 @@ auto-pass + context reset, 3 in a row → concede `pilot_error`; 20 turns withou
 call = stall → auto-pass. Known failure modes to test: mulligan yes/no confusion, wrong parameter
 shape, illegal menace blocks, misreading P/T after counters; no personalities.
 
+`ClefAgent` (MTG-46, `src/clef-agent.ts`): the decision-model pilot, **Jev-compatible**. Cloudflare's
+Clef (`clef-flash` on Workers AI, $0.038 per M input tokens, no output) reads one text and answers up
+to 64 typed questions with probabilities; Jev takes the same state + typed questions, so a Jev
+backend is one more `Classifier` (`@mtg-lab/cards/clef`, the client MTG-12 wrote) behind the same
+pilot. One call per decision: `state` = a framing line + `renderDecision` with the full card
+reference every time (Clef remembers nothing), `questions` built from the request's own legal
+options so every answer is legal by construction — a `choice` over priority/mulligan/X/trigger
+options, a `noul` per creature for attackers and blockers plus a `choice` of attacker per blocker
+that may block several (asked in the same call; an under-crewed menace block is dropped), top-k by
+probability for fixed counts and clamped yeses for free ones, lethal-first damage with a trample
+yes/no, and `payMana` answered from `payable` without a call. Argmax by default, `sampleSeed` draws
+from the probabilities. The decision log carries questions, probabilities, confidence, latency and
+cost. Recovery: a failed or 30 s call → `autoPass`, logged and counted; three in a row concede
+`pilot_error`; 400/401/403/404 is a `PilotApiError` that stops the run. `arena run --pilot clef`
+(or `--opponent-pilot clef`) refuses to start without `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN`.
+First smoke (20 games, Cat Attack vs the ten Standard starters, partial decks): ~29 calls and
+$0.0013 per game, 248 ms mean latency per call, zero fallbacks, zero illegal decisions.
+
 Blunder annotator (`packages/pilots/analysis`): one decision per call, outcome withheld, board from
 two turn cycles back + action log, JSON `null | {severity: questionable|minor|moderate|major,
 description, action_taken, better_line}`. Label source for Phase 5.
@@ -253,6 +271,10 @@ As built (MTG-26), and the four decisions worth knowing before reading the code:
   opponent until those cards are compiled; `--allow-partial` runs anyway, drops what the engine
   cannot play, and writes `runnable: false` into the support report and a warning under the table.
   `data/benchmarks/` holds the runs: the summary is committed, the game files are ignored.
+- **No standing yield (MTG-46).** Seats used to fly with `yieldUntil: 'endStep'`, which passes
+  every main-phase priority, so no TS-arena pilot ever played a land or a sorcery and every game was
+  a 30-turn draw. The autopilot now only passes what it can (only-pass, opponent steps without an
+  instant-speed play, forced answers); a yield is an opt-in `SeatOptions.yieldUntil`.
 
 ---
 
@@ -439,7 +461,7 @@ Decisions taken when the project resumed after a pause since 2026-09-18:
 |---|---|
 | Manual learning track (MTG-5…13, 40, 41) | **Dropped.** Every issue is agent work now. |
 | Card compilation | **No Anthropic API key.** Claude Code subagents on the subscription translate oracle text into DSL JSON from exported bundles (MTG-45 `cards compile --agent-bundles` + `cards ingest`); the validators, tests and review loop stay the gate. The API route stays in the code. Full pool in waves, the 239 starter cards first (MTG-36). |
-| Pilots | **Decision models instead of LLMs.** TypeSafe's Jev answers each `DecisionRequest` as typed probabilities over the legal ids the request already carries (MTG-46); a comparison benchmark greedy/random/Jev (MTG-47); then Jev is distilled into a small native policy pilot (MTG-48) and improved by self-play on the native runner at ~2,500 games/s (MTG-49). The QLoRA-a-7B flywheel (MTG-32–34) is canceled. Decisions may leave the machine. |
+| Pilots | **Decision models instead of LLMs.** A decision model answers each `DecisionRequest` as typed probabilities over the legal ids the request already carries (MTG-46) — Cloudflare's Clef, because Jev's sign-in is blocked; the request shape stays Jev-compatible; a comparison benchmark greedy/random/Clef (MTG-47); then the model is distilled into a small native policy pilot (MTG-48) and improved by self-play on the native runner at ~2,500 games/s (MTG-49). The QLoRA-a-7B flywheel (MTG-32–34) is canceled. Decisions may leave the machine. |
 | Publishing | `main` pushed to the public repo `IpastorSan/mtg-lab`. |
 
 Order of work: (1) MTG-45 → MTG-36 unblocks real benchmarks; (2) deck builder MTG-5…13 + 30 in parallel waves; (3) web MTG-40, 41, then 31 split into replay viewer + dashboard and chat panel; (4) pilots MTG-46 → 47 → 29, then 48 → 49; MTG-27/28 from MTG-36's gap ranking; MTG-44 when the engine is open anyway.
