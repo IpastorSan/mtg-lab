@@ -90,6 +90,7 @@ const EQUIP: &str = "Equip";
 /// "Equip \[cost\]": pay it, attach this to a creature you control (CR 702.6).
 fn equip_ability(cost: &[Cost]) -> Ability {
     Ability::Activated(ActivatedAbility {
+        modal: None,
         text: format!("{EQUIP} (attach to target creature you control)"),
         costs: cost.to_vec(),
         targets: vec![TargetSpec::Object(ObjectTarget {
@@ -119,6 +120,7 @@ fn equip_ability(cost: &[Cost]) -> Ability {
 /// `docs/engine-design.md` records the change.
 fn ward_trigger(cost: &[Cost]) -> Ability {
     Ability::Triggered(TriggeredAbility {
+        modal: None,
         text: "Ward (counter it unless its controller pays)".to_owned(),
         on: TriggerEvent::BecomesTarget(TargetedEvent { by: PlayerSelector::Opponent }),
         condition: None,

@@ -20,7 +20,8 @@ A keyword the engine implements itself.
 What an instant or sorcery does when it resolves.
 
 - `additionalCosts?`: list of `Cost` — Costs paid on top of the mana cost, such as "as an additional cost, discard a card".
-- `effects`: list of `Effect` — What happens on resolution, in order.
+- `effects`: list of `Effect` — What happens on resolution, in order; `[]` when `modal` says it instead.
+- `modal?`: `Modal` — The modes, for a spell that says "choose one —". Its own `targets` and `effects` are then empty, and every mode carries its own.
 - `targets?`: list of `TargetSpec` — The choices made as the spell is cast.
 - `text`: `string` — The oracle text this was compiled from.
 
@@ -29,8 +30,9 @@ What an instant or sorcery does when it resolves.
 An ability a player can activate by paying its cost.
 
 - `costs`: list of `Cost` — What activating it costs.
-- `effects`: list of `Effect` — What happens on resolution, in order.
+- `effects`: list of `Effect` — What happens on resolution, in order; `[]` when `modal` says it instead.
 - `isManaAbility?`: `boolean` — Whether it is a mana ability — one that produces mana, targets nothing and therefore never uses the stack (CR 605).
+- `modal?`: `Modal` — The modes, for an ability that says "choose one —", as on a spell.
 - `targets?`: list of `TargetSpec` — The choices made as it is activated.
 - `text`: `string` — The oracle text this was compiled from.
 
@@ -39,8 +41,9 @@ An ability a player can activate by paying its cost.
 An ability that triggers on an event.
 
 - `condition?`: `Condition` — When set, the event only triggers it while this holds.
-- `effects`: list of `Effect` — What happens on resolution, in order.
+- `effects`: list of `Effect` — What happens on resolution, in order; `[]` when `modal` says it instead.
 - `interveningIf?`: `Condition` — When set, it is re-checked on resolution and the ability does nothing if it no longer holds (CR 603.4).
+- `modal?`: `Modal` — The modes, for a trigger that says "choose one —", chosen as it goes on the stack (CR 603.3c), as on a spell.
 - `on`: `TriggerEvent` — The event it watches for.
 - `optional?`: `boolean` — Whether its controller may decline it ("you may draw a card").
 - `targets?`: list of `TargetSpec` — The choices made as it goes on the stack.
@@ -1242,6 +1245,26 @@ This is the cache key of the compiler: change the schema, the prompt or the orac
 - `model?`: `any` — The model that compiled it; absent when a human or the fast path did.
 - `schemaVersion`: `integer` — The [`crate::SCHEMA_VERSION`] this file was written against.
 - `sourceHash`: `string` — Hash of the Scryfall data it was compiled from.
+
+## Modal
+
+The modes of a modal spell or ability, and how many of them are chosen (CR 700.2).
+
+The modes are chosen as the spell or ability is put on the stack, before its targets, and only the chosen modes ask for targets: a mode whose targets cannot all be chosen cannot be chosen (CR 700.2a). On resolution the chosen modes run in the order they are printed, whatever order they were picked in.
+
+"Choose one —" is `min: 1, max: 1`, which is also what both default to; "choose one or both —" is `max: 2`.
+
+- `max?`: `integer` — The most modes that may be chosen; no mode is chosen twice.
+- `min?`: `integer` — The fewest modes that must be chosen.
+- `modes`: list of `Mode` — The modes, in the order they are printed.
+
+## Mode
+
+One mode of a modal spell or ability: one bullet of its text.
+
+- `effects`: list of `Effect` — What this mode does on resolution, in order.
+- `targets?`: list of `TargetSpec` — The choices this mode asks for when it is chosen. A `target` reference inside the mode's `effects` counts in this list, not the ability's.
+- `text`: `string` — The bullet's oracle text, without the bullet.
 
 ## PlayerSelector
 

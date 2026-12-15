@@ -1,0 +1,85 @@
+{
+  "key": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+  "name": "Abrade",
+  "printed": {
+    "manaCost": "{1}{R}",
+    "manaValue": 2,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "colors": [
+      "R"
+    ],
+    "oracleText": "Choose one —\n• Abrade deals 3 damage to target creature.\n• Destroy target artifact."
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Choose one —",
+      "effects": [],
+      "modal": {
+        "min": 1,
+        "max": 1,
+        "modes": [
+          {
+            "text": "Abrade deals 3 damage to target creature.",
+            "targets": [
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "creature"
+                  ]
+                }
+              }
+            ],
+            "effects": [
+              {
+                "kind": "dealDamage",
+                "target": {
+                  "kind": "target",
+                  "index": 0
+                },
+                "amount": {
+                  "kind": "const",
+                  "value": 3
+                }
+              }
+            ]
+          },
+          {
+            "text": "Destroy target artifact.",
+            "targets": [
+              {
+                "kind": "object",
+                "selector": {
+                  "types": [
+                    "artifact"
+                  ]
+                }
+              }
+            ],
+            "effects": [
+              {
+                "kind": "destroy",
+                "target": {
+                  "kind": "target",
+                  "index": 0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": "3642bbef13f3d977e0fca506f1ce5836ff9405bb2388e352d52c37ed90f320fd"
+  }
+}

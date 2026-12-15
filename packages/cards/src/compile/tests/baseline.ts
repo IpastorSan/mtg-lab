@@ -51,6 +51,9 @@ import type { CardDef } from '@mtg-lab/engine-client';
 import type { Ability, Effect } from '../carddef.js';
 import type { CardPlacement, Expectation, PlayerSetup, Scenario, Step } from './scenario.js';
 
+/** One choice an ability asks for as it goes on the stack. */
+type TargetSpec = NonNullable<Extract<Ability, { kind: 'spell' }>['targets']>[number];
+
 /** One card the canonical board can be built out of, with what it is. */
 export interface BoardCard {
   readonly key: string;
@@ -256,12 +259,9 @@ function castScenario(
     return 'the card has an additional cost, and a scenario has no way to pay one by hand yet';
   }
 
-  const targets = targetsFor(card, spell, board);
-  if (typeof targets === 'string') return targets;
-
-  const effects = spell?.kind === 'spell' ? spell.effects : [];
-  const answers = resolutionAnswers(effects);
-  if (typeof answers === 'string') return answers;
+  const plan = planFor(card, spell, board);
+  if (typeof plan === 'string') return plan;
+  const { targets, effects, answers } = plan;
 
   const index = targets.indexOf(SPELL);
   const stack = index < 0 ? null : spellToTarget(effects, index, board);
@@ -286,7 +286,7 @@ function castScenario(
         : { ...setupOf(mine, stack.theirs), active: 1 },
     steps: [
       ...(stack === null ? [] : [cast(SPELL, [], '')]),
-      cast(CARD, targets, manaCost),
+      cast(CARD, targets, manaCost, plan.modes),
       ...resolving(answers),
     ],
     expect,
@@ -468,14 +468,12 @@ function activatedScenario(
   const lands = manaCost === '' ? [] : landsFor(manaCost, card.printed.colors ?? [], board);
   if (typeof lands === 'string') return lands;
 
-  const targets = targetsFor(card, ability, board);
-  if (typeof targets === 'string') return targets;
+  const plan = planFor(card, ability, board);
+  if (typeof plan === 'string') return plan;
+  const { targets, answers } = plan;
   if (targets.includes(SPELL)) {
     return 'the ability targets a spell, and only a cast puts one on the stack for it yet';
   }
-
-  const answers = resolutionAnswers(ability.effects);
-  if (typeof answers === 'string') return answers;
 
   const expect: Expectation[] = [{ kind: 'stackEmpty' }];
   if (costs.some((cost) => cost.kind === 'tap')) {
@@ -492,9 +490,13 @@ function activatedScenario(
       seatOne(board),
     ),
     steps: [
-      targets.length === 0
-        ? { kind: 'activate', card: CARD, ability: index }
-        : { kind: 'activate', card: CARD, ability: index, targets },
+      {
+        kind: 'activate',
+        card: CARD,
+        ability: index,
+        ...(plan.modes.length === 0 ? {} : { modes: plan.modes }),
+        ...(targets.length === 0 ? {} : { targets }),
+      },
       ...resolving(answers),
     ],
     expect,
@@ -559,6 +561,59 @@ function anyLand(board: BaselineBoard): string | undefined {
   return board.lands.values().next().value;
 }
 
+/** What a scenario casts or activates: the modes, the targets, and what then resolves. */
+interface Plan {
+  /** The modes to choose; empty for an ability that is not modal. */
+  readonly modes: readonly number[];
+  readonly targets: readonly string[];
+  readonly effects: readonly Effect[];
+  readonly answers: Answers;
+}
+
+/**
+ * The targets and the resolution of an ability, or why they cannot be scripted.
+ *
+ * A modal ability plays the first of its modes this board can promise a target
+ * for and whose resolution can be answered in advance — one mode, because "the
+ * card resolves" is the whole claim, and the first one that works, so the
+ * choice is the same every time the card is generated. When the engine has
+ * only that one mode to offer it does not ask, and the step's `modes` simply
+ * goes unread.
+ */
+function planFor(card: CardDef, ability: Ability | undefined, board: BaselineBoard): Plan | string {
+  const modal = ability !== undefined && 'modal' in ability ? ability.modal : undefined;
+  if (ability === undefined || modal === undefined || modal === null) {
+    const targets = targetsFor(
+      card,
+      ability !== undefined && 'targets' in ability ? (ability.targets ?? []) : [],
+      board,
+    );
+    if (typeof targets === 'string') return targets;
+    const effects = ability !== undefined && 'effects' in ability ? ability.effects : [];
+    const answers = resolutionAnswers(effects);
+    if (typeof answers === 'string') return answers;
+    return { modes: [], targets, effects, answers };
+  }
+  if ((modal.min ?? 1) > 1) {
+    return 'the ability chooses more than one mode, and the generator plays one at a time';
+  }
+  const why: string[] = [];
+  for (const [index, mode] of modal.modes.entries()) {
+    const targets = targetsFor(card, mode.targets ?? [], board);
+    if (typeof targets === 'string') {
+      why.push(`mode ${String(index)}: ${targets}`);
+      continue;
+    }
+    const answers = resolutionAnswers(mode.effects);
+    if (typeof answers === 'string') {
+      why.push(`mode ${String(index)}: ${answers}`);
+      continue;
+    }
+    return { modes: [index], targets, effects: mode.effects, answers };
+  }
+  return `no mode can be played on this board (${why.join('; ')})`;
+}
+
 /**
  * One choice per target of the card, or why one cannot be made.
  *
@@ -574,10 +629,9 @@ function anyLand(board: BaselineBoard): string | undefined {
  */
 function targetsFor(
   card: CardDef,
-  ability: Ability | undefined,
+  fromAbility: readonly TargetSpec[],
   board: BaselineBoard,
 ): string[] | string {
-  const fromAbility = ability !== undefined && 'targets' in ability ? (ability.targets ?? []) : [];
   const enchantment = card.abilities.find(
     (it) => it.kind === 'keyword' && it.keyword.kind === 'enchant',
   );
@@ -749,10 +803,16 @@ function placement(key: string, label?: string): CardPlacement {
   return label === undefined ? { card: key } : { card: key, label };
 }
 
-function cast(key: string, targets: readonly string[], manaCost: string): Step {
+function cast(
+  key: string,
+  targets: readonly string[],
+  manaCost: string,
+  modes: readonly number[] = [],
+): Step {
   return {
     kind: 'cast',
     card: key,
+    ...(modes.length === 0 ? {} : { modes }),
     ...(targets.length === 0 ? {} : { targets }),
     ...(manaCost.includes('{X}') ? { x: 1 } : {}),
   };

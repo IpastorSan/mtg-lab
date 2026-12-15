@@ -67,6 +67,11 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     the effect does to the card itself is still `{"kind": "self"}`, and so is a static ability's
     `affects` when it means the card alone — never a `matching` selector with `self` in it. Pulse Tracker below is the
     shape.
+12. **"Choose one —" is one ability with a `modal`.** The line that says "choose" and its bullets
+    are a single `spell`, `activated` or `triggered` ability whose `text` is the "choose" line, whose
+    own `effects` is `[]`, and whose `modal.modes` holds one entry per bullet, each with its own
+    `text`, `targets` and `effects`. A `target` index inside a mode counts in that mode's `targets`.
+    "Choose one or both" is `"min": 1, "max": 2`. Abrade below is the shape.
 
 ## Worked examples
 

@@ -266,7 +266,7 @@ impl<'a> Runner<'a> {
                 let object = self.object_named(&it.card)?;
                 let id = crate::decision::activate_id(object, it.ability as usize);
                 self.take_action(&id)?;
-                self.finish_announcing(&it.targets, None, false)
+                self.finish_announcing(&it.modes, &it.targets, None, false)
             }
             ScenarioStep::PlayLand(it) => {
                 let object = self.object_named(&it.card)?;
@@ -286,22 +286,34 @@ impl<'a> Runner<'a> {
     fn cast(&mut self, step: &CastStep) -> Result<(), String> {
         let object = self.object_named(&step.card)?;
         self.take_action(&crate::decision::cast_id(object))?;
-        self.finish_announcing(&step.targets, step.x, step.kicked)
+        self.finish_announcing(&step.modes, &step.targets, step.x, step.kicked)
     }
 
     /// Answer the questions between announcing a spell and it being on the stack.
     ///
-    /// Targets, `{X}` and an optional additional cost, in whatever order the
-    /// engine asks for them; paying the mana is [`super::auto_answer`]'s, because
-    /// which lands pay a cost is arithmetic and not a choice a test is about.
+    /// Modes, targets, `{X}` and an optional additional cost, in whatever order
+    /// the engine asks for them; paying the mana is [`super::auto_answer`]'s,
+    /// because which lands pay a cost is arithmetic and not a choice a test is
+    /// about.
     fn finish_announcing(
         &mut self,
+        modes: &[u32],
         targets: &[String],
         x: Option<u32>,
         kicked: bool,
     ) -> Result<(), String> {
         for _ in 0..PATIENCE {
             let answer = match self.request() {
+                Some(DecisionRequest::ChooseMode(request)) => {
+                    if modes.is_empty() {
+                        return Err("the spell asks for its modes and the step names none".into());
+                    }
+                    let ids = modes
+                        .iter()
+                        .map(|mode| self.choice_named(&format!("mode:{mode}"), &request.options))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    Decision::ChooseMode(crate::decision::IdsDecision { ids })
+                }
                 Some(DecisionRequest::ChooseTargets(request)) => {
                     let index = request.index as usize;
                     let wanted = targets.get(index).ok_or_else(|| {
@@ -602,6 +614,11 @@ impl<'a> Runner<'a> {
     /// when the bear was not a legal target, rather than into a refusal from the
     /// engine three lines later.
     fn choice_named(&self, name: &str, choices: &[Choice]) -> Result<String, String> {
+        // An id the engine offered verbatim — `mode:1` — names itself; only a
+        // label or a seat needs translating into one.
+        if choices.iter().any(|choice| choice.id == name) {
+            return Ok(name.to_owned());
+        }
         let wanted = self.id_named(name)?;
         if choices.iter().any(|choice| choice.id == wanted) {
             return Ok(wanted);

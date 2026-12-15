@@ -31,10 +31,15 @@ export type Ability =
        */
       additionalCosts?: Cost[];
       /**
-       * What happens on resolution, in order.
+       * What happens on resolution, in order; `[]` when `modal` says it instead.
        */
       effects: Effect[];
       kind: "spell";
+      /**
+       * The modes, for a spell that says "choose one —". Its own `targets` and
+       * `effects` are then empty, and every mode carries its own.
+       */
+      modal?: Modal | null;
       /**
        * The choices made as the spell is cast.
        */
@@ -50,7 +55,7 @@ export type Ability =
        */
       costs: Cost[];
       /**
-       * What happens on resolution, in order.
+       * What happens on resolution, in order; `[]` when `modal` says it instead.
        */
       effects: Effect[];
       /**
@@ -59,6 +64,10 @@ export type Ability =
        */
       isManaAbility?: boolean;
       kind: "activated";
+      /**
+       * The modes, for an ability that says "choose one —", as on a spell.
+       */
+      modal?: Modal | null;
       /**
        * The choices made as it is activated.
        */
@@ -74,7 +83,7 @@ export type Ability =
        */
       condition?: Condition | null;
       /**
-       * What happens on resolution, in order.
+       * What happens on resolution, in order; `[]` when `modal` says it instead.
        */
       effects: Effect[];
       /**
@@ -83,6 +92,11 @@ export type Ability =
        */
       interveningIf?: Condition | null;
       kind: "triggered";
+      /**
+       * The modes, for a trigger that says "choose one —", chosen as it goes on
+       * the stack (CR 603.3c), as on a spell.
+       */
+      modal?: Modal | null;
       /**
        * The event it watches for.
        */
@@ -1912,6 +1926,50 @@ export interface Comparison {
    * What to compare against.
    */
   value: Amount;
+}
+/**
+ * The modes of a modal spell or ability, and how many of them are chosen
+ * (CR 700.2).
+ *
+ * The modes are chosen as the spell or ability is put on the stack, before its
+ * targets, and only the chosen modes ask for targets: a mode whose targets
+ * cannot all be chosen cannot be chosen (CR 700.2a). On resolution the chosen
+ * modes run in the order they are printed, whatever order they were picked in.
+ *
+ * "Choose one —" is `min: 1, max: 1`, which is also what both default to;
+ * "choose one or both —" is `max: 2`.
+ */
+export interface Modal {
+  /**
+   * The most modes that may be chosen; no mode is chosen twice.
+   */
+  max?: number;
+  /**
+   * The fewest modes that must be chosen.
+   */
+  min?: number;
+  /**
+   * The modes, in the order they are printed.
+   */
+  modes: Mode[];
+}
+/**
+ * One mode of a modal spell or ability: one bullet of its text.
+ */
+export interface Mode {
+  /**
+   * What this mode does on resolution, in order.
+   */
+  effects: Effect[];
+  /**
+   * The choices this mode asks for when it is chosen. A `target` reference
+   * inside the mode's `effects` counts in this list, not the ability's.
+   */
+  targets?: TargetSpec[];
+  /**
+   * The bullet's oracle text, without the bullet.
+   */
+  text: string;
 }
 /**
  * A proposed addition to the DSL, written by whatever failed to compile a card.

@@ -226,6 +226,52 @@ describe('baselineScenarios', () => {
     expect(auraStep).toMatchObject({ kind: 'cast', targets: ['mine'] });
   });
 
+  it('plays the first mode of a modal spell the board can give a target', () => {
+    const abrade = card({
+      name: 'Abrade',
+      printed: {
+        manaValue: 2,
+        typeLine: 'Instant',
+        types: ['instant'],
+        oracleText: 'Choose one —\n• Destroy target artifact.\n• Deal 3 damage to target creature.',
+        manaCost: '{1}{R}',
+        colors: ['R'],
+      },
+      abilities: [
+        {
+          kind: 'spell',
+          text: 'Choose one —',
+          effects: [],
+          modal: {
+            min: 1,
+            max: 1,
+            modes: [
+              {
+                text: 'Destroy target artifact.',
+                targets: [{ kind: 'object', selector: { types: ['artifact'] } }],
+                effects: [{ kind: 'destroy', target: { kind: 'target', index: 0 } }],
+              },
+              {
+                text: 'Deal 3 damage to target creature.',
+                targets: [{ kind: 'object', selector: { types: ['creature'] } }],
+                effects: [
+                  {
+                    kind: 'dealDamage',
+                    target: { kind: 'target', index: 0 },
+                    amount: { kind: 'const', value: 3 },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    const step = baselineScenarios(abrade, BOARD).scenarios[0]?.steps?.[0];
+    expect(step).toMatchObject({ kind: 'cast', modes: [1], targets: ['foe'] });
+  });
+
   it('skips an activated ability whose cost a scenario cannot pay', () => {
     const sac = card({
       name: 'Bake into a Pie',

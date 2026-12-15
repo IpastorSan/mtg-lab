@@ -1,0 +1,66 @@
+{
+  "name": "Abrade destroys the artifact when that mode is chosen, and leaves the creature be",
+  "card": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+            "label": "abrade"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "fixture:mountain"
+          },
+          {
+            "card": "fixture:mountain"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "fixture:grizzly-bears",
+            "label": "bear"
+          },
+          {
+            "card": "fixture:bronze-blade",
+            "label": "blade"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "abrade",
+      "modes": [
+        1
+      ],
+      "targets": [
+        "blade"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "blade",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "zone",
+      "card": "bear",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

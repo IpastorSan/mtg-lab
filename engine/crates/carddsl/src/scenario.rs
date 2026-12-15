@@ -251,8 +251,12 @@ impl Step {
 pub struct CastStep {
     /// The card, by label or key.
     pub card: String,
+    /// For a modal spell, the modes to choose, counting its modes from 0.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub modes: Vec<u32>,
     /// What it targets, in the order the spell asks: a label for an object, or
-    /// `"player:0"` for a seat.
+    /// `"player:0"` for a seat. For a modal spell, the chosen modes' targets
+    /// one after the other, in the modes' printed order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<String>,
     /// The value to choose for `{X}`.
@@ -271,6 +275,9 @@ pub struct ActivateStep {
     pub card: String,
     /// Which of its abilities, counting the card's abilities from 0.
     pub ability: u32,
+    /// For a modal ability, the modes to choose, as [`CastStep::modes`] says.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub modes: Vec<u32>,
     /// What it targets, as [`CastStep::targets`] spells them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<String>,

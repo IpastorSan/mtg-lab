@@ -86,6 +86,7 @@ fn an_intervening_if_that_has_stopped_holding_does_nothing() {
         1,
         1,
         vec![Ability::Triggered(carddsl::ability::TriggeredAbility {
+            modal: None,
             text: String::new(),
             on: dies_drain(),
             condition: None,
@@ -122,6 +123,7 @@ fn an_intervening_if_that_still_holds_resolves() {
         1,
         1,
         vec![Ability::Triggered(carddsl::ability::TriggeredAbility {
+            modal: None,
             text: String::new(),
             on: dies_drain(),
             condition: None,
@@ -364,6 +366,7 @@ fn bounce_on_arrival(table: &mut Table) -> String {
         2,
         2,
         vec![Ability::Triggered(carddsl::ability::TriggeredAbility {
+            modal: None,
             targets: vec![TargetSpec::Object(ObjectTarget { selector: theirs })],
             ..arrival
         })],

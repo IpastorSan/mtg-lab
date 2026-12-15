@@ -45,7 +45,7 @@
                 "type": "array"
               },
               "effects": {
-                "description": "What happens on resolution, in order.",
+                "description": "What happens on resolution, in order; `[]` when `modal` says it instead.",
                 "items": {
                   "$ref": "#/$defs/Effect"
                 },
@@ -54,6 +54,17 @@
               "kind": {
                 "const": "spell",
                 "type": "string"
+              },
+              "modal": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Modal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The modes, for a spell that says \"choose one —\". Its own `targets` and\n`effects` are then empty, and every mode carries its own."
               },
               "targets": {
                 "description": "The choices made as the spell is cast.",
@@ -86,7 +97,7 @@
                 "type": "array"
               },
               "effects": {
-                "description": "What happens on resolution, in order.",
+                "description": "What happens on resolution, in order; `[]` when `modal` says it instead.",
                 "items": {
                   "$ref": "#/$defs/Effect"
                 },
@@ -100,6 +111,17 @@
               "kind": {
                 "const": "activated",
                 "type": "string"
+              },
+              "modal": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Modal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The modes, for an ability that says \"choose one —\", as on a spell."
               },
               "targets": {
                 "description": "The choices made as it is activated.",
@@ -137,7 +159,7 @@
                 "description": "When set, the event only triggers it while this holds."
               },
               "effects": {
-                "description": "What happens on resolution, in order.",
+                "description": "What happens on resolution, in order; `[]` when `modal` says it instead.",
                 "items": {
                   "$ref": "#/$defs/Effect"
                 },
@@ -157,6 +179,17 @@
               "kind": {
                 "const": "triggered",
                 "type": "string"
+              },
+              "modal": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Modal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The modes, for a trigger that says \"choose one —\", chosen as it goes on\nthe stack (CR 603.3c), as on a spell."
               },
               "on": {
                 "allOf": [
@@ -3347,6 +3380,66 @@
           "sourceHash"
         ],
         "title": "Meta",
+        "type": "object"
+      },
+      "Modal": {
+        "additionalProperties": false,
+        "description": "The modes of a modal spell or ability, and how many of them are chosen\n(CR 700.2).\n\nThe modes are chosen as the spell or ability is put on the stack, before its\ntargets, and only the chosen modes ask for targets: a mode whose targets\ncannot all be chosen cannot be chosen (CR 700.2a). On resolution the chosen\nmodes run in the order they are printed, whatever order they were picked in.\n\n\"Choose one —\" is `min: 1, max: 1`, which is also what both default to;\n\"choose one or both —\" is `max: 2`.",
+        "properties": {
+          "max": {
+            "default": 1,
+            "description": "The most modes that may be chosen; no mode is chosen twice.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "default": 1,
+            "description": "The fewest modes that must be chosen.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "modes": {
+            "description": "The modes, in the order they are printed.",
+            "items": {
+              "$ref": "#/$defs/Mode"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "modes"
+        ],
+        "title": "Modal",
+        "type": "object"
+      },
+      "Mode": {
+        "additionalProperties": false,
+        "description": "One mode of a modal spell or ability: one bullet of its text.",
+        "properties": {
+          "effects": {
+            "description": "What this mode does on resolution, in order.",
+            "items": {
+              "$ref": "#/$defs/Effect"
+            },
+            "type": "array"
+          },
+          "targets": {
+            "description": "The choices this mode asks for when it is chosen. A `target` reference\ninside the mode's `effects` counts in this list, not the ability's.",
+            "items": {
+              "$ref": "#/$defs/TargetSpec"
+            },
+            "type": "array"
+          },
+          "text": {
+            "description": "The bullet's oracle text, without the bullet.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "effects"
+        ],
+        "title": "Mode",
         "type": "object"
       },
       "ObjectSelector": {

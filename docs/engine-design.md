@@ -101,8 +101,9 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
 ```
 CardDef  { key: oracle_id | "token:<slug>", name, printed{…from Scryfall, never LLM}, abilities: Vec<Ability>,
            support{status: supported|partial|unsupported|needs-review, reasons}, meta{compiler_version, schema_version, source_hash, model} }
-Ability  = Keyword{keyword, params?} | Spell{targets?, modes?, additional_costs?, effects} | Activated{cost, targets?, effects, restrictions?, is_mana_ability?}
-         | Triggered{on: TriggerEvent, condition?, intervening_if?, optional?, targets?, effects, zones?}
+Ability  = Keyword{keyword, params?} | Spell{targets?, additional_costs?, effects, modal?} | Activated{cost, targets?, effects, modal?, restrictions?, is_mana_ability?}
+         | Triggered{on: TriggerEvent, condition?, intervening_if?, optional?, targets?, effects, modal?, zones?}
+         (modal = {min = 1, max = 1, modes: [{text, targets?, effects}]}: chosen before targets, CR 700.2; a mode's Target{index} counts in its own targets)
          | Static{effect: StaticEffect, condition?} | Replacement{event, condition?, replace_with: Vec<Effect> | Prevent}
          | Unsupported{text, reason, proposal?{name, description, example_params}}
 Ref      = Self | Controller | Opponent | EachPlayer | EachOpponent | Target{index} | Triggered{var} | Enchanted | Equipped | Var{name} | TargetController…
@@ -136,6 +137,8 @@ Worked examples (oracle text from the Scryfall cache):
   targets:[player Opponent], effects:[LoseLife Target 1, GainLife You 1]}`.
 - **Burst Lightning** → `Keyword Kicker{{4}}` + `Spell{targets:[AnyTarget], effects:[If{WasKicked, DealDamage 4, DealDamage 2}]}`.
 - **Serra Angel** → two `Keyword`s; fast path, never reaches the LLM.
+- **Abrade** → `Spell{effects: [], modal{min 1, max 1, modes: [{targets:[creature], effects:[DealDamage Target 3]},
+  {targets:[artifact], effects:[Destroy Target]}]}}`; each mode's `Target{0}` is its own target.
 
 ### Scenario DSL (`engine::testing`, also served over the bridge as `run_scenario`)
 

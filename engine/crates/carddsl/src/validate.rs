@@ -23,7 +23,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use crate::SCHEMA_VERSION;
-use crate::ability::{Ability, ReplaceWith};
+use crate::ability::{Ability, Modal, ReplaceWith};
 use crate::amount::{Amount, Comparison};
 use crate::card::CardDef;
 use crate::condition::Condition;
@@ -81,75 +81,148 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
     }
 
     for (index, ability) in def.abilities.iter().enumerate() {
+        let path = format!("abilities[{index}]");
         let mut walk = Walk::default();
-        walk.ability(&format!("abilities[{index}]"), ability);
-        let declared = u32::try_from(ability.targets().len()).unwrap_or(u32::MAX);
-        // Only a trigger or a replacement captures the values a `triggered`
-        // reference reads, and each event captures its own fixed set of names,
-        // so one anywhere else has nothing to resolve against.
-        let captured = captured_names(ability);
-        let Walk { found, bound } = walk;
+        walk.ability(&path, ability);
+        check(def, ability, walk, ability.targets().len(), &mut violations);
 
-        for (path, found) in found {
-            match found {
-                Found::TargetIndex(index) if index >= declared => violations.push(Violation::new(
-                    path,
-                    format!(
-                        "target {index} does not exist: the ability asks for {declared}, \
-                         numbered from 0"
-                    ),
-                )),
-                Found::Var(name) if !bound.contains(&name) => violations.push(Violation::new(
-                    path,
-                    format!(
-                        "nothing binds the variable {name:?}; only `let`, `forEach` and \
-                         `choose` bind one"
-                    ),
-                )),
-                Found::TriggerValue(name) if !captured.contains(&name.as_str()) => {
-                    violations.push(Violation::new(
-                        path,
-                        if captured.is_empty() {
-                            format!(
-                                "nothing captures {name:?}; only a triggered or replacement \
-                                 ability captures values"
-                            )
-                        } else {
-                            format!("this event captures {captured:?}, not {name:?}")
-                        },
-                    ));
-                }
-                Found::Enchanted if !def.has_subtype(AURA) => violations.push(Violation::new(
-                    path,
-                    format!("only an {AURA} has something it enchants"),
-                )),
-                Found::Equipped if !def.has_subtype(EQUIPMENT) => violations.push(Violation::new(
-                    path,
-                    format!("only an {EQUIPMENT} has something it is attached to"),
-                )),
-                Found::ThisAndOther => violations.push(Violation::new(
-                    path,
-                    "`self` and `other` contradict each other: one is only the source, the \
-                     other everything but it",
-                )),
-                Found::This if matches!(ability, Ability::Spell(_)) => {
-                    violations.push(Violation::new(
-                        path,
-                        "a spell has no permanent for `self` to be; it means the source of a \
-                         permanent's ability",
-                    ));
-                }
-                Found::TargetIndex(_)
-                | Found::Var(_)
-                | Found::TriggerValue(_)
-                | Found::Enchanted
-                | Found::Equipped
-                | Found::This => {}
+        // A mode is its own little ability: its `target` references count in
+        // its own `targets`, and what it binds is its own.
+        if let Some(modal) = ability.modal() {
+            modal_shape(&path, ability, modal, &mut violations);
+            for (index, mode) in modal.modes.iter().enumerate() {
+                let path = format!("{path}.modal.modes[{index}]");
+                let mut walk = Walk::default();
+                walk.targets(&path, &mode.targets);
+                walk.effects(&format!("{path}.effects"), &mode.effects);
+                check(def, ability, walk, mode.targets.len(), &mut violations);
             }
         }
     }
 
     violations
+}
+
+/// The rules a `modal` has to keep that its shape alone does not say.
+fn modal_shape(path: &str, ability: &Ability, modal: &Modal, violations: &mut Vec<Violation>) {
+    let path = format!("{path}.modal");
+    let count = u32::try_from(modal.modes.len()).unwrap_or(u32::MAX);
+    if count < 2 {
+        violations.push(Violation::new(
+            format!("{path}.modes"),
+            "a modal ability offers at least two modes; one mode is just the ability",
+        ));
+    }
+    if modal.min == 0 || modal.min > modal.max || modal.max > count {
+        violations.push(Violation::new(
+            path.clone(),
+            format!(
+                "choose between {} and {} of {count} modes cannot be done: 1 <= min <= max <= \
+                 the number of modes",
+                modal.min, modal.max
+            ),
+        ));
+    }
+    if !ability.targets().is_empty() || !ability_effects(ability).is_empty() {
+        violations.push(Violation::new(
+            path.clone(),
+            "a modal ability says everything in its modes: its own `targets` and `effects` \
+             stay empty",
+        ));
+    }
+    if matches!(ability, Ability::Triggered(it) if it.optional) {
+        violations.push(Violation::new(
+            path,
+            "an optional trigger cannot also be modal; put the `may` inside the modes",
+        ));
+    }
+}
+
+/// The effects an ability lists outside any mode.
+fn ability_effects(ability: &Ability) -> &[Effect] {
+    match ability {
+        Ability::Spell(it) => &it.effects,
+        Ability::Activated(it) => &it.effects,
+        Ability::Triggered(it) => &it.effects,
+        Ability::Keyword(_)
+        | Ability::Static(_)
+        | Ability::Replacement(_)
+        | Ability::Unsupported(_) => &[],
+    }
+}
+
+/// Hold what one walk found to the ability it was found in.
+///
+/// `declared` is how many targets the scope asks for: the ability's own, or a
+/// mode's.
+fn check(
+    def: &CardDef,
+    ability: &Ability,
+    walk: Walk,
+    declared: usize,
+    violations: &mut Vec<Violation>,
+) {
+    let declared = u32::try_from(declared).unwrap_or(u32::MAX);
+    // Only a trigger or a replacement captures the values a `triggered`
+    // reference reads, and each event captures its own fixed set of names,
+    // so one anywhere else has nothing to resolve against.
+    let captured = captured_names(ability);
+    let Walk { found, bound } = walk;
+    for (path, found) in found {
+        match found {
+            Found::TargetIndex(index) if index >= declared => violations.push(Violation::new(
+                path,
+                format!(
+                    "target {index} does not exist: the ability asks for {declared}, \
+                     numbered from 0"
+                ),
+            )),
+            Found::Var(name) if !bound.contains(&name) => violations.push(Violation::new(
+                path,
+                format!(
+                    "nothing binds the variable {name:?}; only `let`, `forEach` and \
+                     `choose` bind one"
+                ),
+            )),
+            Found::TriggerValue(name) if !captured.contains(&name.as_str()) => {
+                violations.push(Violation::new(
+                    path,
+                    if captured.is_empty() {
+                        format!(
+                            "nothing captures {name:?}; only a triggered or replacement \
+                             ability captures values"
+                        )
+                    } else {
+                        format!("this event captures {captured:?}, not {name:?}")
+                    },
+                ));
+            }
+            Found::Enchanted if !def.has_subtype(AURA) => violations
+                .push(Violation::new(path, format!("only an {AURA} has something it enchants"))),
+            Found::Equipped if !def.has_subtype(EQUIPMENT) => violations.push(Violation::new(
+                path,
+                format!("only an {EQUIPMENT} has something it is attached to"),
+            )),
+            Found::ThisAndOther => violations.push(Violation::new(
+                path,
+                "`self` and `other` contradict each other: one is only the source, the \
+                 other everything but it",
+            )),
+            Found::This if matches!(ability, Ability::Spell(_)) => {
+                violations.push(Violation::new(
+                    path,
+                    "a spell has no permanent for `self` to be; it means the source of a \
+                     permanent's ability",
+                ));
+            }
+            Found::TargetIndex(_)
+            | Found::Var(_)
+            | Found::TriggerValue(_)
+            | Found::Enchanted
+            | Found::Equipped
+            | Found::This => {}
+        }
+    }
 }
 
 /// The names this ability's event captures, which its effects may read back.
@@ -691,7 +764,7 @@ impl Walk {
 mod tests {
     use super::{Violation, validate};
     use crate::SCHEMA_VERSION;
-    use crate::ability::{Ability, SpellAbility, StaticAbility, TriggeredAbility};
+    use crate::ability::{Ability, Modal, Mode, SpellAbility, StaticAbility, TriggeredAbility};
     use crate::amount::{Amount, ConstAmount, TriggeredAmount};
     use crate::card::{CardDef, CardType, Meta, Printed, Support, SupportStatus};
     use crate::effect::{DealDamage, Effect, PlayerAmount};
@@ -733,6 +806,7 @@ mod tests {
     /// A spell that deals 1 damage to the target at `index`, asking for `targets` targets.
     fn bolt(targets: usize, index: u32) -> Ability {
         Ability::Spell(SpellAbility {
+            modal: None,
             text: "Test deals 1 damage to any target.".to_owned(),
             targets: (0..targets).map(|_| TargetSpec::Any).collect(),
             additional_costs: Vec::new(),
@@ -780,6 +854,7 @@ mod tests {
     #[test]
     fn a_variable_nothing_binds_is_caught() {
         let ability = Ability::Spell(SpellAbility {
+            modal: None,
             text: "Destroy it.".to_owned(),
             targets: vec![TargetSpec::Object(ObjectTarget { selector: ObjectSelector::default() })],
             additional_costs: Vec::new(),
@@ -795,6 +870,7 @@ mod tests {
     #[test]
     fn a_value_only_a_trigger_could_capture_is_caught() {
         let ability = Ability::Spell(SpellAbility {
+            modal: None,
             text: "You gain life equal to the damage dealt.".to_owned(),
             targets: Vec::new(),
             additional_costs: Vec::new(),
@@ -811,6 +887,7 @@ mod tests {
     /// "When this creature dies, you gain 1 life", with whatever selector is given.
     fn dies_trigger(object: ObjectSelector) -> Ability {
         Ability::Triggered(TriggeredAbility {
+            modal: None,
             text: "When this creature dies, you gain 1 life.".to_owned(),
             on: TriggerEvent::Dies(ObjectEvent { object }),
             condition: None,
@@ -843,6 +920,7 @@ mod tests {
     #[test]
     fn self_on_a_spell_is_refused() {
         let ability = Ability::Spell(SpellAbility {
+            modal: None,
             text: "Destroy target creature.".to_owned(),
             targets: vec![TargetSpec::Object(ObjectTarget {
                 selector: ObjectSelector { this: Some(true), ..ObjectSelector::default() },
@@ -862,5 +940,60 @@ mod tests {
         let mut def = card(&[], vec![bolt(1, 0)]);
         def.meta.schema_version = SCHEMA_VERSION + 1;
         assert_eq!(paths(&validate(&def)), ["meta.schemaVersion"]);
+    }
+
+    /// A modal spell whose modes each deal 1 damage to their target at `index`.
+    fn charm(modes: usize, index: u32, min: u32, max: u32) -> Ability {
+        let Ability::Spell(bolt) = bolt(1, index) else { unreachable!("bolt is a spell") };
+        Ability::Spell(SpellAbility {
+            modal: Some(Modal {
+                min,
+                max,
+                modes: (0..modes)
+                    .map(|_| Mode {
+                        text: "Deal 1 damage to any target.".to_owned(),
+                        targets: bolt.targets.clone(),
+                        effects: bolt.effects.clone(),
+                    })
+                    .collect(),
+            }),
+            targets: Vec::new(),
+            effects: Vec::new(),
+            ..bolt
+        })
+    }
+
+    #[test]
+    fn a_well_formed_modal_spell_has_nothing_to_say() {
+        assert_eq!(validate(&card(&[], vec![charm(2, 0, 1, 2)])), Vec::new());
+    }
+
+    #[test]
+    fn a_modes_target_counts_in_the_modes_own_list() {
+        let violations = validate(&card(&[], vec![charm(2, 1, 1, 1)]));
+        assert_eq!(
+            paths(&violations),
+            [
+                "abilities[0].modal.modes[0].effects[0].target",
+                "abilities[0].modal.modes[1].effects[0].target"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_modal_needs_two_modes_and_a_count_it_can_meet() {
+        let violations = validate(&card(&[], vec![charm(1, 0, 1, 1)]));
+        assert_eq!(paths(&violations), ["abilities[0].modal.modes"]);
+        let violations = validate(&card(&[], vec![charm(2, 0, 1, 3)]));
+        assert_eq!(paths(&violations), ["abilities[0].modal"]);
+    }
+
+    #[test]
+    fn a_modal_keeps_its_own_effects_empty() {
+        let Ability::Spell(mut spell) = charm(2, 0, 1, 1) else { unreachable!("a spell") };
+        let Ability::Spell(bolt) = bolt(1, 0) else { unreachable!("a spell") };
+        spell.effects = bolt.effects;
+        let violations = validate(&card(&[], vec![Ability::Spell(spell)]));
+        assert_eq!(paths(&violations), ["abilities[0].effects[0].target", "abilities[0].modal"]);
     }
 }

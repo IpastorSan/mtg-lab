@@ -18,6 +18,7 @@ mod fizzling;
 mod keywords;
 mod layering;
 mod mana;
+mod modes;
 mod replacements;
 mod state_based;
 mod support;

@@ -588,6 +588,7 @@ pub fn test_instant(
         "Instant",
         vec![CardType::Instant],
         vec![Ability::Spell(carddsl::ability::SpellAbility {
+            modal: None,
             text: String::new(),
             targets,
             additional_costs: Vec::new(),
@@ -624,6 +625,7 @@ pub fn triggered(
     effects: Vec<carddsl::effect::Effect>,
 ) -> Ability {
     Ability::Triggered(carddsl::ability::TriggeredAbility {
+        modal: None,
         text: String::new(),
         on,
         condition: None,

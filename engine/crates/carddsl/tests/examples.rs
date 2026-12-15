@@ -60,6 +60,8 @@ fn the_examples_cover_the_shapes_the_dsl_can_express() {
     assert_eq!(
         names,
         [
+            // a modal spell: two modes, each with its own target
+            "abrade",
             // an anthem: a static effect over a selector
             "anthem-of-champions",
             // a spell with a target and a token

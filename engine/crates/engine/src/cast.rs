@@ -43,11 +43,19 @@
 //! Instants, sorceries and permanents, with targets and with an optional
 //! additional cost (kicker), paid with the auto-tapper (see [`crate::mana`]) or
 //! by hand; and activated abilities, including the ones the engine writes itself
-//! for a keyword (see [`crate::keywords`]). Modes are the one part of CR 601.2b
-//! still missing: no v1 card in the fixture set is modal, and a modal one is not
-//! offered rather than cast with every mode.
+//! for a keyword (see [`crate::keywords`]).
+//!
+//! # Modes come first
+//!
+//! A modal spell or ability chooses its modes before anything else (CR 601.2b,
+//! 603.3c), and only the chosen modes ask for targets. The choice is written into
+//! the stack object's memory as `mode:0`, `mode:1`, … in printed order, and the
+//! chosen modes' targets are stored end to end as ordinary `target:n` keys, so
+//! the target loop and the fizzle check need not know a spell was modal
+//! ([`chosen_specs`]). Only resolution does: it runs each mode in its own frame
+//! with its own targets numbered from zero again (`push_mode_frames`).
 
-use carddsl::ability::Ability;
+use carddsl::ability::{Ability, Modal};
 use carddsl::card::{CardDef, CardType};
 use carddsl::cost::Cost;
 use carddsl::keyword::Keyword;
@@ -55,10 +63,10 @@ use carddsl::selector::{ObjectSelector, ObjectTarget, TargetSpec};
 use serde::{Deserialize, Serialize};
 
 use crate::decision::{
-    ACTIVATE, ActionKind, ActionOption, CAST, CHOOSE_MANUALLY, Choice, ChooseTargetsRequest,
-    ChooseXRequest, Decision, DecisionRequest, PayAdditionalRequest, PayManaRequest, Timing,
-    activate_id, card_id, cast_id, choice_for, mana_ability_id, mana_ability_in_id, object_in_id,
-    player_choice_id, player_in_id,
+    ACTIVATE, ActionKind, ActionOption, CAST, CHOOSE_MANUALLY, Choice, ChooseModeRequest,
+    ChooseTargetsRequest, ChooseXRequest, Decision, DecisionRequest, PayAdditionalRequest,
+    PayManaRequest, Timing, activate_id, card_id, cast_id, choice_for, mana_ability_id,
+    mana_ability_in_id, object_in_id, player_choice_id, player_in_id,
 };
 use crate::error::EngineError;
 use crate::events::{self, GameEvent};
@@ -112,6 +120,10 @@ pub struct Casting {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum CastStage {
+    /// 601.2b and 603.3c: choose the modes of a modal spell or ability. The
+    /// first stage of both doors, and a step straight through for anything
+    /// that is not modal.
+    Modes,
     /// 601.2b: choose a value for `{X}`.
     ChooseX,
     /// 601.2b: take an optional additional cost, such as a kicker.
@@ -228,6 +240,95 @@ fn spell_ability(ability: &Ability) -> Option<&carddsl::ability::SpellAbility> {
     }
 }
 
+/// The modes of a spell or of one of a card's abilities, when it is modal.
+fn modal_of(card: &CardDef, ability: Option<usize>) -> Option<Modal> {
+    match ability {
+        Some(index) => abilities_of(card).get(index).and_then(|it| it.modal().cloned()),
+        None => card.abilities.iter().find(|it| matches!(it, Ability::Spell(_)))?.modal().cloned(),
+    }
+}
+
+/// The memory key the nth chosen mode is remembered under.
+fn mode_key(nth: usize) -> String {
+    format!("mode:{nth}")
+}
+
+/// The option id a mode is offered and answered by.
+fn mode_id(index: usize) -> String {
+    format!("mode:{index}")
+}
+
+/// The modes a stack object chose, in printed order (CR 700.2).
+///
+/// Written into its memory as it was put on the stack, one key per mode, so a
+/// resolution and a fizzle check read the same answer the cast recorded.
+#[must_use]
+pub fn chosen_modes(memory: &Env) -> Vec<usize> {
+    (0..)
+        .map_while(|nth| match memory.get(&mode_key(nth)) {
+            Some(EnvValue::Number { value }) => usize::try_from(*value).ok(),
+            _ => None,
+        })
+        .collect()
+}
+
+/// What a spell or ability on the stack targets, given what it chose so far.
+///
+/// [`target_specs`] for anything that is not modal. For a modal one it is the
+/// chosen modes' targets end to end, in printed order: the stack object stores
+/// them as `target:0`, `target:1`, … in that order, and [`mode_frames`] hands
+/// each mode its own slice back numbered from zero.
+#[must_use]
+pub fn chosen_specs(card: &CardDef, ability: Option<usize>, memory: &Env) -> Vec<TargetSpec> {
+    let Some(modal) = modal_of(card, ability) else { return target_specs(card, ability) };
+    chosen_modes(memory)
+        .into_iter()
+        .filter_map(|index| modal.modes.get(index))
+        .flat_map(|mode| mode.targets.iter().cloned())
+        .collect()
+}
+
+/// The modes that could be chosen right now: each one whose every target slot
+/// has a legal choice (CR 700.2a).
+fn available_modes(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+    source: Option<ObjectId>,
+    modal: &Modal,
+) -> Result<Vec<usize>, EngineError> {
+    let mut available = Vec::new();
+    for (index, mode) in modal.modes.iter().enumerate() {
+        if all_targets_available(cards, state, player, source, &mode.targets)? {
+            available.push(index);
+        }
+    }
+    Ok(available)
+}
+
+/// Whether a spell or ability could be put on the stack as far as its targets
+/// go: every target slot fillable, or for a modal one, enough modes that are.
+fn targets_allow(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+    source: Option<ObjectId>,
+    card: &CardDef,
+    ability: Option<usize>,
+) -> Result<bool, EngineError> {
+    match modal_of(card, ability) {
+        Some(modal) => {
+            Ok(available_modes(cards, state, player, source, &modal)?.len() >= modal.min as usize)
+        }
+        None => all_targets_available(cards, state, player, source, &target_specs(card, ability)),
+    }
+}
+
+/// Whether taking an action will ask a question about what it points at.
+fn asks_for_targets(card: &CardDef, ability: Option<usize>) -> bool {
+    modal_of(card, ability).is_some() || !target_specs(card, ability).is_empty()
+}
+
 /// One thing a spell or ability has chosen to point at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
@@ -335,8 +436,7 @@ pub fn options(
         let Some(plan) = plan_for(state.player(player).mana_pool, &sources, &cost, 0) else {
             continue;
         };
-        let specs = target_specs(card, None);
-        if !all_targets_available(cards, state, player, None, &specs)? {
+        if !targets_allow(cards, state, player, None, card, None)? {
             continue;
         }
         let option = ActionOption {
@@ -345,7 +445,7 @@ pub fn options(
             kind: ActionKind::Cast,
             object: Some(id),
             cost: card.printed.mana_cost.clone(),
-            needs_targets: !specs.is_empty(),
+            needs_targets: asks_for_targets(card, None),
             timing,
         };
         // The auto-tapper is a heuristic, so a player who can see a better line
@@ -381,8 +481,7 @@ pub fn options(
             {
                 continue;
             }
-            let specs = target_specs(card, Some(index));
-            if !all_targets_available(cards, state, player, Some(id), &specs)? {
+            if !targets_allow(cards, state, player, Some(id), card, Some(index))? {
                 continue;
             }
             options.push(ActionOption {
@@ -391,7 +490,7 @@ pub fn options(
                 kind: ActionKind::Activate,
                 object: Some(id),
                 cost: None,
-                needs_targets: !specs.is_empty(),
+                needs_targets: asks_for_targets(card, Some(index)),
                 timing,
             });
         }
@@ -563,8 +662,7 @@ pub fn begin(
         reason: reason.to_owned(),
     };
     let card = state.card_of(cards, action.object)?.clone();
-    let specs = target_specs(&card, action.ability);
-    if !all_targets_available(cards, state, player, Some(action.object), &specs)? {
+    if !targets_allow(cards, state, player, Some(action.object), &card, action.ability)? {
         return Err(illegal("nothing legal to target"));
     }
     let object = match action.ability {
@@ -595,7 +693,7 @@ pub fn begin(
         player,
         object,
         ability: action.ability,
-        stage: CastStage::ChooseX,
+        stage: CastStage::Modes,
         x: 0,
         manual: action.manual,
         kicked: false,
@@ -641,7 +739,7 @@ pub(crate) fn begin_trigger(
         player: queued.controller,
         object: id,
         ability: Some(queued.ability_index),
-        stage: CastStage::Targets { index: 0 },
+        stage: CastStage::Modes,
         x: 0,
         manual: false,
         kicked: false,
@@ -669,6 +767,20 @@ pub fn advance_casting(
         let card = state.card_of(cards, casting.object)?.clone();
         let cost = if casting.trigger { ManaCost::default() } else { total_cost(&card, &casting)? };
         match casting.stage {
+            CastStage::Modes => match modal_of(&card, casting.ability) {
+                None => set_stage(state, after_modes(&casting)),
+                Some(modal) => match ask_for_modes(cards, state, &casting, &modal)? {
+                    Modes::Asked => return Ok(()),
+                    Modes::Chosen => set_stage(state, after_modes(&casting)),
+                    // CR 603.3c: a modal trigger with no mode it could
+                    // choose is removed from the stack, as an untargeted
+                    // one is. A spell never gets here: `begin` refuses it.
+                    Modes::None => {
+                        remove_untargeted_trigger(cards, state, events, &casting);
+                        return Ok(());
+                    }
+                },
+            },
             CastStage::ChooseX => {
                 if cost.has_x() {
                     ask_for_x(cards, state, &casting, &cost)?;
@@ -683,7 +795,8 @@ pub fn advance_casting(
                 set_stage(state, CastStage::Targets { index: 0 });
             }
             CastStage::Targets { index } => {
-                let specs = target_specs(&card, casting.ability);
+                let memory = &state.object(casting.object).memory;
+                let specs = chosen_specs(&card, casting.ability, memory);
                 match specs.get(index as usize) {
                     Some(spec) => {
                         if !ask_for_targets(cards, state, &casting, index, spec)? {
@@ -724,6 +837,98 @@ fn set_stage(state: &mut GameState, next: CastStage) {
     if let Some(casting) = state.casting.as_mut() {
         casting.stage = next;
     }
+}
+
+/// Where a cast goes once its modes are settled: a trigger has no `{X}` and
+/// no additional cost, so it goes straight to its targets.
+const fn after_modes(casting: &Casting) -> CastStage {
+    if casting.trigger { CastStage::Targets { index: 0 } } else { CastStage::ChooseX }
+}
+
+/// What asking for modes came to.
+enum Modes {
+    /// A question was parked.
+    Asked,
+    /// There was only one answer, and it is already written down.
+    Chosen,
+    /// Not enough modes can be chosen at all.
+    None,
+}
+
+/// Offer the modes that could be chosen (CR 700.2a), unless there is only one
+/// way to choose them.
+///
+/// A mode whose targets cannot all be chosen is not offered. When what is left
+/// is exactly as many as must be chosen, that is the answer and nobody is
+/// asked: the protocol never asks a question with one answer.
+fn ask_for_modes(
+    cards: &CardIndex,
+    state: &mut GameState,
+    casting: &Casting,
+    modal: &Modal,
+) -> Result<Modes, EngineError> {
+    let source = source_of(state, casting.object);
+    let available = available_modes(cards, state, casting.player, source, modal)?;
+    let min = modal.min as usize;
+    if available.len() < min || available.is_empty() {
+        return Ok(Modes::None);
+    }
+    if available.len() == min {
+        remember_modes(state, casting.object, &available);
+        return Ok(Modes::Chosen);
+    }
+    let options = available
+        .iter()
+        .map(|&index| Choice { id: mode_id(index), text: modal.modes[index].text.clone() })
+        .collect::<Vec<_>>();
+    let max = modal.max.min(u32::try_from(options.len()).unwrap_or(u32::MAX));
+    let source = state.object(casting.object).reference();
+    state.ask(DecisionRequest::ChooseMode(ChooseModeRequest {
+        player: casting.player,
+        source,
+        options,
+        min: modal.min,
+        max,
+    }));
+    Ok(Modes::Asked)
+}
+
+/// Write the chosen modes into the stack object's memory, in printed order.
+fn remember_modes(state: &mut GameState, object: ObjectId, modes: &[usize]) {
+    let mut sorted = modes.to_vec();
+    sorted.sort_unstable();
+    let memory = &mut state.object_mut(object).memory;
+    for (nth, index) in sorted.into_iter().enumerate() {
+        let value = i32::try_from(index).unwrap_or(i32::MAX);
+        memory.insert(mode_key(nth), EnvValue::Number { value });
+    }
+}
+
+/// Read a mode answer: distinct ids, all on offer, as many as the request said.
+pub(crate) fn modes_in(
+    request: &ChooseModeRequest,
+    ids: &[String],
+) -> Result<Vec<usize>, EngineError> {
+    let illegal = |reason: String| EngineError::IllegalDecision { id: ids.join(","), reason };
+    let count = u32::try_from(ids.len()).unwrap_or(u32::MAX);
+    if count < request.min || count > request.max {
+        return Err(illegal(format!("choose between {} and {} modes", request.min, request.max)));
+    }
+    let mut chosen = Vec::new();
+    for id in ids {
+        if !request.options.iter().any(|it| it.id == *id) {
+            return Err(illegal(format!("{id} is not one of the modes offered")));
+        }
+        let index = id
+            .strip_prefix("mode:")
+            .and_then(|it| it.parse::<usize>().ok())
+            .ok_or_else(|| illegal(format!("{id} is not a mode id")))?;
+        if chosen.contains(&index) {
+            return Err(illegal(format!("{id} is chosen twice (CR 700.2d)")));
+        }
+        chosen.push(index);
+    }
+    Ok(chosen)
 }
 
 /// Ask for a value for `{X}`.
@@ -923,6 +1128,11 @@ pub fn resume(
         return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
     };
     match (&pending.request, decision) {
+        (DecisionRequest::ChooseMode(request), Decision::ChooseMode(answer)) => {
+            let modes = modes_in(request, &answer.ids)?;
+            remember_modes(state, casting.object, &modes);
+            set_stage(state, after_modes(&casting));
+        }
         (DecisionRequest::ChooseX(request), Decision::ChooseX(answer)) => {
             if answer.value < request.min || answer.value > request.max {
                 return Err(EngineError::IllegalDecision {
@@ -1200,8 +1410,8 @@ pub fn resolve_top(
     let card = state.card_of(cards, id)?.clone();
     let ability = state.object(id).ability;
     let controller = state.object(id).controller;
-    let specs = target_specs(&card, ability);
     let env = memory_env(state, id);
+    let specs = chosen_specs(&card, ability, &env);
 
     // CR 608.2b: a spell or ability with targets, none of which is still legal,
     // is removed from the stack without doing anything at all.
@@ -1224,57 +1434,112 @@ pub fn resolve_top(
             state.frames.push(Frame::for_source(program, controller, Some(real_source), env));
         }
         Some(index) => {
-            let effects = match abilities_of(&card).get(index) {
-                Some(Ability::Activated(it)) => it.effects.clone(),
-                Some(Ability::Triggered(it)) => triggered_program(cards, state, scope, &env, it)?,
-                _ => Vec::new(),
+            let ability = abilities_of(&card).get(index).cloned();
+            let (effects, holds) = match &ability {
+                Some(Ability::Activated(it)) => (it.effects.clone(), true),
+                Some(Ability::Triggered(it)) => {
+                    let holds = intervening_holds(cards, state, scope, &env, it)?;
+                    let effects = if holds { triggered_program(it) } else { Vec::new() };
+                    (effects, holds)
+                }
+                _ => (Vec::new(), true),
             };
-            state.frames.push(Frame::for_source(effects, controller, Some(real_source), env));
+            match ability.as_ref().and_then(Ability::modal) {
+                Some(modal) if holds => {
+                    push_mode_frames(state, modal, controller, Some(real_source), &env);
+                }
+                _ => {
+                    state.frames.push(Frame::for_source(
+                        effects,
+                        controller,
+                        Some(real_source),
+                        env,
+                    ));
+                }
+            }
         }
         None if is_permanent(&card) => enter_battlefield(cards, state, events, id, &card, &env),
         None => {
-            let effects = card
-                .abilities
-                .iter()
-                .find_map(spell_ability)
-                .map(|it| it.effects.clone())
-                .unwrap_or_default();
-            state.frames.push(Frame::for_source(effects, controller, Some(source), env));
+            let spell = card.abilities.iter().find_map(spell_ability);
+            if let Some(modal) = spell.and_then(|it| it.modal.as_ref()) {
+                push_mode_frames(state, modal, controller, Some(source), &env);
+            } else {
+                let effects = spell.map(|it| it.effects.clone()).unwrap_or_default();
+                state.frames.push(Frame::for_source(effects, controller, Some(source), env));
+            }
         }
     }
     events::emit(cards, state, events, GameEvent::Resolved { object: source });
     Ok(())
 }
 
-/// What a triggered ability actually does when it resolves.
-///
-/// Two rules live here and nowhere else. CR 603.4: an intervening-if clause is
-/// checked **again** now, and an ability whose clause has stopped holding does
-/// nothing at all — which is the whole reason losing the Goblin in response is
-/// worth doing. And an `optional` trigger is wrapped in a `may`, because "you
-/// may draw a card" is a question asked on resolution and the interpreter
-/// already knows how to ask one.
-fn triggered_program(
+/// CR 603.4: whether a trigger's intervening-if clause still holds as it
+/// resolves. It is checked **again** now, and an ability whose clause has
+/// stopped holding does nothing at all — which is the whole reason losing the
+/// Goblin in response is worth doing.
+fn intervening_holds(
     cards: &CardIndex,
     state: &GameState,
     scope: Scope,
     env: &Env,
     ability: &carddsl::ability::TriggeredAbility,
-) -> Result<Vec<carddsl::effect::Effect>, EngineError> {
-    if let Some(condition) = &ability.intervening_if {
-        if !eval_condition(cards, state, scope, env, condition)? {
-            return Ok(Vec::new());
-        }
+) -> Result<bool, EngineError> {
+    match &ability.intervening_if {
+        Some(condition) => eval_condition(cards, state, scope, env, condition),
+        None => Ok(true),
     }
+}
+
+/// What a triggered ability actually does when it resolves.
+///
+/// An `optional` trigger is wrapped in a `may`, because "you may draw a card"
+/// is a question asked on resolution and the interpreter already knows how to
+/// ask one.
+fn triggered_program(ability: &carddsl::ability::TriggeredAbility) -> Vec<carddsl::effect::Effect> {
     if !ability.optional {
-        return Ok(ability.effects.clone());
+        return ability.effects.clone();
     }
-    Ok(vec![carddsl::effect::Effect::May(carddsl::effect::May {
+    vec![carddsl::effect::Effect::May(carddsl::effect::May {
         player: None,
         prompt: ability.text.clone(),
         effects: ability.effects.clone(),
-    })])
+    })]
 }
+
+/// Resolve the chosen modes of a modal spell or ability, in printed order.
+///
+/// One frame per mode, pushed last-first so the first mode is on top and runs
+/// first. Each frame gets the stack object's memory with *its own* targets
+/// renumbered from zero, because a mode's `target` references count in the
+/// mode's list: the stack object holds every chosen mode's targets end to end
+/// (see [`chosen_specs`]), and this is where they are handed back.
+fn push_mode_frames(
+    state: &mut GameState,
+    modal: &Modal,
+    controller: PlayerId,
+    source: Option<ObjectRef>,
+    env: &Env,
+) {
+    let mut shared = env.clone();
+    shared.retain(|key, _| !key.starts_with(TARGET_PREFIX));
+    let mut offset = 0;
+    let mut frames = Vec::new();
+    for index in chosen_modes(env) {
+        let Some(mode) = modal.modes.get(index) else { continue };
+        let mut own = shared.clone();
+        for slot in 0..u32::try_from(mode.targets.len()).unwrap_or(u32::MAX) {
+            if let Some(chosen) = env.get(&target_key(offset + slot)) {
+                own.insert(target_key(slot), chosen.clone());
+            }
+        }
+        offset += u32::try_from(mode.targets.len()).unwrap_or(u32::MAX);
+        frames.push(Frame::for_source(mode.effects.clone(), controller, source, own));
+    }
+    state.frames.extend(frames.into_iter().rev());
+}
+
+/// What every [`target_key`] starts with.
+const TARGET_PREFIX: &str = "target:";
 
 /// A stack object's remembered choices, as a resolution's environment.
 fn memory_env(state: &GameState, id: ObjectId) -> Env {

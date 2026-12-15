@@ -63,6 +63,22 @@ impl Ability {
         }
     }
 
+    /// The modes this ability offers, when it is modal (CR 700.2).
+    ///
+    /// `None` for the variants that cannot be modal and for the ones that are
+    /// not, so a caller asks one question rather than matching on three.
+    #[must_use]
+    pub const fn modal(&self) -> Option<&Modal> {
+        match self {
+            Self::Spell(ability) => ability.modal.as_ref(),
+            Self::Activated(ability) => ability.modal.as_ref(),
+            Self::Triggered(ability) => ability.modal.as_ref(),
+            Self::Keyword(_) | Self::Static(_) | Self::Replacement(_) | Self::Unsupported(_) => {
+                None
+            }
+        }
+    }
+
     /// The oracle text this ability was compiled from.
     #[must_use]
     pub fn text(&self) -> &str {
@@ -100,8 +116,12 @@ pub struct SpellAbility {
     /// Costs paid on top of the mana cost, such as "as an additional cost, discard a card".
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub additional_costs: Vec<Cost>,
-    /// What happens on resolution, in order.
+    /// What happens on resolution, in order; `[]` when `modal` says it instead.
     pub effects: Vec<Effect>,
+    /// The modes, for a spell that says "choose one —". Its own `targets` and
+    /// `effects` are then empty, and every mode carries its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modal: Option<Modal>,
 }
 
 /// An ability a player can activate by paying its cost.
@@ -115,8 +135,11 @@ pub struct ActivatedAbility {
     /// The choices made as it is activated.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<TargetSpec>,
-    /// What happens on resolution, in order.
+    /// What happens on resolution, in order; `[]` when `modal` says it instead.
     pub effects: Vec<Effect>,
+    /// The modes, for an ability that says "choose one —", as on a spell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modal: Option<Modal>,
     /// Whether it is a mana ability — one that produces mana, targets nothing
     /// and therefore never uses the stack (CR 605).
     #[serde(default)]
@@ -152,8 +175,12 @@ pub struct TriggeredAbility {
     /// The choices made as it goes on the stack.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<TargetSpec>,
-    /// What happens on resolution, in order.
+    /// What happens on resolution, in order; `[]` when `modal` says it instead.
     pub effects: Vec<Effect>,
+    /// The modes, for a trigger that says "choose one —", chosen as it goes on
+    /// the stack (CR 603.3c), as on a spell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modal: Option<Modal>,
     /// The zones the source triggers from; the battlefield when absent.
     ///
     /// This is what makes a dies-trigger work: the ability has to be watching
@@ -162,6 +189,48 @@ pub struct TriggeredAbility {
     /// engine's event pipeline does for leave-the-battlefield triggers).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zones: Vec<Zone>,
+}
+
+/// The modes of a modal spell or ability, and how many of them are chosen
+/// (CR 700.2).
+///
+/// The modes are chosen as the spell or ability is put on the stack, before its
+/// targets, and only the chosen modes ask for targets: a mode whose targets
+/// cannot all be chosen cannot be chosen (CR 700.2a). On resolution the chosen
+/// modes run in the order they are printed, whatever order they were picked in.
+///
+/// "Choose one —" is `min: 1, max: 1`, which is also what both default to;
+/// "choose one or both —" is `max: 2`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Modal {
+    /// The fewest modes that must be chosen.
+    #[serde(default = "one")]
+    pub min: u32,
+    /// The most modes that may be chosen; no mode is chosen twice.
+    #[serde(default = "one")]
+    pub max: u32,
+    /// The modes, in the order they are printed.
+    pub modes: Vec<Mode>,
+}
+
+/// `serde`'s default for [`Modal::min`] and [`Modal::max`]: "choose one".
+const fn one() -> u32 {
+    1
+}
+
+/// One mode of a modal spell or ability: one bullet of its text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Mode {
+    /// The bullet's oracle text, without the bullet.
+    pub text: String,
+    /// The choices this mode asks for when it is chosen. A `target` reference
+    /// inside the mode's `effects` counts in this list, not the ability's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<TargetSpec>,
+    /// What this mode does on resolution, in order.
+    pub effects: Vec<Effect>,
 }
 
 /// A rule that applies while the source is where it applies from.

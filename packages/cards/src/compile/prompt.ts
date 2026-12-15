@@ -40,7 +40,7 @@ import type { CompileInput } from './source.js';
  * An edit you forget to bump for is still caught — the hash below moves — so
  * this is for the humans reading a diff of `data/cards/compiled/`.
  */
-export const PROMPT_REVISION = 2;
+export const PROMPT_REVISION = 3;
 
 /** How much of the hash the version carries; enough to tell revisions apart. */
 const HASH_LENGTH = 8;
@@ -59,9 +59,10 @@ export const PROMPT_DIR = join(import.meta.dirname, '..', '..', 'prompts');
  *
  * Read from the engine's own example directory rather than pasted into the
  * Markdown, so an example cannot drift from a card the engine actually loads.
- * Six, covering one shape each: a keyword creature, a targeted spell, an Aura's
- * statics, a spell that makes a token, a dies-trigger, and a trigger about the
- * card itself (`self: true`, the "this creature" most creatures print).
+ * One shape each: a keyword creature, a targeted spell, an Aura's statics, a
+ * spell that makes a token, a dies-trigger, a trigger about the card itself
+ * (`self: true`, the "this creature" most creatures print), and a modal spell
+ * whose modes each carry their own target.
  */
 const EXAMPLE_CARDS = [
   'serra-angel',
@@ -70,6 +71,7 @@ const EXAMPLE_CARDS = [
   'bake-into-a-pie',
   'vengeful-bloodwitch',
   'pulse-tracker',
+  'abrade',
 ] as const;
 
 /**

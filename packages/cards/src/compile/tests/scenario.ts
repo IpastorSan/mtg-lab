@@ -101,6 +101,8 @@ export interface Setup {
 export interface CastStep {
   readonly kind: 'cast';
   readonly card: string;
+  /** For a modal spell, the modes to choose, counting from 0. */
+  readonly modes?: readonly number[];
   readonly targets?: readonly string[];
   readonly x?: number;
   readonly kicked?: boolean;
@@ -112,6 +114,8 @@ export interface ActivateStep {
   readonly card: string;
   /** Which of the card's abilities, counting from 0. */
   readonly ability: number;
+  /** For a modal ability, the modes to choose, counting from 0. */
+  readonly modes?: readonly number[];
   readonly targets?: readonly string[];
 }
 

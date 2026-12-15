@@ -361,6 +361,11 @@ fn validate(pending: &Pending, decision: &Decision) -> Result<Action, EngineErro
             chosen_cards(&request.choices, &answer.ids, request.min, request.max)
                 .map(Action::Discard)
         }
+        // A mode answer is checked against the request alone, so a pilot can be
+        // told before it commits that it named a mode twice.
+        (DecisionRequest::ChooseMode(request), Decision::ChooseMode(answer)) => {
+            cast::modes_in(request, &answer.ids).map(|_| Action::Resume)
+        }
         // Every other kind was parked by a cast or by a frame, which is the only
         // code that knows what shape of answer it asked for.
         _ => Ok(Action::Resume),
