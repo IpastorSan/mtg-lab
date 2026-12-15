@@ -339,6 +339,14 @@ extension (the project not trusted, no `--approve`) records its tools as removed
 off in every later run. The extension re-activates its own tools on `session_start` for that reason;
 an extension's tools missing after a resume ("Tool … not found") is this.
 
+`search_cards` runs through `src/retrieval/` when Clef's credentials are there (the repo's
+`.env`): Clef reads the query and the open deck into filters (`useDeckContext`, default on) and
+orders the top 30 hits, shown as a `fit` column (`rerank: false` turns that off); without
+credentials it is the plain hybrid search with a one-line note. `get_card` adds "Pairs well with"
+from shared tribes, keywords and mechanic words. `mise exec -- pnpm -C packages/deckbuilder run eval`
+measures recall@10 on `eval/retrieval.json` with real Clef calls (a fraction of a cent); it is not
+part of `pnpm test`.
+
 The extension file is wiring only. The tools are plain functions in
 `packages/deckbuilder/src/tools/`, tested against the fixture pool, that return text plus details
 and answer every failure as a sentence rather than a throw. pi runs extensions from source, but the

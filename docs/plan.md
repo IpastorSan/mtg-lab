@@ -166,10 +166,13 @@ the same file who is playable.
 ## Package: deckbuilder (RAG + pi extension, TS)
 
 RAG, in order added: structured filters (colors, mana value, types, rarity, owned, legal,
-engine-supported via `support.json`); hybrid FTS5 + vector with reciprocal-rank fusion; query
-rewriting / HyDE; role tagging at index time (Opus, batched, cached: `removal:creature:instant`,
-`ramp`, `card-advantage`, `finisher`, archetype hints); re-ranking of the top 30 against deck and
-strategy; synergy graph from shared types/keywords/mechanics.
+engine-supported via `support.json`); hybrid FTS5 + vector with reciprocal-rank fusion; role
+tagging at index time (Clef, cached: 14 roles plus speed and archetype); intent classification in
+place of HyDE — there is no text-generating model on this machine, so Clef reads the ask and the
+open deck into the filters above (role, colours, mana value, type, owned) plus role boosts, in one
+call; re-ranking of the top 30 against the ask and the deck's summary, Clef yes/no questions in
+batches of ten, cached; synergy hints from shared tribes/keywords/mechanic words, no model.
+`packages/deckbuilder/src/retrieval/` holds the steps and `eval/` measures them (recall@10).
 
 Deck model `{name, format, main[], sideboard[], notes, strategy}` in `data/decks/built/<slug>.json`,
 export to Arena import text and to the mage-bench list form `"4 [SET:123] Name"`. Validation: 60
