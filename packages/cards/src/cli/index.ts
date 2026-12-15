@@ -11,6 +11,7 @@
 import { buildCommand } from './build.js';
 import { compileCommand } from './compile.js';
 import { coverageCommand } from './coverage.js';
+import { embedCommand } from './embed.js';
 import { evalCommand } from './eval.js';
 import { gapsCommand } from './gaps.js';
 import { importCollectionCommand } from './import-collection.js';
@@ -23,6 +24,7 @@ const COMMANDS: readonly CliCommand[] = [
   buildCommand,
   statsCommand,
   importCollectionCommand,
+  embedCommand,
   compileCommand,
   testCommand,
   coverageCommand,
