@@ -47,7 +47,7 @@
 
 import type { CardDef } from '@mtg-lab/engine-client';
 
-import type { Ability } from '../carddef.js';
+import type { Ability, Effect } from '../carddef.js';
 import type { CardPlacement, Expectation, PlayerSetup, Scenario, Step } from './scenario.js';
 
 /** One card the canonical board can be built out of, with what it is. */
@@ -505,9 +505,6 @@ function selectorBlocker(selector: {
     ? 'the target has to be more than a plain creature, which this board cannot promise'
     : null;
 }
-
-/** One effect of a spell's or an activated ability's resolution. */
-type Effect = Extract<Ability, { kind: 'spell' }>['effects'][number];
 
 /** The questions a resolution asks, answered, and what each answer assumed. */
 interface Answers {

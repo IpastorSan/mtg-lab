@@ -20,6 +20,9 @@ import type { CompileInput } from './source.js';
 /** An ability of a compiled card, as the generated types spell it. */
 export type Ability = CardDef['abilities'][number];
 
+/** One thing that happens as a spell or an ability resolves. */
+export type Effect = Extract<Ability, { kind: 'spell' }>['effects'][number];
+
 /** The printed half of a compiled card. */
 export type Printed = CardDef['printed'];
 

@@ -43,7 +43,8 @@ import type { CardReview, ScenarioRunner } from './tests/review.js';
 import { TestRun } from './tests/session.js';
 
 /** What ingest made of one card. `rejected` means it never reached the tests. */
-type IngestStatus = 'supported' | 'partial' | 'needs-review' | 'rejected';
+export const INGEST_STATUSES = ['supported', 'partial', 'needs-review', 'rejected'] as const;
+type IngestStatus = (typeof INGEST_STATUSES)[number];
 
 export interface IngestedCard {
   /** The card's directory name in the batch, `<slug>--<id8>`. */

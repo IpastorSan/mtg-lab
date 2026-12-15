@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 
 import { EngineClient, repoRoot, schemaBundle } from '@mtg-lab/engine-client';
 
-import { failed, ingestDir, type IngestedCard } from '../compile/ingest.js';
+import { INGEST_STATUSES, failed, ingestDir, type IngestedCard } from '../compile/ingest.js';
 import { BridgeRunner } from '../compile/tests/bridge.js';
 import { generatorWrong } from '../compile/tests/review.js';
 import { DB_OPTION, type CliCommand } from './command.js';
@@ -71,14 +71,6 @@ export const ingestCommand: CliCommand = {
   },
 };
 
-/** Every status, in the order the closing count names them. */
-const STATUSES: readonly IngestedCard['status'][] = [
-  'supported',
-  'partial',
-  'needs-review',
-  'rejected',
-];
-
 /**
  * One row per card — its status, then the first reason it is not done — and a
  * count by status, so `partial` (accepted, waiting on the engine) is never
@@ -91,7 +83,7 @@ export function render(results: readonly IngestedCard[]): string {
     const detail = detailOf(result);
     return `  ${result.dir.padEnd(width)}  ${result.status.padEnd(statusWidth)}  ${detail}`;
   });
-  const counts = STATUSES.map(
+  const counts = INGEST_STATUSES.map(
     (status) => `${String(results.filter((result) => result.status === status).length)} ${status}`,
   );
   return [...rows, '', `  ${counts.join(', ')}`].join('\n');

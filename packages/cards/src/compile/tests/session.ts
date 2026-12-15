@@ -43,6 +43,7 @@ import {
   generatorWrong,
   reviewAndRepair,
   runCanary,
+  uncommitted,
   type CardReview,
   type ReviewOutcome,
   type ScenarioRunner,
@@ -198,17 +199,11 @@ export class TestRun {
    * unanswered, a board it could not build) is not written: every committed
    * test has to hold on today's engine, and one that fails for the generator's
    * reasons would fail that gate without saying anything about the card. The
-   * review report still names it. Nor is one that fails on a line the card
-   * records as `unsupported` (`vocabulary-gap`): the card is `partial` and
-   * accepted, and its gap is in `support.json`, not in a test that cannot pass.
+   * review report still names it. Nor is a `vocabulary-gap` one (`uncommitted`).
    */
   #writeTests(outcome: ReviewOutcome): number {
     const dir = join(this.#options.root, TESTS_DIR);
-    const wrong = new Set(
-      outcome.review.failures
-        .filter((failure) => failure.kind === 'test-wrong' || failure.kind === 'vocabulary-gap')
-        .map((failure) => failure.test),
-    );
+    const wrong = uncommitted(outcome.review);
     const scenarios = outcome.scenarios.filter((scenario) => !wrong.has(scenario.name));
     const paths = generatedTestPaths(
       dir,

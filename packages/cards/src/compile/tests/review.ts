@@ -196,12 +196,25 @@ export function classify(result: ScenarioResult, engineBroken: string | null): F
 
 /**
  * The scenarios this package's generator wrote wrong — `test-wrong` failures —
- * by name. They say nothing about the card, so they are never committed, and
- * they are the generator's to-do list.
+ * by name. They say nothing about the card, and they are the generator's to-do
+ * list.
  */
 export function generatorWrong(review: CardReview): ReadonlySet<string> {
+  return failedAs(review, ['test-wrong']);
+}
+
+/**
+ * The scenarios never committed, by name: the generator's mistakes, and the
+ * ones that fail on a line the card records as `unsupported` — that card is
+ * `partial`, and its gap is in `support.json`, not in a test that cannot pass.
+ */
+export function uncommitted(review: CardReview): ReadonlySet<string> {
+  return failedAs(review, ['test-wrong', 'vocabulary-gap']);
+}
+
+function failedAs(review: CardReview, kinds: readonly FailureKind[]): ReadonlySet<string> {
   return new Set(
-    review.failures.filter((failure) => failure.kind === 'test-wrong').map((it) => it.test),
+    review.failures.filter((failure) => kinds.includes(failure.kind)).map((it) => it.test),
   );
 }
 
@@ -455,9 +468,7 @@ export async function reviewAndRepair(
  */
 export function reviewStatus(card: CardDef, failures: readonly ClassifiedFailure[]): ReviewStatus {
   if (failures.some((failure) => failure.kind === 'card-compile-wrong')) return 'needs-review';
-  return card.support.status === 'partial' || vocabularyGap(card).length > 0
-    ? 'partial'
-    : 'supported';
+  return card.abilities.some((ability) => ability.kind === 'unsupported') ? 'partial' : 'supported';
 }
 
 /**
