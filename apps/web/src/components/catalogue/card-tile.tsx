@@ -111,7 +111,7 @@ export function CardTile({
           <InDeckCount oracleId={card.oracleId} />
         </CardFooter>
         {ranks !== undefined && (
-          <CardFooter className="border-border mt-0 border-t border-dashed pt-1.5">
+          <CardFooter className="mt-0 pt-0">
             <HitRanksLine ranks={ranks} />
           </CardFooter>
         )}

@@ -15,11 +15,11 @@ import {
 } from '@/components/ui/select';
 import { Toggle } from '@/components/ui/toggle';
 import { defaultDirection, SORT_OPTIONS } from '@/lib/catalogue-params';
+import type { RankedMode } from '@/lib/search';
 import type { CardSortKey } from '@mtg-lab/cards';
-import type { SearchMode } from '@mtg-lab/cards/search';
 
 /** What the mode badge says when you point at it. */
-const MODE_TITLES: Readonly<Record<Exclude<SearchMode, 'filter'>, string>> = {
+const MODE_TITLES: Readonly<Record<RankedMode, string>> = {
   hybrid: 'Ranked by words (BM25) and meaning (vectors), fused',
   text: 'Ranked by words alone: the pool has no vectors yet (pnpm cards build --embed)',
 };
@@ -49,7 +49,7 @@ export function ResultsToolbar({
   page: number;
   pageCount: number;
   /** Which search answered, or `null` for a plain listing. */
-  mode: Exclude<SearchMode, 'filter'> | null;
+  mode: RankedMode | null;
 }) {
   const { params, update } = useCatalogueParams();
   const options = SORT_OPTIONS.filter((option) => option.key !== 'relevance' || params.text !== '');

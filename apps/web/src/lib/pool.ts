@@ -55,6 +55,7 @@ function poolPath(): string {
 const handle = globalThis as typeof globalThis & {
   __mtgLabPool?: DatabaseSync;
   __mtgLabSearchPool?: DatabaseSync;
+  __mtgLabSearches?: Map<string, Promise<SearchResult>>;
   __mtgLabFacets?: FacetCounts;
   __mtgLabDeckPool?: CardPool;
 };
@@ -75,12 +76,33 @@ function searchDb(): DatabaseSync {
   return handle.__mtgLabSearchPool;
 }
 
+/** How many recent searches are kept. A handful: paging and opening cards revisit the last one. */
+const SEARCHES_KEPT = 16;
+
 /**
  * Hybrid search — the filter, then BM25 and kNN fused by rank. On a pool with
  * no vectors yet it answers on words alone and its `mode` says `text`.
+ *
+ * Recent answers are kept, by query and filter: turning a page, opening a card
+ * or toggling the ranks re-renders the page with the same search, and each
+ * would otherwise embed the query and scan the vectors again for hits it
+ * already has. The pool cannot change under them for the reason the facets
+ * cannot. A search that fails is forgotten, so a reload tries again.
  */
 export function searchPool(options: SearchOptions): Promise<SearchResult> {
-  return searchCards(searchDb(), options);
+  const searches = (handle.__mtgLabSearches ??= new Map<string, Promise<SearchResult>>());
+  const key = JSON.stringify([options.query, options.filter, options.poolFilter, options.limit]);
+
+  let search = searches.get(key);
+  if (search === undefined) {
+    search = searchCards(searchDb(), options);
+    void search.catch(() => searches.delete(key));
+    if (searches.size >= SEARCHES_KEPT) searches.delete(searches.keys().next().value ?? '');
+  } else {
+    searches.delete(key); // re-inserted below, as the most recent
+  }
+  searches.set(key, search);
+  return search;
 }
 
 /** One page of the catalogue grid. */

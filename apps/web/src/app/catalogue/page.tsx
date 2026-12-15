@@ -41,7 +41,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const simulatable = simulatableOracleIds();
 
   let results: CatalogueResults | null = null;
-  let failure: string | null = null;
+  let failure = '';
   try {
     results = await catalogueResults(params, simulatable);
   } catch (error) {
@@ -52,6 +52,28 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const card = params.card === null ? null : queryCard(params.card);
   const mode = results?.mode ?? null;
   const cardRanks = card === null ? undefined : results?.ranks.get(card.oracleId);
+
+  let notice: React.ReactNode = null;
+  if (results === null) {
+    notice = (
+      <EmptyResults
+        failed
+        title="The search did not run"
+        hint="Rebuild the pool with pnpm cards build --embed, then reload — or clear the search to list the pool."
+        detail={failure}
+      />
+    );
+  } else if (results.cards.length === 0) {
+    notice =
+      params.text === '' ? (
+        <EmptyResults />
+      ) : (
+        <EmptyResults
+          title={`Nothing in the pool matches “${params.text}”`}
+          hint="Say it in other words, or widen a filter."
+        />
+      );
+  }
 
   /* A fragment: the row these sit in, and the deck panel at its end, are the
      layout's, so the panel keeps its state while the filters change. */
@@ -69,23 +91,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
           mode={mode}
         />
 
-        {results === null ? (
-          <EmptyResults
-            failed
-            title="The search did not run"
-            hint="Rebuild the pool with pnpm cards build --embed, then reload — or clear the search to list the pool."
-            {...(failure === null ? {} : { detail: failure })}
-          />
-        ) : results.cards.length === 0 ? (
-          params.text === '' ? (
-            <EmptyResults />
-          ) : (
-            <EmptyResults
-              title={`Nothing in the pool matches “${params.text}”`}
-              hint="Say it in other words, or widen a filter."
-            />
-          )
-        ) : (
+        {notice ?? (
           /* One grid, two ways to size it, and `<html data-view>` picks before
              the first paint — which is why nothing here has to know which.
              268px is four lines of rules text at 13px, the real constraint on
@@ -96,7 +102,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
             data-testid="card-grid"
             className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,268px),1fr))] gap-3.5 art:grid-cols-[repeat(auto-fill,minmax(max(10.5rem,100%/8),1fr))]"
           >
-            {results.cards.map((summary) => (
+            {results?.cards.map((summary) => (
               <li key={summary.oracleId} className="min-w-0">
                 <CardTile
                   card={summary}
@@ -115,9 +121,8 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
         card={card}
         deckCard={card === null ? null : deckCard(card.oracleId)}
         matched={
-          cardRanks === undefined || mode === null ? null : (
-            <HitRanksDetail ranks={cardRanks} mode={mode} />
-          )
+          cardRanks !== undefined &&
+          mode !== null && <HitRanksDetail ranks={cardRanks} mode={mode} />
         }
       />
     </>

@@ -30,7 +30,6 @@ import type {
   SortDirection,
 } from '@mtg-lab/cards/options';
 import type { CardFilter } from '@mtg-lab/cards';
-import type { CardFilter as SearchFilter } from '@mtg-lab/cards/search';
 
 import { DEFAULT_VIEW, isView, VIEW_PARAM, type CardView } from '@/lib/view';
 
@@ -300,31 +299,6 @@ export function toCardFilter(params: CatalogueParams, simulatable: readonly stri
     ...(params.roles.length > 0 ? { tags: params.roles } : {}),
     ownedOnly: params.ownedOnly,
     standardOnly: params.standardOnly,
-    ...(params.simulatableOnly ? { oracleIds: simulatable } : {}),
-  };
-}
-
-/**
- * The same state in the search's vocabulary, which is the deck builder's: so a
- * colour pill keeps meaning "shares this colour" rather than "fits a deck of
- * it", and Universes Beyond is let in, because the catalogue shows the whole
- * pool and only the benchmark leaves it out.
- */
-export function toSearchFilter(
-  params: CatalogueParams,
-  simulatable: readonly string[],
-): SearchFilter {
-  return {
-    colors: params.colors,
-    colorMatch: 'any',
-    ...(params.manaValueMin !== null ? { minManaValue: params.manaValueMin } : {}),
-    ...(params.manaValueMax !== null ? { maxManaValue: params.manaValueMax } : {}),
-    types: params.types,
-    rarity: params.rarities,
-    ...(params.roles.length > 0 ? { roles: params.roles } : {}),
-    ownedOnly: params.ownedOnly,
-    legalStandard: params.standardOnly,
-    excludeUb: false,
     ...(params.simulatableOnly ? { oracleIds: simulatable } : {}),
   };
 }
