@@ -12,6 +12,10 @@
  * a hash of the card's text *and* the questions, so a rerun — or a run after
  * `cards build`, which drops every tag with its card — costs nothing, and
  * rewording a question re-asks only what it changed.
+ *
+ * The text is `cardDocument`, the same one the card is embedded as, on purpose:
+ * both describe the card the same way. The price of that is that changing the
+ * embedding document re-asks Clef for the whole pool (about $0.25).
  */
 
 import { createHash } from 'node:crypto';
@@ -20,8 +24,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
-import { str } from '../db/rows.js';
-import { inTransaction } from '../search/build.js';
+import { num, str } from '../db/rows.js';
+import { inTransaction } from '../db/transaction.js';
 import { cardDocument } from '../search/embed.js';
 import type { Answer, Classifier, Question, Usage } from './clef.js';
 
@@ -30,6 +34,9 @@ export const TAG_SOURCE = 'clef';
 
 /** The lowest probability at which a role is kept. */
 export const ROLE_THRESHOLD = 0.5;
+
+/** Calls in flight at once; the client's own pacing still caps the rate. */
+const CONCURRENCY = 8;
 
 export const DEFAULT_TAG_CACHE_DIR = join(homedir(), '.cache', 'mtg-lab', 'tags');
 
@@ -141,7 +148,7 @@ export function tagsFromAnswers(answers: Readonly<Record<string, Answer>>): Card
   return tags;
 }
 
-/** What one cache file holds. */
+/** What one cache file holds; `state` and `usage` are kept to read a file by eye. */
 interface CachedAnswers {
   readonly state: string;
   readonly answers: Readonly<Record<string, Answer>>;
@@ -159,8 +166,6 @@ export interface TagPoolOptions {
   /** Ask again even when the cache has the answer. */
   readonly force?: boolean;
   readonly cacheDir?: string;
-  /** Calls in flight at once; the client's own pacing still caps the rate. */
-  readonly concurrency?: number;
   /** Progress milestones. Silent by default. */
   readonly log?: (message: string) => void;
 }
@@ -230,7 +235,7 @@ export async function tagPool(db: DatabaseSync, options: TagPoolOptions): Promis
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.max(1, options.concurrency ?? 8) }, worker));
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
   writeTags(db, answered);
 
@@ -296,7 +301,7 @@ function tagCounts(db: DatabaseSync): Record<string, number> {
          GROUP BY tag ORDER BY n DESC, tag`,
       )
       .all(TAG_SOURCE)
-      .map((row) => [str(row, 'tag'), Number(row['n'])]),
+      .map((row) => [str(row, 'tag'), num(row, 'n')]),
   );
 }
 

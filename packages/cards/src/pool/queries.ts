@@ -207,7 +207,8 @@ const SUMMARY_COLUMNS = `
   c.scryfall_id, COALESCE(o.owned_total, 0) AS owned`;
 
 /** `?, ?, ?` for a list of bound values. */
-function placeholders(count: number): string {
+/** `?, ?, ?` for `count` bound values. */
+export function placeholders(count: number): string {
   return new Array(count).fill('?').join(', ');
 }
 

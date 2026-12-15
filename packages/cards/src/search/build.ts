@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { str } from '../db/rows.js';
+import { inTransaction } from '../db/transaction.js';
 import { cardDocument, createEmbedder, DEFAULT_EMBED_MODEL, type Embedder } from './embed.js';
 import { VecWriter } from './vec.js';
 
@@ -141,16 +142,4 @@ export async function embedPool(
     removed,
     durationMs: Date.now() - startedAt,
   };
-}
-
-/** Run `write` in one transaction, rolled back if it throws. */
-export function inTransaction(db: DatabaseSync, write: () => void): void {
-  db.exec('BEGIN');
-  try {
-    write();
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
 }

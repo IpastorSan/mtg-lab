@@ -23,6 +23,10 @@ import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseEnv } from 'node:util';
 
+import type { HttpResponse } from '../scryfall/client.js';
+
+export type { HttpResponse };
+
 export const DEFAULT_CLEF_MODEL = 'clef-flash';
 
 /** Workers AI's price for clef-flash, in US dollars per million input tokens. */
@@ -95,15 +99,6 @@ export interface Classification {
 /** Anything that answers questions about a text. `ClefClient` is the real one. */
 export interface Classifier {
   classify(state: string, questions: Readonly<Record<string, Question>>): Promise<Classification>;
-}
-
-/** The slice of `Response` the client reads, so a test can hand in a plain object. */
-export interface HttpResponse {
-  readonly ok: boolean;
-  readonly status: number;
-  readonly statusText: string;
-  readonly headers: { get(name: string): string | null };
-  text(): Promise<string>;
 }
 
 export type FetchLike = (
@@ -195,13 +190,15 @@ export class ClefClient implements Classifier {
       this.#warn(
         `  ${String(response.status)} from Clef, waiting ${String(Math.round(backoffMs / 1000))}s…`,
       );
-      await delay(backoffMs);
+      // Park every request, not just this one — the others would only meet the
+      // same limit. The retry waits for its slot like any other request.
+      this.#nextSlotAt = Math.max(this.#nextSlotAt, Date.now() + backoffMs);
     }
     throw new Error(`Clef -> gave up after ${String(MAX_ATTEMPTS)} attempts`);
   }
 
   /** What `usage` costs at this client's price. */
-  costOf(usage: Usage): number {
+  #costOf(usage: Usage): number {
     return (usage.inputTokens * this.#usdPerMillionInput) / 1_000_000;
   }
 
@@ -225,7 +222,7 @@ export class ClefClient implements Classifier {
       inputTokens: envelope.result?.usage?.input_tokens ?? 0,
       outputTokens: envelope.result?.usage?.output_tokens ?? 0,
     };
-    return { answers, usage, costUsd: this.costOf(usage) };
+    return { answers, usage, costUsd: this.#costOf(usage) };
   }
 }
 

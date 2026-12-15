@@ -8,6 +8,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 import { str } from '../db/rows.js';
+import { placeholders } from '../pool/queries.js';
 import { ROLES, TAG_SOURCE, type Role } from './tagger.js';
 
 export const LABELLED: Readonly<Record<string, readonly Role[]>> = {
@@ -114,7 +115,7 @@ export function labelledPredictions(db: DatabaseSync): Map<string, Set<string>> 
   const rows = db
     .prepare(
       `SELECT c.name, t.tag FROM cards c JOIN card_tags t ON t.oracle_id = c.oracle_id
-       WHERE t.source = ? AND c.name IN (${names.map(() => '?').join(', ')})`,
+       WHERE t.source = ? AND c.name IN (${placeholders(names.length)})`,
     )
     .all(TAG_SOURCE, ...names);
   const predicted = new Map<string, Set<string>>();

@@ -30,7 +30,11 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-/** Bumped whenever the statements below change shape. Stored in `meta`. */
+/**
+ * Bumped whenever the statements below change shape, except for a nullable
+ * column added at the end of a table, which `migrate` adds in place. Stored in
+ * `meta`.
+ */
 export const SCHEMA_VERSION = 3;
 
 /** Where the pool database lives, relative to the repo root. */
