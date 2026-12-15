@@ -1,0 +1,32 @@
+{
+  "name": "Spinner of Souls has the characteristics it prints",
+  "card": "6883e79e-0b4f-4fb8-aee3-a3905246a408",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "6883e79e-0b4f-4fb8-aee3-a3905246a408",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 4,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "reach"
+      }
+    }
+  ]
+}

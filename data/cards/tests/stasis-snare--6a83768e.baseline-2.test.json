@@ -1,0 +1,26 @@
+{
+  "name": "Stasis Snare has the characteristics it prints",
+  "card": "6a83768e-672e-4fec-8931-853f5e96d43d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "6a83768e-672e-4fec-8931-853f5e96d43d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flash"
+      }
+    }
+  ]
+}

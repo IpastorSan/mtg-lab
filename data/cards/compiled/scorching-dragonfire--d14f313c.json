@@ -1,0 +1,97 @@
+{
+  "key": "d14f313c-fea6-49c4-8197-5b74ee584a6b",
+  "name": "Scorching Dragonfire",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.",
+      "reason": "ObjectSelector cannot say \"creature or planeswalker\" (fields only conjoin), and no effect sets up a replacement on a target for the rest of the turn",
+      "proposal": {
+        "name": "createReplacement",
+        "description": "An effect that sets up a replacement on a named object for a duration (\"if that creature would die this turn, exile it instead\"), plus an anyOf selector field for \"creature or planeswalker\".",
+        "exampleParams": {
+          "targets": [
+            {
+              "kind": "object",
+              "selector": {
+                "anyOf": [
+                  {
+                    "types": [
+                      "creature"
+                    ]
+                  },
+                  {
+                    "types": [
+                      "planeswalker"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "dealDamage",
+              "target": {
+                "kind": "target",
+                "index": 0
+              },
+              "amount": {
+                "kind": "const",
+                "value": 3
+              }
+            },
+            {
+              "kind": "createReplacement",
+              "duration": "thisTurn",
+              "event": {
+                "kind": "wouldDie",
+                "object": {
+                  "is": {
+                    "kind": "target",
+                    "index": 0
+                  }
+                }
+              },
+              "replaceWith": {
+                "kind": "effects",
+                "effects": [
+                  {
+                    "kind": "exile",
+                    "target": {
+                      "kind": "target",
+                      "index": 0
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.: ObjectSelector cannot say \"creature or planeswalker\" (fields only conjoin), and no effect sets up a replacement on a target for the rest of the turn"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "0b7d4e39142e11c16b5b8441b7eab59ec247f7a8a45784fae332d512baad248b"
+  }
+}

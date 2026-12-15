@@ -1,0 +1,106 @@
+{
+  "key": "1729c6f2-2452-4fbc-a1bc-3e625f2ad8e1",
+  "name": "Sun-Blessed Healer",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Human Cleric",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Kicker {1}{W} (You may pay an additional {1}{W} as you cast this spell.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nWhen this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.",
+    "manaCost": "{1}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Human",
+      "Cleric"
+    ],
+    "power": "3",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Kicker {1}{W}",
+      "keyword": {
+        "kind": "kicker",
+        "cost": [
+          {
+            "kind": "mana",
+            "mana": "{1}{W}"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "Lifelink",
+      "keyword": {
+        "kind": "lifelink"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.",
+      "reason": "ObjectSelector cannot say \"nonland permanent card\": no type exclusion and no permanent-type disjunction",
+      "proposal": {
+        "name": "excludingTypes",
+        "description": "ObjectSelector field listing card types the object must not have (\"nonland\"), plus a `permanent: true` field matching artifact, creature, enchantment, land, planeswalker or battle cards.",
+        "exampleParams": {
+          "on": {
+            "kind": "entersBattlefield",
+            "object": {
+              "self": true
+            }
+          },
+          "interveningIf": {
+            "kind": "wasKicked"
+          },
+          "targets": [
+            {
+              "kind": "object",
+              "selector": {
+                "zone": "graveyard",
+                "controller": {
+                  "kind": "you"
+                },
+                "permanent": true,
+                "excludingTypes": [
+                  "land"
+                ],
+                "manaValue": {
+                  "op": "le",
+                  "value": {
+                    "kind": "const",
+                    "value": 2
+                  }
+                }
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "putOntoBattlefield",
+              "target": {
+                "kind": "target",
+                "index": 0
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.: ObjectSelector cannot say \"nonland permanent card\": no type exclusion and no permanent-type disjunction"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "504fdc9a60b88aa2652bb23de5007781f560045297018c1035aaec42646a06d6"
+  }
+}

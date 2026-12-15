@@ -1,0 +1,64 @@
+{
+  "name": "Snakeskin Veil is cast for its printed cost and resolves",
+  "card": "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "mine"
+          },
+          {
+            "card": "95e94dea-5ac0-4d6f-adec-ca147aee861f"
+          },
+          {
+            "card": "17ce2c17-b69b-4ebf-9c3c-c64e771af101"
+          },
+          {
+            "card": "6a381121-9134-489c-8c7e-44be1936b0e2"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card",
+      "targets": [
+        "mine"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

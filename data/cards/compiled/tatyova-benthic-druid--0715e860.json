@@ -1,0 +1,73 @@
+{
+  "key": "0715e860-3b3b-4331-9718-207973e94fee",
+  "name": "Tatyova, Benthic Druid",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Legendary Creature — Merfolk Druid",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Landfall — Whenever a land you control enters, you gain 1 life and draw a card.",
+    "manaCost": "{3}{G}{U}",
+    "colors": [
+      "G",
+      "U"
+    ],
+    "subtypes": [
+      "Merfolk",
+      "Druid"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "3",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Landfall — Whenever a land you control enters, you gain 1 life and draw a card.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "land"
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        },
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "f2ff9a462ac1a6ae2dfc262a2e1792f2e5f08630384f300cf6075d154c6fc4b4"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "key": "39cae244-96e1-4ea3-899a-3aa871cca31c",
+  "name": "Slumbering Cerberus",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Dog",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "This creature doesn't untap during your untap step.\nMorbid — At the beginning of each end step, if a creature died this turn, untap this creature.",
+    "manaCost": "{1}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Dog"
+    ],
+    "power": "4",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "This creature doesn't untap during your untap step.",
+      "reason": "no static effect stops a permanent untapping during its controller's untap step",
+      "proposal": {
+        "name": "doesntUntap",
+        "description": "StaticEffect: the affected permanents don't untap during their controller's untap step (CR 502.3).",
+        "exampleParams": {
+          "kind": "static",
+          "effect": {
+            "kind": "doesntUntap",
+            "affects": {
+              "kind": "object",
+              "object": {
+                "kind": "self"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Morbid — At the beginning of each end step, if a creature died this turn, untap this creature.",
+      "on": {
+        "kind": "phaseStep",
+        "step": "endStep",
+        "whose": {
+          "kind": "eachPlayer"
+        }
+      },
+      "interveningIf": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "dies",
+          "object": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "untap",
+          "target": {
+            "kind": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "This creature doesn't untap during your untap step.: no static effect stops a permanent untapping during its controller's untap step"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "c3cdc129709f52b94666a0edbbddc7c7bfa77e5f19d6cdd826c6889093b5088c"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Searslicer Goblin has the characteristics it prints",
+  "card": "86ec0b56-497f-481c-a03a-c4e64e8e7404",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "86ec0b56-497f-481c-a03a-c4e64e8e7404",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 1
+    }
+  ]
+}

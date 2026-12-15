@@ -1,0 +1,70 @@
+{
+  "key": "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8",
+  "name": "Snakeskin Veil",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)",
+    "manaCost": "{G}",
+    "colors": [
+      "G"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          },
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        },
+        {
+          "kind": "gainKeyword",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "keywords": [
+            {
+              "kind": "hexproof"
+            }
+          ],
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "184b4ae4469506f37801c94ca945998539177767c6ee226917d06b044c9e00a6"
+  }
+}

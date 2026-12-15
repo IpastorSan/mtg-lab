@@ -1,0 +1,25 @@
+{
+  "name": "Scavenging Ooze has the characteristics it prints",
+  "card": "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

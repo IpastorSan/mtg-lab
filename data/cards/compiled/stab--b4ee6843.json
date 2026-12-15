@@ -1,0 +1,58 @@
+{
+  "key": "b4ee6843-bb79-4665-9763-83f656863dc5",
+  "name": "Stab",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Target creature gets -2/-2 until end of turn.",
+    "manaCost": "{B}",
+    "colors": [
+      "B"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Target creature gets -2/-2 until end of turn.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "pumpPt",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "power": {
+            "kind": "const",
+            "value": -2
+          },
+          "toughness": {
+            "kind": "const",
+            "value": -2
+          },
+          "duration": "endOfTurn"
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "c48714512ca4cff2153a0281c98678372ac729d564e2822c215ab188c28cc85a"
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "key": "206539a6-0e60-4986-bc57-c2b89e08b9f2",
+  "name": "Siege Dragon",
+  "printed": {
+    "manaValue": 7,
+    "typeLine": "Creature — Dragon",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nWhen this creature enters, destroy all Walls your opponents control.\nWhenever this creature attacks, if defending player controls no Walls, it deals 2 damage to each creature without flying that player controls.",
+    "manaCost": "{5}{R}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Dragon"
+    ],
+    "power": "5",
+    "toughness": "5"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, destroy all Walls your opponents control.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "forEach",
+          "bind": "wall",
+          "selector": {
+            "subtypes": [
+              "Wall"
+            ],
+            "controller": {
+              "kind": "opponent"
+            }
+          },
+          "effects": [
+            {
+              "kind": "destroy",
+              "target": {
+                "kind": "var",
+                "name": "wall"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "Whenever this creature attacks, if defending player controls no Walls, it deals 2 damage to each creature without flying that player controls.",
+      "reason": "ObjectSelector cannot exclude a keyword (\"creature without flying\")",
+      "proposal": {
+        "name": "excludingKeywords",
+        "description": "ObjectSelector field listing keywords the object must not have, for \"without flying\" and the like.",
+        "exampleParams": {
+          "on": {
+            "kind": "attacks",
+            "object": {
+              "self": true
+            }
+          },
+          "interveningIf": {
+            "kind": "not",
+            "condition": {
+              "kind": "exists",
+              "selector": {
+                "subtypes": [
+                  "Wall"
+                ],
+                "controller": {
+                  "kind": "opponent"
+                }
+              }
+            }
+          },
+          "effects": [
+            {
+              "kind": "forEach",
+              "bind": "c",
+              "selector": {
+                "types": [
+                  "creature"
+                ],
+                "controller": {
+                  "kind": "opponent"
+                },
+                "excludingKeywords": [
+                  {
+                    "kind": "flying"
+                  }
+                ]
+              },
+              "effects": [
+                {
+                  "kind": "dealDamage",
+                  "target": {
+                    "kind": "var",
+                    "name": "c"
+                  },
+                  "amount": {
+                    "kind": "const",
+                    "value": 2
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Whenever this creature attacks, if defending player controls no Walls, it deals 2 damage to each creature without flying that player controls.: ObjectSelector cannot exclude a keyword (\"creature without flying\")"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "78e2e77a1ddf2929eca3e59b98e05371851663e69f88a1740723ceee0675f59a"
+  }
+}

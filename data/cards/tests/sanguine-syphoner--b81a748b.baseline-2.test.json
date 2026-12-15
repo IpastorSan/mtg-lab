@@ -1,0 +1,25 @@
+{
+  "name": "Sanguine Syphoner has the characteristics it prints",
+  "card": "b81a748b-f7a6-4ec4-8b18-40a1819745f6",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "b81a748b-f7a6-4ec4-8b18-40a1819745f6",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 3
+    }
+  ]
+}
