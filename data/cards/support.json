@@ -60,7 +60,7 @@
     "name": "Sun-Blessed Healer",
     "status": "partial",
     "reasons": [
-      "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.: ObjectSelector cannot say \"nonland permanent card\": no type exclusion and no permanent-type disjunction"
+      "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.: the target is expressible (excludingTypes land, instant and sorcery, in the graveyard), but wasKicked is only known to the spell while it resolves; the permanent it becomes, and so its enters trigger, has no memory of being kicked"
     ]
   },
   "1734e777-d34a-4526-ae24-ef034f147cc5": {
@@ -660,7 +660,7 @@
     "name": "Fiendish Panda",
     "status": "partial",
     "reasons": [
-      "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.: an ObjectSelector cannot exclude a subtype (\"non-Bear\")"
+      "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.: non-Bear is expressible (excludingSubtypes), but 'this creature's power' is its power as it died, with the +1/+1 counters its other ability puts on it; the engine keeps no last-known snapshot and would read the printed power from the graveyard"
     ]
   },
   "b81a748b-f7a6-4ec4-8b18-40a1819745f6": {

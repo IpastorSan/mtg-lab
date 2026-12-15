@@ -43,11 +43,12 @@
     {
       "kind": "unsupported",
       "text": "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.",
-      "reason": "ObjectSelector cannot say \"nonland permanent card\": no type exclusion and no permanent-type disjunction",
+      "reason": "the target is expressible (excludingTypes land, instant and sorcery, in the graveyard), but wasKicked is only known to the spell while it resolves; the permanent it becomes, and so its enters trigger, has no memory of being kicked",
       "proposal": {
-        "name": "excludingTypes",
-        "description": "ObjectSelector field listing card types the object must not have (\"nonland\"), plus a `permanent: true` field matching artifact, creature, enchantment, land, planeswalker or battle cards.",
+        "name": "kickedPermanent",
+        "description": "Carry 'was kicked' from a permanent spell onto the permanent it becomes, so an enters trigger's wasKicked condition can read it (CR 702.33d).",
         "exampleParams": {
+          "kind": "triggered",
           "on": {
             "kind": "entersBattlefield",
             "object": {
@@ -65,9 +66,10 @@
                 "controller": {
                   "kind": "you"
                 },
-                "permanent": true,
                 "excludingTypes": [
-                  "land"
+                  "land",
+                  "instant",
+                  "sorcery"
                 ],
                 "manaValue": {
                   "op": "le",
@@ -95,11 +97,11 @@
   "support": {
     "status": "partial",
     "reasons": [
-      "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.: ObjectSelector cannot say \"nonland permanent card\": no type exclusion and no permanent-type disjunction"
+      "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.: the target is expressible (excludingTypes land, instant and sorcery, in the graveyard), but wasKicked is only known to the spell while it resolves; the permanent it becomes, and so its enters trigger, has no memory of being kicked"
     ]
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-e16ea798",
     "schemaVersion": 2,
     "sourceHash": "504fdc9a60b88aa2652bb23de5007781f560045297018c1035aaec42646a06d6"
   }

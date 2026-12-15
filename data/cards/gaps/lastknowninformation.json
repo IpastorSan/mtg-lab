@@ -3,52 +3,56 @@
   "name": "lastKnownInformation",
   "description": "A snapshot of an object's characteristics as it last existed on the battlefield, read by powerOf/toughnessOf and by dealDamage's source once the object has moved.",
   "exampleParams": {
-    "kind": "activated",
-    "costs": [
-      {
-        "kind": "mana",
-        "mana": "{R}"
-      },
-      {
-        "kind": "sacrificeSelf"
+    "kind": "triggered",
+    "on": {
+      "kind": "dies",
+      "object": {
+        "self": true
       }
-    ],
+    },
     "targets": [
       {
         "kind": "object",
         "selector": {
-          "anyOf": [
-            {
-              "types": [
-                "creature"
-              ]
-            },
-            {
-              "types": [
-                "planeswalker"
-              ]
+          "zone": "graveyard",
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ],
+          "excludingSubtypes": [
+            "Bear"
+          ],
+          "other": true,
+          "manaValue": {
+            "op": "le",
+            "value": {
+              "kind": "powerOf",
+              "object": {
+                "kind": "self"
+              }
             }
-          ]
+          }
         }
       }
     ],
     "effects": [
       {
-        "kind": "dealDamage",
+        "kind": "putOntoBattlefield",
         "target": {
           "kind": "target",
           "index": 0
-        },
-        "amount": {
-          "kind": "powerOf",
-          "object": {
-            "kind": "self"
-          }
         }
       }
     ]
   },
   "cards": [
+    {
+      "name": "Fiendish Panda",
+      "key": "b5d64271-4478-4c55-8c71-ba8f02b47fac",
+      "text": "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield."
+    },
     {
       "name": "Heartfire Immolator",
       "key": "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0",
@@ -56,6 +60,7 @@
     }
   ],
   "reasons": [
-    "its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2"
+    "its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2",
+    "non-Bear is expressible (excludingSubtypes), but 'this creature's power' is its power as it died, with the +1/+1 counters its other ability puts on it; the engine keeps no last-known snapshot and would read the printed power from the graveyard"
   ]
 }
