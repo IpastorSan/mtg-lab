@@ -9,7 +9,7 @@ import { getCard, type CardDetail } from '@mtg-lab/cards';
 import { deckColors, type Deck } from '../deck.js';
 import type { CardFacts } from '../pool.js';
 import { pairsWellWith, synergyIndex, type Pairing } from '../retrieval/synergy.js';
-import { simulatable, type ToolContext } from './context.js';
+import { simCell, simulatable, type ToolContext } from './context.js';
 import { resolveCard } from './resolve.js';
 import { failure, ok, type ToolOutput } from './result.js';
 
@@ -42,7 +42,7 @@ function formatCard(details: CardDetails): string {
   return [
     ...faces,
     ...(pt === null ? [] : [pt]),
-    `${owned} · Standard: ${details.legality} · sim: ${details.simulatable}`,
+    `${owned} · Standard: ${details.legality} · sim: ${simCell(details.simulatable)}`,
     ...(details.pairs.length === 0
       ? []
       : [

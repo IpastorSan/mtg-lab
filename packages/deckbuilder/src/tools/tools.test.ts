@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,6 +16,7 @@ import {
   getCardTool,
   guarded,
   latestDeck,
+  liveSupport,
   parseColors,
   parseTypes,
   poolDbPath,
@@ -111,7 +112,7 @@ describe('search_cards', () => {
     expect(burn.text).toContain('Shock | {R} | Instant | 2 | supported');
   });
 
-  it('shows the wildcard and "not compiled yet" for an unowned, uncompiled card', async () => {
+  it('shows the wildcard and "not simulatable yet" for an unowned, uncompiled card', async () => {
     const result = await searchCardsTool(ctx, { query: 'angel' });
     expect(result.details?.hits[0]).toMatchObject({
       name: 'Serra Angel',
@@ -120,8 +121,9 @@ describe('search_cards', () => {
       simulatable: 'not compiled yet',
     });
     expect(result.text).toContain(
-      'Serra Angel | {3}{W}{W} | Creature — Angel | 0 (common wc) | not compiled yet',
+      'Serra Angel | {3}{W}{W} | Creature — Angel | 0 (common wc) | not simulatable yet (not compiled yet)',
     );
+    expect(result.text).toMatch(/\n\d+ of these are not simulatable yet: simulate_deck plays/);
   });
 
   it('answers a bad filter, once guarded as the extension runs it, with a sentence', async () => {
@@ -349,5 +351,29 @@ describe('finding the pool', () => {
     expect(poolDbPath(cwd, { MTG_LAB_POOL_DB: '../pool.db' })).toBe(join(root, 'a', 'pool.db'));
     expect(findUp(cwd, 'nowhere.json')).toBeNull();
     expect(() => poolDbPath(tmpdir(), {})).toThrow(/run `pnpm cards build`/);
+  });
+});
+
+describe('support.json in a session', () => {
+  it('is read again when the file changes, and is empty when there is none', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'deckbuilder-support-')), 'support.json');
+    const support = liveSupport(path);
+    expect(support()).toEqual({});
+    writeFileSync(path, JSON.stringify({ a: { name: 'A', status: 'partial' } }));
+    expect(support()['a']?.status).toBe('partial');
+    writeFileSync(path, JSON.stringify({ a: { name: 'A', status: 'supported' } }));
+    utimesSync(path, new Date(), new Date(Date.now() + 1000));
+    expect(support()['a']?.status).toBe('supported');
+    expect(liveSupport(null)()).toEqual({});
+  });
+
+  it('says "not simulatable yet" on a card that is only partly supported', () => {
+    const partial = {
+      ...ctx,
+      support: { [ref('Shock').oracleId]: { name: 'Shock', status: 'partial' as const } },
+    };
+    expect(getCardTool(partial, { name: 'shock' }).text).toContain(
+      'sim: not simulatable yet (partial)',
+    );
   });
 });

@@ -16,7 +16,7 @@ import type { CardFilter, SearchMode } from '@mtg-lab/cards/search';
 import { COLORS, type Color, type Deck } from '../deck.js';
 import { deckContextOf } from '../retrieval/deck.js';
 import { retrieve } from '../retrieval/retrieve.js';
-import { simulatable, type ToolContext } from './context.js';
+import { simCell, simulatable, type ToolContext } from './context.js';
 import { ok, type ToolOutput } from './result.js';
 
 export interface SearchParams {
@@ -171,14 +171,22 @@ function formatSearch(details: SearchDetails): string {
       row.manaCost === '' ? '-' : row.manaCost,
       row.typeLine,
       ownedCell(row),
-      row.simulatable,
+      simCell(row.simulatable),
       brief(row.oracleText),
     ]
       .join(' | ')
       .trimEnd(),
   );
   const columns = `${details.reranked ? 'fit | ' : ''}name | cost | type | owned | sim | text`;
-  return [head, ...note, columns, ...rows].join('\n');
+  const unsimulated = details.hits.filter((row) => row.simulatable !== 'supported').length;
+  const footer =
+    unsimulated === 0
+      ? []
+      : [
+          `${String(unsimulated)} of these are not simulatable yet: simulate_deck plays a deck ` +
+            'without them. compile_missing_cards says what each one in the deck needs.',
+        ];
+  return [head, ...note, columns, ...rows, ...footer].join('\n');
 }
 
 /** Clef's probability as a percentage: `87%`. */

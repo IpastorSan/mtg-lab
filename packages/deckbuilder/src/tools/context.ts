@@ -4,7 +4,7 @@
  * functions, so the pi extension stays wiring and the tools test against the
  * fixture pool.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -19,6 +19,7 @@ export interface ToolContext {
   /** Read-only, with sqlite-vec loaded when the pool has vectors to search. */
   readonly db: DatabaseSync;
   readonly pool: CardPool;
+  /** `support.json` as it is now: a session's context re-reads it when the file changes. */
   readonly support: SupportIndex;
   /**
    * Clef, for reading asks and ordering hits — or a function making it on
@@ -57,19 +58,36 @@ export function poolDbPath(cwd: string, env: NodeJS.ProcessEnv = process.env): s
 }
 
 /**
+ * `support.json`, read again whenever its modification time moves. A session
+ * outlives a compile: the cards a Claude Code session ingests, or the fast
+ * path `compile_missing_cards` runs, are in the next answer without a restart.
+ */
+export function liveSupport(path: string | null): () => SupportIndex {
+  let read: { at: number; index: SupportIndex } | null = null;
+  return () => {
+    if (path === null) return {};
+    const at = existsSync(path) ? statSync(path).mtimeMs : -1;
+    if (read?.at !== at) read = { at, index: at < 0 ? {} : readSupport(path) };
+    return read.index;
+  };
+}
+
+/**
  * Open the pool read-only and read `support.json` from the checkout around
- * `cwd`. A missing `support.json` is an empty index — every card then reads
- * "not compiled yet", which is what it means.
+ * `cwd`, again whenever it changes. A missing `support.json` is an empty index
+ * — every card then reads "not compiled yet", which is what it means.
  */
 export function openToolContext(cwd: string, env: NodeJS.ProcessEnv = process.env): ToolContext {
   const db = openVecDb(poolDbPath(cwd, env), { readOnly: true });
   let clef: Classifier | Error | undefined;
   try {
-    const supportPath = findUp(cwd, SUPPORT_PATH);
+    const support = liveSupport(findUp(cwd, SUPPORT_PATH));
     return {
       db,
       pool: openPool(db),
-      support: supportPath === null ? {} : readSupport(supportPath),
+      get support() {
+        return support();
+      },
       // Made on first search, so a session without credentials only loses the
       // Clef steps — and says so — rather than failing to open. A failure is
       // kept too: the credentials do not appear mid-session.
@@ -94,4 +112,12 @@ export function openToolContext(cwd: string, env: NodeJS.ProcessEnv = process.en
 /** What `support.json` says the engine makes of a card; "not compiled yet" when it says nothing. */
 export function simulatable(support: SupportIndex, oracleId: string): string {
   return support[oracleId]?.status ?? 'not compiled yet';
+}
+
+/**
+ * A support status as a search row or a card shows it: `supported`, or what
+ * keeps the card out of `simulate_deck` — "not simulatable yet (partial)".
+ */
+export function simCell(status: string): string {
+  return status === 'supported' ? status : `not simulatable yet (${status})`;
 }
