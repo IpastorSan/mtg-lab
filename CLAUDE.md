@@ -294,10 +294,22 @@ mise exec -- pi                                 # /deck new <name>, then ask for
 mise exec -- pi -e packages/deckbuilder/pi/index.ts   # the same, loaded explicitly
 ```
 
-Tools: `search_cards`, `get_card`, `deck_add`, `deck_remove`, `deck_show`; commands
-`/deck new <name> | load <slug> | show | save` (saves to `data/decks/built/<slug>.json`). The
+Tools: `search_cards`, `get_card`, `deck_add`, `deck_remove`, `deck_show`, and to finish a deck
+`deck_stats` (curve to 6+, average mana value, pips against sources per colour, card types, role
+counts from `card_tags` once `pnpm cards tag` has run, and a land count — the heuristic is in
+`src/tools/stats.ts`), `deck_validate` (`validateDeck`'s errors, plus every card `support.json` does
+not call `supported`, by name), `deck_suggest_lands` (a basic split by pips beside the deck's
+non-basic lands; it proposes, the model edits) and `deck_export { format: "arena" | "json" }`
+(writes `data/decks/built/<slug>.txt` or saves `<slug>.json`, and returns the Arena import text
+either way). Commands `/deck new <name> | load <slug> | show | save` (saves to
+`data/decks/built/<slug>.json`); the plan's `deck_save/load` are these commands, not tools. The
 session's deck is appended as a `deck` entry after every change and restored from the branch on
 `session_start`, so `pi --continue` picks the deck back up.
+
+pi replays a resumed session's tool loadout from the transcript, so a `pi --continue` run without the
+extension (the project not trusted, no `--approve`) records its tools as removed, and they would stay
+off in every later run. The extension re-activates its own tools on `session_start` for that reason;
+an extension's tools missing after a resume ("Tool … not found") is this.
 
 The extension file is wiring only. The tools are plain functions in
 `packages/deckbuilder/src/tools/`, tested against the fixture pool, that return text plus details
