@@ -67,6 +67,11 @@ function themed(theme: Theme): Paint {
 export default function deckbuilder(pi: ExtensionAPI): void {
   let deck: Deck | null = null;
   let tools: ToolContext | null = null;
+  const toolNames: string[] = [];
+  const registerTool: ExtensionAPI['registerTool'] = (tool) => {
+    toolNames.push(tool.name);
+    pi.registerTool(tool);
+  };
 
   const open = (cwd: string): ToolContext => (tools ??= openToolContext(cwd));
   const commit = (next: Deck | null): void => {
@@ -83,6 +88,17 @@ export default function deckbuilder(pi: ExtensionAPI): void {
   };
   pi.on('session_start', restore);
   pi.on('session_tree', restore);
+
+  // pi replays a resumed session's tool loadout from its transcript. A run
+  // without this extension — `pi --continue` in a project not yet trusted —
+  // records these tools as removed, and they then stay inactive in every
+  // later run that registers them again ("Tool deck_show not found"). Turning
+  // them back on at start is what registering them meant.
+  pi.on('session_start', () => {
+    const active = pi.getActiveTools();
+    const missing = toolNames.filter((name) => !active.includes(name));
+    if (missing.length > 0) pi.setActiveTools([...active, ...missing]);
+  });
   /** A tool body run against the session's pool, every throw answered as text. */
   const run = async <D>(
     cwd: string,
@@ -94,7 +110,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     tools = null;
   });
 
-  pi.registerTool({
+  registerTool({
     name: 'search_cards',
     label: 'Search cards',
     description:
@@ -125,7 +141,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     },
   });
 
-  pi.registerTool({
+  registerTool({
     name: 'get_card',
     label: 'Get card',
     description:
@@ -158,7 +174,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     },
   ];
   for (const { edit, ...tool } of editTools) {
-    pi.registerTool({
+    registerTool({
       ...tool,
       parameters: Type.Object({ name: cardName, count }),
       // The deck is shared state: two edits in one message run one after the other.
@@ -173,7 +189,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     });
   }
 
-  pi.registerTool({
+  registerTool({
     name: 'deck_stats',
     label: 'Deck stats',
     description:
@@ -189,7 +205,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
       return run(ctx.cwd, (tools) => deckStatsTool(tools, deck));
     },
   });
-  pi.registerTool({
+  registerTool({
     name: 'deck_validate',
     label: 'Validate deck',
     description:
@@ -203,7 +219,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
       return run(ctx.cwd, (tools) => deckValidate(tools, deck));
     },
   });
-  pi.registerTool({
+  registerTool({
     name: 'deck_suggest_lands',
     label: 'Suggest lands',
     description:
@@ -219,7 +235,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
       return run(ctx.cwd, (tools) => deckSuggestLands(tools, deck, params));
     },
   });
-  pi.registerTool({
+  registerTool({
     name: 'deck_export',
     label: 'Export deck',
     description:
@@ -243,7 +259,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
       });
     },
   });
-  pi.registerTool({
+  registerTool({
     name: 'deck_show',
     label: 'Show deck',
     description: 'The deck being built: main deck grouped by card type, land count and mana curve.',
