@@ -1,0 +1,25 @@
+{
+  "name": "Goblin Tunneler has the characteristics it prints",
+  "card": "1005bc16-8a6a-476a-a647-4ed40d2e96de",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "1005bc16-8a6a-476a-a647-4ed40d2e96de",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    }
+  ]
+}

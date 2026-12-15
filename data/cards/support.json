@@ -1,22 +1,78 @@
 {
+  "01f06642-015f-40b4-a940-af576ad9e82c": {
+    "name": "Goblin Gathering",
+    "status": "supported"
+  },
+  "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d": {
+    "name": "Goblin Trashmaster",
+    "status": "partial",
+    "reasons": [
+      "Sacrifice a Goblin: Destroy target artifact.: a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself"
+    ]
+  },
+  "1005bc16-8a6a-476a-a647-4ed40d2e96de": {
+    "name": "Goblin Tunneler",
+    "status": "supported"
+  },
   "1b9ec782-0ba1-41f1-bc39-d3302494ecb3": {
     "name": "Bake into a Pie",
+    "status": "supported"
+  },
+  "1eb9e401-8975-447b-839d-f7cd23897465": {
+    "name": "Gleaming Barrier",
+    "status": "supported"
+  },
+  "270d14b2-07bc-46bc-918f-658102265ccf": {
+    "name": "Empyrean Eagle",
     "status": "supported"
   },
   "28a52ba1-95da-44e1-8ac5-0dc23c902394": {
     "name": "Healer's Hawk",
     "status": "supported"
   },
+  "2bee2508-cd5d-4c62-a205-12d8bbb3143d": {
+    "name": "Felidar Savior",
+    "status": "partial",
+    "reasons": [
+      "When this creature enters, put a +1/+1 counter on each of up to two other target creatures you control.: \"up to two target\": a TargetSpec is always exactly one required choice, with no optional count"
+    ]
+  },
   "2f810936-2ba6-4c2b-84a0-ff4c1deb026b": {
     "name": "Fencing Ace",
+    "status": "supported"
+  },
+  "3127ae9b-a7a7-43ec-89d7-688f8445b33d": {
+    "name": "Garruk's Uprising",
     "status": "supported"
   },
   "3191c6ca-4d25-4ba3-bfe1-4aeab1295573": {
     "name": "Rumbling Baloth",
     "status": "supported"
   },
+  "3a2bb47d-228d-499e-a34b-9e10d99e9b2c": {
+    "name": "Fog Bank",
+    "status": "partial",
+    "reasons": [
+      "Prevent all combat damage that would be dealt to and dealt by this creature.: no replacement event for damage about to be dealt BY an object; wouldBeDealtDamage only watches the recipient"
+    ]
+  },
+  "46665089-aa3d-44c3-964d-6638dfbb5782": {
+    "name": "Essence Scatter",
+    "status": "supported"
+  },
+  "48e6d3d8-2f27-4017-acdd-40bce8cdbc02": {
+    "name": "Giada, Font of Hope",
+    "status": "partial",
+    "reasons": [
+      "{T}: Add {W}. Spend this mana only to cast an Angel spell.: addMana has no spending restriction"
+    ]
+  },
   "4b7ac066-e5c7-43e6-9e7e-2739b24a905d": {
     "name": "Serra Angel",
+    "status": "supported"
+  },
+  "4c64feae-95d7-426d-9e42-d3b0841d2054": {
+    "name": "Goblin Boarders",
     "status": "supported"
   },
   "4cdbc466-42fc-471f-beab-397caec18101": {
@@ -31,12 +87,20 @@
     "name": "Swamp",
     "status": "supported"
   },
+  "5748ebf1-24e3-499d-ab7c-c2cebd462a24": {
+    "name": "Giant Growth",
+    "status": "supported"
+  },
   "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330": {
     "name": "Pacifism",
     "status": "supported"
   },
   "60ba93eb-39e6-4af2-9c66-cd38f72daff2": {
     "name": "Savannah Lions",
+    "status": "supported"
+  },
+  "62007675-8a0d-4211-83b2-0daf3641dedc": {
+    "name": "Enigma Drake",
     "status": "supported"
   },
   "68954295-54e3-4303-a6bc-fc4547a4e3a3": {
@@ -51,9 +115,36 @@
     "name": "Woodland Mystic",
     "status": "supported"
   },
+  "6ac470a1-c2be-4971-a5ca-10bb189ebe4d": {
+    "name": "Frenzied Goblin",
+    "status": "partial",
+    "reasons": [
+      "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.: no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")"
+    ]
+  },
+  "79cd09e8-d738-47c0-9473-b6281bec6935": {
+    "name": "Goblin Surprise",
+    "status": "partial",
+    "reasons": [
+      "Choose one —: no modal spell shape: a spell's effects always all happen",
+      "• Creatures you control get +2/+0 until end of turn.: a mode of a modal spell, which has no shape (see \"Choose one —\")",
+      "• Create two 1/1 red Goblin creature tokens.: a mode of a modal spell, which has no shape (see \"Choose one —\")"
+    ]
+  },
   "79d99305-b3dd-4687-af69-bf4b28704aae": {
     "name": "Goblin Gang Leader",
     "status": "supported"
+  },
+  "8e3f4987-6f31-4bc5-8bcd-6adb0440ee7c": {
+    "name": "Ghitu Lavarunner",
+    "status": "supported"
+  },
+  "903d114b-1899-4e67-bee3-af0673850388": {
+    "name": "Faebloom Trick",
+    "status": "partial",
+    "reasons": [
+      "When you do, tap target creature an opponent controls.: reflexive trigger: a target chosen on resolution, after the tokens are made, has no shape in the DSL"
+    ]
   },
   "994db177-03f5-43dd-bf7b-2994e8d430d3": {
     "name": "Volcanic Dragon",
@@ -79,6 +170,13 @@
     "name": "Burst Lightning",
     "status": "supported"
   },
+  "ad01df89-29fe-44c7-a133-91425f8ff09c": {
+    "name": "Fake Your Own Death",
+    "status": "partial",
+    "reasons": [
+      "and gains \"When this creature dies, return it to the battlefield tapped under its owner's control and you create a Treasure token.\": a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent"
+    ]
+  },
   "b1793c3b-25d6-4fae-a99d-cfdd2210ca67": {
     "name": "Druid of the Cowl",
     "status": "supported"
@@ -95,6 +193,13 @@
     "name": "Magnigoth Sentry",
     "status": "supported"
   },
+  "b5d64271-4478-4c55-8c71-ba8f02b47fac": {
+    "name": "Fiendish Panda",
+    "status": "partial",
+    "reasons": [
+      "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.: an ObjectSelector cannot exclude a subtype (\"non-Bear\")"
+    ]
+  },
   "b909ff27-423f-4e84-887b-7840149a85be": {
     "name": "Nest Robber",
     "status": "supported"
@@ -102,6 +207,28 @@
   "bc71ebf6-2056-41f7-be35-b2e5c34afa99": {
     "name": "Plains",
     "status": "supported"
+  },
+  "bd0c0e85-ff24-46c9-a547-4f633355c131": {
+    "name": "Giant Cindermaw",
+    "status": "supported"
+  },
+  "c1624d10-8838-4af8-aea1-a96c0fe6fd6b": {
+    "name": "Goldvein Pick",
+    "status": "partial",
+    "reasons": [
+      "Whenever equipped creature deals combat damage to a player, create a Treasure token.: a trigger's ObjectSelector cannot name the equipped creature, and dealsDamage cannot be restricted to damage dealt to a player"
+    ]
+  },
+  "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3": {
+    "name": "Fanatical Firebrand",
+    "status": "supported"
+  },
+  "d44f3724-17b7-48f0-885d-75292669f971": {
+    "name": "Fiery Annihilation",
+    "status": "partial",
+    "reasons": [
+      "Exile up to one target Equipment attached to that creature. If that creature would die this turn, exile it instead.: no optional (\"up to one\") target, and no replacement effect created by a resolving spell for the rest of the turn"
+    ]
   },
   "d481630c-83c4-47d2-a770-db331154d2b9": {
     "name": "Skyraker Giant",
@@ -123,8 +250,23 @@
     "name": "Anthem of Champions",
     "status": "supported"
   },
+  "f6abdf34-cfdc-465c-b067-cdebb659406e": {
+    "name": "Elfsworn Giant",
+    "status": "supported"
+  },
   "f84c30e7-2ea8-43ff-9356-1f907558cfd9": {
     "name": "Aegis Turtle",
+    "status": "supported"
+  },
+  "fbfa19ca-98bb-4c7d-a04e-920a8aafb031": {
+    "name": "Felling Blow",
+    "status": "partial",
+    "reasons": [
+      "Then that creature deals damage equal to its power to target creature an opponent controls.: dealDamage always uses the ability's source; a creature other than the source dealing damage (a \"bite\") has no source field"
+    ]
+  },
+  "fd28fe55-36cd-4242-8dd4-edb58fbb9895": {
+    "name": "Exclusion Mage",
     "status": "supported"
   },
   "feb244f8-bcb1-44cf-9940-2719221a7309": {

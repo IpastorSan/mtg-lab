@@ -1,0 +1,32 @@
+{
+  "name": "Elfsworn Giant has the characteristics it prints",
+  "card": "f6abdf34-cfdc-465c-b067-cdebb659406e",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "f6abdf34-cfdc-465c-b067-cdebb659406e",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "reach"
+      }
+    }
+  ]
+}

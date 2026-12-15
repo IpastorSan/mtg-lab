@@ -1,0 +1,61 @@
+{
+  "key": "4c64feae-95d7-426d-9e42-d3b0841d2054",
+  "name": "Goblin Boarders",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Goblin Pirate",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.",
+    "manaCost": "{2}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin",
+      "Pirate"
+    ],
+    "power": "3",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.",
+      "condition": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "attacks",
+          "object": {
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      },
+      "effect": {
+        "kind": "entersWithCounters",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        },
+        "counter": "+1/+1",
+        "amount": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d9db3906bb47e587740a25f9fb127d536baf3e49c3a5012659c1c9ac7c859c0f"
+  }
+}

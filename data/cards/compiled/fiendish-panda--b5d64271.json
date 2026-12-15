@@ -1,0 +1,90 @@
+{
+  "key": "b5d64271-4478-4c55-8c71-ba8f02b47fac",
+  "name": "Fiendish Panda",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Bear Demon",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever you gain life, put a +1/+1 counter on this creature.\nWhen this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.",
+    "manaCost": "{2}{W}{B}",
+    "colors": [
+      "B",
+      "W"
+    ],
+    "subtypes": [
+      "Bear",
+      "Demon"
+    ],
+    "power": "3",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever you gain life, put a +1/+1 counter on this creature.",
+      "on": {
+        "kind": "lifeGained",
+        "player": {
+          "kind": "you"
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "target": {
+            "kind": "self"
+          },
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.",
+      "reason": "an ObjectSelector cannot exclude a subtype (\"non-Bear\")",
+      "proposal": {
+        "name": "ObjectSelector.excludingSubtypes",
+        "description": "A selector field listing subtypes the object must not have, for \"non-Bear\", \"non-Human\" and the like.",
+        "exampleParams": {
+          "zone": "graveyard",
+          "controller": {
+            "kind": "you"
+          },
+          "types": [
+            "creature"
+          ],
+          "other": true,
+          "excludingSubtypes": [
+            "Bear"
+          ],
+          "manaValue": {
+            "op": "le",
+            "value": {
+              "kind": "powerOf",
+              "object": {
+                "kind": "self"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.: an ObjectSelector cannot exclude a subtype (\"non-Bear\")"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "ec4148e2ab0aee25869051cba4ae886f6802e735cf16f2266edde4c749d88522"
+  }
+}

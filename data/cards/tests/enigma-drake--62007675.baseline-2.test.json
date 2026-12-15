@@ -1,0 +1,26 @@
+{
+  "name": "Enigma Drake has the characteristics it prints",
+  "card": "62007675-8a0d-4211-83b2-0daf3641dedc",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "62007675-8a0d-4211-83b2-0daf3641dedc",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

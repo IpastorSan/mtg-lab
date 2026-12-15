@@ -1,0 +1,63 @@
+{
+  "key": "1eb9e401-8975-447b-839d-f7cd23897465",
+  "name": "Gleaming Barrier",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Artifact Creature — Wall",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "oracleText": "Defender\nWhen this creature dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "manaCost": "{2}",
+    "subtypes": [
+      "Wall"
+    ],
+    "power": "0",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Defender",
+      "keyword": {
+        "kind": "defender"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature dies, create a Treasure token.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ],
+      "effects": [
+        {
+          "kind": "createToken",
+          "token": "token:treasure",
+          "count": {
+            "kind": "const",
+            "value": 1
+          },
+          "controller": {
+            "kind": "controller"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "f3266b2e40e85f6c8e2f86c7fa0a873598aa48c404bd096fc2afd4cc1e0e0273"
+  }
+}

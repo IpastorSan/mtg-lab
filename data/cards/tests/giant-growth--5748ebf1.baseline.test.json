@@ -1,0 +1,64 @@
+{
+  "name": "Giant Growth is cast for its printed cost and resolves",
+  "card": "5748ebf1-24e3-499d-ab7c-c2cebd462a24",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "5748ebf1-24e3-499d-ab7c-c2cebd462a24",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "mine"
+          },
+          {
+            "card": "f6abdf34-cfdc-465c-b067-cdebb659406e"
+          },
+          {
+            "card": "270d14b2-07bc-46bc-918f-658102265ccf"
+          },
+          {
+            "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card",
+      "targets": [
+        "foe"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

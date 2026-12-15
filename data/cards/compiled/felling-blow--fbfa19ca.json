@@ -1,0 +1,87 @@
+{
+  "key": "fbfa19ca-98bb-4c7d-a04e-920a8aafb031",
+  "name": "Felling Blow",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Put a +1/+1 counter on target creature you control. Then that creature deals damage equal to its power to target creature an opponent controls.",
+    "manaCost": "{2}{G}",
+    "colors": [
+      "G"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Put a +1/+1 counter on target creature you control.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "addCounters",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "Then that creature deals damage equal to its power to target creature an opponent controls.",
+      "reason": "dealDamage always uses the ability's source; a creature other than the source dealing damage (a \"bite\") has no source field",
+      "proposal": {
+        "name": "dealDamage.source",
+        "description": "An optional source on dealDamage so another object deals the damage, with its lifelink, deathtouch and colour (one-sided fight, CR 120.3).",
+        "exampleParams": {
+          "kind": "dealDamage",
+          "source": {
+            "kind": "target",
+            "index": 0
+          },
+          "target": {
+            "kind": "target",
+            "index": 1
+          },
+          "amount": {
+            "kind": "powerOf",
+            "object": {
+              "kind": "target",
+              "index": 0
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Then that creature deals damage equal to its power to target creature an opponent controls.: dealDamage always uses the ability's source; a creature other than the source dealing damage (a \"bite\") has no source field"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "228754842ceb80b59f27bf66988edf126874e6f3fee0105600f3212cbd2880cd"
+  }
+}

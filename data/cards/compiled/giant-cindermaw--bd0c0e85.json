@@ -1,0 +1,49 @@
+{
+  "key": "bd0c0e85-ff24-46c9-a547-4f633355c131",
+  "name": "Giant Cindermaw",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Dinosaur Beast",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nPlayers can't gain life.",
+    "manaCost": "{2}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Dinosaur",
+      "Beast"
+    ],
+    "power": "4",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Trample",
+      "keyword": {
+        "kind": "trample"
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Players can't gain life.",
+      "effect": {
+        "kind": "cantGainLife",
+        "players": {
+          "kind": "eachPlayer"
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "6a44889a7b76da4a8eac7f940c9d1a0c1ede1f94fe5e2f9c987d907ac149792e"
+  }
+}

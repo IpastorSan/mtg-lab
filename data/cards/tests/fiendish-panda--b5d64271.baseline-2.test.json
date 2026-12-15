@@ -1,0 +1,25 @@
+{
+  "name": "Fiendish Panda has the characteristics it prints",
+  "card": "b5d64271-4478-4c55-8c71-ba8f02b47fac",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "b5d64271-4478-4c55-8c71-ba8f02b47fac",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 2
+    }
+  ]
+}

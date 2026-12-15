@@ -1,0 +1,70 @@
+{
+  "name": "Fiendish Panda is cast for its printed cost and resolves",
+  "card": "b5d64271-4478-4c55-8c71-ba8f02b47fac",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "b5d64271-4478-4c55-8c71-ba8f02b47fac",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "mine"
+          },
+          {
+            "card": "f6abdf34-cfdc-465c-b067-cdebb659406e"
+          },
+          {
+            "card": "270d14b2-07bc-46bc-918f-658102265ccf"
+          },
+          {
+            "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

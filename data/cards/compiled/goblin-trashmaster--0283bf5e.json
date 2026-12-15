@@ -1,0 +1,83 @@
+{
+  "key": "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d",
+  "name": "Goblin Trashmaster",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Goblin Warrior",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Other Goblins you control get +1/+1.\nSacrifice a Goblin: Destroy target artifact.",
+    "manaCost": "{2}{R}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin",
+      "Warrior"
+    ],
+    "power": "3",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "static",
+      "text": "Other Goblins you control get +1/+1.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "subtypes": [
+              "Goblin"
+            ],
+            "controller": {
+              "kind": "you"
+            },
+            "other": true
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "Sacrifice a Goblin: Destroy target artifact.",
+      "reason": "a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself",
+      "proposal": {
+        "name": "SacrificeCost.chosen",
+        "description": "A sacrifice cost paid with any permanent matching the selector the player picks, the chosen one readable by the effects.",
+        "exampleParams": {
+          "kind": "sacrifice",
+          "selector": {
+            "subtypes": [
+              "Goblin"
+            ],
+            "controller": {
+              "kind": "you"
+            }
+          },
+          "bind": "sacrificed"
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Sacrifice a Goblin: Destroy target artifact.: a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "608f703106f3211aa12529fe28fd4ee58faaba95c49ebcb8f7772a35f7caf12e"
+  }
+}

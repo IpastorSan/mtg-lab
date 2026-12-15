@@ -1,0 +1,25 @@
+{
+  "name": "Ghitu Lavarunner has the characteristics it prints",
+  "card": "8e3f4987-6f31-4bc5-8bcd-6adb0440ee7c",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "8e3f4987-6f31-4bc5-8bcd-6adb0440ee7c",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 2
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "key": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02",
+  "name": "Giada, Font of Hope",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Legendary Creature — Angel",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying, vigilance\nEach other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.\n{T}: Add {W}. Spend this mana only to cast an Angel spell.",
+    "manaCost": "{1}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Angel"
+    ],
+    "supertypes": [
+      "legendary"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "keyword",
+      "text": "vigilance",
+      "keyword": {
+        "kind": "vigilance"
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.",
+      "effect": {
+        "kind": "entersWithCounters",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "subtypes": [
+              "Angel"
+            ],
+            "controller": {
+              "kind": "you"
+            },
+            "other": true
+          }
+        },
+        "counter": "+1/+1",
+        "amount": {
+          "kind": "count",
+          "of": {
+            "subtypes": [
+              "Angel"
+            ],
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "{T}: Add {W}. Spend this mana only to cast an Angel spell.",
+      "reason": "addMana has no spending restriction",
+      "proposal": {
+        "name": "addMana.spendOnly",
+        "description": "A restriction on mana an ability adds: it may only be spent on spells matching a selector.",
+        "exampleParams": {
+          "kind": "addMana",
+          "mana": "{W}",
+          "player": {
+            "kind": "controller"
+          },
+          "spendOnly": {
+            "subtypes": [
+              "Angel"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "{T}: Add {W}. Spend this mana only to cast an Angel spell.: addMana has no spending restriction"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "3ffa4592a7761e36379c4a6ee2bd78d00a813f59a4d11d764b1eb3785d4e94e0"
+  }
+}

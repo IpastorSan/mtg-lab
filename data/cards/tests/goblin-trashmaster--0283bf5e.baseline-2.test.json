@@ -1,0 +1,25 @@
+{
+  "name": "Goblin Trashmaster has the characteristics it prints",
+  "card": "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 3
+    }
+  ]
+}

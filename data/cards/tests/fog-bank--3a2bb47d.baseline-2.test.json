@@ -1,0 +1,39 @@
+{
+  "name": "Fog Bank has the characteristics it prints",
+  "card": "3a2bb47d-228d-499e-a34b-9e10d99e9b2c",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "3a2bb47d-228d-499e-a34b-9e10d99e9b2c",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 0,
+      "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "defender"
+      }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

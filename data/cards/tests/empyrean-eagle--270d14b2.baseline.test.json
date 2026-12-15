@@ -1,0 +1,67 @@
+{
+  "name": "Empyrean Eagle is cast for its printed cost and resolves",
+  "card": "270d14b2-07bc-46bc-918f-658102265ccf",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "270d14b2-07bc-46bc-918f-658102265ccf",
+            "label": "card"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "mine"
+          },
+          {
+            "card": "f6abdf34-cfdc-465c-b067-cdebb659406e"
+          },
+          {
+            "card": "270d14b2-07bc-46bc-918f-658102265ccf"
+          },
+          {
+            "card": "fd28fe55-36cd-4242-8dd4-edb58fbb9895"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "b1793c3b-25d6-4fae-a99d-cfdd2210ca67",
+            "label": "foe"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "card"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "card",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

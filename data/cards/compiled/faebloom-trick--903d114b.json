@@ -1,0 +1,80 @@
+{
+  "key": "903d114b-1899-4e67-bee3-af0673850388",
+  "name": "Faebloom Trick",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Create two 1/1 blue Faerie creature tokens with flying. When you do, tap target creature an opponent controls.",
+    "manaCost": "{2}{U}",
+    "colors": [
+      "U"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Create two 1/1 blue Faerie creature tokens with flying.",
+      "effects": [
+        {
+          "kind": "createToken",
+          "token": "token:faerie",
+          "count": {
+            "kind": "const",
+            "value": 2
+          },
+          "controller": {
+            "kind": "controller"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "When you do, tap target creature an opponent controls.",
+      "reason": "reflexive trigger: a target chosen on resolution, after the tokens are made, has no shape in the DSL",
+      "proposal": {
+        "name": "reflexiveTrigger",
+        "description": "An effect that, when the preceding effects happened, puts a triggered ability with its own targets on the stack (\"When you do, …\", CR 603.12).",
+        "exampleParams": {
+          "kind": "reflexiveTrigger",
+          "targets": [
+            {
+              "kind": "object",
+              "selector": {
+                "types": [
+                  "creature"
+                ],
+                "controller": {
+                  "kind": "opponent"
+                }
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "tap",
+              "target": {
+                "kind": "target",
+                "index": 0
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "When you do, tap target creature an opponent controls.: reflexive trigger: a target chosen on resolution, after the tokens are made, has no shape in the DSL"
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "9762959940a75c5ad18bb58b3ede40377a6401a34fbe4f2cd26009aa7fa71802"
+  }
+}

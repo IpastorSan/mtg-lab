@@ -1,0 +1,72 @@
+{
+  "key": "270d14b2-07bc-46bc-918f-658102265ccf",
+  "name": "Empyrean Eagle",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Bird Spirit",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nOther creatures you control with flying get +1/+1.",
+    "manaCost": "{1}{W}{U}",
+    "colors": [
+      "U",
+      "W"
+    ],
+    "subtypes": [
+      "Bird",
+      "Spirit"
+    ],
+    "power": "2",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Other creatures you control with flying get +1/+1.",
+      "effect": {
+        "kind": "modifyPt",
+        "affects": {
+          "kind": "matching",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "you"
+            },
+            "keywords": [
+              {
+                "kind": "flying"
+              }
+            ],
+            "other": true
+          }
+        },
+        "power": {
+          "kind": "const",
+          "value": 1
+        },
+        "toughness": {
+          "kind": "const",
+          "value": 1
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "a45582cd5d723c4d8ed499199d6cdc36e5667240f7e1d917a9f7e6033a139fbe"
+  }
+}

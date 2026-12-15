@@ -1,0 +1,66 @@
+{
+  "key": "f6abdf34-cfdc-465c-b067-cdebb659406e",
+  "name": "Elfsworn Giant",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Giant",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Reach (This creature can block creatures with flying.)\nLandfall — Whenever a land you control enters, create a 1/1 green Elf Warrior creature token.",
+    "manaCost": "{3}{G}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Giant"
+    ],
+    "power": "5",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Reach",
+      "keyword": {
+        "kind": "reach"
+      }
+    },
+    {
+      "kind": "triggered",
+      "text": "Landfall — Whenever a land you control enters, create a 1/1 green Elf Warrior creature token.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "types": [
+            "land"
+          ],
+          "controller": {
+            "kind": "you"
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "token": "token:elf-warrior",
+          "count": {
+            "kind": "const",
+            "value": 1
+          },
+          "controller": {
+            "kind": "controller"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "d879e81da26492d75b07b37123f67441b1dfb7a04c80223b83dd6371d3285938"
+  }
+}

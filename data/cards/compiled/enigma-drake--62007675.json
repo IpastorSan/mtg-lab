@@ -1,0 +1,79 @@
+{
+  "key": "62007675-8a0d-4211-83b2-0daf3641dedc",
+  "name": "Enigma Drake",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Creature — Drake",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Flying\nEnigma Drake's power is equal to the number of instant and sorcery cards in your graveyard.",
+    "manaCost": "{1}{U}{R}",
+    "colors": [
+      "R",
+      "U"
+    ],
+    "subtypes": [
+      "Drake"
+    ],
+    "power": "*",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "keyword",
+      "text": "Flying",
+      "keyword": {
+        "kind": "flying"
+      }
+    },
+    {
+      "kind": "static",
+      "text": "Enigma Drake's power is equal to the number of instant and sorcery cards in your graveyard.",
+      "effect": {
+        "kind": "cda",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        },
+        "power": {
+          "kind": "add",
+          "left": {
+            "kind": "count",
+            "of": {
+              "zone": "graveyard",
+              "controller": {
+                "kind": "you"
+              },
+              "types": [
+                "instant"
+              ]
+            }
+          },
+          "right": {
+            "kind": "count",
+            "of": {
+              "zone": "graveyard",
+              "controller": {
+                "kind": "you"
+              },
+              "types": [
+                "sorcery"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "2e1882deb32383ef9adfcf55c5c23c9432cff62699ca7b5dd3823c703bdf1c0c"
+  }
+}

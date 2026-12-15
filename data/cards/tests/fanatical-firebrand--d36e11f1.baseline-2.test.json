@@ -1,0 +1,32 @@
+{
+  "name": "Fanatical Firebrand has the characteristics it prints",
+  "card": "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 1
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "haste"
+      }
+    }
+  ]
+}
