@@ -109,9 +109,12 @@ describe('compileFastPath', () => {
   it('does not lend a card its own translation back', () => {
     // Once a model or an agent has compiled a card, its abilities are in the
     // corpus; taking them back as "known text" would rewrite it as fast path.
-    const seer = source.get('Cloudkin Seer');
-    const corpus = new CompiledCorpus([{ ...seerLike(), key: seer!.oracleId }]);
-    expect(compile('Cloudkin Seer', corpus)).toBeNull();
+    const own = seerLike();
+    const key = source.get('Cloudkin Seer')!.oracleId;
+    const agent = { ...own.meta, compilerVersion: 'agent-p1-0000' };
+    expect(compile('Cloudkin Seer', new CompiledCorpus([{ ...own, key, meta: agent }]))).toBeNull();
+    // A hand-written copy of the same card is a translation worth taking.
+    expect(compile('Cloudkin Seer', new CompiledCorpus([{ ...own, key }]))).not.toBeNull();
   });
 
   it('folds the other card out of its own name before matching the text', () => {

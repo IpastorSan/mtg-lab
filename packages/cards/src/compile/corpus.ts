@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import type { CardDef } from '@mtg-lab/engine-client';
 
 import { FEW_SHOT_LIMIT } from './bundle.js';
+import { FAST_PATH_VERSION } from './carddef.js';
 import { engineKeyword } from './keywords.js';
 import type { CardSource, CompileInput } from './source.js';
 import { normaliseAbilityText } from './text.js';
@@ -31,6 +32,12 @@ export interface KnownAbility {
   /** The card it came from, for the report and for the prompt. */
   readonly card: CardDef;
 }
+
+/**
+ * The routes whose cards may lend a line back to the same card: a person's
+ * translation, and the fast path's own (which only ever re-derives itself).
+ */
+const SELF_LENDING: ReadonlySet<string> = new Set([FAST_PATH_VERSION, 'handwritten']);
 
 /** How much a candidate neighbour is worth, per kind of thing it shares. */
 const SCORES = { abilityId: 4, abilityText: 4, keyword: 2, type: 1 } as const;
@@ -96,15 +103,18 @@ export class CompiledCorpus {
    * The translation of an oracle line that some other card already has, or
    * `null`. `cardName` is the name to fold out of `text` before comparing.
    *
-   * `exceptKey` is the card being compiled: once it is on disk its own abilities
-   * are in the corpus, and lending them back to it would turn every card a model
-   * or an agent compiled into a "fast-path" card on the next run — rewritten
-   * under the fast path's key, losing the route and the prompt version that
-   * decide when it is stale.
+   * `exceptKey` is the card being compiled. Once a model or an agent has
+   * compiled it, its own abilities are in the corpus, and lending them back
+   * would turn it into a "fast-path" card on the next run — rewritten under the
+   * fast path's key, losing the route and the prompt version that decide when
+   * it is stale. A hand-written copy of the same card (the engine's examples)
+   * or an earlier fast-path compile still lends: that is the fast path working.
    */
   abilityFor(text: string, cardName: string, exceptKey?: string): KnownAbility | null {
     const known = this.#byAbilityText.get(normaliseAbilityText(text, cardName)) ?? null;
-    return known === null || known.card.key === exceptKey ? null : known;
+    if (known === null) return null;
+    const own = known.card.key === exceptKey;
+    return own && !SELF_LENDING.has(known.card.meta.compilerVersion) ? null : known;
   }
 
   /**
