@@ -1,0 +1,61 @@
+{
+  "name": "Goldvein Pick makes a Treasure when the creature it equips deals combat damage to a player, and not for another attacker",
+  "card": "c1624d10-8838-4af8-aea1-a96c0fe6fd6b",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "carrier"
+          },
+          {
+            "card": "c1624d10-8838-4af8-aea1-a96c0fe6fd6b",
+            "label": "pick",
+            "attachedTo": "carrier"
+          },
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "other"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "attack",
+      "attackers": [
+        {
+          "attacker": "carrier",
+          "defender": 1
+        },
+        {
+          "attacker": "other",
+          "defender": 1
+        }
+      ]
+    },
+    {
+      "kind": "passUntil",
+      "phase": "endOfCombat"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "tokens",
+      "player": 0,
+      "token": "token:treasure",
+      "count": 1
+    },
+    {
+      "kind": "life",
+      "player": 1,
+      "value": 15
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

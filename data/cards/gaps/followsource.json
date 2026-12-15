@@ -1,0 +1,34 @@
+{
+  "kind": "vocabulary-gap",
+  "name": "followSource",
+  "description": "A Ref to the source's card in the zone it just moved to, for a leaves-the-battlefield trigger that brings the card itself back ('return this card to its owner's hand').",
+  "exampleParams": {
+    "kind": "triggered",
+    "on": {
+      "kind": "dies",
+      "object": {
+        "is": {
+          "kind": "enchanted"
+        }
+      }
+    },
+    "effects": [
+      {
+        "kind": "returnToHand",
+        "target": {
+          "kind": "followSource"
+        }
+      }
+    ]
+  },
+  "cards": [
+    {
+      "name": "Angelic Destiny",
+      "key": "8ba36878-0816-44c7-b543-8ebfc28c2ecd",
+      "text": "When enchanted creature dies, return this card to its owner's hand."
+    }
+  ],
+  "reasons": [
+    "the trigger is expressible ({\"kind\": \"dies\", \"object\": {\"is\": {\"kind\": \"enchanted\"}}}), but the Aura is in the graveyard by the time it resolves and `self` names nothing once its source has changed zones (CR 400.7); returning 'this card' from there needs a way to follow the source to its new zone"
+  ]
+}

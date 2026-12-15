@@ -36,23 +36,33 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Whenever equipped creature deals combat damage to a player, create a Treasure token.",
-      "reason": "a trigger's ObjectSelector cannot name the equipped creature, and dealsDamage cannot be restricted to damage dealt to a player",
-      "proposal": {
-        "name": "dealsDamage.toPlayer+ObjectSelector.is",
-        "description": "A selector field matching one named object (\"is\": {\"kind\": \"equipped\"}) and a dealsDamage flag restricting it to damage dealt to a player.",
-        "exampleParams": {
-          "kind": "dealsDamage",
-          "combatOnly": true,
-          "toPlayer": true,
-          "object": {
-            "is": {
-              "kind": "equipped"
-            }
+      "on": {
+        "kind": "dealsDamage",
+        "object": {
+          "is": {
+            "kind": "equipped"
+          }
+        },
+        "combatOnly": true,
+        "toPlayer": {
+          "kind": "eachPlayer"
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:treasure",
+          "count": {
+            "kind": "const",
+            "value": 1
           }
         }
-      }
+      ]
     },
     {
       "kind": "keyword",
@@ -69,13 +79,10 @@
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Whenever equipped creature deals combat damage to a player, create a Treasure token.: a trigger's ObjectSelector cannot name the equipped creature, and dealsDamage cannot be restricted to damage dealt to a player"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-e16ea798",
     "schemaVersion": 2,
     "sourceHash": "37f3c3dd9850d2e085eb4695c787671cd4336fb94f5c90bcace1f9ebd05bef5d"
   }

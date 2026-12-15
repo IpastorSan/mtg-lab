@@ -65,10 +65,7 @@
   },
   "1734e777-d34a-4526-ae24-ef034f147cc5": {
     "name": "Raid Bombardment",
-    "status": "partial",
-    "reasons": [
-      "Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.: no Ref names the player or planeswalker an attacking creature is attacking"
-    ]
+    "status": "partial"
   },
   "17ce2c17-b69b-4ebf-9c3c-c64e771af101": {
     "name": "Alesha, Who Laughs at Fate",
@@ -112,10 +109,7 @@
   },
   "206539a6-0e60-4986-bc57-c2b89e08b9f2": {
     "name": "Siege Dragon",
-    "status": "partial",
-    "reasons": [
-      "Whenever this creature attacks, if defending player controls no Walls, it deals 2 damage to each creature without flying that player controls.: ObjectSelector cannot exclude a keyword (\"creature without flying\")"
-    ]
+    "status": "partial"
   },
   "270d14b2-07bc-46bc-918f-658102265ccf": {
     "name": "Empyrean Eagle",
@@ -479,10 +473,7 @@
   },
   "7f2ba562-8d5e-4915-967e-54916c3c5876": {
     "name": "Eager Trufflesnout",
-    "status": "partial",
-    "reasons": [
-      "Whenever this creature deals combat damage to a player, create a Food token.: dealsDamage cannot be restricted to damage dealt to a player; it also fires on damage to creatures"
-    ]
+    "status": "partial"
   },
   "84122d81-9634-4d3f-85a5-f6cf4303691a": {
     "name": "Mossborn Hydra",
@@ -523,7 +514,7 @@
     "name": "Angelic Destiny",
     "status": "partial",
     "reasons": [
-      "When enchanted creature dies, return this card to its owner's hand.: A trigger's ObjectSelector cannot name the creature this Aura enchants (no `enchanted` filter on an event)."
+      "When enchanted creature dies, return this card to its owner's hand.: the trigger is expressible ({\"kind\": \"dies\", \"object\": {\"is\": {\"kind\": \"enchanted\"}}}), but the Aura is in the graveyard by the time it resolves and `self` names nothing once its source has changed zones (CR 400.7); returning 'this card' from there needs a way to follow the source to its new zone"
     ]
   },
   "8e3f4987-6f31-4bc5-8bcd-6adb0440ee7c": {
@@ -742,10 +733,7 @@
   },
   "c1624d10-8838-4af8-aea1-a96c0fe6fd6b": {
     "name": "Goldvein Pick",
-    "status": "partial",
-    "reasons": [
-      "Whenever equipped creature deals combat damage to a player, create a Treasure token.: a trigger's ObjectSelector cannot name the equipped creature, and dealsDamage cannot be restricted to damage dealt to a player"
-    ]
+    "status": "partial"
   },
   "c442e8b0-a0a4-4839-8049-125b91b15c99": {
     "name": "Heroic Reinforcements",
@@ -826,10 +814,7 @@
   },
   "d9f1dc61-831e-4244-a2da-aa9da6fd5b50": {
     "name": "Niv-Mizzet, Visionary",
-    "status": "partial",
-    "reasons": [
-      "Whenever a source you control deals noncombat damage to an opponent, you draw that many cards.: dealsDamage can be limited to combat damage but not to noncombat damage, and not to damage dealt to an opponent"
-    ]
+    "status": "partial"
   },
   "db794af5-ba2e-4b10-b213-e481e8a50432": {
     "name": "Beast-Kin Ranger",

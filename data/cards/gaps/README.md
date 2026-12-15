@@ -13,8 +13,6 @@ be played.
 | 4 | 1 | `activationLimit` | Limit how many times an activated ability may be activated over the game (or per turn). |
 | 4 | 1 | `affinity` | Keyword: this spell costs {1} less for each permanent matching the selector its caster controls. |
 | 4 | 2 | `createReplacement` | An effect that sets up a replacement on a named object for a duration ("if that creature would die this turn, exile it instead"), plus TargetSpec.upTo for the optional Equipment target. |
-| 4 | 1 | `dealsDamage.toPlayer+ObjectSelector.is` | A selector field matching one named object ("is": {"kind": "equipped"}) and a dealsDamage flag restricting it to damage dealt to a player. |
-| 4 | 1 | `dealsDamageTo` | A field on dealsDamage/dealtDamage saying what was hit: a player, an object, or either. |
 | 4 | 2 | `grantAbility.scope` | Validate and run an ability granted by grantAbility in the scope of the object that gains it, so its self, triggered captures and zones refer to that permanent. |
 | 3 | 2 | `cantBeCountered` | Static that works on the stack: this spell can't be countered by spells or abilities. |
 | 3 | 1 | `doesntUntap` | StaticEffect: the affected permanents don't untap during their controller's untap step (CR 502.3). |
@@ -23,11 +21,9 @@ be played.
 | 3 | 2 | `SacrificeCost.chosen` | A sacrifice cost paid with any permanent matching the selector the player picks, the chosen one readable by the effects. |
 | 2 | 1 | `activated.zones` | Let an activated ability name the zones it can be activated from, as triggered abilities do. |
 | 2 | 1 | `castingCost` | An ability kind carrying additional costs paid as a permanent spell is cast. |
-| 2 | 1 | `defenderOf` | A Ref to the player, planeswalker or battle a given attacking creature is attacking. |
-| 2 | 1 | `enchantedBySelf` | ObjectSelector field matching the permanent the source Aura or Equipment is attached to, read with last-known information when it dies. |
-| 2 | 1 | `excludingKeywords` | ObjectSelector field listing keywords the object must not have, for "without flying" and the like. |
 | 2 | 1 | `excludingTypes` | ObjectSelector field listing card types the object must not have ("nonland"), plus a `permanent: true` field matching artifact, creature, enchantment, land, planeswalker or battle cards. |
 | 2 | 1 | `exileTopMayPlay` | Exile the top N cards of a player's library; the player chooses some of them and may play those until a duration ends (impulse draw). |
+| 2 | 1 | `followSource` | A Ref to the source's card in the zone it just moved to, for a leaves-the-battlefield trigger that brings the card itself back ('return this card to its owner's hand'). |
 | 2 | 1 | `lastKnownInformation` | A snapshot of an object's characteristics as it last existed on the battlefield, read by powerOf/toughnessOf and by dealDamage's source once the object has moved. |
 | 2 | 1 | `mayPay` | An effect that asks a player whether to pay a cost and runs its effects only if they did. |
 | 2 | 1 | `ObjectSelector.excludingSubtypes` | A selector field listing subtypes the object must not have, for "non-Bear", "non-Human" and the like. |
@@ -39,7 +35,6 @@ be played.
 | 1 | 1 | `castFromGraveyard` | A static on the card letting its owner cast it from the graveyard with an additional cost; plus a removeCounters cost spread over permanents matching a selector. |
 | 1 | 1 | `castFromZone` | Static: the affected players may cast spells matching a selector from the top of their library (or another zone). |
 | 1 | 1 | `createTokenCopy` | Create a token that is a copy of an object (card or permanent), with optional added types/subtypes; plus an ObjectSelector field `putIntoGraveyardThisTurn`. |
-| 1 | 1 | `dealsDamage.noncombatToPlayer` | Let dealsDamage filter on noncombat damage only and on the player who was dealt it. |
 | 1 | 1 | `hexproofFrom` | Keyword or cantBeTargeted option: can't be the target of opponents' spells/abilities matching a selector. |
 | 1 | 2 | `incubationCounter` | Add "incubation" to CounterKind so effects and costs can put and remove incubation counters. |
 | 1 | 1 | `lookAtTop` | Look at the top N cards of a player's library, let them choose up to M matching a selector and move them to a zone, and put the rest on the bottom in a random order. |

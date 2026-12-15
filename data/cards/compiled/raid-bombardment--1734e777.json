@@ -15,32 +15,49 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.",
-      "reason": "no Ref names the player or planeswalker an attacking creature is attacking",
-      "proposal": {
-        "name": "defenderOf",
-        "description": "A Ref to the player, planeswalker or battle a given attacking creature is attacking.",
-        "exampleParams": {
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "you"
+          },
+          "power": {
+            "op": "le",
+            "value": {
+              "kind": "const",
+              "value": 2
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "dealDamage",
           "target": {
             "kind": "defenderOf",
             "object": {
               "kind": "triggered",
               "var": "object"
             }
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
           }
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Whenever a creature you control with power 2 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking.: no Ref names the player or planeswalker an attacking creature is attacking"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-e16ea798",
     "schemaVersion": 2,
     "sourceHash": "09a0876ba743d46d7658cb9b2bb554bd3159872d8b027a2b8ce25259ad71e1df"
   }

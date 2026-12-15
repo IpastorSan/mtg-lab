@@ -27,33 +27,38 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Whenever this creature deals combat damage to a player, create a Food token.",
-      "reason": "dealsDamage cannot be restricted to damage dealt to a player; it also fires on damage to creatures",
-      "proposal": {
-        "name": "dealsDamageTo",
-        "description": "A field on dealsDamage/dealtDamage saying what was hit: a player, an object, or either.",
-        "exampleParams": {
-          "on": {
-            "kind": "dealsDamage",
-            "combatOnly": true,
-            "object": {
-              "self": true
-            },
-            "to": "player"
+      "on": {
+        "kind": "dealsDamage",
+        "object": {
+          "self": true
+        },
+        "combatOnly": true,
+        "toPlayer": {
+          "kind": "eachPlayer"
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:food",
+          "count": {
+            "kind": "const",
+            "value": 1
           }
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Whenever this creature deals combat damage to a player, create a Food token.: dealsDamage cannot be restricted to damage dealt to a player; it also fires on damage to creatures"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-e16ea798",
     "schemaVersion": 2,
     "sourceHash": "6a2930bedb258e094e449e28116a20ff9da6e2b177da96d0aff08f2b68c9116b"
   }
