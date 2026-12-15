@@ -222,7 +222,7 @@ file:
 
 | File | Written by | What it asserts |
 | --- | --- | --- |
-| `<slug>--<id8>.baseline.test.json` | `baseline.ts`, no model | The card can be cast for exactly the mana it prints, it lands where its type says, a permanent arrives with its printed power and toughness and keywords, every target it asks for is on offer, and an activated ability pays and resolves. |
+| `<slug>--<id8>.baseline.test.json` | `baseline.ts`, no model | The card can be cast for exactly the mana it prints, it lands where its type says, a permanent arrives with its printed power and toughness and keywords, every target it asks for is on offer, an activated ability pays and resolves, a land enters tapped or untapped as it says and makes every colour it claims, and a counterspell counters. |
 | `<slug>--<id8>.llm[-n].test.json` | `claude-sonnet-5`, `behaviour.ts` | Two to four scenarios that would fail if any compiled ability said something the oracle text does not. |
 | `<slug>--<id8>.human[-n].test.json` | a person | A regression somebody wrote by hand. Never written and never overwritten by anything in this package. |
 
@@ -295,6 +295,28 @@ A card ends in one of three states, and every summary — `compile`, `ingest`, `
 them apart: `supported`; `partial`, a card that records an `unsupported` line and whose only
 failures, if any, are `vocabulary-gap` — accepted, waiting on the engine rather than on a person,
 and its failing scenario is not committed; and `needs-review`, a translation that does not hold.
+A card left with no committed scenario at all — everything skipped, or dropped as `test-wrong` or
+`vocabulary-gap` — keeps its status, but `ingest` puts the generator's reasons on its row (`none
+committed — …`) and counts it apart (`N with no committed scenario`), so a `supported` that was never
+played is never read as one that was.
+
+Lands, mana and spells that target spells get scenarios of their own:
+
+- **A land** is played from hand and expected untapped, or tapped when the card carries a static
+  `entersTapped` on itself; a conditional one asserts neither, since the condition turns on a board
+  the scenario does not build.
+- **A land's mana ability** is never an `activate` step — the engine does not offer one as an action,
+  because paying a cost is what activates it (CR 605.1b). It is spent the way the rules spend it
+  instead: for every colour a `{T}`-only mana ability's `addMana` names (both halves of `"{W/U}"`),
+  the land is the only source on the board and a *probe* is cast — the first compiled creature that
+  costs exactly one mana of that colour and carries nothing but keywords and activated abilities.
+  A land that made the wrong colour leaves the cast never on offer. A colour with no probe is skipped.
+- **A spell that targets a spell** (`zone: stack`) gets the opponent's spell to point at: seat 1 is
+  the active player and casts a probe, which stays on the stack while seat 0 casts the card at it.
+  A probe is a creature spell, so it meets "target creature spell" and "target spell"; a selector that
+  asks for more is skipped. When the card `counter`s that target the probe is expected in its owner's
+  graveyard; a counter the opponent may pay off (`unlessPays`) is skipped, since seat 1's answer
+  cannot be scripted.
 
 Two things `docs/plan.md` asks for that the generator does not write, and why:
 
@@ -304,9 +326,8 @@ Two things `docs/plan.md` asks for that the generator does not write, and why:
   would pass either way. The other half is generated (the cast names one choice per `TargetSpec`, and
   the engine refuses a choice it never offered). The rule itself is pinned in the engine's own corpus,
   `engine/crates/engine/tests/rules/fizzling.rs`.
-- **A mana ability.** The engine never offers one as an action — paying a cost is what activates one
-  (CR 605.1b) — so there is no `activate` step that could take it. It is exercised by the cast
-  scenario of every card that needs its mana.
+- **A mana ability on anything but a land.** A creature's or an artifact's is not spent by a
+  scenario of its own; it is exercised by the cast scenario of every card that needs its mana.
 
 ## Coverage, gaps, and what the compiler is worth
 
