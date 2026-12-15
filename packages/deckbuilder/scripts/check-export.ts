@@ -11,7 +11,7 @@
  */
 import { readFileSync } from 'node:fs';
 
-import { colorPips, COLORS, fromArenaText, totalCards } from '@mtg-lab/deckbuilder';
+import { colorPips, COLORS, DECK_SIZE, fromArenaText, totalCards } from '@mtg-lab/deckbuilder';
 import { formatValidation, openToolContext, validationReport } from '@mtg-lab/deckbuilder/tools';
 
 const [file] = process.argv.slice(2);
@@ -30,7 +30,7 @@ try {
   console.log(formatValidation(report));
 
   const failures = [
-    main === 60 ? null : `${String(main)} main-deck cards, not 60`,
+    main === DECK_SIZE ? null : `${String(main)} main-deck cards, not ${String(DECK_SIZE)}`,
     report.legal ? null : 'not Standard-legal',
     pips.R > 0 && offColor.length === 0 ? null : `not mono-red (pips: ${JSON.stringify(pips)})`,
   ].filter((failure) => failure !== null);
@@ -38,7 +38,7 @@ try {
     console.error(`FAIL ${file}: ${failures.join('; ')}`);
     process.exitCode = 1;
   } else {
-    console.log(`OK ${file}: 60 cards, legal, mono-red`);
+    console.log(`OK ${file}: ${String(DECK_SIZE)} cards, legal, mono-red`);
   }
 } finally {
   tools.db.close();

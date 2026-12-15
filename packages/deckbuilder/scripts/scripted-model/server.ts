@@ -142,23 +142,21 @@ function last(run: Run, tool: string): string {
   return run.results.get(tool)?.at(-1) ?? '';
 }
 
-/** What the system prompt is missing for the run to count, or null. */
-function missingFromPrompt(system: string): string | null {
-  if (!system.includes('<mtg_deckbuilder>')) return 'the deck builder prompt section';
-  if (!/deck-building[\s\S]*SKILL\.md/.test(system)) return 'the deck-building skill';
-  return null;
+/** Where the system prompt lists the deck-building skill, or null when it does not. */
+function skillPath(system: string): string | null {
+  return /[^\s<>"]*deck-building\/SKILL\.md/.exec(system)?.[0] ?? null;
 }
 
-function skillPath(system: string): string {
-  const match = /[^\s<>"]*deck-building\/SKILL\.md/.exec(system);
-  return match?.[0] ?? 'deck-building/SKILL.md';
+/** deck_add calls bringing `wanted` more spell copies from the searches into the deck. */
+function addMore(run: Run, wanted: number): Call[] {
+  return adds(candidates(run.results.get('search_cards') ?? []), run.added, wanted);
 }
 
 /** One step of the method, from the last tool the last message called. */
-function buildDeck(system: string, run: Run): Step {
+function buildDeck(skill: string, run: Run): Step {
   switch (run.lastCall) {
     case 'none':
-      return { calls: [['read', { path: skillPath(system) }]] };
+      return { calls: [['read', { path: skill }]] };
     case 'read':
       if (!last(run, 'read').includes('## 3. Curve targets')) {
         return { text: `I could not read the deck-building skill:\n${last(run, 'read')}` };
@@ -190,16 +188,12 @@ function buildDeck(system: string, run: Run): Step {
         ],
       };
     case 'search_cards': {
-      const calls = adds(
-        candidates(run.results.get('search_cards') ?? []),
-        new Map(),
-        FIRST_PASS_SPELLS,
-      );
+      const calls = addMore(run, FIRST_PASS_SPELLS);
       return calls.length === 0
         ? { text: 'I found no owned, engine-supported mono-red cards to build from.' }
         : { calls };
     }
-    case 'deck_add': {
+    case 'deck_add':
       // After the spells, count; after the lands, check everything.
       return run.results.has('deck_suggest_lands')
         ? {
@@ -209,7 +203,6 @@ function buildDeck(system: string, run: Run): Step {
             ],
           }
         : { calls: [['deck_stats', {}]] };
-    }
     case 'deck_validate': {
       const report = last(run, 'deck_validate');
       return report.startsWith('Legal for Standard')
@@ -221,15 +214,14 @@ function buildDeck(system: string, run: Run): Step {
       const lands = Number(/(\d+) suggested for sixty/.exec(stats)?.[1]);
       const spells = Number(/: (\d+) spells/.exec(stats)?.[1]);
       if (!(lands > 0) || Number.isNaN(spells)) return { text: `deck_stats said:\n${stats}` };
-      const more = adds(
-        candidates(run.results.get('search_cards') ?? []),
-        run.added,
-        DECK_SIZE - lands - spells,
-      );
+      const more = addMore(run, DECK_SIZE - lands - spells);
       return { calls: [...more, ['deck_suggest_lands', { lands }]] };
     }
     case 'deck_suggest_lands': {
-      const basics = [...last(run, 'deck_suggest_lands').matchAll(/^ {2}(\d+) (\w+) \(/gm)];
+      const proposal = last(run, 'deck_suggest_lands');
+      const basics = [...proposal.matchAll(/^ {2}(\d+) (\w+) \(/gm)];
+      // No calls at all would read as a fresh run and start the method over.
+      if (basics.length === 0) return { text: `No basics to add:\n${proposal}` };
       return {
         calls: basics.map(([, count, name]): Call => ['deck_add', { name, count: Number(count) }]),
       };
@@ -250,14 +242,21 @@ function script(messages: readonly Message[]): Step {
     .join('\n');
   const asked = text(messages.findLast((message) => message.role === 'user')?.content);
   if (!/deck/i.test(asked)) return { text: `(scripted model has no script for: ${asked})` };
-  const missing = missingFromPrompt(system);
-  if (missing !== null) return { text: `The system prompt has no ${missing}; stopping.` };
-  return buildDeck(system, readRun(messages));
+  const skill = skillPath(system);
+  if (!system.includes('<mtg_deckbuilder>') || skill === null) {
+    return { text: 'The system prompt lacks the deck builder section or skill; stopping.' };
+  }
+  return buildDeck(skill, readRun(messages));
+}
+
+/** One server-sent chat-completion chunk. */
+function event(choices: readonly object[], extra: object = {}): string {
+  const head = { id: 'scripted', object: 'chat.completion.chunk', created: 0, model: 'scripted' };
+  return `data: ${JSON.stringify({ ...head, choices, ...extra })}\n\n`;
 }
 
 function chunk(delta: object, finish: string | null = null): string {
-  const choices = [{ index: 0, delta, finish_reason: finish }];
-  return `data: ${JSON.stringify({ id: 'scripted', object: 'chat.completion.chunk', created: 0, model: 'scripted', choices })}\n\n`;
+  return event([{ index: 0, delta, finish_reason: finish }]);
 }
 
 function reply(res: ServerResponse, step: Step): void {
@@ -275,10 +274,7 @@ function reply(res: ServerResponse, step: Step): void {
     res.write(chunk({ role: 'assistant', content: step.text }));
     res.write(chunk({}, 'stop'));
   }
-  const usage = { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 };
-  res.write(
-    `data: ${JSON.stringify({ id: 'scripted', object: 'chat.completion.chunk', created: 0, model: 'scripted', choices: [], usage })}\n\n`,
-  );
+  res.write(event([], { usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }));
   res.end('data: [DONE]\n\n');
 }
 
@@ -288,15 +284,12 @@ const server = createServer((req, res) => {
   req.on('end', () => {
     const request = JSON.parse(body === '' ? '{}' : body) as { messages?: Message[] };
     const step = script(request.messages ?? []);
-    // An empty call list would read as a fresh run and start the method over.
-    const sent =
-      'calls' in step && step.calls.length === 0 ? { text: 'Nothing left to do.' } : step;
     console.error(
-      'calls' in sent
-        ? sent.calls.map(([name]) => name).join(', ')
-        : `text: ${sent.text.slice(0, 80)}`,
+      'calls' in step
+        ? step.calls.map(([name]) => name).join(', ')
+        : `text: ${step.text.slice(0, 80)}`,
     );
-    reply(res, sent);
+    reply(res, step);
   });
 });
 server.listen(Number(process.argv[2] ?? 0), '127.0.0.1', () => {
