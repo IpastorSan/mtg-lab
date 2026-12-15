@@ -281,6 +281,29 @@ a theme — Scryfall's guidelines forbid it, and the brief's § 0 says why.
 Playwright comes from mise (`npm:playwright`), the runner from the app's own `@playwright/test`. If
 the browser is missing: `mise exec -- playwright install chromium`.
 
+## The deck builder in pi
+
+The chat deck builder is a pi (`/usr/bin/pi`, pi-coding-agent) extension, `packages/deckbuilder/pi/index.ts`,
+which `.pi/extensions/deckbuilder.ts` loads for any `pi` started in the repo once the project is
+trusted (`--approve` trusts it for one run):
+
+```bash
+mise exec -- pnpm cards build --embed           # the pool, and the builds the extension imports
+mise exec -- pi                                 # /deck new <name>, then ask for cards
+mise exec -- pi -e packages/deckbuilder/pi/index.ts   # the same, loaded explicitly
+```
+
+Tools: `search_cards`, `get_card`, `deck_add`, `deck_remove`, `deck_show`; commands
+`/deck new <name> | load <slug> | show | save` (saves to `data/decks/built/<slug>.json`). The
+session's deck is appended as a `deck` entry after every change and restored from the branch on
+`session_start`, so `pi --continue` picks the deck back up.
+
+The extension file is wiring only. The tools are plain functions in
+`packages/deckbuilder/src/tools/`, tested against the fixture pool, that return text plus details
+and answer every failure as a sentence rather than a throw. pi runs extensions from source, but the
+sibling packages resolve to their `dist/`, which `pnpm cards build` rebuilds. The pool is found as
+the web app finds it: `MTG_LAB_POOL_DB`, otherwise walking up from the working directory.
+
 ## Conventions
 
 - **Branches** `feat/MTG-<n>-<slug>` (also `fix`, `refactor`, `chore`, `docs`, `spike`); worktrees
