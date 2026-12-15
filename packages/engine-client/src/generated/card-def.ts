@@ -1860,6 +1860,13 @@ export interface ObjectSelector {
    */
   power?: Comparison | null;
   /**
+   * `true` matches only the source itself — the "this creature" in "when this
+   * creature enters", "whenever this creature attacks" or "when this creature
+   * dies". The mirror of `other`; never both on one selector, and never on a
+   * spell, which has no permanent to be.
+   */
+  self?: boolean | null;
+  /**
    * Subtypes it must all have, spelled as Scryfall spells them ("Goblin").
    */
   subtypes?: string[];

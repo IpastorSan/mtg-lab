@@ -1,0 +1,54 @@
+{
+  "key": "fixture:doomed-footsoldier",
+  "name": "Doomed Footsoldier",
+  "printed": {
+    "manaCost": "{1}{B}",
+    "manaValue": 2,
+    "typeLine": "Creature — Zombie Soldier",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Zombie",
+      "Soldier"
+    ],
+    "colors": [
+      "B"
+    ],
+    "power": "2",
+    "toughness": "1",
+    "oracleText": "When this creature dies, you gain 2 life."
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature dies, you gain 2 life.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

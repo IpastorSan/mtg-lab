@@ -398,6 +398,9 @@ pub fn fixture_decks(cards: &CardIndex) -> Vec<DeckConfig> {
 /// of putting counters on a creature. That is what makes the fuzzer worth
 /// running against them — an invariant only catches a bug in code the random
 /// pilots actually reach.
+///
+/// Since MTG-50 each of the last two also carries a trigger about the creature
+/// it is printed on — one for entering, one for attacking, one for dying.
 const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
     (
         "Selesnya Beasts",
@@ -425,9 +428,11 @@ const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
         &[
             (12, "fixture:mountain"),
             (12, "fixture:swamp"),
-            (5, "fixture:reckless-raider"),
+            (3, "fixture:reckless-raider"),
+            (2, "fixture:eager-charger"),
             (4, "fixture:snarling-pack"),
-            (5, "fixture:twinblade-duelist"),
+            (3, "fixture:twinblade-duelist"),
+            (2, "fixture:doomed-footsoldier"),
             (3, "fixture:hill-giant"),
             (3, "fixture:venom-adder"),
             (4, "fixture:lightning-strike"),
@@ -443,7 +448,8 @@ const FIXTURE_DECKS: &[(&str, &[(usize, &str)])] = &[
         &[
             (12, "fixture:island"),
             (12, "fixture:plains"),
-            (6, "fixture:storm-crow"),
+            (4, "fixture:storm-crow"),
+            (2, "fixture:curious-scholar"),
             (4, "fixture:blessed-cleric"),
             (3, "fixture:sword-sergeant"),
             (3, "fixture:watchful-knight"),

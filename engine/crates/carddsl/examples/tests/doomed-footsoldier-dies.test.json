@@ -1,0 +1,56 @@
+{
+  "name": "Doomed Footsoldier gains life on its own death, from the graveyard",
+  "card": "fixture:doomed-footsoldier",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "fixture:lightning-strike",
+            "label": "strike"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "fixture:doomed-footsoldier",
+            "label": "footsoldier"
+          },
+          {
+            "card": "fixture:mountain"
+          },
+          {
+            "card": "fixture:mountain"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "strike",
+      "targets": [
+        "footsoldier"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "footsoldier",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "life",
+      "player": 0,
+      "value": 22
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

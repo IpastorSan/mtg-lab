@@ -24,6 +24,12 @@
 //! "trigger me while I sit in the graveyard", which would make Vengeful
 //! Bloodwitch drain for every creature that dies for the rest of the game.
 //!
+//! "This creature" needs nothing of its own here. A selector with `self: true`
+//! is matched by [`layers::matches`] against the ability's source, and an
+//! [`ObjectId`] survives a zone change (only its `zcc` moves), so "when this
+//! creature dies" compares the dying object with the source in the earlier
+//! world and finds them the same.
+//!
 //! # Trigger conditions come in two flavours
 //!
 //! `condition` narrows *whether it triggers at all* and is checked once, here.

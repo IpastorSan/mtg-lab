@@ -1,0 +1,54 @@
+{
+  "key": "fixture:curious-scholar",
+  "name": "Curious Scholar",
+  "printed": {
+    "manaCost": "{2}{U}",
+    "manaValue": 3,
+    "typeLine": "Creature — Human Wizard",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "colors": [
+      "U"
+    ],
+    "power": "2",
+    "toughness": "1",
+    "oracleText": "When this creature enters, draw a card."
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, draw a card.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

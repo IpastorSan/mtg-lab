@@ -1,0 +1,79 @@
+{
+  "name": "Curious Scholar draws a card when it enters, and not when another creature does",
+  "card": "fixture:curious-scholar",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "fixture:curious-scholar",
+            "label": "scholar"
+          },
+          {
+            "card": "fixture:grizzly-bears",
+            "label": "bears"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "fixture:island"
+          },
+          {
+            "card": "fixture:island"
+          },
+          {
+            "card": "fixture:island"
+          },
+          {
+            "card": "fixture:forest"
+          },
+          {
+            "card": "fixture:forest"
+          }
+        ],
+        "library": [
+          {
+            "card": "fixture:island"
+          },
+          {
+            "card": "fixture:island"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "scholar"
+    },
+    {
+      "kind": "resolveStack"
+    },
+    {
+      "kind": "cast",
+      "card": "bears"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "scholar",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "zone",
+      "card": "bears",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "handSize",
+      "player": 0,
+      "count": 1
+    }
+  ]
+}

@@ -3439,6 +3439,13 @@
             ],
             "description": "A comparison its power must satisfy."
           },
+          "self": {
+            "description": "`true` matches only the source itself — the \"this creature\" in \"when this\ncreature enters\", \"whenever this creature attacks\" or \"when this creature\ndies\". The mirror of `other`; never both on one selector, and never on a\nspell, which has no permanent to be.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "subtypes": {
             "description": "Subtypes it must all have, spelled as Scryfall spells them (\"Goblin\").",
             "items": {

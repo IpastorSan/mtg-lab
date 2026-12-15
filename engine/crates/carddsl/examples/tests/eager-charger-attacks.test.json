@@ -1,0 +1,56 @@
+{
+  "name": "Eager Charger pumps itself when it attacks, and not the creature beside it",
+  "card": "fixture:eager-charger",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "fixture:eager-charger",
+            "label": "charger"
+          },
+          {
+            "card": "fixture:grizzly-bears",
+            "label": "bears"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "attack",
+      "attackers": [
+        {
+          "attacker": "charger",
+          "defender": 1
+        },
+        {
+          "attacker": "bears",
+          "defender": 1
+        }
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "charger",
+      "power": 3,
+      "toughness": 2
+    },
+    {
+      "kind": "pt",
+      "card": "bears",
+      "power": 2,
+      "toughness": 2
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

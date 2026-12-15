@@ -129,6 +129,17 @@ pub struct ObjectSelector {
     /// `true` excludes the source itself — the "other" in "other creatures you control".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other: Option<bool>,
+    /// `true` matches only the source itself — the "this creature" in "when this
+    /// creature enters", "whenever this creature attacks" or "when this creature
+    /// dies". The mirror of `other`; never both on one selector, and never on a
+    /// spell, which has no permanent to be.
+    //
+    // Spelled `self` on the wire; `self` is a reserved word in Rust, so the
+    // field is `this` and serde renames it, as `Ref::This` does. A plain
+    // comment rather than a doc comment, so the note stays out of the schema
+    // and the compiler's prompt.
+    #[serde(rename = "self", default, skip_serializing_if = "Option::is_none")]
+    pub this: Option<bool>,
     /// A comparison its power must satisfy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub power: Option<Comparison>,

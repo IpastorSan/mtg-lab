@@ -871,6 +871,7 @@ fn matches_with(
         || selector.token.is_some_and(|it| it != object.token)
         || selector.named.as_ref().is_some_and(|it| *it != card.name)
         || selector.other.is_some_and(|other| other && scope.source == Some(id))
+        || selector.this.is_some_and(|this| this != (scope.source == Some(id)))
         || selector
             .entered_this_turn
             .is_some_and(|it| it != (object.entered_turn == Some(state.turn.number)))

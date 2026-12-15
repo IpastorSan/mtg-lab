@@ -1,9 +1,10 @@
 //! CR 603: abilities that go off by themselves.
 
 use carddsl::ability::Ability;
+use carddsl::amount::{Amount, CountAmount};
 use carddsl::condition::Condition;
 use carddsl::effect::{DelayedTrigger, Effect, PlayerAmount};
-use carddsl::selector::{PlayerSelector, Ref, Zone};
+use carddsl::selector::{ObjectSelector, PlayerSelector, Ref, Zone};
 use carddsl::trigger::{ObjectEvent, TriggerEvent};
 use engine::decision::{Decision, DecisionRequest, IdsDecision};
 use engine::state::Zone as EngineZone;
@@ -227,4 +228,114 @@ fn a_delayed_trigger_goes_off_at_the_moment_it_named() {
     table.pass_until_step(engine::state::Step::EndStep);
     table.resolve();
     assert_eq!(table.state.player(YOU).life, 23, "603.7: it went off at the end step");
+}
+
+const CHARGER: &str = "fixture:eager-charger";
+const FOOTSOLDIER: &str = "fixture:doomed-footsoldier";
+const ISLAND: &str = "fixture:island";
+const SCHOLAR: &str = "fixture:curious-scholar";
+
+#[test]
+fn an_enters_trigger_on_self_goes_off_for_its_own_arrival_only() {
+    let mut table = Table::new();
+    let scholar = table.hand(YOU, SCHOLAR);
+    table.lands(YOU, ISLAND, 3);
+
+    table.cast(scholar).resolve();
+    assert_eq!(table.zone(scholar), Some(EngineZone::Battlefield));
+    assert_eq!(table.state.player(YOU).hand.len(), 1, "it drew on its own arrival");
+
+    let bears = table.hand(YOU, BEARS);
+    table.lands(YOU, "fixture:forest", 2);
+    table.cast(bears).resolve();
+    assert_eq!(table.state.player(YOU).hand.len(), 1, "another creature entering is not it");
+}
+
+#[test]
+fn a_dies_trigger_on_self_fires_from_the_graveyard_it_went_to() {
+    let mut table = Table::new();
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    let footsoldier = table.board(YOU, FOOTSOLDIER);
+
+    table.cast(strike).target(footsoldier).resolve();
+
+    assert_eq!(table.zone(footsoldier), Some(EngineZone::Graveyard));
+    assert_eq!(
+        table.state.player(YOU).life,
+        22,
+        "603.10: matched against the board it was still on, resolved with it in the graveyard"
+    );
+}
+
+#[test]
+fn a_dies_trigger_on_self_ignores_every_other_death() {
+    let mut table = Table::new();
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    table.board(YOU, FOOTSOLDIER);
+    let bears = table.board(YOU, BEARS);
+
+    table.cast(strike).target(bears).resolve();
+
+    assert_eq!(table.state.player(YOU).life, 20, "the bears died, not the footsoldier");
+}
+
+#[test]
+fn an_attacks_trigger_on_self_pumps_only_the_attacker_it_is_printed_on() {
+    let mut table = Table::new();
+    let charger = table.board(YOU, CHARGER);
+    let bears = table.board(YOU, BEARS);
+
+    table.attack(&[(charger, THEM), (bears, THEM)]);
+    table.resolve();
+
+    assert_eq!(table.pt(charger), (3, 2), "it attacked, so it gets +1/+0");
+    assert_eq!(table.pt(bears), (2, 2), "the bears attacked beside it and get nothing");
+}
+
+#[test]
+fn an_attacks_trigger_on_self_stays_quiet_when_it_stays_home() {
+    let mut table = Table::new();
+    let charger = table.board(YOU, CHARGER);
+    let bears = table.board(YOU, BEARS);
+
+    table.attack(&[(bears, THEM)]);
+    table.resolve();
+
+    assert_eq!(table.pt(charger), (2, 2));
+}
+
+#[test]
+fn self_in_an_effect_selector_is_the_source_and_nothing_else() {
+    let mut table = Table::new();
+    // "When this creature enters, you gain 1 life for each creature that is
+    // this creature": a count that is 1 however crowded the board is.
+    let key = table.define(test_creature(
+        "test:lone-counter",
+        1,
+        1,
+        vec![triggered(
+            TriggerEvent::EntersBattlefield(ObjectEvent {
+                object: ObjectSelector { this: Some(true), ..selector() },
+            }),
+            vec![Effect::GainLife(PlayerAmount {
+                player: Ref::Controller,
+                amount: Amount::Count(CountAmount {
+                    of: ObjectSelector {
+                        types: vec![carddsl::card::CardType::Creature],
+                        this: Some(true),
+                        ..selector()
+                    },
+                }),
+            })],
+        )],
+    ));
+    table.board(YOU, BEARS);
+    table.board(THEM, BEARS);
+    let counter = table.hand(YOU, &key);
+
+    table.cast(counter).resolve();
+
+    assert_eq!(table.state.player(YOU).life, 21, "three creatures, one of them itself");
 }

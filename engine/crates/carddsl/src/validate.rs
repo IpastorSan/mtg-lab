@@ -127,11 +127,24 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
                     path,
                     format!("only an {EQUIPMENT} has something it is attached to"),
                 )),
+                Found::ThisAndOther => violations.push(Violation::new(
+                    path,
+                    "`self` and `other` contradict each other: one is only the source, the \
+                     other everything but it",
+                )),
+                Found::This if matches!(ability, Ability::Spell(_)) => {
+                    violations.push(Violation::new(
+                        path,
+                        "a spell has no permanent for `self` to be; it means the source of a \
+                         permanent's ability",
+                    ));
+                }
                 Found::TargetIndex(_)
                 | Found::Var(_)
                 | Found::TriggerValue(_)
                 | Found::Enchanted
-                | Found::Equipped => {}
+                | Found::Equipped
+                | Found::This => {}
             }
         }
     }
@@ -168,6 +181,10 @@ enum Found {
     Enchanted,
     /// A reference to what an Equipment is attached to.
     Equipped,
+    /// A selector with `self: true`, which only an ability of a permanent can mean.
+    This,
+    /// A selector with both `self: true` and `other: true`, which matches nothing.
+    ThisAndOther,
 }
 
 /// Collects every mention worth checking, tagged with where it was found.
@@ -645,6 +662,11 @@ impl Walk {
             }
         }
         self.keywords(&format!("{path}.keywords"), &selector.keywords);
+        if selector.this == Some(true) {
+            let found =
+                if selector.other == Some(true) { Found::ThisAndOther } else { Found::This };
+            self.found.push((format!("{path}.self"), found));
+        }
         if let Some(attached_to) = &selector.attached_to {
             self.reference(&format!("{path}.attachedTo"), attached_to);
         }
@@ -669,7 +691,7 @@ impl Walk {
 mod tests {
     use super::{Violation, validate};
     use crate::SCHEMA_VERSION;
-    use crate::ability::{Ability, SpellAbility, StaticAbility};
+    use crate::ability::{Ability, SpellAbility, StaticAbility, TriggeredAbility};
     use crate::amount::{Amount, ConstAmount, TriggeredAmount};
     use crate::card::{CardDef, CardType, Meta, Printed, Support, SupportStatus};
     use crate::effect::{DealDamage, Effect, PlayerAmount};
@@ -677,6 +699,7 @@ mod tests {
         Affected, AffectedObject, ObjectSelector, ObjectTarget, Ref, TargetRef, TargetSpec, VarRef,
     };
     use crate::static_effect::{Restriction, StaticEffect};
+    use crate::trigger::{ObjectEvent, TriggerEvent};
 
     /// A card with the given subtypes and abilities and nothing else going on.
     fn card(subtypes: &[&str], abilities: Vec<Ability>) -> CardDef {
@@ -783,6 +806,55 @@ mod tests {
         let violations = validate(&card(&[], vec![ability]));
         assert_eq!(paths(&violations), ["abilities[0].effects[0].amount"]);
         assert!(violations[0].message.contains("\"damage\""), "{}", violations[0]);
+    }
+
+    /// "When this creature dies, you gain 1 life", with whatever selector is given.
+    fn dies_trigger(object: ObjectSelector) -> Ability {
+        Ability::Triggered(TriggeredAbility {
+            text: "When this creature dies, you gain 1 life.".to_owned(),
+            on: TriggerEvent::Dies(ObjectEvent { object }),
+            condition: None,
+            intervening_if: None,
+            optional: false,
+            targets: Vec::new(),
+            effects: vec![Effect::GainLife(PlayerAmount {
+                player: Ref::Controller,
+                amount: Amount::Const(ConstAmount { value: 1 }),
+            })],
+            zones: Vec::new(),
+        })
+    }
+
+    #[test]
+    fn self_on_a_permanents_trigger_is_fine() {
+        let this = ObjectSelector { this: Some(true), ..ObjectSelector::default() };
+        assert_eq!(validate(&card(&[], vec![dies_trigger(this)])), Vec::new());
+    }
+
+    #[test]
+    fn self_and_other_together_are_refused() {
+        let both =
+            ObjectSelector { this: Some(true), other: Some(true), ..ObjectSelector::default() };
+        let violations = validate(&card(&[], vec![dies_trigger(both)]));
+        assert_eq!(paths(&violations), ["abilities[0].on.object.self"]);
+        assert!(violations[0].message.contains("`other`"), "{}", violations[0]);
+    }
+
+    #[test]
+    fn self_on_a_spell_is_refused() {
+        let ability = Ability::Spell(SpellAbility {
+            text: "Destroy target creature.".to_owned(),
+            targets: vec![TargetSpec::Object(ObjectTarget {
+                selector: ObjectSelector { this: Some(true), ..ObjectSelector::default() },
+            })],
+            additional_costs: Vec::new(),
+            effects: vec![Effect::Destroy(crate::effect::Destroy {
+                target: Ref::Target(TargetRef { index: 0 }),
+            })],
+        });
+        let violations = validate(&card(&[], vec![ability]));
+        assert_eq!(paths(&violations), ["abilities[0].targets[0].selector.self"]);
+        assert!(violations[0].message.contains("spell"), "{}", violations[0]);
     }
 
     #[test]

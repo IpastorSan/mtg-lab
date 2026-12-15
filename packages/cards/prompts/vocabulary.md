@@ -1038,6 +1038,7 @@ Every field is optional and all of them must hold, so `{}` matches every object 
 - `named?`: `any` — The exact card name it must have.
 - `other?`: `any` — `true` excludes the source itself — the "other" in "other creatures you control".
 - `power?`: `Comparison` — A comparison its power must satisfy.
+- `self?`: `any` — `true` matches only the source itself — the "this creature" in "when this creature enters", "whenever this creature attacks" or "when this creature dies". The mirror of `other`; never both on one selector, and never on a spell, which has no permanent to be.
 - `subtypes?`: list of `string` — Subtypes it must all have, spelled as Scryfall spells them ("Goblin").
 - `tapped?`: `any` — Whether it is tapped.
 - `token?`: `any` — Whether it is a token.
