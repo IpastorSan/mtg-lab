@@ -28,13 +28,16 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "When this creature enters, put a +1/+1 counter on each of up to two other target creatures you control.",
-      "reason": "\"up to two target\": a TargetSpec is always exactly one required choice, with no optional count",
-      "proposal": {
-        "name": "TargetSpec.upTo",
-        "description": "A target spec that lets the player choose between zero and N distinct objects matching a selector, read back with forEach over the chosen targets.",
-        "exampleParams": {
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "targets": [
+        {
           "kind": "object",
           "selector": {
             "types": [
@@ -47,17 +50,28 @@
           },
           "upTo": 2
         }
-      }
+      ],
+      "effects": [
+        {
+          "kind": "addCounters",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "When this creature enters, put a +1/+1 counter on each of up to two other target creatures you control.: \"up to two target\": a TargetSpec is always exactly one required choice, with no optional count"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-980c6cdc",
     "schemaVersion": 2,
     "sourceHash": "d57725e1739ffdb9b8d59de209970d6343ca482bb10bc3846c6ad3fdb24011b1"
   }

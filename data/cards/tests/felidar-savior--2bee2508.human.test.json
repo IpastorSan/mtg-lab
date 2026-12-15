@@ -1,0 +1,95 @@
+{
+  "name": "Felidar Savior puts a counter on each of the two other creatures chosen, and none on the one left out",
+  "card": "2bee2508-cd5d-4c62-a205-12d8bbb3143d",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "2bee2508-cd5d-4c62-a205-12d8bbb3143d",
+            "label": "savior"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "first"
+          },
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "second"
+          },
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "left-out"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "savior"
+    },
+    {
+      "kind": "pass"
+    },
+    {
+      "kind": "pass"
+    },
+    {
+      "kind": "decide",
+      "decision": "chooseTargets",
+      "ids": [
+        "first",
+        "second"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "first",
+      "power": 3,
+      "toughness": 2
+    },
+    {
+      "kind": "pt",
+      "card": "second",
+      "power": 3,
+      "toughness": 2
+    },
+    {
+      "kind": "pt",
+      "card": "left-out",
+      "power": 2,
+      "toughness": 1
+    },
+    {
+      "kind": "pt",
+      "card": "savior",
+      "power": 2,
+      "toughness": 3
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

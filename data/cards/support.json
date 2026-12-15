@@ -135,10 +135,7 @@
   },
   "2bee2508-cd5d-4c62-a205-12d8bbb3143d": {
     "name": "Felidar Savior",
-    "status": "partial",
-    "reasons": [
-      "When this creature enters, put a +1/+1 counter on each of up to two other target creatures you control.: \"up to two target\": a TargetSpec is always exactly one required choice, with no optional count"
-    ]
+    "status": "partial"
   },
   "2d3e6549-6cc6-434f-a189-ba3b55e64c34": {
     "name": "Rampaging Baloths",

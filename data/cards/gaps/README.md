@@ -34,7 +34,6 @@ be played.
 | 2 | 1 | `ObjectSelector.excludingSubtypes` | A selector field listing subtypes the object must not have, for "non-Bear", "non-Human" and the like. |
 | 2 | 1 | `reflexiveTrigger` | An effect that, when the preceding effects happened, puts a triggered ability with its own targets on the stack ("When you do, …", CR 603.12). |
 | 2 | 1 | `revealUntil` | Reveal cards from the top of a player's library until one matching a selector is revealed; put that one in a zone and the rest on the bottom in a random order. |
-| 2 | 1 | `TargetSpec.upTo` | A target spec that lets the player choose between zero and N distinct objects matching a selector, read back with forEach over the chosen targets. |
 | 2 | 1 | `toughnessOf` | An Amount reading an object's current (or last-known) toughness, the mirror of powerOf. |
 | 2 | 1 | `wouldDealDamage` | A replacement event for damage an object is about to deal, so "prevent all combat damage dealt by this creature" can be said. |
 | 1 | 1 | `additionalCombatPhase` | Add an extra combat phase after the current one; plus a trigger flag `firstTimeEachTurn`. |
