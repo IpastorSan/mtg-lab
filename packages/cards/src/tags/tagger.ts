@@ -36,38 +36,42 @@ export const DEFAULT_TAG_CACHE_DIR = join(homedir(), '.cache', 'mtg-lab', 'tags'
 /** What each role means, put to the classifier as a yes/no question. */
 export const ROLE_QUESTIONS = {
   'removal-creature':
-    "Does this card kill, exile, or permanently neutralise an opponent's creature " +
-    '(destroy, exile, damage, -X/-X, or stop it attacking and blocking)?',
+    'Removal: does this card deal damage to, give -N/-N to (even until end of turn), destroy ' +
+    'or exile a creature its controller does not control, or enchant one so it cannot attack ' +
+    "or block or loses its abilities? A creature's own deathtouch or combat damage does not " +
+    'count.',
   'removal-noncreature':
-    "Does this card destroy, exile or damage an opponent's artifact, enchantment, " +
-    'planeswalker, battle or land?',
+    "Can this card destroy, exile or damage an opponent's artifact, enchantment, " +
+    "planeswalker, battle or land? Damage to 'any target' counts.",
   sweeper: 'Does this card destroy, damage or shrink all or each creature at once?',
   counterspell: 'Does this card counter a spell?',
   ramp:
-    'Does this card add mana, or put extra lands onto the battlefield, so its controller ' +
-    'can cast spells sooner than one land a turn allows?',
+    'Does this card produce mana, or put extra lands onto the battlefield beyond the one ' +
+    'land a turn? A land that only replaces itself with a basic land is not ramp.',
   'card-advantage':
-    'Does this card draw more than one card over its life, or otherwise give its ' +
-    'controller extra cards to play?',
+    'Does this card draw two or more cards, or keep producing extra cards over time? ' +
+    'Drawing a single card, or drawing and then discarding as many, does not count.',
   threat:
-    'Is this card a creature or permanent that pressures the opponent and must be ' +
-    'answered quickly, or it will win the game?',
+    'Is this card a creature, or a permanent that keeps making creatures, that attacks the ' +
+    'opponent and must be answered? Cheap aggressive creatures and big flyers both count; ' +
+    'mana creatures and spells do not.',
   finisher:
-    'Is this card a big, expensive top-end threat or effect that ends the game once it ' +
-    'resolves?',
+    'Is this card how a deck ends the game: a big creature costing five or more, or a spell ' +
+    'that pumps the whole team for a lethal attack? Removal and sweepers are not finishers.',
   'lifegain-payoff': 'Does this card reward its controller for gaining life?',
-  'token-maker': 'Does this card create creature tokens?',
+  'token-maker': 'Does this card create creature tokens, or tokens that copy a creature?',
   anthem:
     'Does this card give the creatures its controller controls, as a group, +N/+N or ' +
-    'counters, for a turn or for good?',
+    '+1/+1 counters, for a turn or for good?',
   'utility-land':
-    'Is this card a land with an ability beyond tapping for mana (fetching, becoming a ' +
-    'creature, destroying, drawing)?',
+    'Is this card a land (its type line says Land) with an ability beyond tapping for mana, ' +
+    'such as fetching a land, becoming a creature or destroying something?',
   'combat-trick':
-    'Is this card an instant-speed effect meant to win a combat: a pump, a first strike, ' +
-    'an indestructible or a surprise blocker?',
+    "Is this card an instant that pumps or protects one of its controller's own creatures " +
+    'for a fight (+N/+N, first strike, indestructible, hexproof)? Removal spells and ' +
+    'creatures are not combat tricks.',
   protection:
-    'Does this card protect its controller’s own creatures or permanents from removal ' +
+    "Does this card protect its controller's own creatures or permanents from removal " +
     '(hexproof, indestructible, ward, protection, or a counter for spells that target them)?',
 } as const;
 
