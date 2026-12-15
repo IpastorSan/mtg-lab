@@ -1,0 +1,55 @@
+{
+  "key": "79d99305-b3dd-4687-af69-bf4b28704aae",
+  "name": "Goblin Gang Leader",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Goblin Warrior",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When this creature enters, create two 1/1 red Goblin creature tokens.",
+    "manaCost": "{2}{R}{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin",
+      "Warrior"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature enters, create two 1/1 red Goblin creature tokens.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "token": "token:goblin",
+          "count": {
+            "kind": "const",
+            "value": 2
+          },
+          "controller": {
+            "kind": "controller"
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-3d8f4a3c",
+    "schemaVersion": 2,
+    "sourceHash": "660844263cbe7822ae6932e2127b47ce7facacf21674b2350780860526e3ff67"
+  }
+}

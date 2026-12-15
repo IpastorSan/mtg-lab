@@ -1,0 +1,60 @@
+{
+  "name": "Goblin Gang Leader makes two Goblins on its own arrival, not on another's",
+  "card": "79d99305-b3dd-4687-af69-bf4b28704aae",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "79d99305-b3dd-4687-af69-bf4b28704aae",
+            "label": "leader"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "79d99305-b3dd-4687-af69-bf4b28704aae",
+            "label": "already-here"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "leader"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "leader",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tokens",
+      "player": 0,
+      "token": "token:goblin",
+      "count": 2
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

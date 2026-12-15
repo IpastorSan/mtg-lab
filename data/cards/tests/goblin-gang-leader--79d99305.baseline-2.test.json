@@ -1,0 +1,25 @@
+{
+  "name": "Goblin Gang Leader has the characteristics it prints",
+  "card": "79d99305-b3dd-4687-af69-bf4b28704aae",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "79d99305-b3dd-4687-af69-bf4b28704aae",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}
