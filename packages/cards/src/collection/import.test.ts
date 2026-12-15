@@ -125,6 +125,17 @@ describe('importCollection', () => {
     expect(total).toBe(1);
   });
 
+  it('refuses a grp_id listed twice and keeps the previous snapshot', () => {
+    importCollection(db, writeFixture([{ grp_id: 94135, count: 1 }]));
+    const twice = writeFixture([
+      { grp_id: 68096, count: 1 },
+      { grp_id: 68096, count: 2 },
+    ]);
+    expect(() => importCollection(db, twice)).toThrow();
+    const rows = db.prepare('SELECT grp_id, count FROM owned').all();
+    expect(rows).toEqual([{ grp_id: 94135, count: 1 }]);
+  });
+
   it('refuses an entry without an integer grp_id and count', () => {
     expect(() => parseCollection({ cards: [{ grp_id: 1, count: 1 }, { grp_id: 'x' }] })).toThrow(
       'entry 1',

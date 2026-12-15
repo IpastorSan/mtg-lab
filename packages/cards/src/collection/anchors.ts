@@ -53,14 +53,20 @@ export function checkAnchors(
      HAVING COUNT(*) > 0`,
   );
   return anchors.map((anchor) => {
+    const result = (found: number, source: AnchorResult['source']): AnchorResult => ({
+      ...anchor,
+      found,
+      source,
+      status: found === anchor.expected ? 'ok' : 'bad',
+    });
     const pool = inPool.get(anchor.name)?.['n'];
+    if (typeof pool === 'number') return result(pool, 'pool');
     const named = entries.filter((entry) => entry.name === anchor.name);
-    const [found, source] =
-      typeof pool === 'number'
-        ? [pool, 'pool' as const]
-        : named.length > 0
-          ? [named.reduce((sum, entry) => sum + entry.count, 0), 'file' as const]
-          : [0, 'none' as const];
-    return { ...anchor, found, source, status: found === anchor.expected ? 'ok' : 'bad' };
+    return named.length > 0
+      ? result(
+          named.reduce((sum, entry) => sum + entry.count, 0),
+          'file',
+        )
+      : result(0, 'none');
   });
 }

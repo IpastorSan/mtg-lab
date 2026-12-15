@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
+import { num } from '../db/rows.js';
 import { writeMeta } from '../db/schema.js';
 
 /** One owned printing. `name` is there when the exporter wrote one. */
@@ -67,23 +68,22 @@ export function readCollectionFile(file: string): CollectionEntry[] {
 }
 
 /**
- * Replace `owned` with `entries` in one transaction, `provenance` going into
- * `meta` with them, and say which printings the pool has never heard of.
+ * Replace `owned` with `entries` in one transaction, recording `file` and the
+ * time in `meta` with them, and say which printings the pool has never heard of.
+ * A grp_id listed twice is an error, not a merge: the exporter never writes one.
  */
 export function writeCollection(
   db: DatabaseSync,
   entries: readonly CollectionEntry[],
-  provenance: Readonly<Record<string, string>> = {},
+  file: string,
 ): ImportResult {
-  const insert = db.prepare(
-    `INSERT INTO owned (grp_id, count) VALUES (?, ?)
-     ON CONFLICT(grp_id) DO UPDATE SET count = excluded.count`,
-  );
+  const insert = db.prepare('INSERT INTO owned (grp_id, count) VALUES (?, ?)');
   db.exec('BEGIN');
   try {
     db.exec('DELETE FROM owned');
     for (const entry of entries) insert.run(entry.grpId, entry.count);
-    for (const [key, value] of Object.entries(provenance)) writeMeta(db, key, value);
+    writeMeta(db, 'collection_file', resolve(file));
+    writeMeta(db, 'collection_imported_at', new Date().toISOString());
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
@@ -97,7 +97,7 @@ export function writeCollection(
        ORDER BY w.grp_id`,
     )
     .all()
-    .map((row) => Number(row['grp_id']));
+    .map((row) => num(row, 'grp_id'));
 
   return {
     rows: entries.length,
@@ -106,10 +106,7 @@ export function writeCollection(
   };
 }
 
-/** Read `file` and import it, recording which file and when in `meta`. */
+/** Read `file` and import it. */
 export function importCollection(db: DatabaseSync, file: string): ImportResult {
-  return writeCollection(db, readCollectionFile(file), {
-    collection_file: resolve(file),
-    collection_imported_at: new Date().toISOString(),
-  });
+  return writeCollection(db, readCollectionFile(file), file);
 }
