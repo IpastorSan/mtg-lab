@@ -3,6 +3,8 @@
  * the pipeline's own `writePool`, then read back through `openPool`, so the
  * tests cover the same path the real `data/cards.sqlite` takes.
  */
+import type { DatabaseSync } from 'node:sqlite';
+
 import { migrate, openPoolDb, writePool, type PoolCard } from '@mtg-lab/cards';
 
 import type { CardPool } from './pool.js';
@@ -134,12 +136,18 @@ export const FIXTURE_CARDS: readonly PoolCard[] = [
   }),
 ];
 
+/** The fixture cards in a fresh `:memory:` database, left open for the caller. */
+export function fixtureDb(): DatabaseSync {
+  const db = openPoolDb(':memory:');
+  migrate(db);
+  writePool(db, FIXTURE_CARDS);
+  return db;
+}
+
 /** The fixture pool, freshly written. */
 export function fixturePool(): CardPool {
-  const db = openPoolDb(':memory:');
+  const db = fixtureDb();
   try {
-    migrate(db);
-    writePool(db, FIXTURE_CARDS);
     return openPool(db);
   } finally {
     db.close();

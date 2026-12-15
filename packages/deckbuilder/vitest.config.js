@@ -14,6 +14,7 @@ export default defineConfig({
       { find: /^@mtg-lab\/cards$/, replacement: join(packages, 'cards/src/index.ts') },
       { find: '@mtg-lab/cards/options', replacement: join(packages, 'cards/src/pool/options.ts') },
       { find: '@mtg-lab/cards/support', replacement: join(packages, 'cards/src/compile/cache.ts') },
+      { find: '@mtg-lab/cards/search', replacement: join(packages, 'cards/src/search/index.ts') },
       { find: '@mtg-lab/cards/decks', replacement: join(packages, 'cards/src/compile/decks.ts') },
       { find: '@mtg-lab/cards/starters', replacement: join(packages, 'cards/src/cli/starters.ts') },
       { find: '@mtg-lab/engine-client', replacement: join(packages, 'engine-client/src/index.ts') },
