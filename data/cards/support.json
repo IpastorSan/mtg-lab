@@ -911,10 +911,7 @@
   },
   "f28b21a6-f7ce-437a-8c5b-0423cb55cefb": {
     "name": "Banishing Light",
-    "status": "partial",
-    "reasons": [
-      "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.: ObjectSelector cannot exclude a card type ('nonland')."
-    ]
+    "status": "partial"
   },
   "f633c16d-d943-421c-ad18-af35db9ec9fc": {
     "name": "Primeval Bounty",

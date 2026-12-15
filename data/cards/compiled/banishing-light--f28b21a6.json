@@ -15,54 +15,44 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.",
-      "reason": "ObjectSelector cannot exclude a card type ('nonland').",
-      "proposal": {
-        "name": "excludingTypes",
-        "description": "ObjectSelector field listing card types the object must not have, for 'nonland', 'noncreature' and the like.",
-        "exampleParams": {
-          "on": {
-            "kind": "entersBattlefield",
-            "object": {
-              "self": true
-            }
-          },
-          "targets": [
-            {
-              "kind": "object",
-              "selector": {
-                "controller": {
-                  "kind": "opponent"
-                },
-                "excludingTypes": [
-                  "land"
-                ]
-              }
-            }
-          ],
-          "effects": [
-            {
-              "kind": "exile",
-              "target": {
-                "kind": "target",
-                "index": 0
-              },
-              "until": "sourceLeaves"
-            }
-          ]
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
         }
-      }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "controller": {
+              "kind": "opponent"
+            },
+            "excludingTypes": [
+              "land"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "exile",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "until": "sourceLeaves"
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.: ObjectSelector cannot exclude a card type ('nonland')."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p3-639069ff",
     "schemaVersion": 2,
     "sourceHash": "fff33e44044ac55710e3d49b3e4450fd5450fc44f1ccab78db675652cd8f2cc0"
   }

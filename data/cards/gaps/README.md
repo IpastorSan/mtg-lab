@@ -16,7 +16,6 @@ be played.
 | 4 | 2 | `createReplacement` | An effect that sets up a replacement on a named object for a duration ("if that creature would die this turn, exile it instead"), plus TargetSpec.upTo for the optional Equipment target. |
 | 4 | 1 | `dealsDamage.toPlayer+ObjectSelector.is` | A selector field matching one named object ("is": {"kind": "equipped"}) and a dealsDamage flag restricting it to damage dealt to a player. |
 | 4 | 1 | `dealsDamageTo` | A field on dealsDamage/dealtDamage saying what was hit: a player, an object, or either. |
-| 4 | 2 | `excludingTypes` | ObjectSelector field listing card types the object must not have, for 'nonland', 'noncreature' and the like. |
 | 4 | 2 | `grantAbility.scope` | Validate and run an ability granted by grantAbility in the scope of the object that gains it, so its self, triggered captures and zones refer to that permanent. |
 | 3 | 2 | `cantBeCountered` | Static that works on the stack: this spell can't be countered by spells or abilities. |
 | 3 | 1 | `doesntUntap` | StaticEffect: the affected permanents don't untap during their controller's untap step (CR 502.3). |
@@ -29,6 +28,7 @@ be played.
 | 2 | 1 | `defenderOf` | A Ref to the player, planeswalker or battle a given attacking creature is attacking. |
 | 2 | 1 | `enchantedBySelf` | ObjectSelector field matching the permanent the source Aura or Equipment is attached to, read with last-known information when it dies. |
 | 2 | 1 | `excludingKeywords` | ObjectSelector field listing keywords the object must not have, for "without flying" and the like. |
+| 2 | 1 | `excludingTypes` | ObjectSelector field listing card types the object must not have ("nonland"), plus a `permanent: true` field matching artifact, creature, enchantment, land, planeswalker or battle cards. |
 | 2 | 1 | `exileTopMayPlay` | Exile the top N cards of a player's library; the player chooses some of them and may play those until a duration ends (impulse draw). |
 | 2 | 1 | `mayPay` | An effect that asks a player whether to pay a cost and runs its effects only if they did. |
 | 2 | 1 | `ObjectSelector.excludingSubtypes` | A selector field listing subtypes the object must not have, for "non-Bear", "non-Human" and the like. |

@@ -1,0 +1,68 @@
+{
+  "name": "Banishing Light exiles an opponent's nonland permanent and never offers their land",
+  "card": "f28b21a6-f7ce-437a-8c5b-0423cb55cefb",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "f28b21a6-f7ce-437a-8c5b-0423cb55cefb",
+            "label": "light"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "lions"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+            "label": "forest"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "light"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "light",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "zone",
+      "card": "lions",
+      "zone": "exile"
+    },
+    {
+      "kind": "zone",
+      "card": "forest",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}
