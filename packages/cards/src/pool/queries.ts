@@ -423,6 +423,32 @@ export function cardsByNamePrefix(db: DatabaseSync, text: string, limit: number)
 }
 
 /**
+ * The `card_tags` tags of the given cards, from every source, keyed by oracle
+ * id; a card with none is left out. Each card's tags come sorted, so a caller
+ * that counts them reads the same order on every run.
+ */
+export function cardTags(db: DatabaseSync, oracleIds: readonly string[]): Map<string, string[]> {
+  const tags = new Map<string, string[]>();
+  if (oracleIds.length === 0) return tags;
+  const rows = db
+    .prepare(
+      `SELECT DISTINCT oracle_id, tag FROM card_tags
+       WHERE oracle_id IN (${placeholders(oracleIds.length)}) ORDER BY oracle_id, tag`,
+    )
+    .all(...oracleIds);
+  for (const row of rows) {
+    const oracleId = str(row, 'oracle_id');
+    tags.set(oracleId, [...(tags.get(oracleId) ?? []), str(row, 'tag')]);
+  }
+  return tags;
+}
+
+/** Whether any card in the pool carries a tag, i.e. whether `cards tag` has run. */
+export function hasCardTags(db: DatabaseSync): boolean {
+  return db.prepare('SELECT 1 FROM card_tags LIMIT 1').get() !== undefined;
+}
+
+/**
  * The summaries of the given cards, keyed by oracle id, for a caller that has
  * already decided which cards and in what order — search ranks ids first and
  * reads the rows only for the ones it returns. Unknown ids are left out.

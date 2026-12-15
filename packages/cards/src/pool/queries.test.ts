@@ -8,8 +8,10 @@ import type { PoolCard, PoolPrinting } from './build.js';
 import {
   cardFaces,
   cardsByNamePrefix,
+  cardTags,
   facetCounts,
   getCard,
+  hasCardTags,
   listCardFacts,
   listCards,
   toFtsQuery,
@@ -245,6 +247,24 @@ describe('toFtsQuery', () => {
 
   it('is empty when there is nothing to search for', () => {
     expect(toFtsQuery('  ,. ')).toBe('');
+  });
+});
+
+describe('cardTags', () => {
+  it('reads the asked cards’ tags, sorted, across sources, and says whether there are any', () => {
+    expect(hasCardTags(db)).toBe(false);
+    const insert = db.prepare(
+      'INSERT INTO card_tags (oracle_id, tag, source, confidence) VALUES (?, ?, ?, ?)',
+    );
+    insert.run(shock.oracleId, 'removal-creature', 'clef', 0.9);
+    insert.run(shock.oracleId, 'removal-creature', 'manual', null);
+    insert.run(shock.oracleId, 'removal-noncreature', 'clef', 0.8);
+    insert.run(plains.oracleId, 'ramp', 'clef', 0.7);
+    expect(hasCardTags(db)).toBe(true);
+    expect(cardTags(db, [shock.oracleId, murder.oracleId])).toEqual(
+      new Map([[shock.oracleId, ['removal-creature', 'removal-noncreature']]]),
+    );
+    expect(cardTags(db, [])).toEqual(new Map());
   });
 });
 
