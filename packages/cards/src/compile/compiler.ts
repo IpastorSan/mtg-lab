@@ -463,6 +463,9 @@ function kindsIn(schema: unknown, into: Set<string>): Set<string> {
  * `ajv` does report them, but as a `oneOf` miss against every variant at once —
  * a dozen lines per bad `kind`, none of which says "this word is made up". This
  * goes first so the line that names the problem is the one that is read.
+ *
+ * A `proposal` is left alone: its `exampleParams` sketch the verb the vocabulary
+ * lacks, so an unknown `kind` there is the point, not a mistake.
  */
 export function inventedKinds(value: unknown, path = ''): Violation[] {
   knownKinds ??= kindsIn(schemaBundle().cardDef, new Set());
@@ -472,6 +475,7 @@ export function inventedKinds(value: unknown, path = ''): Violation[] {
       return node.flatMap((item, index) => walk(item, `${at}[${String(index)}]`));
     if (node === null || typeof node !== 'object') return [];
     return Object.entries(node).flatMap(([key, inner]) => {
+      if (key === 'proposal') return [];
       const here = at === '' ? key : `${at}.${key}`;
       return key === 'kind' && typeof inner === 'string' && !known.has(inner)
         ? [{ path: here, message: `${JSON.stringify(inner)} is not a kind in the vocabulary` }]

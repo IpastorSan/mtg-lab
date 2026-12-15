@@ -205,4 +205,14 @@ describe('inventedKinds', () => {
     expect(cards.length).toBeGreaterThan(40);
     expect(cards.flatMap((card) => inventedKinds(card))).toEqual([]);
   });
+
+  it('leaves a proposal alone, because its example is the verb the vocabulary lacks', () => {
+    const ability = {
+      kind: 'unsupported',
+      text: 'Flashback {4}{R}{R}',
+      proposal: { name: 'flashback', description: '…', exampleParams: { kind: 'flashback' } },
+    };
+    expect(inventedKinds({ abilities: [ability] })).toEqual([]);
+    expect(inventedKinds({ abilities: [{ kind: 'flashbck' }] })).toHaveLength(1);
+  });
 });
