@@ -4,28 +4,70 @@
   "setup": {
     "players": [
       {
-        "hand": [{ "card": "fixture:foresight", "label": "foresight" }],
-        "battlefield": [{ "card": "fixture:island" }],
+        "hand": [
+          {
+            "card": "fixture:foresight",
+            "label": "foresight"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "fixture:island"
+          }
+        ],
         "library": [
-          { "card": "fixture:grizzly-bears", "label": "top" },
-          { "card": "fixture:lightning-strike", "label": "second" },
-          { "card": "fixture:forest", "label": "filler" }
+          {
+            "card": "fixture:grizzly-bears",
+            "label": "top"
+          },
+          {
+            "card": "fixture:lightning-strike",
+            "label": "second"
+          },
+          {
+            "card": "fixture:forest",
+            "label": "filler"
+          }
         ]
       },
       {}
     ]
   },
   "steps": [
-    { "kind": "cast", "card": "foresight" },
-    { "kind": "pass" },
-    { "kind": "pass" },
-    { "kind": "decide", "decision": "arrangeCards" },
-    { "kind": "resolveStack" },
-    { "kind": "endTurn" },
-    { "kind": "endTurn" }
+    {
+      "kind": "cast",
+      "card": "foresight"
+    },
+    {
+      "kind": "pass"
+    },
+    {
+      "kind": "pass"
+    },
+    {
+      "kind": "decide",
+      "decision": "arrangeCards"
+    },
+    {
+      "kind": "resolveStack"
+    },
+    {
+      "kind": "endTurn"
+    },
+    {
+      "kind": "endTurn"
+    }
   ],
   "expect": [
-    { "kind": "zone", "card": "top", "zone": "hand" },
-    { "kind": "zone", "card": "second", "zone": "library" }
+    {
+      "kind": "zone",
+      "card": "top",
+      "zone": "hand"
+    },
+    {
+      "kind": "zone",
+      "card": "second",
+      "zone": "library"
+    }
   ]
 }
