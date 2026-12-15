@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { repoRoot } from '@mtg-lab/engine-client';
 
 import { createDeck, slugify, type Deck, type DeckEntry } from './deck.js';
+import { toArenaText } from './formats.js';
 
 /** Where built decks live, relative to the repository root. */
 export const BUILT_DIR = 'data/decks/built';
@@ -31,9 +32,9 @@ export function isDeckSlug(slug: string): boolean {
   return SLUG.test(slug);
 }
 
-function deckPath(slug: string, root: string): string {
+function deckPath(slug: string, root: string, extension = 'json'): string {
   if (!isDeckSlug(slug)) throw new Error(`${JSON.stringify(slug)} is not a deck slug`);
-  return join(root, BUILT_DIR, `${slug}.json`);
+  return join(root, BUILT_DIR, `${slug}.${extension}`);
 }
 
 /**
@@ -52,6 +53,18 @@ export function saveDeck(deck: Deck, options: SaveOptions = {}): Deck {
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, `${JSON.stringify(saved, null, 2)}\n`);
   return saved;
+}
+
+/**
+ * Write a deck's Arena import text beside its JSON, as `<slug>.txt`, and
+ * return the file's absolute path. Only the `.json` is the deck: the text is
+ * an export, rewritten whenever the deck is exported again.
+ */
+export function saveArenaText(deck: Deck, options: StoreOptions = {}): string {
+  const path = deckPath(deck.slug, options.root ?? repoRoot(), 'txt');
+  mkdirSync(join(path, '..'), { recursive: true });
+  writeFileSync(path, toArenaText(deck));
+  return path;
 }
 
 /**

@@ -184,17 +184,37 @@ export const CURVE_TOP = 7;
 
 /**
  * Non-land main-deck cards by mana value: index `n` holds the copies costing
- * `n`, and the last index holds everything at {@link CURVE_TOP} or more.
- * Cards the pool does not know are left out.
+ * `n`, and the last index holds everything at `top` ({@link CURVE_TOP} unless
+ * given) or more. Cards the pool does not know are left out.
  */
-export function curve(deck: Deck, pool: CardPool): number[] {
-  const buckets = new Array<number>(CURVE_TOP + 1).fill(0);
+export function curve(deck: Deck, pool: CardPool, top = CURVE_TOP): number[] {
+  const buckets = new Array<number>(top + 1).fill(0);
   for (const { card, count } of known(deck, pool)) {
     if (isLand(card)) continue;
-    const at = Math.min(CURVE_TOP, Math.max(0, Math.floor(card.manaValue)));
+    const at = Math.min(top, Math.max(0, Math.floor(card.manaValue)));
     buckets[at] = (buckets[at] ?? 0) + count;
   }
   return buckets;
+}
+
+/**
+ * The mean mana value of the main deck's non-land cards, copies counted, or 0
+ * when it has none. Cards the pool does not know are left out, as in {@link curve}.
+ */
+export function averageManaValue(deck: Deck, pool: CardPool): number {
+  let spells = 0;
+  let total = 0;
+  for (const { card, count } of known(deck, pool)) {
+    if (isLand(card)) continue;
+    spells += count;
+    total += card.manaValue * count;
+  }
+  return spells === 0 ? 0 : total / spells;
+}
+
+/** Whether a card is a basic land, by its front face's supertype. */
+export function isBasicLand(card: CardFacts): boolean {
+  return /\bBasic\b/.test(frontFaceName(card.typeLine)) && isLand(card);
 }
 
 /** A colour a mana symbol can be: every filter colour but colourless. */

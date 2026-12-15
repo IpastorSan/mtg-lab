@@ -97,13 +97,18 @@ export const PLAIN: Paint = { title: plain, heading: plain, dim: plain, bar: pla
 /** The widest a curve bar is drawn, in cells; longer bars are scaled down. */
 const BAR_WIDTH = 24;
 
-function curveLines(buckets: readonly number[], paint: Paint): string[] {
+/** A curve as bar rows under a heading; the last bucket is labelled `n+`. */
+export function curveLines(
+  buckets: readonly number[],
+  paint: Paint = PLAIN,
+  heading = 'Curve',
+): string[] {
   const top = Math.max(...buckets);
   if (top === 0) return [];
   const scale = top > BAR_WIDTH ? BAR_WIDTH / top : 1;
   const last = buckets.length - 1;
   return [
-    paint.heading('Curve'),
+    paint.heading(heading),
     ...buckets.flatMap((count, value) => {
       // Mana value 0 is only worth a row when something costs it.
       if (value === 0 && count === 0) return [];

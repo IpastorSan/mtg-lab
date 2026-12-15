@@ -1,6 +1,7 @@
 /**
  * The deck builder as a pi extension: `search_cards`, `get_card`, `deck_add`,
- * `deck_remove` and `deck_show`, plus `/deck new|load|show|save`.
+ * `deck_remove`, `deck_show`, `deck_stats`, `deck_validate`,
+ * `deck_suggest_lands` and `deck_export`, plus `/deck new|load|show|save`.
  *
  * Only wiring lives here. The tools are the plain functions in `src/tools/`,
  * tested against the fixture pool; this file holds the session's deck, opens
@@ -21,8 +22,13 @@ import { BUILT_DIR, listDeckSlugs, loadDeck, saveDeck } from '../src/store.js';
 import {
   DECK_ENTRY,
   deckAdd,
+  deckExport,
   deckRemove,
   deckShow,
+  deckStatsTool,
+  deckSuggestLands,
+  deckValidate,
+  EXPORT_FORMATS,
   formatDeck,
   getCardTool,
   guarded,
@@ -30,6 +36,7 @@ import {
   openToolContext,
   searchCardsTool,
   type DeckView,
+  type ExportFormat,
   type Paint,
   type ToolContext,
   type ToolOutput,
@@ -166,6 +173,76 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     });
   }
 
+  pi.registerTool({
+    name: 'deck_stats',
+    label: 'Deck stats',
+    description:
+      'Numbers for tuning the deck being built: mana curve and average mana value, coloured pips ' +
+      'against the lands that make each colour, card types, role counts (removal, threats, …) from ' +
+      'the pool’s tags, and the land count the curve suggests.',
+    promptSnippet: 'Curve, pips vs sources, types, roles and a land-count suggestion for the deck',
+    promptGuidelines: [
+      'Use deck_stats after a round of deck_add to check the curve, the colours and the land count.',
+    ],
+    parameters: Type.Object({}),
+    execute(_id, _params, _signal, _onUpdate, ctx) {
+      return run(ctx.cwd, (tools) => deckStatsTool(tools, deck));
+    },
+  });
+  pi.registerTool({
+    name: 'deck_validate',
+    label: 'Validate deck',
+    description:
+      'Whether the deck being built is Standard-legal (sixty cards, at most four copies, legal and ' +
+      'not Universes Beyond) and which of its cards the engine cannot simulate yet.',
+    promptSnippet:
+      'Check the deck is Standard-legal and see which cards the engine cannot play yet',
+    promptGuidelines: ['Use deck_validate before deck_export, and fix every error it names.'],
+    parameters: Type.Object({}),
+    execute(_id, _params, _signal, _onUpdate, ctx) {
+      return run(ctx.cwd, (tools) => deckValidate(tools, deck));
+    },
+  });
+  pi.registerTool({
+    name: 'deck_suggest_lands',
+    label: 'Suggest lands',
+    description:
+      'A basic-land split for the deck being built, in proportion to its coloured pips, keeping ' +
+      'its non-basic lands. Proposes only: make the change with deck_add and deck_remove.',
+    promptSnippet: 'Propose how many of each basic land the deck should play',
+    parameters: Type.Object({
+      lands: Type.Optional(
+        Type.Number({ description: 'Total lands to split for; default the suggested count' }),
+      ),
+    }),
+    execute(_id, params, _signal, _onUpdate, ctx) {
+      return run(ctx.cwd, (tools) => deckSuggestLands(tools, deck, params));
+    },
+  });
+  pi.registerTool({
+    name: 'deck_export',
+    label: 'Export deck',
+    description:
+      'Write the deck being built to data/decks/built/<slug>: "arena" writes the Arena import ' +
+      'text (.txt), "json" saves the deck file (.json). Either way the Arena text comes back to ' +
+      'show the user.',
+    promptSnippet: 'Write the deck out and get its MTG Arena import text',
+    parameters: Type.Object({
+      format: Type.Unsafe<ExportFormat>({
+        type: 'string',
+        enum: [...EXPORT_FORMATS],
+        description: '"arena" for the import text, "json" for the deck file',
+      }),
+    }),
+    executionMode: 'sequential',
+    execute(_id, params, _signal, _onUpdate, ctx) {
+      return run(ctx.cwd, (tools) => {
+        const done = deckExport(tools, deck, params);
+        commit(done.deck);
+        return done.output;
+      });
+    },
+  });
   pi.registerTool({
     name: 'deck_show',
     label: 'Show deck',
