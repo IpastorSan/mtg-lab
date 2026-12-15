@@ -229,7 +229,7 @@ probability for fixed counts and clamped yeses for free ones, lethal-first damag
 yes/no, and `payMana` answered from `payable` without a call. Argmax by default, `sampleSeed` draws
 from the probabilities. The decision log carries questions, probabilities, confidence, latency and
 cost. Recovery: a failed or 30 s call → `autoPass`, logged and counted; three in a row concede
-`pilot_error`; 400/401/403/404 is a `PilotApiError` that stops the run. `arena run --pilot clef`
+`pilot_error`; a 4xx the client will not retry (`ClefHttpError`) is a `PilotApiError` that stops the run. `arena run --pilot clef`
 (or `--opponent-pilot clef`) refuses to start without `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN`.
 First smoke (20 games, Cat Attack vs the ten Standard starters, partial decks): ~29 calls and
 $0.0013 per game, 248 ms mean latency per call, zero fallbacks, zero illegal decisions.
