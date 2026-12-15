@@ -20,7 +20,7 @@
 //! | 5 | mana pools are empty across a step boundary | CR 500.4 not running, i.e. free mana |
 //! | 6 | `frames` is empty whenever `pending` is `None` | a resolution parked with nobody to resume it |
 //! | 7 | `version` never goes backwards, and moves whenever an event does | a mutation that skipped `events::emit` |
-//! | 8 | `view_for(P1)` names nothing in a hidden zone | the redaction leaking a hand or a library |
+//! | 8 | `view_for(P1)` names nothing in a hidden zone, past what its own scry or search shows it | the redaction leaking a hand or a library |
 //! | 9 | `advance(round-trip(state)) == advance(state)` | state that lives outside serde, so replays drift |
 //! | 10 | the game ends, and within the turn limit | a loop with no exit |
 //! | 11 | nothing panics | all of Rust's own |
@@ -42,6 +42,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use engine::advance::{DeckConfig, advance};
+use engine::decision::{ChoosePurpose, DecisionRequest};
 use engine::state::{CardIndex, GameState, ObjectId, PlayerId, Zone};
 use engine::view::HandView;
 use engine::view_for;
@@ -455,7 +456,11 @@ fn version_moves_forward(step: &Transition<'_>) -> Result<(), String> {
 /// 8. A view never names a card in a zone its viewer cannot see.
 ///
 /// Hidden is every library, including the viewer's own — a player does not know
-/// the order of their own deck — and every hand but the viewer's.
+/// the order of their own deck — and every hand but the viewer's. The one way
+/// in is the viewer's own question: a scry, a surveil or a search *is* the rules
+/// letting that player look at library cards (CR 701.18, 701.44, 701.19), so
+/// the cards [`shown_by`] it reads are not a leak. Anything else the same
+/// request names — a source, a target — still is.
 ///
 /// The public halves of a [`PlayerView`] are walked field by field rather than
 /// through `serde_json`: this runs on every transition of every fuzz game, and
@@ -465,11 +470,16 @@ fn version_moves_forward(step: &Transition<'_>) -> Result<(), String> {
 /// out of the strings.
 fn nothing_hidden_is_visible(cards: &CardIndex, state: &GameState) -> Result<(), String> {
     for viewer in state.players.iter().map(|it| it.id) {
-        let hidden = hidden_from(state, viewer);
+        let view = view_for(cards, state, viewer);
+        let mut hidden = hidden_from(state, viewer);
+        if let Some(request) = &view.pending {
+            for shown in shown_by(request) {
+                hidden.remove(&shown);
+            }
+        }
         if hidden.is_empty() {
             continue;
         }
-        let view = view_for(cards, state, viewer);
         let mut named: Vec<ObjectId> = Vec::new();
         for zone in [&view.battlefield, &view.stack, &view.exile] {
             named.extend(zone.iter().map(|it| it.object.id));
@@ -545,6 +555,19 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> BTreeSet<ObjectId> {
         }
     }
     hidden
+}
+
+/// The library cards a question shows the player it asks, by rule.
+///
+/// Only the asked player's view carries a pending request at all
+/// (`view_for` filters it), so this never opens a library to the opponent.
+fn shown_by(request: &DecisionRequest) -> Vec<ObjectId> {
+    let choices = match request {
+        DecisionRequest::ArrangeCards(it) => &it.cards,
+        DecisionRequest::ChooseCards(it) if it.purpose == ChoosePurpose::Search => &it.choices,
+        _ => return Vec::new(),
+    };
+    choices.iter().filter_map(|it| object_in_any_id(&it.id)).collect()
 }
 
 /// Every object a serialised view names, by reference or by option id.
@@ -706,6 +729,41 @@ mod tests {
         state.objects[0].tapped = false;
         state.objects[0].zone = Zone::Exile;
         assert!(super::zones_agree(&state).is_err());
+    }
+
+    #[test]
+    fn a_scry_may_show_its_player_the_library_and_a_target_may_not() {
+        use engine::decision::{
+            ArrangeCardsRequest, ArrangePurpose, Choice, ChooseTargetsRequest, DecisionRequest,
+            card_id,
+        };
+        use engine::state::{Pending, PlayerId};
+
+        let cards = fixtures().expect("the fixtures load");
+        let mut state = broken_state();
+        let top = state.player(PlayerId(0)).library[0];
+        let choice = Choice { id: card_id(top), text: "Forest".to_owned() };
+        let ask = |request| Some(Pending { request, resume_key: None });
+
+        // MTG-52: the starter decks' scry cards tripped this on every seed they
+        // resolved in, and the scry was the rules working, not a leak.
+        state.pending = ask(DecisionRequest::ArrangeCards(ArrangeCardsRequest {
+            player: PlayerId(0),
+            purpose: ArrangePurpose::Scry,
+            cards: vec![choice.clone()],
+        }));
+        assert_eq!(super::nothing_hidden_is_visible(&cards, &state), Ok(()));
+
+        let source = state.object(top).reference();
+        state.pending = ask(DecisionRequest::ChooseTargets(ChooseTargetsRequest {
+            player: PlayerId(0),
+            source,
+            index: 0,
+            legal: vec![choice],
+            min: 1,
+            max: 1,
+        }));
+        assert!(super::nothing_hidden_is_visible(&cards, &state).is_err());
     }
 
     /// A one-card game, as a canvas for breaking an invariant on purpose.
