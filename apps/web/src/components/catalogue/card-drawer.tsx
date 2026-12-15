@@ -1,14 +1,13 @@
 'use client';
 
 import type { CardDetail } from '@mtg-lab/cards';
-import { PlusIcon } from 'lucide-react';
 import Image from 'next/image';
 
 import { CardStatusBadges } from '@/components/catalogue/card-status-badges';
 import { ManaCost } from '@/components/catalogue/mana-cost';
 import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
+import { DeckCardControls } from '@/components/deck/deck-card-controls';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
@@ -18,6 +17,7 @@ import {
 } from '@/components/ui/sheet';
 import { identityOf, pigmentVars } from '@/lib/identity';
 import { COLOR_LABELS } from '@/lib/catalogue-params';
+import type { DeckCard } from '@/lib/deck-view';
 
 /**
  * Everything about one card, in a drawer over the grid.
@@ -33,7 +33,14 @@ import { COLOR_LABELS } from '@/lib/catalogue-params';
  * a card you could no longer read. A double-faced card gets both faces, because
  * the back is half the card and the grid can only ever show the front.
  */
-export function CardDrawer({ card }: { card: CardDetail | null }) {
+export function CardDrawer({
+  card,
+  deckCard,
+}: {
+  card: CardDetail | null;
+  /** The card as a deck line, which the server knows how to group; `null` with no card. */
+  deckCard: DeckCard | null;
+}) {
   const { update } = useCatalogueParams();
   const identity = card === null ? [] : identityOf(card.colorIdentity);
 
@@ -77,15 +84,7 @@ export function CardDrawer({ card }: { card: CardDetail | null }) {
                 </CardStatusBadges>
               </div>
 
-              <Button
-                className="w-full"
-                disabled
-                title="The deck panel arrives with MTG-41"
-                data-testid="add-to-deck"
-              >
-                <PlusIcon />
-                Add to deck
-              </Button>
+              <DeckCardControls card={deckCard} />
 
               {card.faces.map((face, index) => (
                 <section key={face.name} className="space-y-2">

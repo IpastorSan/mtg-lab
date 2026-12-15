@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { E2E_DECKS_ROOT } from './e2e/decks-root';
+
 /**
  * One browser, one smoke test, against a real dev server on a real pool.
  *
@@ -29,6 +31,8 @@ export default defineConfig({
     command: `pnpm run dev --port ${String(PORT)}`,
     url: `http://localhost:${String(PORT)}/catalogue`,
     reuseExistingServer: false,
+    // Decks the suite builds are saved here, never into `data/decks/built/`.
+    env: { MTG_LAB_DECKS_ROOT: E2E_DECKS_ROOT },
     timeout: 120_000,
   },
 });

@@ -163,6 +163,9 @@ importers:
       '@mtg-lab/cards':
         specifier: workspace:*
         version: link:../../packages/cards
+      '@mtg-lab/deckbuilder':
+        specifier: workspace:*
+        version: link:../../packages/deckbuilder
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1

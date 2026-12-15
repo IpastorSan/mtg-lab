@@ -3,6 +3,7 @@ import Image from 'next/image';
 
 import { CardTileLink } from '@/components/catalogue/card-tile-link';
 import { ManaCost } from '@/components/catalogue/mana-cost';
+import { InDeckCount } from '@/components/deck/deck-card-controls';
 import {
   Card,
   CardContent,
@@ -96,6 +97,7 @@ export function CardTile({ card, href }: { card: CardSummary; href: string }) {
         <CardFooter>
           <span className="capitalize">{card.rarityBest} wildcard</span>
           {card.owned > 0 && <span className="text-foreground">{card.owned} owned</span>}
+          <InDeckCount oracleId={card.oracleId} />
         </CardFooter>
       </Card>
 
@@ -126,6 +128,7 @@ export function CardTile({ card, href }: { card: CardSummary; href: string }) {
 
           <figcaption className="flex items-baseline justify-between gap-2">
             <span className="truncate text-sm">{card.name}</span>
+            <InDeckCount oracleId={card.oracleId} />
             <ManaCost cost={card.manaCost} className="shrink-0" />
           </figcaption>
         </div>

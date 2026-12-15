@@ -16,8 +16,10 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   /* `node:sqlite` is a builtin, but `@mtg-lab/cards` reaches for the MTGA client
    * database and the Scryfall cache at import time in code the UI never calls.
-   * Leaving it external keeps the bundler from following those paths. */
-  serverExternalPackages: ['@mtg-lab/cards'],
+   * Leaving it external keeps the bundler from following those paths. The deck
+   * builder is external for the same reason, and because it finds the repo root
+   * from its own file's location, which a bundled copy would no longer have. */
+  serverExternalPackages: ['@mtg-lab/cards', '@mtg-lab/deckbuilder'],
 
   /* There is one view in this app, so `/` is not a landing page — it is the
    * catalogue under a shorter name. Redirecting here rather than rendering a

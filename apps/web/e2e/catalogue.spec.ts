@@ -74,7 +74,7 @@ test('opens a card in the drawer, both faces of it', async ({ page }) => {
   await expect(drawer.getByText('Front ·')).toBeVisible();
   await expect(drawer.getByText('Back ·')).toBeVisible();
   await expect(drawer.getByText('Arena printings')).toBeVisible();
-  await expect(drawer.getByTestId('add-to-deck')).toBeDisabled();
+  await expect(drawer.getByTestId('add-to-deck')).toBeEnabled();
 });
 
 test('switches to art and back, and says which it is in the URL', async ({ page }) => {

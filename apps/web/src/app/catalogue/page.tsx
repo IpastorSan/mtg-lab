@@ -14,6 +14,7 @@ import {
   toCardFilter,
   withParams,
 } from '@/lib/catalogue-params';
+import { deckCard } from '@/lib/decks';
 import { queryCard, queryCards, queryFacets } from '@/lib/pool';
 import { simulatableOracleIds } from '@/lib/support';
 
@@ -44,13 +45,15 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const facets = queryFacets();
   const card = params.card === null ? null : queryCard(params.card);
 
+  /* A fragment: the row these sit in, and the deck panel at its end, are the
+     layout's, so the panel keeps its state while the filters change. */
   return (
-    <div className="flex flex-col gap-6 px-4 py-6 lg:flex-row">
-      <aside className="lg:sticky lg:top-20 lg:h-fit lg:w-60 lg:shrink-0">
+    <>
+      <aside className="order-1 lg:sticky lg:top-20 lg:h-fit lg:w-60 lg:shrink-0">
         <FilterPanel facets={facets} simulatableCount={simulatable.length} />
       </aside>
 
-      <main className="min-w-0 flex-1 space-y-4">
+      <main className="order-3 min-w-0 flex-1 space-y-4 lg:order-2">
         <ResultsToolbar total={results.total} page={results.page} pageCount={results.pageCount} />
 
         {results.cards.length === 0 ? (
@@ -80,7 +83,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
         <Pagination page={results.page} pageCount={results.pageCount} />
       </main>
 
-      <CardDrawer card={card} />
-    </div>
+      <CardDrawer card={card} deckCard={card === null ? null : deckCard(card.oracleId)} />
+    </>
   );
 }

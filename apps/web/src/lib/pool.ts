@@ -25,6 +25,8 @@ import {
   type ListCardsOptions,
 } from '@mtg-lab/cards';
 
+import { openPool, type CardPool } from '@mtg-lab/deckbuilder';
+
 import { repoFile } from './repo';
 
 function poolPath(): string {
@@ -47,6 +49,7 @@ function poolPath(): string {
 const handle = globalThis as typeof globalThis & {
   __mtgLabPool?: DatabaseSync;
   __mtgLabFacets?: FacetCounts;
+  __mtgLabDeckPool?: CardPool;
 };
 
 function db(): DatabaseSync {
@@ -74,4 +77,14 @@ export function queryCard(oracleId: string): CardDetail | null {
 export function queryFacets(): FacetCounts {
   handle.__mtgLabFacets ??= facetCounts(db());
   return handle.__mtgLabFacets;
+}
+
+/**
+ * The pool as the deck builder reads it: every card's facts, in memory, so a
+ * deck of sixty is resolved, measured and validated with map lookups. Kept for
+ * the life of the process for the same reason the facets are.
+ */
+export function queryDeckPool(): CardPool {
+  handle.__mtgLabDeckPool ??= openPool(db());
+  return handle.__mtgLabDeckPool;
 }
