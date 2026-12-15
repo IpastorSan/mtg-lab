@@ -71,19 +71,32 @@ function redManaValue(cost: string): number | null {
 }
 
 /**
- * Owned, engine-supported mono-red spells from search_cards rows
- * (`name | cost | type | owned | sim | text`), cheapest first, then most owned.
+ * Owned, engine-supported mono-red spells from search_cards rows, cheapest
+ * first, then most owned. The columns are read off the header line
+ * (`name | cost | type | owned | sim | text`, with `fit` in front when the
+ * search was re-ranked), so a column added before `name` does not shift them.
  */
 function candidates(results: readonly string[]): Candidate[] {
   const byName = new Map<string, Candidate>();
   for (const result of results) {
-    for (const row of result.split('\n').slice(2)) {
-      const [name, cost, type, owned, sim] = row.split(' | ');
+    const lines = result.split('\n');
+    const headerAt = lines.findIndex((line) => line.split(' | ').includes('name'));
+    if (headerAt < 0) continue;
+    const column = new Map(lines[headerAt]?.split(' | ').map((label, index) => [label, index]));
+    const cell = (cells: readonly string[], label: string): string | undefined => {
+      const index = column.get(label);
+      return index === undefined ? undefined : cells[index];
+    };
+    for (const row of lines.slice(headerAt + 1)) {
+      const cells = row.split(' | ');
+      const name = cell(cells, 'name');
+      const cost = cell(cells, 'cost');
+      const owned = cell(cells, 'owned');
       if (name === undefined || cost === undefined || owned === undefined) continue;
       const manaValue = redManaValue(cost);
       const copies = Number(owned);
-      if (sim !== 'supported' || manaValue === null || !(copies > 0)) continue;
-      if (type?.includes('Land') === true) continue;
+      if (cell(cells, 'sim') !== 'supported' || manaValue === null || !(copies > 0)) continue;
+      if (cell(cells, 'type')?.includes('Land') === true) continue;
       byName.set(name, { name, manaValue, owned: Math.min(copies, MAX_COPIES) });
     }
   }
