@@ -2,17 +2,18 @@
 
 import { parseArgs } from 'node:util';
 
+import { CARD_COLORS } from '../pool/options.js';
 import type { Color } from '../search/filters.js';
 import { searchCards, type SearchResult } from '../search/search.js';
 import { openVecDb } from '../search/vec.js';
 import { DB_OPTION, type CliCommand } from './command.js';
 
-const DECK_COLORS: readonly Color[] = ['W', 'U', 'B', 'R', 'G'];
+const DECK_COLORS: readonly string[] = CARD_COLORS.filter((color) => color !== 'C');
 
 /** `WB` → `['W', 'B']`, refusing anything that is not a colour letter. */
 export function parseColors(text: string): Color[] {
   const letters = [...text.toUpperCase()];
-  const unknown = letters.filter((letter) => !(DECK_COLORS as readonly string[]).includes(letter));
+  const unknown = letters.filter((letter) => !DECK_COLORS.includes(letter));
   if (unknown.length > 0) {
     throw new Error(`--colors takes letters from WUBRG, not '${unknown.join('')}'`);
   }

@@ -17,7 +17,14 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 import { str } from '../db/rows.js';
-import { cardSummaries, listCards, RELEVANCE, type CardSummary } from '../pool/queries.js';
+import {
+  cardSummaries,
+  ftsWords,
+  listCards,
+  RELEVANCE,
+  type CardSummary,
+  type Param,
+} from '../pool/queries.js';
 import { createEmbedder, type Embedder } from './embed.js';
 import { filterSql, toPoolFilter, type CardFilter, type FilterContext } from './filters.js';
 import { vectorBlob } from './vec.js';
@@ -113,7 +120,7 @@ export async function searchCards(
   const model = embeddingModel(db);
   let vectorList: string[] = [];
   if (model !== null) {
-    const embedder = options.embedder ?? (await createEmbedder(model));
+    const embedder = options.embedder ?? (await sharedEmbedder(model));
     const [vector] = await embedder.embed([`${QUERY_INSTRUCTION}${query}`]);
     if (vector === undefined) throw new Error('the embedder returned no vector for the query');
     vectorList = vectorRanking(db, vector, where, params);
@@ -137,9 +144,8 @@ export async function searchCards(
  * target"). Quoted, so nothing typed is read as FTS5 syntax.
  */
 export function toFtsAnyQuery(text: string): string {
-  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const terms = new Set(
-    words
+    ftsWords(text)
       .filter((word) => !STOP_WORDS.has(word))
       .map((word) =>
         word.length > 3 && word.endsWith('s') ? `"${word.slice(0, -1)}"*` : `"${word}"`,
@@ -152,7 +158,7 @@ function textRanking(
   db: DatabaseSync,
   query: string,
   where: string,
-  params: readonly (string | number)[],
+  params: readonly Param[],
 ): string[] {
   const match = toFtsAnyQuery(query);
   if (match === '') return [];
@@ -175,7 +181,7 @@ function vectorRanking(
   db: DatabaseSync,
   vector: Float32Array,
   where: string,
-  params: readonly (string | number)[],
+  params: readonly Param[],
 ): string[] {
   return db
     .prepare(
@@ -185,6 +191,22 @@ function vectorRanking(
     )
     .all(...params, vectorBlob(vector), LIST_DEPTH)
     .map((row) => str(row, 'oracle_id'));
+}
+
+/**
+ * Loaded models, one per id, kept for the life of the process: loading one
+ * takes a second or two and a deck builder searches many times a session. The
+ * promise is kept, so two searches started together share one load.
+ */
+const embedders = new Map<string, Promise<Embedder>>();
+
+function sharedEmbedder(model: string): Promise<Embedder> {
+  let embedder = embedders.get(model);
+  if (embedder === undefined) {
+    embedder = createEmbedder(model);
+    embedders.set(model, embedder);
+  }
+  return embedder;
 }
 
 /**
@@ -199,12 +221,13 @@ function embeddingModel(db: DatabaseSync): string | null {
   return row === undefined ? null : str(row, 'model');
 }
 
-interface Fused {
-  readonly oracleId: string;
-  readonly score: number;
-  readonly ftsRank?: number;
-  readonly vecRank?: number;
+interface Ranks {
+  score: number;
+  ftsRank?: number;
+  vecRank?: number;
 }
+
+type Fused = Readonly<Ranks> & { readonly oracleId: string };
 
 /** Reciprocal-rank fusion of the two lists, best first. */
 export function fuse(
@@ -212,7 +235,7 @@ export function fuse(
   vectorList: readonly string[],
   weights: SearchWeights,
 ): Fused[] {
-  const entries = new Map<string, { score: number; ftsRank?: number; vecRank?: number }>();
+  const entries = new Map<string, Ranks>();
   const add = (list: readonly string[], weight: number, key: 'ftsRank' | 'vecRank') => {
     list.forEach((oracleId, index) => {
       const entry = entries.get(oracleId) ?? { score: 0 };
@@ -226,8 +249,7 @@ export function fuse(
 
   // Ties (a card fifth in one list against one fifth in the other) keep the
   // better single rank first, then the text list's order, so output is stable.
-  const best = (entry: { ftsRank?: number; vecRank?: number }) =>
-    Math.min(entry.ftsRank ?? Infinity, entry.vecRank ?? Infinity);
+  const best = (entry: Ranks) => Math.min(entry.ftsRank ?? Infinity, entry.vecRank ?? Infinity);
   return [...entries]
     .map(([oracleId, entry]) => ({ oracleId, ...entry }))
     .sort((a, b) => b.score - a.score || best(a) - best(b));

@@ -178,9 +178,14 @@ function count(db: DatabaseSync, sql: string, ...params: readonly Param[]): numb
  * one gets a `*` so the grid narrows while you are still typing.
  */
 export function toFtsQuery(text: string): string {
-  const terms = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const terms = ftsWords(text);
   if (terms.length === 0) return '';
   return terms.map((term, index) => `"${term}"${index === terms.length - 1 ? '*' : ''}`).join(' ');
+}
+
+/** The words of a search, lowercased, as FTS5's `unicode61` tokenizer splits them. */
+export function ftsWords(text: string): string[] {
+  return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
 /**
@@ -202,7 +207,7 @@ function placeholders(count: number): string {
   return new Array(count).fill('?').join(', ');
 }
 
-export interface Conditions {
+interface Conditions {
   readonly clauses: readonly string[];
   readonly params: readonly Param[];
 }
@@ -227,8 +232,8 @@ export function filterConditions(filter: CardFilter, match = ''): Conditions {
   }
 
   const colors = filter.colors ?? [];
+  const named = colors.filter((color) => color !== 'C');
   if (colors.length > 0 && filter.colorMatch === 'subset') {
-    const named = colors.filter((color) => color !== 'C');
     clauses.push(
       `NOT EXISTS (SELECT 1 FROM json_each(c.color_identity)
                    WHERE json_each.value NOT IN (${placeholders(named.length)}))`,
@@ -236,7 +241,6 @@ export function filterConditions(filter: CardFilter, match = ''): Conditions {
     params.push(...named);
     if (!colors.includes('C')) clauses.push('json_array_length(c.color_identity) > 0');
   } else if (colors.length > 0) {
-    const named = colors.filter((color) => color !== 'C');
     const alternatives: string[] = [];
     if (named.length > 0) {
       alternatives.push(
