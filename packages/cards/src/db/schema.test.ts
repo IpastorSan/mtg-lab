@@ -60,6 +60,19 @@ describe('migrate', () => {
     expect(readMeta(db, 'built_at')).toBe('yesterday');
   });
 
+  it('gives a card_tags written before confidence existed the column', () => {
+    db.exec('DROP TABLE card_tags');
+    db.exec(`CREATE TABLE card_tags (
+      oracle_id TEXT NOT NULL, tag TEXT NOT NULL, source TEXT NOT NULL,
+      PRIMARY KEY (oracle_id, tag, source)) STRICT`);
+    migrate(db);
+    const columns = db
+      .prepare('SELECT name FROM pragma_table_info(?)')
+      .all('card_tags')
+      .map((row) => row['name']);
+    expect(columns).toContain('confidence');
+  });
+
   it('refuses a database written by another schema version', () => {
     writeMeta(db, 'schema_version', '0');
 

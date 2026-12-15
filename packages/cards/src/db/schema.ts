@@ -109,6 +109,8 @@ CREATE TABLE IF NOT EXISTS card_tags (
   oracle_id TEXT NOT NULL REFERENCES cards(oracle_id) ON DELETE CASCADE,
   tag       TEXT NOT NULL,
   source    TEXT NOT NULL,
+  -- How sure the source is, 0–1; NULL for a tag that is simply true.
+  confidence REAL,
   PRIMARY KEY (oracle_id, tag, source)
 ) STRICT;
 
@@ -209,7 +211,21 @@ export function migrate(db: DatabaseSync): void {
     );
   }
   db.exec(SCHEMA_SQL);
+  addTagConfidence(db);
   writeMeta(db, 'schema_version', String(SCHEMA_VERSION));
+}
+
+/**
+ * `card_tags.confidence` arrived after schema 3 shipped, and a nullable column
+ * at the end of a table is the one change SQLite can make in place — so a
+ * schema-3 pool gains it here instead of being refused and rebuilt, which would
+ * also throw away its vectors.
+ */
+function addTagConfidence(db: DatabaseSync): void {
+  const columns = db.prepare('SELECT name FROM pragma_table_info(?)').all('card_tags');
+  if (!columns.some((column) => column['name'] === 'confidence')) {
+    db.exec('ALTER TABLE card_tags ADD COLUMN confidence REAL');
+  }
 }
 
 function hasMetaTable(db: DatabaseSync): boolean {
