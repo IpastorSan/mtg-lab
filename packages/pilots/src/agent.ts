@@ -360,6 +360,6 @@ export function seededRandom(seed: number): () => number {
 }
 
 /** Just the ids. */
-function ids(choices: readonly Choice[]): string[] {
+export function ids(choices: readonly Choice[]): string[] {
   return choices.map((it) => it.id);
 }

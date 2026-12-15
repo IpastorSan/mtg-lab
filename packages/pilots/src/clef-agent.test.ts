@@ -14,7 +14,14 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { Answer, Classification, Classifier, Question } from '@mtg-lab/cards/clef';
+import {
+  type Answer,
+  CLEF_USD_PER_MILLION_INPUT,
+  type Classification,
+  type Classifier,
+  ClefHttpError,
+  type Question,
+} from '@mtg-lab/cards/clef';
 import type { Choice, Decision, DecisionRequest } from '@mtg-lab/engine-client';
 
 import { autoPass, seededRandom } from './agent.js';
@@ -45,7 +52,7 @@ function stubClassifier(script: Script, inputTokens = 1000): Classifier & { call
       return Promise.resolve({
         answers,
         usage: { inputTokens, outputTokens: 0 },
-        costUsd: (inputTokens * 0.038) / 1_000_000,
+        costUsd: (inputTokens * CLEF_USD_PER_MILLION_INPUT) / 1_000_000,
       });
     },
   };
@@ -527,13 +534,13 @@ describe('what it writes down', () => {
       auto: false,
       response: { attempts: 1 },
     });
-    expect(entry?.costUsd).toBeCloseTo(0.000076, 9);
+    expect(entry?.costUsd).toBeCloseTo((2000 * CLEF_USD_PER_MILLION_INPUT) / 1_000_000, 12);
     expect(entry?.response.output).toMatchObject({
       answers: { pick: { type: 'choice', choice: 'pass', confidence: 0.5 } },
     });
     expect(agent.log).toEqual(sink.entries);
     expect(agent.spend).toMatchObject({ calls: 1, usage: { input: 2000 } });
-    expect(agent.spend.costUsd).toBeCloseTo(0.000076, 9);
+    expect(agent.spend.costUsd).toBeCloseTo((2000 * CLEF_USD_PER_MILLION_INPUT) / 1_000_000, 12);
   });
 });
 
@@ -576,7 +583,9 @@ describe('when Clef does not answer', () => {
 
   it('refuses a bad token outright, so the run stops', async () => {
     const agent = new ClefAgent({
-      classifier: failing(() => Promise.reject(new Error('Clef -> 401 Unauthorized: bad token'))),
+      classifier: failing(() =>
+        Promise.reject(new ClefHttpError(401, 'Clef -> 401 Unauthorized: bad token')),
+      ),
     });
     await expect(decide(agent, sampleRequest('priority'))).rejects.toThrow(PilotApiError);
   });

@@ -45,36 +45,34 @@
  * drifts and Clef holds none. A permanent refusal (a bad token, no such model)
  * comes out as {@link PilotApiError} so the orchestrator stops the run.
  */
-import type { Decision, DecisionRequest, PlayerView } from '@mtg-lab/engine-client';
+import type { Choice, Decision, DecisionRequest, PlayerView } from '@mtg-lab/engine-client';
 import {
   type Answer,
   type Classification,
   type Classifier,
+  ClefHttpError,
   DEFAULT_CLEF_MODEL,
+  MAX_CLEF_QUESTIONS,
   type Question,
   clefFromEnv,
 } from '@mtg-lab/cards/clef';
 
-import { type AgentContext, type PlayerAgent, autoPass, seededRandom } from './agent.js';
+import { type AgentContext, type PlayerAgent, autoPass, ids, seededRandom } from './agent.js';
 import type { DecisionSink, PilotDecisionEntry, PilotResponse } from './decision-log.js';
-import { PilotApiError, type PilotConcession, type PilotSpend } from './llm-agent.js';
+import {
+  MAX_CONSECUTIVE_TIMEOUTS,
+  PilotApiError,
+  type PilotConcession,
+  type PilotSpend,
+} from './llm-agent.js';
 import { NO_USAGE, type TokenUsage } from './pricing.js';
 import { renderContext, renderDecision } from './render.js';
 
 /** How long one decision may take; Clef answers in well under a second. */
 export const CLEF_TIMEOUT_MS = 30_000;
 
-/** How many failed calls in a row mean the seat has stopped working. */
-const MAX_CONSECUTIVE_FAILURES = 3;
-
-/** Clef's own ceiling on questions per call. */
-const MAX_QUESTIONS = 64;
-
 /** The most values a `chooseX` question offers; a wider range is sampled evenly. */
 const MAX_X_VALUES = 21;
-
-/** The statuses no retry will fix. */
-const PERMANENT_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404]);
 
 /**
  * Which revision of the questions below a log line was asked with, logged as
@@ -266,13 +264,12 @@ export class ClefAgent implements PlayerAgent {
 
   /** A call that failed: transient, permanent, or the third in a row. */
   #failed(error: unknown): PilotResponse {
-    const detail = error instanceof Error ? error.message : String(error);
-    const status = clefStatus(detail);
-    if (status !== undefined && PERMANENT_STATUSES.has(status)) {
-      throw new PilotApiError(status, detail, 'Clef');
-    }
+    const detail = messageOf(error);
+    // The client has already retried what a retry can fix; what it refused
+    // outright (a bad token, no such model) fails every remaining call too.
+    if (error instanceof ClefHttpError) throw new PilotApiError(error.status, detail, 'Clef');
     this.#consecutiveFailures += 1;
-    if (this.#consecutiveFailures < MAX_CONSECUTIVE_FAILURES) {
+    if (this.#consecutiveFailures < MAX_CONSECUTIVE_TIMEOUTS) {
       return { recovery: 'timeout', error: detail, attempts: 1 };
     }
     this.#concession ??= {
@@ -308,15 +305,14 @@ function unasked(decision: Decision, response: PilotResponse): ClefAnswer {
 function invalid(error: unknown, attempts: number): PilotResponse {
   return {
     recovery: 'invalid',
-    error: error instanceof Error ? error.message : String(error),
+    error: messageOf(error),
     attempts,
   };
 }
 
-/** The HTTP status in a `ClefClient` error (`Clef -> 401 …`), if it carries one. */
-function clefStatus(message: string): number | undefined {
-  const match = /^Clef -> (\d{3})\b/.exec(message);
-  return match?.[1] === undefined ? undefined : Number(match[1]);
+/** A thrown value, in one line. */
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** Answers, by question id. */
@@ -367,6 +363,9 @@ export function picker(random?: () => number): Picker {
     },
   };
 }
+
+/** Argmax: what every ordering that is not itself a pick uses. */
+const ARGMAX = picker();
 
 /**
  * The questions for one request, and how their answers become a decision.
@@ -515,7 +514,7 @@ function oneOf(
   const all = ids(options);
   return {
     questions: { pick: choice(instructions, options) },
-    read: (answers, pick) => decide(first(ranked(answers, 'pick', all, pick))),
+    read: (answers, pick) => decide(best(answers, 'pick', all, pick)),
   };
 }
 
@@ -525,7 +524,7 @@ function oneOf(
  * A fixed count is one `choice`, read as its top `min` by probability. A free
  * count is one yes/no per choice, and the yeses are then clamped into the
  * bounds by probability: too few are topped up with the likeliest noes, too
- * many lose the least likely yeses. Past {@link MAX_QUESTIONS} choices the
+ * many lose the least likely yeses. Past {@link MAX_CLEF_QUESTIONS} choices the
  * yes/noes would not fit in one call, and the fixed-count reading takes the
  * least it may.
  */
@@ -542,7 +541,7 @@ function someOf(
   if (max === 0) return { decision: decide([]) };
   if (min === all.length) return { decision: decide(all) };
 
-  if (min === max || all.length > MAX_QUESTIONS) {
+  if (min === max || all.length > MAX_CLEF_QUESTIONS) {
     return {
       questions: { pick: choice(pickInstructions, choices) },
       read: (answers, pick) => decide(ranked(answers, 'pick', all, pick).slice(0, min)),
@@ -552,7 +551,7 @@ function someOf(
     questions: yesNoEach(choices, yesInstructions),
     read(answers, pick) {
       const p = probabilitiesOf(answers, all);
-      const byLikelihood = picker().rank(all, p);
+      const byLikelihood = ARGMAX.rank(all, p);
       const yes = byLikelihood.filter((id) => pick.yes(p[id] ?? 0));
       const no = byLikelihood.filter((id) => !yes.includes(id));
       return decide([...yes, ...no].slice(0, Math.max(min, Math.min(yes.length, max))));
@@ -565,7 +564,7 @@ function arrange(request: Extract<DecisionRequest, { kind: 'arrangeCards' }>): C
   const all = ids(request.cards);
   if (all.length <= 1) return { decision: { kind: 'arrangeCards', top: all, rest: [] } };
 
-  if (request.purpose === 'order' || all.length > MAX_QUESTIONS) {
+  if (request.purpose === 'order' || all.length > MAX_CLEF_QUESTIONS) {
     return {
       questions: {
         first: choice('Which of these cards do you want on top of your library?', request.cards),
@@ -578,19 +577,13 @@ function arrange(request: Extract<DecisionRequest, { kind: 'arrangeCards' }>): C
     };
   }
   const elsewhere = request.purpose === 'surveil' ? 'into your graveyard' : 'on the bottom';
-  return {
-    questions: yesNoEach(
-      request.cards,
-      (it) => `Keep ${it} on top of your library? No puts it ${elsewhere}.`,
-    ),
-    read(answers, pick) {
-      const p = probabilitiesOf(answers, all);
-      const top = picker()
-        .rank(all, p)
-        .filter((id) => pick.yes(p[id] ?? 0));
-      return { kind: 'arrangeCards', top, rest: all.filter((id) => !top.includes(id)) };
-    },
-  };
+  return someOf(
+    request.cards,
+    { min: 0, max: all.length },
+    'Which of these cards do you want on top of your library?',
+    (it) => `Keep ${it} on top of your library? No puts it ${elsewhere}.`,
+    (top) => ({ kind: 'arrangeCards', top, rest: all.filter((id) => !top.includes(id)) }),
+  );
 }
 
 /** A yes/no per candidate, a defender choice where there is more than one. */
@@ -615,7 +608,7 @@ function attack(request: Extract<DecisionRequest, { kind: 'declareAttackers' }>)
   });
   if (Object.keys(questions).length === 0) {
     return {
-      decision: { kind: 'declareAttackers', attackers: chosenAttackers(request, {}, picker()) },
+      decision: { kind: 'declareAttackers', attackers: chosenAttackers(request, {}, ARGMAX) },
     };
   }
   return {
@@ -638,10 +631,7 @@ function chosenAttackers(
     const attacks =
       candidate.mustAttack === true || pick.yes(noul(answers, `attack${String(index)}`));
     if (!attacks) return [];
-    const defender =
-      defenders.length === 1
-        ? first(defenders)
-        : first(ranked(answers, `defender${String(index)}`, defenders, pick));
+    const defender = best(answers, `defender${String(index)}`, defenders, pick);
     return [{ attacker: candidate.attacker.id, defender }];
   });
 }
@@ -690,11 +680,7 @@ function block(request: Extract<DecisionRequest, { kind: 'declareBlockers' }>): 
       const blocks: { blocker: string; attacker: string }[] = [];
       order.forEach(([blocker, entry], index) => {
         if (!pick.yes(noul(answers, `block${String(index)}`))) return;
-        const legal = ids(entry.attackers);
-        const attacker =
-          legal.length === 1
-            ? first(legal)
-            : first(ranked(answers, `blockTarget${String(index)}`, legal, pick));
+        const attacker = best(answers, `blockTarget${String(index)}`, ids(entry.attackers), pick);
         blocks.push({ blocker, attacker });
       });
       const crew = (attacker: string): number =>
@@ -759,7 +745,7 @@ function assignDamage(request: Extract<DecisionRequest, { kind: 'assignCombatDam
     return { kind: 'assignCombatDamage', assignments };
   };
 
-  if (Object.keys(questions).length === 0) return { decision: read({}, picker()) };
+  if (Object.keys(questions).length === 0) return { decision: read({}, ARGMAX) };
   return { questions, read };
 }
 
@@ -809,6 +795,11 @@ function ranked(answers: Answers, id: string, legal: readonly string[], pick: Pi
   return pick.rank(legal, answer.probabilities);
 }
 
+/** The best legal id of a `choice` question; a single legal id was never asked about. */
+function best(answers: Answers, id: string, legal: readonly string[], pick: Picker): string {
+  return first(legal.length === 1 ? legal : ranked(answers, id, legal, pick));
+}
+
 /** The values a `chooseX` offers: all of them, or an even spread with both ends. */
 function xValues(min: number, max: number): number[] {
   const span = max - min;
@@ -828,10 +819,15 @@ function withCost(option: { text: string; cost?: string | null }): string {
     : `${option.text} (${option.cost})`;
 }
 
-/** Questions that fit in one call, or a refusal the pilot recovers from. */
+/**
+ * Questions that fit in one call, or a refusal the pilot recovers from.
+ *
+ * The client refuses the same thing, but from inside the call, where it would
+ * count as a failed call towards a concession; here it is an `invalid` answer.
+ */
 function capped(questions: Record<string, Question>): Record<string, Question> {
   const count = Object.keys(questions).length;
-  if (count > MAX_QUESTIONS) {
+  if (count > MAX_CLEF_QUESTIONS) {
     throw new Error(`${String(count)} questions do not fit in one Clef call`);
   }
   return questions;
@@ -842,14 +838,4 @@ function first(list: readonly string[]): string {
   const head = list[0];
   if (head === undefined) throw new Error('nothing to choose from');
   return head;
-}
-
-/** `{ id, text }`, as every list in a request is made of. */
-interface Choice {
-  readonly id: string;
-  readonly text: string;
-}
-
-function ids(choices: readonly Choice[]): string[] {
-  return choices.map((it) => it.id);
 }

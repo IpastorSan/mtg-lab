@@ -133,8 +133,13 @@ export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
   const oracle = options.oracle ?? (() => undefined);
   const autopilot = options.yieldUntil === undefined ? {} : { yieldUntil: options.yieldUntil };
   // Built here rather than per game, so missing credentials refuse the run
-  // before a single game is set up.
-  const classifier = pilot === 'clef' ? (options.classifier ?? clefFromEnv()) : undefined;
+  // before a single game is set up; and limited per call rather than per
+  // decision, because most of a Clef seat's decisions never reach Clef.
+  const clef = pilot === 'clef' ? (options.classifier ?? clefFromEnv()) : undefined;
+  const classifier =
+    clef === undefined || options.limiter === undefined
+      ? clef
+      : limitedClassifier(clef, options.limiter);
 
   return {
     name: pilot,
@@ -155,32 +160,11 @@ export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
           requireKey(pilot);
           const llm = new LlmAgent({ model: PILOT_MODELS[pilot], name: pilot });
           const limited = options.limiter === undefined ? llm : withLimit(llm, options.limiter);
-          return {
-            name: pilot,
-            agent: withAutopilot(limited, autopilot),
-            render,
-            books: () => ({
-              log: llm.log,
-              costUsd: llm.spend.costUsd,
-              calls: llm.spend.calls,
-              concession: llm.concession?.detail ?? null,
-            }),
-          };
+          return metered(pilot, llm, withAutopilot(limited, autopilot), render);
         }
         case 'clef': {
-          const clef = new ClefAgent({ ...(classifier === undefined ? {} : { classifier }) });
-          const limited = options.limiter === undefined ? clef : withLimit(clef, options.limiter);
-          return {
-            name: pilot,
-            agent: withAutopilot(limited, autopilot),
-            render,
-            books: () => ({
-              log: clef.log,
-              costUsd: clef.spend.costUsd,
-              calls: clef.spend.calls,
-              concession: clef.concession?.detail ?? null,
-            }),
-          };
+          const agent = new ClefAgent(classifier === undefined ? {} : { classifier });
+          return metered(pilot, agent, withAutopilot(agent, autopilot), render);
         }
       }
     },
@@ -200,6 +184,40 @@ export function withLimit(agent: PlayerAgent, limiter: Limiter): PlayerAgent {
     async decide(request: DecisionRequest, view: PlayerView, ctx: AgentContext): Promise<Decision> {
       return limiter.run(async () => agent.decide(request, view, ctx));
     },
+  };
+}
+
+/** A classifier that waits for a slot before each call. */
+function limitedClassifier(classifier: Classifier, limiter: Limiter): Classifier {
+  return {
+    classify: (state, questions) => limiter.run(async () => classifier.classify(state, questions)),
+  };
+}
+
+/** What a pilot that pays for its decisions exposes, for its books. */
+interface MeteredPilot {
+  readonly log: readonly PilotDecisionEntry[];
+  readonly spend: { readonly costUsd: number; readonly calls: number };
+  readonly concession: { readonly detail: string } | undefined;
+}
+
+/** A seat flown by a pilot with a bill, `agent` being that pilot as wrapped. */
+function metered(
+  name: PilotName,
+  pilot: MeteredPilot,
+  agent: PlayerAgent,
+  render: RenderContext,
+): SeatPilot {
+  return {
+    name,
+    agent,
+    render,
+    books: () => ({
+      log: pilot.log,
+      costUsd: pilot.spend.costUsd,
+      calls: pilot.spend.calls,
+      concession: pilot.concession?.detail ?? null,
+    }),
   };
 }
 
