@@ -13,10 +13,11 @@
  *
  * Later turns of an interactive session have scripts of their own, picked by
  * the request's words, so the whole loop can be driven in the TUI with no key:
- * "compile the missing cards" calls compile_missing_cards; "simulate 10 games
- * against 3 starters" calls simulate_deck; "adjust the deck and re-simulate"
- * swaps the deck's most expensive spell for owned cheap creatures and runs the
- * last simulation again, then compares the two.
+ * "add 4 Lightning Strike" calls deck_add; "compile the missing cards" calls
+ * compile_missing_cards; "simulate 10 games against 3 starters" calls
+ * simulate_deck; "adjust the deck and re-simulate" swaps the deck's most
+ * expensive spell for cheap supported creatures — owned first, wildcards
+ * after — and runs the last simulation again, then compares the two.
  *
  * It answers only if the system prompt carries the extension's prompt section
  * and lists the deck-building skill; otherwise it says what is missing, the run
@@ -63,7 +64,9 @@ function text(content: Message['content']): string {
 interface Candidate {
   readonly name: string;
   readonly manaValue: number;
+  /** Copies that may be added: those owned, or four when wildcards may be spent. */
   readonly owned: number;
+  readonly wildcard: boolean;
 }
 
 /**
@@ -85,11 +88,12 @@ function redManaValue(cost: string): number | null {
 
 /**
  * Owned, engine-supported mono-red spells from search_cards rows, cheapest
- * first, then most owned. The columns are read off the header line
+ * first, then most owned; with `wildcards`, up to four of each, unowned ones
+ * after every owned one. The columns are read off the header line
  * (`name | cost | type | owned | sim | text`, with `fit` in front when the
  * search was re-ranked), so a column added before `name` does not shift them.
  */
-function candidates(results: readonly string[]): Candidate[] {
+function candidates(results: readonly string[], wildcards = false): Candidate[] {
   const byName = new Map<string, Candidate>();
   for (const result of results) {
     const lines = result.split('\n');
@@ -107,13 +111,17 @@ function candidates(results: readonly string[]): Candidate[] {
       const owned = cell(cells, 'owned');
       if (name === undefined || cost === undefined || owned === undefined) continue;
       const manaValue = redManaValue(cost);
-      const copies = Number(owned);
+      const wildcard = wildcards && owned.startsWith('0 (');
+      const copies = wildcards ? MAX_COPIES : Number(owned);
       if (cell(cells, 'sim') !== 'supported' || manaValue === null || !(copies > 0)) continue;
       if (cell(cells, 'type')?.includes('Land') === true) continue;
-      byName.set(name, { name, manaValue, owned: Math.min(copies, MAX_COPIES) });
+      byName.set(name, { name, manaValue, owned: Math.min(copies, MAX_COPIES), wildcard });
     }
   }
-  return [...byName.values()].sort((a, b) => a.manaValue - b.manaValue || b.owned - a.owned);
+  return [...byName.values()].sort(
+    (a, b) =>
+      Number(a.wildcard) - Number(b.wildcard) || a.manaValue - b.manaValue || b.owned - a.owned,
+  );
 }
 
 /** deck_add calls taking `wanted` more copies from the candidates, after `taken` by name. */
@@ -319,18 +327,14 @@ function shownCards(shown: string): ShownCard[] {
   return cards;
 }
 
-/** "Adjust the deck and re-simulate": the priciest spell out, owned cheap creatures in. */
+/** "Adjust the deck and re-simulate": the priciest spell out, cheap creatures in. */
 function adjustDeck(run: Run, messages: readonly Message[]): Step {
   switch (run.lastCall) {
     case 'none':
       return { calls: [['deck_show', {}]] };
-    case 'deck_show': {
-      const spells = shownCards(last(run, 'deck_show')).filter((card) => !card.land);
-      const priciest = spells.sort((a, b) => b.manaValue - a.manaValue)[0];
-      if (priciest === undefined) return { text: 'There is no spell in the deck to swap out.' };
+    case 'deck_show':
       return {
         calls: [
-          ['deck_remove', { name: priciest.name, count: priciest.count }],
           [
             'search_cards',
             {
@@ -338,27 +342,46 @@ function adjustDeck(run: Run, messages: readonly Message[]): Step {
               colors: 'R',
               types: 'Creature',
               maxManaValue: 2,
-              ownedOnly: true,
               limit: 30,
+              rerank: false,
             },
           ],
         ],
       };
-    }
     case 'search_cards': {
-      const removed = Number(/^Removed (\d+) /.exec(last(run, 'deck_remove'))?.[1] ?? 0);
-      const taken = new Map(
-        shownCards(last(run, 'deck_show')).map((card) => [card.name, card.count] as const),
+      // Out goes as much of the priciest spell as owned cheap creatures can
+      // replace, copy for copy, so the deck stays the size it was.
+      const shown = shownCards(last(run, 'deck_show'));
+      const priciest = shown
+        .filter((card) => !card.land)
+        .sort((a, b) => b.manaValue - a.manaValue)[0];
+      if (priciest === undefined) return { text: 'There is no spell in the deck to swap out.' };
+      const taken = new Map(shown.map((card) => [card.name, card.count] as const));
+      const pool = candidates(run.results.get('search_cards') ?? [], true).filter(
+        (card) => card.name !== priciest.name,
       );
-      const calls = adds(candidates(run.results.get('search_cards') ?? []), taken, removed);
-      return { calls: [...calls, ['simulate_deck', lastSimulationArgs(messages)]] };
+      const calls = adds(pool, taken, priciest.count);
+      const swapped = calls.reduce((total, [, args]) => total + Number(args['count']), 0);
+      if (swapped === 0) return { text: 'Every cheap supported creature is in the deck already.' };
+      return {
+        calls: [
+          ['deck_remove', { name: priciest.name, count: swapped }],
+          ...calls,
+          ['simulate_deck', lastSimulationArgs(messages)],
+        ],
+      };
     }
     case 'simulate_deck': {
       const [before, after] = overallLines(messages).slice(-2);
       return {
-        text:
-          `Swapped the most expensive spell for cheaper creatures.\nBefore: ${before ?? '(no earlier simulation)'}\n` +
-          `After:  ${after ?? ''}\n\n${last(run, 'simulate_deck')}`,
+        text: [
+          last(run, 'deck_remove'),
+          ...(run.results.get('deck_add') ?? []),
+          `Before: ${before ?? '(no earlier simulation)'}`,
+          `After:  ${after ?? ''}`,
+          '',
+          last(run, 'simulate_deck'),
+        ].join('\n'),
       };
     }
     default:
@@ -383,6 +406,8 @@ function script(messages: readonly Message[]): Step {
   }
   const run = readRun(messages);
   if (/\bbuild\b.*\bdeck\b/i.test(asked)) return buildDeck(skill, run, asked);
+  const add = /^add (\d+) (.+?)\s*$/i.exec(asked);
+  if (add !== null) return oneTool(run, 'deck_add', { name: add[2], count: Number(add[1]) });
   if (/\bcompile\b/i.test(asked)) return oneTool(run, 'compile_missing_cards', {});
   if (/\b(adjust|tune|swap)\b/i.test(asked)) return adjustDeck(run, messages);
   if (/\bsimulate\b/i.test(asked)) return oneTool(run, 'simulate_deck', simulationOf(asked));

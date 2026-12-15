@@ -17,7 +17,7 @@
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { writeJson } from '@mtg-lab/arena';
 import { repoRoot } from '@mtg-lab/engine-client';
@@ -67,13 +67,18 @@ export type BundleExporter = (deckFile: string, dir: string) => Promise<ExportRu
  * tells the user to re-run — with `--force`, so a `needs-review` card, which is
  * compiled but wrong, gets a bundle too. Only the missing cards are in the
  * file, so nothing else is recompiled.
+ *
+ * Run by the `node` on the PATH unless this process is Node itself: inside pi,
+ * `process.execPath` is pi's own binary, which would take the arguments as a
+ * prompt.
  */
 export function cardsCliExporter(dbPath: string, root: string = repoRoot()): BundleExporter {
   const cli = join(root, 'packages/cards/dist/cli/index.js');
+  const node = basename(process.execPath).startsWith('node') ? process.execPath : 'node';
   return (deckFile, dir) =>
     new Promise((resolve) => {
       execFile(
-        process.execPath,
+        node,
         [cli, 'compile', '--db', dbPath, '--deck', deckFile, '--agent-bundles', dir, '--force'],
         { cwd: root, maxBuffer: 16 * 1024 * 1024 },
         (error, stdout, stderr) => {
