@@ -179,3 +179,33 @@ fn lifelink_gains_the_life_with_the_same_damage() {
     assert_eq!(table.state.player(YOU).life, 22, "CR 702.15b");
     assert!(table.saw(|it| matches!(it, engine::GameEvent::LifeGained { amount: 2, .. })));
 }
+
+#[test]
+fn a_blocker_that_left_the_battlefield_is_out_of_combat_in_every_view() {
+    let mut table = Table::new();
+    let bears = table.board(YOU, BEARS);
+    let blocker = table.board(THEM, BEARS);
+    let strike = table.hand(YOU, "fixture:lightning-strike");
+    table.lands(YOU, "fixture:mountain", 2);
+
+    table.attack(&[(bears, THEM)]).block(&[(blocker, bears)]);
+    table.cast(strike).target(blocker).resolve();
+    assert_eq!(table.zone(blocker), Some(Zone::Graveyard));
+
+    // MTG-52: Immortal Phoenix died blocking and went to its owner's hand, and
+    // the combat view went on naming it — by the id of a card in a hand.
+    for viewer in [YOU, THEM] {
+        let view = engine::view_for(&table.cards, &table.state, viewer);
+        let combat = view.combat.expect("still in the declare blockers step");
+        let [attack] = combat.attackers.as_slice() else { panic!("one attacker") };
+        assert!(attack.blockers.is_empty(), "CR 506.4: it is out of combat");
+        assert!(attack.blocked, "CR 509.1h: the attacker stays blocked");
+    }
+
+    table.through_combat();
+    assert_eq!(
+        table.state.player(THEM).life,
+        20,
+        "a blocked attacker with no blocker deals nothing"
+    );
+}

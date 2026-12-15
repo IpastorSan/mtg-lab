@@ -183,7 +183,7 @@ fn creatures_in_combat(state: &GameState) -> Vec<ObjectId> {
 ///
 /// A creature that died or was exiled is out of combat by CR 506.4, and every
 /// loop in here goes through this rather than remembering to check twice.
-fn on_battlefield(state: &GameState, reference: ObjectRef) -> Option<ObjectId> {
+pub(crate) fn on_battlefield(state: &GameState, reference: ObjectRef) -> Option<ObjectId> {
     state.resolve(reference).filter(|it| it.zone == Zone::Battlefield).map(|it| it.id)
 }
 

@@ -215,7 +215,7 @@ pub fn view_for(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> Playe
         battlefield: views(cards, state, &state.zones.battlefield),
         stack: views(cards, state, &state.zones.stack),
         exile: views(cards, state, &state.zones.exile),
-        combat: state.combat.as_ref().map(combat_view),
+        combat: state.combat.as_ref().map(|it| combat_view(state, it)),
         pending: state
             .pending
             .as_ref()
@@ -226,15 +226,29 @@ pub fn view_for(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> Playe
 }
 
 /// Project a combat onto what everybody may see.
-fn combat_view(combat: &Combat) -> CombatView {
+///
+/// Only the creatures still in it: one that has left the battlefield is out of
+/// combat (CR 506.4), and the reference [`Combat`] keeps to it names an object
+/// that no longer exists (CR 400.7). Shown anyway, it pointed at whatever the
+/// card became — an Immortal Phoenix that died blocking and went back to its
+/// owner's hand was named in the opponent's view by its hand card's id.
+/// `blocked` stays as it was, because an attacker whose blocker died is still
+/// blocked (CR 509.1h).
+fn combat_view(state: &GameState, combat: &Combat) -> CombatView {
+    let in_combat = |it: &ObjectRef| crate::combat::on_battlefield(state, *it).is_some();
     CombatView {
         attackers: combat
             .attackers
             .iter()
+            .filter(|attack| in_combat(&attack.attacker))
             .map(|attack| AttackView {
                 attacker: attack.attacker,
                 defender: attack.defender,
-                blockers: combat.blockers_of(attack.attacker.id),
+                blockers: combat
+                    .blockers_of(attack.attacker.id)
+                    .into_iter()
+                    .filter(|it| in_combat(it))
+                    .collect(),
                 blocked: attack.blocked,
             })
             .collect(),
