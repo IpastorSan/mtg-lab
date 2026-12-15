@@ -495,3 +495,68 @@ export function facetCounts(db: DatabaseSync): FacetCounts {
     types: CARD_TYPES.map((type) => ({ value: type, cards: num(typeSums, type) })),
   };
 }
+
+/** One Arena printing, as a decklist names it: `(SET) 123`. */
+export interface FactsPrinting {
+  readonly set: string;
+  readonly collectorNumber: string;
+}
+
+/**
+ * What a deck needs to know about a card: enough to resolve a decklist line,
+ * judge it against the format and count it in a curve.
+ */
+export interface CardFacts {
+  readonly oracleId: string;
+  readonly name: string;
+  readonly manaCost: string;
+  readonly manaValue: number;
+  readonly typeLine: string;
+  readonly oracleText: string;
+  readonly legalStandard: boolean;
+  readonly isUb: boolean;
+  /** Primary printing first, then by set and number. */
+  readonly printings: readonly FactsPrinting[];
+}
+
+/**
+ * Every card in the pool with the facts a deck is validated against.
+ *
+ * The whole pool in two queries rather than a lookup per decklist line: a deck
+ * builder resolves sixty names, validates them, then does it again on the next
+ * edit, and 3 500 small rows held in memory make every one of those a map hit.
+ */
+export function listCardFacts(db: DatabaseSync): CardFacts[] {
+  const printings = new Map<string, FactsPrinting[]>();
+  const printingRows = db
+    .prepare(
+      `SELECT oracle_id, set_code, collector_number FROM printings
+       ORDER BY is_primary DESC, set_code, collector_number`,
+    )
+    .all();
+  for (const row of printingRows) {
+    const oracleId = str(row, 'oracle_id');
+    const list = printings.get(oracleId) ?? [];
+    list.push({ set: str(row, 'set_code'), collectorNumber: str(row, 'collector_number') });
+    printings.set(oracleId, list);
+  }
+
+  return db
+    .prepare(
+      `SELECT oracle_id, name, mana_cost, mana_value, type_line, oracle_text,
+              legal_standard, is_ub
+       FROM cards ORDER BY name COLLATE NOCASE`,
+    )
+    .all()
+    .map((row) => ({
+      oracleId: str(row, 'oracle_id'),
+      name: str(row, 'name'),
+      manaCost: str(row, 'mana_cost'),
+      manaValue: num(row, 'mana_value'),
+      typeLine: str(row, 'type_line'),
+      oracleText: str(row, 'oracle_text'),
+      legalStandard: num(row, 'legal_standard') === 1,
+      isUb: num(row, 'is_ub') === 1,
+      printings: printings.get(str(row, 'oracle_id')) ?? [],
+    }));
+}

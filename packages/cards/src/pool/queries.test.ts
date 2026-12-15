@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { migrate, openPoolDb } from '../db/schema.js';
 import { writePool } from './build.js';
 import type { PoolCard, PoolPrinting } from './build.js';
-import { cardFaces, facetCounts, getCard, listCards, toFtsQuery } from './queries.js';
+import {
+  cardFaces,
+  facetCounts,
+  getCard,
+  listCardFacts,
+  listCards,
+  toFtsQuery,
+} from './queries.js';
 
 function printing(grpId: number, over: Partial<PoolPrinting> = {}): PoolPrinting {
   return {
@@ -290,5 +297,34 @@ describe('facetCounts', () => {
     expect(facets.colors).toContainEqual({ value: 'C', cards: 2 });
     expect(facets.rarities).toContainEqual({ value: 'mythic', cards: 1 });
     expect(facets.types).toContainEqual({ value: 'Land', cards: 1 });
+  });
+});
+
+describe('listCardFacts', () => {
+  it('lists every card with its legality and its printings, primary first', () => {
+    const facts = listCardFacts(db);
+
+    expect(facts.map((found) => found.name)).toEqual([
+      'Ancient Relic',
+      'Fable of the Mirror-Breaker // Reflection of Kiki-Jiki',
+      'Murder',
+      'Plains',
+      'Shock',
+    ]);
+    expect(facts.find((found) => found.name === 'Murder')).toEqual({
+      oracleId: 'oracle-Murder',
+      name: 'Murder',
+      manaCost: '{1}{B}',
+      manaValue: 2,
+      typeLine: 'Instant',
+      oracleText: 'Destroy target creature.',
+      legalStandard: true,
+      isUb: false,
+      printings: [
+        { set: 'DFT', collectorNumber: '100' },
+        { set: 'FDN', collectorNumber: '101' },
+      ],
+    });
+    expect(facts.find((found) => found.name === 'Ancient Relic')?.legalStandard).toBe(false);
   });
 });
