@@ -7,5 +7,5 @@
     // real extension. Only legal because nothing here is emitted.
     "allowImportingTsExtensions": true
   },
-  "include": ["scripts/**/*.ts"]
+  "include": ["scripts/**/*.ts", ".pi/**/*.ts"]
 }

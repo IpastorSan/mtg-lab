@@ -1,8 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": "src",
+    "rootDir": ".",
     "outDir": "dist"
   },
-  "include": ["src/**/*.ts"]
+  // `pi/` is the pi extension: typechecked with the package, never built — pi
+  // loads it from source.
+  "include": ["src/**/*.ts", "pi/**/*.ts"]
 }
