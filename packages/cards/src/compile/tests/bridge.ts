@@ -19,6 +19,7 @@ import { join } from 'node:path';
 
 import { BridgeError, EngineClient, repoRoot } from '@mtg-lab/engine-client';
 
+import { COMPILED_DIR } from '../cache.js';
 import { ScenarioRefused, type ScenarioRunner } from './review.js';
 import type { Scenario, ScenarioResult } from './scenario.js';
 
@@ -69,6 +70,21 @@ export class BridgeRunner implements ScenarioRunner {
    * the engine just did.
    */
   static attach(engine: EngineClient): BridgeRunner {
+    return new BridgeRunner(engine);
+  }
+
+  /**
+   * The same, after loading what every review run plays with — the compiled
+   * cards, the engine's fixtures and the token catalogue — so `compile` and
+   * `ingest` test against one card set.
+   */
+  static async attachLoaded(
+    engine: EngineClient,
+    root: string = repoRoot(),
+  ): Promise<BridgeRunner> {
+    await engine.loadCards({
+      paths: [COMPILED_DIR, FIXTURE_DIR, TOKEN_DIR].flatMap((dir) => jsonFilesIn(join(root, dir))),
+    });
     return new BridgeRunner(engine);
   }
 

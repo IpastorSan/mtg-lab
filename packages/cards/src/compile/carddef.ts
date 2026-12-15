@@ -32,6 +32,9 @@ export type Support = CardDef['support'];
 /** The version string the fast path stamps on what it writes. */
 export const FAST_PATH_VERSION = 'fastpath';
 
+/** The version string a person's card carries — the engine's examples and the tokens. */
+export const HANDWRITTEN_VERSION = 'handwritten';
+
 /**
  * How the LLM path names itself: the prompt version is part of the name, so
  * `meta` alone is enough to recompute the cache key of a card on disk.

@@ -8,14 +8,13 @@
  * `needs-review`, so a coordinating agent can loop on the exit code.
  */
 
-import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { EngineClient, repoRoot, schemaBundle } from '@mtg-lab/engine-client';
 
-import { COMPILED_DIR } from '../compile/cache.js';
 import { failed, ingestDir, type IngestedCard } from '../compile/ingest.js';
-import { BridgeRunner, FIXTURE_DIR, TOKEN_DIR, jsonFilesIn } from '../compile/tests/bridge.js';
+import { BridgeRunner } from '../compile/tests/bridge.js';
+import { generatorWrong } from '../compile/tests/review.js';
 import { DB_OPTION, type CliCommand } from './command.js';
 import { openSource } from './compile.js';
 
@@ -52,16 +51,7 @@ export const ingestCommand: CliCommand = {
         source,
         schemaVersion: schemaBundle().schemaVersion,
         validator: engine,
-        openRunner: async () => {
-          await engine.loadCards({
-            paths: [
-              ...jsonFilesIn(join(root, COMPILED_DIR)),
-              ...jsonFilesIn(FIXTURE_DIR),
-              ...jsonFilesIn(TOKEN_DIR),
-            ],
-          });
-          return BridgeRunner.attach(engine);
-        },
+        openRunner: () => BridgeRunner.attachLoaded(engine, root),
         ...(values.card === undefined ? {} : { only: values.card }),
         log: (line) => console.log(line),
       });
@@ -101,13 +91,9 @@ function detailOf(result: IngestedCard): string {
   }
   const scenarios = result.review?.scenarios ?? [];
   const passed = scenarios.filter((scenario) => scenario.passed).length;
-  const generatorWrong = (result.review?.failures ?? []).filter(
-    (failure) => failure.kind === 'test-wrong',
-  ).length;
+  const wrong = result.review === null ? 0 : generatorWrong(result.review).size;
   return (
     `${String(passed)}/${String(scenarios.length)} scenarios` +
-    (generatorWrong === 0
-      ? ''
-      : ` (${String(generatorWrong)} the generator wrote wrong, not written)`)
+    (wrong === 0 ? '' : ` (${String(wrong)} the generator wrote wrong, not written)`)
   );
 }

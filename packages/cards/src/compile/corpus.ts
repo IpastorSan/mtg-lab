@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import type { CardDef } from '@mtg-lab/engine-client';
 
 import { FEW_SHOT_LIMIT } from './bundle.js';
-import { FAST_PATH_VERSION } from './carddef.js';
+import { FAST_PATH_VERSION, HANDWRITTEN_VERSION } from './carddef.js';
 import { engineKeyword } from './keywords.js';
 import type { CardSource, CompileInput } from './source.js';
 import { normaliseAbilityText } from './text.js';
@@ -37,7 +37,7 @@ export interface KnownAbility {
  * The routes whose cards may lend a line back to the same card: a person's
  * translation, and the fast path's own (which only ever re-derives itself).
  */
-const SELF_LENDING: ReadonlySet<string> = new Set([FAST_PATH_VERSION, 'handwritten']);
+const SELF_LENDING: ReadonlySet<string> = new Set([FAST_PATH_VERSION, HANDWRITTEN_VERSION]);
 
 /** How much a candidate neighbour is worth, per kind of thing it shares. */
 const SCORES = { abilityId: 4, abilityText: 4, keyword: 2, type: 1 } as const;

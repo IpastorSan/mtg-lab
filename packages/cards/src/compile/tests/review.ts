@@ -189,6 +189,17 @@ export function classify(result: ScenarioResult, engineBroken: string | null): F
 }
 
 /**
+ * The scenarios this package's generator wrote wrong — `test-wrong` failures —
+ * by name. They say nothing about the card, so they are never committed, and
+ * they are the generator's to-do list.
+ */
+export function generatorWrong(review: CardReview): ReadonlySet<string> {
+  return new Set(
+    review.failures.filter((failure) => failure.kind === 'test-wrong').map((it) => it.test),
+  );
+}
+
+/**
  * Whether a card already records a vocabulary gap, which its failures are
  * attributed to rather than to a bad translation.
  *

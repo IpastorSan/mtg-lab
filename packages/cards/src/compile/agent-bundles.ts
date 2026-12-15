@@ -25,7 +25,14 @@ import { repoRoot, type CardDef } from '@mtg-lab/engine-client';
 import { buildBundle, withFewShots, type CompileBundle } from './bundle.js';
 import { COMPILED_DIR, compiledFileName } from './cache.js';
 import { agentCompilerVersion, assembleCard, metaFrom, type MetaOptions } from './carddef.js';
-import { EXAMPLE_CARDS, EXAMPLE_DIR, PROMPT_DIR, promptVersion } from './prompt.js';
+import {
+  cardFacts,
+  contractRules,
+  neighbours,
+  promptVersion,
+  vocabulary,
+  workedExamples,
+} from './prompt.js';
 import type { CompiledCorpus } from './corpus.js';
 import type { CardOutcome } from './run.js';
 import type { CardSource, CompileInput } from './source.js';
@@ -51,9 +58,6 @@ export const TOKENS_FILE = 'TOKENS.md';
 
 /** Where `cards ingest` writes what went wrong, so the next pass reads it in the bundle. */
 export const FAILURES_HEADING = '## Last ingest failures';
-
-/** How many bundles one subagent is handed at a time; see `docs/compiler.md`. */
-export const BATCH_SIZE = 25;
 
 /**
  * The `meta` the agent route stamps on what it writes, and therefore its cache
@@ -83,9 +87,10 @@ export function cardSkeleton(
   return assembleCard(input, [], metaFrom(agentMetaOptions(sourceHash, schemaVersion)));
 }
 
-/** One card to export: its bundle (with neighbours) and the lines that kept it off the fast path. */
+/** One card to export: its bundle (with neighbours), its directory, and what blocked the fast path. */
 export interface AgentBundleItem {
   readonly bundle: CompileBundle;
+  readonly dirName: string;
   readonly blockers: readonly string[];
 }
 
@@ -105,47 +110,34 @@ export function agentBundleItems(
       const input = source.get(outcome.name);
       return input === null
         ? []
-        : [{ bundle: withFewShots(buildBundle(input), corpus), blockers: outcome.blockers }];
+        : [
+            {
+              bundle: withFewShots(buildBundle(input), corpus),
+              dirName: bundleDirName(input.name, input.oracleId),
+              blockers: outcome.blockers,
+            },
+          ];
     });
 }
 
 /**
- * The rules section of the API route's contract, verbatim.
- *
- * Read out of `prompts/compiler.md` rather than restated, so a rule added for
- * the model reaches the subagent too, and a rule edit moves `promptVersion` for
- * both routes at once.
+ * The whole bundle for one card, as Markdown: the API turn's own facts
+ * (`cardFacts`) and neighbours, the contract's rules, and what the transport
+ * adds — the verbatim text, the faces, the file to write and how to hand it in.
  */
-export function contractRules(): string {
-  const contract = readFileSync(join(PROMPT_DIR, 'compiler.md'), 'utf8');
-  const start = contract.indexOf('## The rules');
-  const end = contract.indexOf('## Worked examples');
-  if (start === -1 || end === -1) throw new Error('prompts/compiler.md has lost its rules section');
-  return contract.slice(start + '## The rules'.length, end).trim();
-}
-
-/** The whole bundle for one card, as Markdown. */
-export function renderBundle(
-  item: AgentBundleItem,
-  schemaVersion: number,
-  exportDir: string,
-): string {
-  const { bundle, blockers } = item;
+function renderBundle(item: AgentBundleItem, schemaVersion: number, exportDir: string): string {
+  const { bundle, blockers, dirName } = item;
   const { input } = bundle;
-  const dirName = bundleDirName(input.name, input.oracleId);
-  const skeleton = cardSkeleton(input, bundle.sourceHash, schemaVersion);
+  const [heading = '', ...facts] = cardFacts(bundle);
 
   const sections = [
-    `# Compile: ${input.name}`,
+    heading,
     '',
     `Translate this card's oracle text into the card DSL and write the result to`,
     `\`${dirName}/${CARD_FILE}\`, next to this file. The DSL is \`../${VOCABULARY_FILE}\`, five`,
     `worked examples are \`../${EXAMPLES_FILE}\`, the tokens you may create are`,
     `\`../${TOKENS_FILE}\`, and the batch protocol is \`../${README_FILE}\`.`,
-    '',
-    '## Printed',
-    '',
-    printedRows(input),
+    ...facts,
     '',
     '## Oracle text, verbatim',
     '',
@@ -155,38 +147,21 @@ export function renderBundle(
     '```',
     input.oracleText === '' ? '(no rules text)' : input.oracleText,
     '```',
-    '',
-    '## Oracle lines',
-    '',
-    bundle.lines.length === 0
-      ? '(none — this card prints no rules text)'
-      : bundle.lines.map((line, index) => `${String(index + 1)}. ${line}`).join('\n'),
   ];
 
   if (input.faces.length > 1) {
-    sections.push('', '## Faces', '');
+    sections.push('', '## Faces');
     for (const face of input.faces) {
+      const cost = face.manaCost === '' ? '' : ` — ${face.manaCost}`;
       sections.push(
-        `### ${face.name} — ${face.typeLine}${face.manaCost === '' ? '' : ` — ${face.manaCost}`}`,
+        '',
+        `### ${face.name} — ${face.typeLine}${cost}`,
         '',
         '```',
         face.oracleText,
         '```',
-        '',
       );
     }
-    sections.pop();
-  }
-
-  if (input.mtga.length > 0) {
-    sections.push(
-      '',
-      "## MTG Arena's classification of those lines",
-      '',
-      input.mtga
-        .map((line) => `- \`${line.category}\` (sub ${String(line.subCategory)}) — ${line.text}`)
-        .join('\n'),
-    );
   }
 
   if (blockers.length > 0) {
@@ -208,10 +183,9 @@ export function renderBundle(
       '## Cards like this one, already compiled',
       '',
       'Picked by the same corpus the API route uses. They are correct: follow their style and reuse',
-      'their shapes wherever a line says the same thing. `meta` is left out because yours is fixed',
-      'below.',
+      'their shapes wherever a line says the same thing.',
       '',
-      fewShots(bundle.fewShots),
+      neighbours(bundle.fewShots),
     );
   }
 
@@ -223,7 +197,7 @@ export function renderBundle(
     'other field exactly as it is here.',
     '',
     '```json',
-    JSON.stringify(skeleton, null, 2),
+    JSON.stringify(cardSkeleton(input, bundle.sourceHash, schemaVersion), null, 2),
     '```',
     '',
     'Then run, from the repository root:',
@@ -261,40 +235,8 @@ const AGENT_RULES = [
   `  \`${FAILURES_HEADING}\`; fix exactly that and write the file again.`,
 ].join('\n');
 
-function printedRows(input: CompileInput): string {
-  const rows: [string, string][] = [
-    ['name', input.name],
-    ['oracle id', input.oracleId],
-    ['mana cost', input.manaCost === '' ? '(none)' : input.manaCost],
-    ['type line', input.typeLine],
-  ];
-  if (input.power !== null || input.toughness !== null) {
-    rows.push(['power/toughness', `${input.power ?? '?'}/${input.toughness ?? '?'}`]);
-  }
-  if (input.loyalty !== null) rows.push(['loyalty', input.loyalty]);
-  if (input.keywords.length > 0) rows.push(['keywords', input.keywords.join(', ')]);
-  if (input.layout !== 'normal') rows.push(['layout', input.layout]);
-  return rows.map(([key, value]) => `- ${key}: ${value}`).join('\n');
-}
-
-function fewShots(cards: readonly CardDef[]): string {
-  return cards
-    .map((card) => {
-      const shown: Partial<CardDef> = { ...card };
-      delete shown.meta;
-      return [
-        `### ${card.name} — ${card.printed.typeLine}`,
-        '',
-        '```json',
-        JSON.stringify(shown, null, 2),
-        '```',
-      ].join('\n');
-    })
-    .join('\n\n');
-}
-
 /** The batch protocol, written once per export directory. */
-export function renderReadme(dirNames: readonly string[], exportDir: string): string {
+function renderReadme(dirNames: readonly string[], exportDir: string): string {
   return [
     '# Agent compile batch',
     '',
@@ -332,24 +274,8 @@ export function renderReadme(dirNames: readonly string[], exportDir: string): st
   ].join('\n');
 }
 
-/** The five worked examples, rendered from the same cards the API's system prompt shows. */
-export function renderExamples(root: string = repoRoot()): string {
-  const examples = EXAMPLE_CARDS.map((slug) => {
-    const card = JSON.parse(
-      readFileSync(join(root, EXAMPLE_DIR, `${slug}.json`), 'utf8'),
-    ) as CardDef;
-    return [
-      `## ${card.name} — ${card.printed.typeLine}`,
-      '',
-      '```',
-      card.printed.oracleText,
-      '```',
-      '',
-      '```json',
-      JSON.stringify(card.abilities, null, 2),
-      '```',
-    ].join('\n');
-  });
+/** The five worked examples the API's system prompt shows, as a subagent writes them. */
+function renderExamples(): string {
   return [
     '# Worked examples',
     '',
@@ -357,13 +283,13 @@ export function renderExamples(root: string = repoRoot()): string {
     "an Aura's statics, a spell that makes a token, a dies-trigger. Only `abilities` is shown,",
     'because that is the only part you write.',
     '',
-    examples.join('\n\n'),
+    workedExamples('abilities'),
     '',
   ].join('\n');
 }
 
 /** The token catalogue, one row per entry, so a `createToken` names one that exists. */
-export function renderTokens(root: string = repoRoot()): string {
+function renderTokens(root: string = repoRoot()): string {
   const rows = jsonFilesIn(join(root, TOKEN_DIR)).map((path) => {
     const token = JSON.parse(readFileSync(path, 'utf8')) as CardDef;
     const { printed } = token;
@@ -395,18 +321,21 @@ export function exportFiles(
   schemaVersion: number,
   exportDir: string,
 ): Map<string, string> {
-  const names = items.map((item) =>
-    bundleDirName(item.bundle.input.name, item.bundle.input.oracleId),
-  );
   const files = new Map<string, string>([
-    [README_FILE, renderReadme(names, exportDir)],
-    [VOCABULARY_FILE, readFileSync(join(PROMPT_DIR, 'vocabulary.md'), 'utf8')],
+    [
+      README_FILE,
+      renderReadme(
+        items.map((item) => item.dirName),
+        exportDir,
+      ),
+    ],
+    [VOCABULARY_FILE, vocabulary()],
     [EXAMPLES_FILE, renderExamples()],
     [TOKENS_FILE, renderTokens()],
   ]);
-  items.forEach((item, index) => {
-    files.set(join(names[index] ?? '', BUNDLE_FILE), renderBundle(item, schemaVersion, exportDir));
-  });
+  for (const item of items) {
+    files.set(join(item.dirName, BUNDLE_FILE), renderBundle(item, schemaVersion, exportDir));
+  }
   return files;
 }
 

@@ -94,7 +94,7 @@ writes, for every card it would have asked the model about:
 
 | File | Once per | What it holds |
 | --- | --- | --- |
-| `<slug>--<id8>/bundle.md` | card | the printed facts, the oracle text verbatim and as numbered lines, the faces, MTGA's per-line classification, the lines that kept it off the fast path, the rules section of `prompts/compiler.md` verbatim plus the agent's own rules, up to five neighbours as full JSON (the same `CompiledCorpus.neighbours` the API turn carries), and the `card.json` skeleton to fill in — `key`, `name`, `printed` and `meta` already written, `abilities` empty |
+| `<slug>--<id8>/bundle.md` | card | the API turn's own facts (`cardFacts`: printed facts, numbered oracle lines, MTGA's per-line classification), the oracle text verbatim, the faces, the lines that kept it off the fast path, the rules section of `prompts/compiler.md` verbatim plus the agent's own rules, up to five neighbours picked and rendered exactly as the API turn does, and the `card.json` skeleton to fill in — `key`, `name`, `printed` and `meta` already written, `abilities` empty |
 | `VOCABULARY.md` | batch | `prompts/vocabulary.md`, which `prompt.test.ts` gates against `mtg-engine schema --vocabulary` |
 | `EXAMPLES.md` | batch | the five hand-written cards the API's system block shows as worked examples |
 | `TOKENS.md` | batch | the token catalogue `createToken` names, one row per token |

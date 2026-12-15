@@ -40,6 +40,7 @@ import type { CardSource } from '../source.js';
 import { baselineBoard, type BaselineBoard } from './baseline.js';
 import { BridgeRunner, FIXTURE_DIR } from './bridge.js';
 import {
+  generatorWrong,
   reviewAndRepair,
   runCanary,
   type CardReview,
@@ -220,12 +221,8 @@ export class TestRun {
    */
   #writeTests(outcome: ReviewOutcome): number {
     const dir = join(this.#options.root, TESTS_DIR);
-    const generatorWrong = new Set(
-      outcome.review.failures
-        .filter((failure) => failure.kind === 'test-wrong')
-        .map((failure) => failure.test),
-    );
-    const scenarios = outcome.scenarios.filter((scenario) => !generatorWrong.has(scenario.name));
+    const wrong = generatorWrong(outcome.review);
+    const scenarios = outcome.scenarios.filter((scenario) => !wrong.has(scenario.name));
     const paths = generatedTestPaths(
       dir,
       outcome.card.name,
@@ -241,7 +238,11 @@ export class TestRun {
     return paths.length;
   }
 
-  /** The report for a card that is still waiting for a person, or its removal. */
+  /**
+   * The report for a card that is still waiting for a person — or whose
+   * scenarios the generator got wrong, since those are not written anywhere
+   * else — or its removal.
+   */
   #writeReport(outcome: ReviewOutcome): string | null {
     const dir = join(this.#options.root, REVIEW_DIR);
     const path = join(
@@ -249,7 +250,7 @@ export class TestRun {
       compiledFileName(outcome.card.name, outcome.card.key).replace(/\.json$/, '.md'),
     );
     mkdirSync(dir, { recursive: true });
-    if (outcome.review.status === 'needs-review') {
+    if (outcome.review.status === 'needs-review' || generatorWrong(outcome.review).size > 0) {
       writeFileSync(path, outcome.review.markdown);
       return path;
     }

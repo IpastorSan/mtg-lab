@@ -31,7 +31,7 @@ import {
   DEFAULT_MODEL,
   MODEL_PRICES,
 } from '../compile/compiler.js';
-import { agentBundleItems, bundleDirName, writeAgentBundles } from '../compile/agent-bundles.js';
+import { agentBundleItems, writeAgentBundles } from '../compile/agent-bundles.js';
 import { loadCorpus, type CompiledCorpus } from '../compile/corpus.js';
 import { distinctCards, readDeck } from '../compile/decks.js';
 import {
@@ -43,7 +43,7 @@ import {
 } from '../compile/run.js';
 import { EXAMPLE_DIR } from '../compile/prompt.js';
 import { PoolCardSource, ScryfallCacheCardSource, type CardSource } from '../compile/source.js';
-import { BridgeRunner, FIXTURE_DIR, TOKEN_DIR, jsonFilesIn } from '../compile/tests/bridge.js';
+import { BridgeRunner } from '../compile/tests/bridge.js';
 import { TestRun, type TestedCard } from '../compile/tests/session.js';
 import { openPoolDb } from '../db/schema.js';
 import { DB_OPTION, type CliCommand } from './command.js';
@@ -306,12 +306,15 @@ export const compileCommand: CliCommand = {
         .map((outcome) => outcome.card)
         .filter((card): card is CardDef => card !== null);
 
-      if (agentDir !== undefined) {
-        console.log(exportBundles(agentDir, outcomes, { source, corpus, dryRun }));
-      }
+      // The agent route writes its bundles and prints its own table in place of
+      // the model's cost estimate, which would only be noise next to it.
+      const summary =
+        agentDir === undefined
+          ? render(outcomes, dryRun, values.model, source)
+          : exportBundles(agentDir, outcomes, { source, corpus, dryRun });
 
       if (dryRun) {
-        if (agentDir === undefined) console.log(render(outcomes, dryRun, values.model, source));
+        console.log(summary);
         return;
       }
 
@@ -320,27 +323,17 @@ export const compileCommand: CliCommand = {
       // tests said; a run without one — no engine built — still writes what the
       // compiler produced, because a card that is `needs-review` only because
       // nobody could test it would be a lie.
-      // The agent route's own table was printed above; the model's cost
-      // estimate would only be noise next to it.
-      const summary = agentDir === undefined ? render(outcomes, dryRun, values.model, source) : '';
       if (values['no-tests'] || engine === null || written.length === 0) {
         writeSupport(join(root, SUPPORT_PATH), written);
-        if (summary !== '') console.log(summary);
+        console.log(summary);
         return;
       }
 
-      await engine.loadCards({
-        paths: [
-          ...jsonFilesIn(COMPILED_DIR),
-          ...jsonFilesIn(FIXTURE_DIR),
-          ...jsonFilesIn(TOKEN_DIR),
-        ],
-      });
       const tests = await TestRun.open({
         root,
         source,
         write: true,
-        runner: BridgeRunner.attach(engine),
+        runner: await BridgeRunner.attachLoaded(engine, root),
         compile:
           client === null ? null : { client, validator: engine, log: (line) => console.log(line) },
         log: (line) => console.log(line),
@@ -349,7 +342,7 @@ export const compileCommand: CliCommand = {
       for (const card of written) results.push(await tests.test(card));
       tests.writeSupport(results);
 
-      if (summary !== '') console.log(summary);
+      console.log(summary);
       console.log('', reviewSummary(results));
     } finally {
       close();
@@ -370,9 +363,7 @@ function exportBundles(
   context: { source: CardSource; corpus: CompiledCorpus; dryRun: boolean },
 ): string {
   const items = agentBundleItems(outcomes, context.source, context.corpus);
-  const names = items.map((item) =>
-    bundleDirName(item.bundle.input.name, item.bundle.input.oracleId),
-  );
+  const names = items.map((item) => item.dirName);
   if (!context.dryRun) writeAgentBundles(dir, items, schemaBundle().schemaVersion);
 
   const lines = [

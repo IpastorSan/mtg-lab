@@ -145,7 +145,8 @@ export async function runCompile(
     // A card the agent route wrote under the current contract is as current as
     // one the API wrote: the two are transports for one compiler, and paying the
     // API to redo a card a subagent already translated would buy nothing.
-    const keys =
+    // Only worked out when there is a file to compare them with.
+    const keys = (): string[] =>
       fast.card !== null
         ? [cacheKeyOf(fast.card)]
         : [
@@ -154,7 +155,7 @@ export async function runCompile(
           ];
 
     const existing = options.force === true ? null : readCompiled(path);
-    if (existing !== null && keys.some((key) => isFresh(existing, key))) {
+    if (existing !== null && keys().some((key) => isFresh(existing, key))) {
       corpus.add(existing, input);
       outcomes.push({ ...blank(target, 'cached', null), card: existing });
       continue;

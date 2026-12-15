@@ -29,7 +29,8 @@ import { COMPILED_DIR, SUPPORT_PATH, readCompiled, readSupport } from './cache.j
 import type { Ability } from './carddef.js';
 import { seedPool } from './compile.fixtures.js';
 import { loadCorpus } from './corpus.js';
-import { failed, ingestDir, inventedKinds, type IngestOptions } from './ingest.js';
+import { failed, ingestDir, type IngestOptions } from './ingest.js';
+import { inventedKinds } from './compiler.js';
 import { EXAMPLE_DIR } from './prompt.js';
 import { PoolCardSource, type CompileInput } from './source.js';
 import { FIXTURE_DIR, TOKEN_DIR } from './tests/bridge.js';
@@ -77,7 +78,7 @@ describe('ingestDir', () => {
     seer = found;
     writeAgentBundles(
       batch,
-      [{ bundle: buildBundle(seer), blockers: [SEER_TRIGGER] }],
+      [{ bundle: buildBundle(seer), dirName: SEER_DIR, blockers: [SEER_TRIGGER] }],
       SCHEMA_VERSION,
     );
   });
@@ -187,7 +188,7 @@ describe('ingestDir', () => {
     expect(readSupport(join(root, SUPPORT_PATH))[seer.oracleId]?.status).toBe('needs-review');
     expect(bundleText()).toMatch(FAILURES);
     expect(bundleText()).toContain('expected 1 card in hand, got 3');
-    expect(bundleText()).toContain('(`card-compile-wrong`)');
+    expect(bundleText()).toContain('classified as: `card-compile-wrong`');
 
     // Fixed on the next pass: the section goes away again.
     const [again] = await ingestDir(batch, options());

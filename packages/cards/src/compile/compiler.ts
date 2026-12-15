@@ -411,14 +411,74 @@ async function check(
   const output = parsed as CompileOutput;
 
   const card = assembleCard(bundle.input, output.abilities, meta);
-  const violations = [
-    ...cardDefViolations(card).map(underAbilities),
-    ...oracleTextViolations(output.abilities, bundle.input.oracleText),
-  ];
-  if (violations.length > 0) return { output, violations };
+  return { output, violations: await cardViolations(card, bundle.input.oracleText, validator) };
+}
 
+/**
+ * Everything wrong with a card whose abilities a model or a subagent wrote, in
+ * widening circles: `ajv` (led by any `kind` the vocabulary has never heard
+ * of), then `text ⊂ oracle`, then — only once the card is otherwise
+ * well-formed, because it is a round trip — the engine's `validate_card`.
+ *
+ * Both routes call this on a card assembled from the card source, so the only
+ * thing in it that can be wrong is `abilities`.
+ */
+export async function cardViolations(
+  card: CardDef,
+  oracleText: string,
+  validator: CardValidator | null,
+): Promise<Violation[]> {
+  const shape = cardDefViolations(card);
+  const violations = [
+    ...(shape.length === 0 ? [] : inventedKinds(card.abilities, 'abilities')),
+    ...shape.map(underAbilities),
+    ...oracleTextViolations(card.abilities, oracleText),
+  ];
+  if (violations.length > 0) return violations;
   const engine = await validator?.validateCard(card);
-  return { output, violations: engine === undefined || engine.valid ? [] : engine.violations };
+  return engine === undefined || engine.valid ? [] : [...engine.violations];
+}
+
+/** Every `kind` the card schema spells anywhere, read off its structure once. */
+let knownKinds: ReadonlySet<string> | undefined;
+
+function kindsIn(schema: unknown, into: Set<string>): Set<string> {
+  if (Array.isArray(schema)) {
+    for (const item of schema) kindsIn(item, into);
+  } else if (schema !== null && typeof schema === 'object') {
+    const kind = (schema as { properties?: { kind?: { const?: unknown; enum?: unknown } } })
+      .properties?.kind;
+    if (typeof kind?.const === 'string') into.add(kind.const);
+    if (Array.isArray(kind?.enum)) {
+      for (const value of kind.enum) if (typeof value === 'string') into.add(value);
+    }
+    for (const inner of Object.values(schema)) kindsIn(inner, into);
+  }
+  return into;
+}
+
+/**
+ * The `kind`s in a value that the vocabulary has never heard of, by path.
+ *
+ * `ajv` does report them, but as a `oneOf` miss against every variant at once —
+ * a dozen lines per bad `kind`, none of which says "this word is made up". This
+ * goes first so the line that names the problem is the one that is read.
+ */
+export function inventedKinds(value: unknown, path = ''): Violation[] {
+  knownKinds ??= kindsIn(schemaBundle().cardDef, new Set());
+  const known = knownKinds;
+  const walk = (node: unknown, at: string): Violation[] => {
+    if (Array.isArray(node))
+      return node.flatMap((item, index) => walk(item, `${at}[${String(index)}]`));
+    if (node === null || typeof node !== 'object') return [];
+    return Object.entries(node).flatMap(([key, inner]) => {
+      const here = at === '' ? key : `${at}.${key}`;
+      return key === 'kind' && typeof inner === 'string' && !known.has(inner)
+        ? [{ path: here, message: `${JSON.stringify(inner)} is not a kind in the vocabulary` }]
+        : walk(inner, here);
+    });
+  };
+  return walk(value, path);
 }
 
 /** The two scalars `ajv` does not see, because they are not part of a card. */
@@ -484,16 +544,21 @@ function collapse(text: string): string {
   return text.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+/** Violations as Markdown bullets, `path` first: what both routes hand back. */
+export function violationBullets(violations: readonly Violation[]): string[] {
+  return violations.map((violation) =>
+    violation.path === ''
+      ? `- ${violation.message}`
+      : `- \`${violation.path}\`: ${violation.message}`,
+  );
+}
+
 /** The message that goes back with the violations, in band. */
 function retry(violations: readonly Violation[]): string {
   return [
     'That did not validate. Every problem found, not just the first:',
     '',
-    ...violations.map((violation) =>
-      violation.path === ''
-        ? `- ${violation.message}`
-        : `- \`${violation.path}\`: ${violation.message}`,
-    ),
+    ...violationBullets(violations),
     '',
     'Fix all of them and return the whole object again. If a line cannot be expressed',
     'in the vocabulary, make it an `unsupported` ability rather than approximating it.',

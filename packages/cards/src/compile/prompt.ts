@@ -62,7 +62,7 @@ export const PROMPT_DIR = join(import.meta.dirname, '..', '..', 'prompts');
  * Five, covering one shape each: a keyword creature, a targeted spell, an Aura's
  * statics, a spell that makes a token, and a dies-trigger.
  */
-export const EXAMPLE_CARDS = [
+const EXAMPLE_CARDS = [
   'serra-angel',
   'shock',
   'pacifism',
@@ -77,8 +77,10 @@ export const EXAMPLE_CARDS = [
  */
 export const EXAMPLE_DIR = 'engine/crates/carddsl/examples';
 
-/** The rendered contract, read and assembled once per process. */
+/** The rendered contract and its version, read and assembled once per process. */
 let cachedSystem: string | undefined;
+let cachedVersion: string | undefined;
+let cachedRules: string | undefined;
 
 /**
  * The system prompt: the contract, the worked examples and the whole DSL
@@ -97,21 +99,56 @@ export function systemPrompt(root?: string): string {
 
 /** `<revision>-<hash of the rendered prompt>`, e.g. `1-3f2a9c04`. */
 export function promptVersion(root?: string): string {
-  const hash = createHash('sha256').update(systemPrompt(root)).digest('hex').slice(0, HASH_LENGTH);
-  return `${String(PROMPT_REVISION)}-${hash}`;
+  cachedVersion ??= `${String(PROMPT_REVISION)}-${createHash('sha256')
+    .update(systemPrompt(root))
+    .digest('hex')
+    .slice(0, HASH_LENGTH)}`;
+  return cachedVersion;
+}
+
+/** The committed DSL vocabulary, as `mtg-engine schema --vocabulary` printed it. */
+export function vocabulary(): string {
+  return readFileSync(join(PROMPT_DIR, 'vocabulary.md'), 'utf8');
+}
+
+/**
+ * The numbered rules of the contract, verbatim — the part of the system prompt
+ * the agent route hands a subagent as it is, so a rule added for the model
+ * reaches the subagent too.
+ */
+export function contractRules(): string {
+  cachedRules ??= sliceRules(readFileSync(join(PROMPT_DIR, 'compiler.md'), 'utf8'));
+  return cachedRules;
+}
+
+function sliceRules(contract: string): string {
+  const start = contract.indexOf('## The rules');
+  const end = contract.indexOf('## Worked examples');
+  if (start === -1 || end === -1) throw new Error('prompts/compiler.md has lost its rules section');
+  return contract.slice(start + '## The rules'.length, end).trim();
 }
 
 function renderSystemPrompt(root: string): string {
   const contract = readFileSync(join(PROMPT_DIR, 'compiler.md'), 'utf8');
-  const vocabulary = readFileSync(join(PROMPT_DIR, 'vocabulary.md'), 'utf8');
-  const examples = EXAMPLE_CARDS.map((slug) => renderExample(root, slug)).join('\n\n');
-  return contract.replace('{{EXAMPLES}}', examples).replace('{{VOCABULARY}}', vocabulary.trim());
+  return contract
+    .replace('{{EXAMPLES}}', workedExamples('output', root))
+    .replace('{{VOCABULARY}}', vocabulary().trim());
 }
 
-/** One example card as the prompt shows it: its oracle text, then its abilities. */
-function renderExample(root: string, slug: string): string {
+/**
+ * The hand-written example cards, rendered the same way for both routes: the
+ * model is shown the structured answer it returns (`output`), a subagent the
+ * `abilities` it writes into its file.
+ */
+export function workedExamples(shape: 'output' | 'abilities', root: string = repoRoot()): string {
+  return EXAMPLE_CARDS.map((slug) => renderExample(root, slug, shape)).join('\n\n');
+}
+
+/** One example card: its oracle text, then what is written for it. */
+function renderExample(root: string, slug: string, shape: 'output' | 'abilities'): string {
   const card = JSON.parse(readFileSync(join(root, EXAMPLE_DIR, `${slug}.json`), 'utf8')) as CardDef;
-  const output = { abilities: card.abilities, notes: '', confidence: 1 };
+  const output =
+    shape === 'output' ? { abilities: card.abilities, notes: '', confidence: 1 } : card.abilities;
   return [
     `### ${card.name} — ${card.printed.typeLine}`,
     '',
@@ -135,6 +172,26 @@ function renderExample(root: string, slug: string): string {
  */
 export function cardTurn(bundle: CompileBundle): string {
   const { input } = bundle;
+  const sections = cardFacts(bundle);
+
+  if (bundle.fewShots.length > 0) {
+    sections.push('', '## Cards like this one, already compiled', '', neighbours(bundle.fewShots));
+  }
+
+  sections.push(
+    '',
+    `Return the \`abilities\` of ${input.name}, one per oracle line above, in that order.`,
+  );
+  return sections.join('\n');
+}
+
+/**
+ * What both routes say about the card itself: the heading, the printed facts,
+ * the numbered oracle lines and MTGA's reading of them, as Markdown lines. The
+ * agent bundle is built on these very lines, so the two cannot drift.
+ */
+export function cardFacts(bundle: CompileBundle): string[] {
+  const { input } = bundle;
   const sections = [
     `# Compile: ${input.name}`,
     '',
@@ -157,16 +214,7 @@ export function cardTurn(bundle: CompileBundle): string {
         .join('\n'),
     );
   }
-
-  if (bundle.fewShots.length > 0) {
-    sections.push('', '## Cards like this one, already compiled', '', neighbours(bundle.fewShots));
-  }
-
-  sections.push(
-    '',
-    `Return the \`abilities\` of ${input.name}, one per oracle line above, in that order.`,
-  );
-  return sections.join('\n');
+  return sections;
 }
 
 function printedFacts(input: CompileInput): string {
@@ -187,7 +235,8 @@ function printedFacts(input: CompileInput): string {
   return ['## Printed', '', ...rows.map(([key, value]) => `- ${key}: ${value}`)].join('\n');
 }
 
-function neighbours(cards: readonly CardDef[]): string {
+/** The few-shot neighbours as both routes show them: each card's abilities. */
+export function neighbours(cards: readonly CardDef[]): string {
   return cards
     .map((card) =>
       [
