@@ -1,0 +1,32 @@
+{
+  "name": "Youthful Valkyrie has the characteristics it prints",
+  "card": "6d37ba4b-ff56-4eec-9dc2-2d7f357dc9c9",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "6d37ba4b-ff56-4eec-9dc2-2d7f357dc9c9",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 1,
+      "toughness": 3
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "flying"
+      }
+    }
+  ]
+}

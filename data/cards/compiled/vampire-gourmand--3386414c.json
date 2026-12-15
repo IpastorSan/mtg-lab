@@ -1,0 +1,112 @@
+{
+  "key": "3386414c-32fa-40ae-9b30-dab976a158c1",
+  "name": "Vampire Gourmand",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Vampire",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever this creature attacks, you may sacrifice another creature. If you do, draw a card and this creature can't be blocked this turn.",
+    "manaCost": "{1}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Vampire"
+    ],
+    "power": "2",
+    "toughness": "2"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature attacks, you may sacrifice another creature. If you do, draw a card and this creature can't be blocked this turn.",
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "exists",
+            "selector": {
+              "types": [
+                "creature"
+              ],
+              "controller": {
+                "kind": "you"
+              },
+              "other": true
+            }
+          },
+          "then": [
+            {
+              "kind": "may",
+              "prompt": "Sacrifice another creature to draw a card and make this creature unblockable this turn?",
+              "effects": [
+                {
+                  "kind": "choose",
+                  "player": {
+                    "kind": "controller"
+                  },
+                  "count": {
+                    "kind": "const",
+                    "value": 1
+                  },
+                  "bind": "fodder",
+                  "selector": {
+                    "types": [
+                      "creature"
+                    ],
+                    "controller": {
+                      "kind": "you"
+                    },
+                    "other": true
+                  },
+                  "effects": [
+                    {
+                      "kind": "sacrifice",
+                      "target": {
+                        "kind": "var",
+                        "name": "fodder"
+                      }
+                    },
+                    {
+                      "kind": "draw",
+                      "player": {
+                        "kind": "controller"
+                      },
+                      "amount": {
+                        "kind": "const",
+                        "value": 1
+                      }
+                    },
+                    {
+                      "kind": "cantBeBlocked",
+                      "target": {
+                        "kind": "self"
+                      },
+                      "duration": "endOfTurn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "19424467e3b1368d06dff9bc4eb0910da35b369219476ba6deee6df67e2f3de1"
+  }
+}

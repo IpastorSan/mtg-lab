@@ -1,0 +1,54 @@
+{
+  "key": "5697fe4c-9817-4c54-be6d-d0f73a7753c1",
+  "name": "Tin Street Cadet",
+  "printed": {
+    "manaValue": 1,
+    "typeLine": "Creature — Goblin",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever this creature becomes blocked, create a 1/1 red Goblin creature token.",
+    "manaCost": "{R}",
+    "colors": [
+      "R"
+    ],
+    "subtypes": [
+      "Goblin"
+    ],
+    "power": "1",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever this creature becomes blocked, create a 1/1 red Goblin creature token.",
+      "on": {
+        "kind": "becomesBlocked",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:goblin",
+          "count": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "ec72011614b47d59b95d7251aebe03f8d79e8ff9913b62fd1c3f7dfa4534df77"
+  }
+}

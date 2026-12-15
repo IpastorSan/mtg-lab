@@ -1,0 +1,106 @@
+{
+  "key": "888f58c0-1860-4df4-ad75-53e634150680",
+  "name": "Tragic Banshee",
+  "printed": {
+    "manaValue": 5,
+    "typeLine": "Creature — Spirit",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Morbid — When this creature enters, target creature an opponent controls gets -1/-1 until end of turn. If a creature died this turn, that creature gets -13/-13 until end of turn instead.",
+    "manaCost": "{4}{B}",
+    "colors": [
+      "B"
+    ],
+    "subtypes": [
+      "Spirit"
+    ],
+    "power": "5",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Morbid — When this creature enters, target creature an opponent controls gets -1/-1 until end of turn. If a creature died this turn, that creature gets -13/-13 until end of turn instead.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "opponent"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "thisTurn",
+            "event": {
+              "kind": "dies",
+              "object": {
+                "types": [
+                  "creature"
+                ]
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "target",
+                "index": 0
+              },
+              "power": {
+                "kind": "const",
+                "value": -13
+              },
+              "toughness": {
+                "kind": "const",
+                "value": -13
+              },
+              "duration": "endOfTurn"
+            }
+          ],
+          "otherwise": [
+            {
+              "kind": "pumpPt",
+              "target": {
+                "kind": "target",
+                "index": 0
+              },
+              "power": {
+                "kind": "const",
+                "value": -1
+              },
+              "toughness": {
+                "kind": "const",
+                "value": -1
+              },
+              "duration": "endOfTurn"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "144ce8ee45d6a9b7c441e6ddce509bb71d70c54ca61f9a05052d680467b710b5"
+  }
+}

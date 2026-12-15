@@ -1,0 +1,104 @@
+{
+  "key": "fa7d09aa-2ebc-4571-81da-836cd80cf554",
+  "name": "Wardens of the Cycle",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Elf Warlock",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Morbid — At the beginning of your end step, if a creature died this turn, choose one —\n• You gain 2 life.\n• You draw a card and you lose 1 life.",
+    "manaCost": "{1}{B}{G}{G}",
+    "colors": [
+      "B",
+      "G"
+    ],
+    "subtypes": [
+      "Elf",
+      "Warlock"
+    ],
+    "power": "3",
+    "toughness": "4"
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "Morbid — At the beginning of your end step, if a creature died this turn, choose one —",
+      "reason": "No modal shape: the DSL cannot offer a choice between modes; the trigger itself (endStep, interveningIf thisTurn dies) is expressible.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "• You gain 2 life.",
+      "reason": "Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "• You draw a card and you lose 1 life.",
+      "reason": "Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Morbid — At the beginning of your end step, if a creature died this turn, choose one —: No modal shape: the DSL cannot offer a choice between modes; the trigger itself (endStep, interveningIf thisTurn dies) is expressible.",
+      "• You gain 2 life.: Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
+      "• You draw a card and you lose 1 life.: Mode of a modal triggered ability; needs `modal` to be offered as one choice."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "02325fd8c9e15995f7c9c5b6d294f9abce232192c7a19b5e95c2a78c98db9f0f"
+  }
+}

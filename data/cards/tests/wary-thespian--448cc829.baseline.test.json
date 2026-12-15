@@ -1,0 +1,25 @@
+{
+  "name": "Wary Thespian has the characteristics it prints",
+  "card": "448cc829-1596-4aec-b180-c0c1e0566f6b",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "448cc829-1596-4aec-b180-c0c1e0566f6b",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 1
+    }
+  ]
+}

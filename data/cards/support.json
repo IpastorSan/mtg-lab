@@ -36,6 +36,10 @@
     "name": "Infernal Vessel",
     "status": "supported"
   },
+  "0e969a27-1609-4ab4-b0db-46b1af8066a9": {
+    "name": "Unflinching Courage",
+    "status": "supported"
+  },
   "0f5a3a09-2f07-4774-9e0f-e99d9a444166": {
     "name": "Aurelia, the Warleader",
     "status": "partial",
@@ -85,6 +89,15 @@
   "1eb9e401-8975-447b-839d-f7cd23897465": {
     "name": "Gleaming Barrier",
     "status": "supported"
+  },
+  "1f938353-9081-4dc1-b8e7-d18ece038bd4": {
+    "name": "Valorous Stance",
+    "status": "partial",
+    "reasons": [
+      "Choose one —: No modal shape: the DSL cannot offer a choice between modes.",
+      "• Target creature gains indestructible until end of turn.: Mode of a modal spell; needs `modal` to be offered as one choice.",
+      "• Destroy target creature with toughness 4 or greater.: Mode of a modal spell; needs `modal` to be offered as one choice."
+    ]
   },
   "270d14b2-07bc-46bc-918f-658102265ccf": {
     "name": "Empyrean Eagle",
@@ -136,6 +149,14 @@
     "name": "Rumbling Baloth",
     "status": "supported"
   },
+  "3250466f-82a4-45e1-9722-ff247ddf8c15": {
+    "name": "Vanguard Seraph",
+    "status": "supported"
+  },
+  "3386414c-32fa-40ae-9b30-dab976a158c1": {
+    "name": "Vampire Gourmand",
+    "status": "supported"
+  },
   "361f534b-39d1-4421-b5a8-d3813c62f86d": {
     "name": "Rakdos Guildgate",
     "status": "needs-review"
@@ -153,6 +174,10 @@
   },
   "3f008b57-6471-4785-9571-3b90193da7e2": {
     "name": "Ashroot Animist",
+    "status": "supported"
+  },
+  "448cc829-1596-4aec-b180-c0c1e0566f6b": {
+    "name": "Wary Thespian",
     "status": "supported"
   },
   "46665089-aa3d-44c3-964d-6638dfbb5782": {
@@ -202,6 +227,15 @@
     "name": "Celestial Armor",
     "status": "supported"
   },
+  "4f890d42-e4f1-4eed-aa6c-718865de8927": {
+    "name": "Vizier of the Menagerie",
+    "status": "partial",
+    "reasons": [
+      "You may look at the top card of your library any time.: No static that reveals the top of a library to its owner.",
+      "You may cast creature spells from the top of your library.: No static that lets cards be cast from a zone other than the hand.",
+      "You can spend mana of any type to cast creature spells.: No static that relaxes mana-payment colour requirements."
+    ]
+  },
   "4fb9c040-c684-4ba8-970e-58313af5584a": {
     "name": "Wildwood Patrol",
     "status": "supported"
@@ -229,6 +263,10 @@
     "name": "Swamp",
     "status": "supported"
   },
+  "5697fe4c-9817-4c54-be6d-d0f73a7753c1": {
+    "name": "Tin Street Cadet",
+    "status": "supported"
+  },
   "5748ebf1-24e3-499d-ab7c-c2cebd462a24": {
     "name": "Giant Growth",
     "status": "supported"
@@ -244,6 +282,10 @@
   "592c91fc-6430-4c76-9460-65f047350f67": {
     "name": "Lyra Dawnbringer",
     "status": "supported"
+  },
+  "5d641bf6-0f93-4189-8dc1-ec7ea446dade": {
+    "name": "Tranquil Cove",
+    "status": "needs-review"
   },
   "5d748bce-dff8-46fa-a3d1-633863b7bbff": {
     "name": "Kiora, the Rising Tide",
@@ -271,6 +313,13 @@
   "62007675-8a0d-4211-83b2-0daf3641dedc": {
     "name": "Enigma Drake",
     "status": "supported"
+  },
+  "660de988-b6fb-4f36-8006-42af3e7f908d": {
+    "name": "Vampiric Rites",
+    "status": "partial",
+    "reasons": [
+      "{1}{B}, Sacrifice a creature: You gain 1 life and draw a card.: a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself"
+    ]
   },
   "6640c234-8863-4670-a61f-ba6f59b60d69": {
     "name": "Dawnwing Marshal",
@@ -319,8 +368,16 @@
       "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.: no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")"
     ]
   },
+  "6d37ba4b-ff56-4eec-9dc2-2d7f357dc9c9": {
+    "name": "Youthful Valkyrie",
+    "status": "supported"
+  },
   "6de714e1-446d-4fb9-9e3d-bcd3ec6af9ca": {
     "name": "Jungle Hollow",
+    "status": "needs-review"
+  },
+  "6f0d94d9-64bb-4175-83bc-301e8f79f54f": {
+    "name": "Temple of Triumph",
     "status": "needs-review"
   },
   "713332c1-5bd8-400f-bfff-c1ca0697a043": {
@@ -344,6 +401,10 @@
     "name": "Quick Study",
     "status": "supported"
   },
+  "7c439c18-31dc-41fe-b03d-3fca06e6fc0b": {
+    "name": "Temple of Malice",
+    "status": "needs-review"
+  },
   "7da19fc5-cb85-4ec7-beea-95210378bbfe": {
     "name": "Balmor, Battlemage Captain",
     "status": "supported"
@@ -351,6 +412,10 @@
   "7de464e3-fae3-44cc-8233-776fc727c00a": {
     "name": "Dazzling Angel",
     "status": "supported"
+  },
+  "7e26f0b7-20e6-46d5-8130-d98c14d6aa29": {
+    "name": "Temple of Mystery",
+    "status": "needs-review"
   },
   "7f2ba562-8d5e-4915-967e-54916c3c5876": {
     "name": "Eager Trufflesnout",
@@ -367,6 +432,10 @@
     "name": "Dismal Backwater",
     "status": "needs-review"
   },
+  "888f58c0-1860-4df4-ad75-53e634150680": {
+    "name": "Tragic Banshee",
+    "status": "supported"
+  },
   "898da62e-d29a-4ddc-be69-2ddec54614f5": {
     "name": "Cackling Prowler",
     "status": "supported"
@@ -374,6 +443,13 @@
   "8a7183cc-161c-444d-a889-a17519c8061b": {
     "name": "Arcanis the Omnipotent",
     "status": "supported"
+  },
+  "8b061702-1bc3-45aa-a758-446b25034801": {
+    "name": "Undying Malice",
+    "status": "partial",
+    "reasons": [
+      "Until end of turn, target creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control with a +1/+1 counter on it.\": a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent; and putOntoBattlefield has no \"with counters\""
+    ]
   },
   "8ba36878-0816-44c7-b543-8ebfc28c2ecd": {
     "name": "Angelic Destiny",
@@ -485,6 +561,10 @@
       "Whenever you cast a noncreature spell, create X 1/1 red Phyrexian Goblin creature tokens, where X is the mana value of that spell. They gain haste until end of turn.: no Amount reads an object's mana value, and no Ref names the tokens just created"
     ]
   },
+  "b0af0c54-2a59-4075-8543-d41ff20c4c87": {
+    "name": "Wind-Scarred Crag",
+    "status": "needs-review"
+  },
   "b1793c3b-25d6-4fae-a99d-cfdd2210ca67": {
     "name": "Druid of the Cowl",
     "status": "supported"
@@ -518,6 +598,17 @@
   },
   "b97d21b4-d730-479f-872f-3e1645b66751": {
     "name": "Release the Dogs",
+    "status": "supported"
+  },
+  "b9d0f2e1-62c2-44fd-ad38-471daf17bb0a": {
+    "name": "Tolarian Terror",
+    "status": "partial",
+    "reasons": [
+      "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.: costModification is a static of a permanent; a spell cannot reduce its own cost from the hand, and a selector cannot say \"instant or sorcery\"."
+    ]
+  },
+  "bb95db4d-5017-4121-bf79-d68476602d8c": {
+    "name": "Zombify",
     "status": "supported"
   },
   "bbfd0de0-3558-4833-bae4-8efae44b7fff": {
@@ -595,6 +686,10 @@
     "name": "Fanatical Firebrand",
     "status": "supported"
   },
+  "d373dc71-5196-43a0-8cc5-67e2a591aad0": {
+    "name": "Twinblade Paladin",
+    "status": "supported"
+  },
   "d38476e9-2e47-4c0c-8129-483c0bd09ec0": {
     "name": "Gruul Guildgate",
     "status": "needs-review"
@@ -645,6 +740,13 @@
     "name": "Beast-Kin Ranger",
     "status": "supported"
   },
+  "dc5a501c-e16c-4d4b-a510-70a14272473e": {
+    "name": "Tribute to Hunger",
+    "status": "partial",
+    "reasons": [
+      "You gain life equal to that creature's toughness.: Amount has powerOf but no toughnessOf, so the sacrificed creature's toughness cannot be read."
+    ]
+  },
   "de1e1352-adb2-4ac1-bb2a-ee654d5c727d": {
     "name": "Leonin Vanguard",
     "status": "supported"
@@ -653,9 +755,17 @@
     "name": "Arahbo, the First Fang",
     "status": "supported"
   },
+  "e521322b-0e83-458c-8936-7021a80ee279": {
+    "name": "Temple of Plenty",
+    "status": "needs-review"
+  },
   "e666bae7-dd51-4921-8b89-7e8d423caba0": {
     "name": "Gigantosaurus",
     "status": "supported"
+  },
+  "e6e6fce8-0f6a-4b84-865e-d4e4a4182f9f": {
+    "name": "Temple of Silence",
+    "status": "needs-review"
   },
   "e8c7566d-7cc0-48af-a986-83223ec7e06c": {
     "name": "Midnight Reaper",
@@ -668,6 +778,10 @@
   "eaaed253-9b11-47e2-8624-0340ab2207f6": {
     "name": "Resolute Reinforcements",
     "status": "supported"
+  },
+  "ec96cde2-f1e6-495c-94e2-3e8ae79e556c": {
+    "name": "Thornwood Falls",
+    "status": "needs-review"
   },
   "ed14c7fa-632c-47ee-9db0-8c492771121a": {
     "name": "Burn Bright",
@@ -727,6 +841,15 @@
   "fa2da325-6859-45bb-b185-35526b01bcc1": {
     "name": "Golgari Guildgate",
     "status": "needs-review"
+  },
+  "fa7d09aa-2ebc-4571-81da-836cd80cf554": {
+    "name": "Wardens of the Cycle",
+    "status": "partial",
+    "reasons": [
+      "Morbid — At the beginning of your end step, if a creature died this turn, choose one —: No modal shape: the DSL cannot offer a choice between modes; the trigger itself (endStep, interveningIf thisTurn dies) is expressible.",
+      "• You gain 2 life.: Mode of a modal triggered ability; needs `modal` to be offered as one choice.",
+      "• You draw a card and you lose 1 life.: Mode of a modal triggered ability; needs `modal` to be offered as one choice."
+    ]
   },
   "faa01ed1-ccfa-4e58-951f-cd81f9068027": {
     "name": "Mortify",

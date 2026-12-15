@@ -1,0 +1,80 @@
+{
+  "key": "448cc829-1596-4aec-b180-c0c1e0566f6b",
+  "name": "Wary Thespian",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Creature — Cat Druid",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "When this creature enters or dies, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "manaCost": "{1}{G}",
+    "colors": [
+      "G"
+    ],
+    "subtypes": [
+      "Cat",
+      "Druid"
+    ],
+    "power": "3",
+    "toughness": "1"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "When this creature enters or dies, surveil 1.",
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "surveil",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "triggered",
+      "text": "When this creature enters or dies, surveil 1.",
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "surveil",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ],
+      "zones": [
+        "battlefield",
+        "graveyard"
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "98365fa4afc11e7d5e752a66644ef9f183f9cc0bd44525837f1b62e26c02a58d"
+  }
+}

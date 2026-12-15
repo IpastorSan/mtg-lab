@@ -1,0 +1,87 @@
+{
+  "key": "d373dc71-5196-43a0-8cc5-67e2a591aad0",
+  "name": "Twinblade Paladin",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Creature — Human Knight",
+    "types": [
+      "creature"
+    ],
+    "oracleText": "Whenever you gain life, put a +1/+1 counter on this creature.\nAs long as you have 25 or more life, this creature has double strike. (It deals both first-strike and regular combat damage.)",
+    "manaCost": "{3}{W}",
+    "colors": [
+      "W"
+    ],
+    "subtypes": [
+      "Human",
+      "Knight"
+    ],
+    "power": "3",
+    "toughness": "3"
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "text": "Whenever you gain life, put a +1/+1 counter on this creature.",
+      "on": {
+        "kind": "lifeGained",
+        "player": {
+          "kind": "you"
+        }
+      },
+      "effects": [
+        {
+          "kind": "addCounters",
+          "counter": "+1/+1",
+          "amount": {
+            "kind": "const",
+            "value": 1
+          },
+          "target": {
+            "kind": "self"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "static",
+      "text": "As long as you have 25 or more life, this creature has double strike.",
+      "condition": {
+        "kind": "compare",
+        "left": {
+          "kind": "life",
+          "player": {
+            "kind": "controller"
+          }
+        },
+        "op": "ge",
+        "right": {
+          "kind": "const",
+          "value": 25
+        }
+      },
+      "effect": {
+        "kind": "grantKeywords",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
+          }
+        },
+        "keywords": [
+          {
+            "kind": "doubleStrike"
+          }
+        ]
+      }
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "645895f04af69f32a80d0228b1fc280c1c2c90f966078f2e88f88e669caa724d"
+  }
+}

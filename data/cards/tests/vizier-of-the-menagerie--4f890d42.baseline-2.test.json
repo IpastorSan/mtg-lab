@@ -1,0 +1,25 @@
+{
+  "name": "Vizier of the Menagerie has the characteristics it prints",
+  "card": "4f890d42-e4f1-4eed-aa6c-718865de8927",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4f890d42-e4f1-4eed-aa6c-718865de8927",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 3,
+      "toughness": 4
+    }
+  ]
+}

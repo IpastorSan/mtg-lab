@@ -1,0 +1,97 @@
+{
+  "key": "1f938353-9081-4dc1-b8e7-d18ece038bd4",
+  "name": "Valorous Stance",
+  "printed": {
+    "manaValue": 2,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Choose one —\n• Target creature gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)\n• Destroy target creature with toughness 4 or greater.",
+    "manaCost": "{1}{W}",
+    "colors": [
+      "W"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "unsupported",
+      "text": "Choose one —",
+      "reason": "No modal shape: the DSL cannot offer a choice between modes.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "• Target creature gains indestructible until end of turn.",
+      "reason": "Mode of a modal spell; needs `modal` to be offered as one choice.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "unsupported",
+      "text": "• Destroy target creature with toughness 4 or greater.",
+      "reason": "Mode of a modal spell; needs `modal` to be offered as one choice.",
+      "proposal": {
+        "name": "modal",
+        "description": "A spell or ability whose controller chooses one (or more) of several listed modes as it is put on the stack; each mode carries its own targets and effects.",
+        "exampleParams": {
+          "choose": 1,
+          "modes": [
+            {
+              "targets": [
+                "..."
+              ],
+              "effects": [
+                "..."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "Choose one —: No modal shape: the DSL cannot offer a choice between modes.",
+      "• Target creature gains indestructible until end of turn.: Mode of a modal spell; needs `modal` to be offered as one choice.",
+      "• Destroy target creature with toughness 4 or greater.: Mode of a modal spell; needs `modal` to be offered as one choice."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "81831827eaca512b37c493b67eb9efedcfd8ea939c010c7cdf95b529fafeaef3"
+  }
+}

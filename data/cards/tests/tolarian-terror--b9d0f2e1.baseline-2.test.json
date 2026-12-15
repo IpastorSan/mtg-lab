@@ -1,0 +1,25 @@
+{
+  "name": "Tolarian Terror has the characteristics it prints",
+  "card": "b9d0f2e1-62c2-44fd-ad38-471daf17bb0a",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "b9d0f2e1-62c2-44fd-ad38-471daf17bb0a",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 5
+    }
+  ]
+}

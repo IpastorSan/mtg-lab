@@ -1,0 +1,53 @@
+{
+  "key": "bb95db4d-5017-4121-bf79-d68476602d8c",
+  "name": "Zombify",
+  "printed": {
+    "manaValue": 4,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "oracleText": "Return target creature card from your graveyard to the battlefield.",
+    "manaCost": "{3}{B}",
+    "colors": [
+      "B"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Return target creature card from your graveyard to the battlefield.",
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "zone": "graveyard",
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "putOntoBattlefield",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "b454165571ce832e8690ec1a9cf4f8a6cfd7a2cddebd2c1d8f40af3d11e6a40a"
+  }
+}

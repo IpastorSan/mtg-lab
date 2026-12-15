@@ -1,0 +1,25 @@
+{
+  "name": "Vampire Gourmand has the characteristics it prints",
+  "card": "3386414c-32fa-40ae-9b30-dab976a158c1",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "3386414c-32fa-40ae-9b30-dab976a158c1",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 2,
+      "toughness": 2
+    }
+  ]
+}

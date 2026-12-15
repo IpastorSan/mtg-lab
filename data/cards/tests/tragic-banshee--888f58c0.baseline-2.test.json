@@ -1,0 +1,25 @@
+{
+  "name": "Tragic Banshee has the characteristics it prints",
+  "card": "888f58c0-1860-4df4-ad75-53e634150680",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "888f58c0-1860-4df4-ad75-53e634150680",
+            "label": "card"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "expect": [
+    {
+      "kind": "pt",
+      "card": "card",
+      "power": 5,
+      "toughness": 3
+    }
+  ]
+}

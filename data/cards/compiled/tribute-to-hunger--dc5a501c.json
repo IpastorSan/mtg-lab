@@ -1,0 +1,95 @@
+{
+  "key": "dc5a501c-e16c-4d4b-a510-70a14272473e",
+  "name": "Tribute to Hunger",
+  "printed": {
+    "manaValue": 3,
+    "typeLine": "Instant",
+    "types": [
+      "instant"
+    ],
+    "oracleText": "Target opponent sacrifices a creature of their choice. You gain life equal to that creature's toughness.",
+    "manaCost": "{2}{B}",
+    "colors": [
+      "B"
+    ]
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Target opponent sacrifices a creature of their choice.",
+      "targets": [
+        {
+          "kind": "player",
+          "who": {
+            "kind": "opponent"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "choose",
+          "player": {
+            "kind": "target",
+            "index": 0
+          },
+          "count": {
+            "kind": "const",
+            "value": 1
+          },
+          "bind": "victim",
+          "selector": {
+            "types": [
+              "creature"
+            ],
+            "controller": {
+              "kind": "target",
+              "index": 0
+            }
+          },
+          "effects": [
+            {
+              "kind": "sacrifice",
+              "target": {
+                "kind": "var",
+                "name": "victim"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "unsupported",
+      "text": "You gain life equal to that creature's toughness.",
+      "reason": "Amount has powerOf but no toughnessOf, so the sacrificed creature's toughness cannot be read.",
+      "proposal": {
+        "name": "toughnessOf",
+        "description": "An Amount reading an object's current (or last-known) toughness, the mirror of powerOf.",
+        "exampleParams": {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "toughnessOf",
+            "object": {
+              "kind": "var",
+              "name": "victim"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "support": {
+    "status": "partial",
+    "reasons": [
+      "You gain life equal to that creature's toughness.: Amount has powerOf but no toughnessOf, so the sacrificed creature's toughness cannot be read."
+    ]
+  },
+  "meta": {
+    "compilerVersion": "agent-p2-d3c60f4d",
+    "schemaVersion": 2,
+    "sourceHash": "c35d9222cbbaea57ee5cf5cdd1747f4e12b3887c516ecc41cfd055fc46ec6af5"
+  }
+}
