@@ -7,11 +7,11 @@
  * simulate yet is a legal card, and the deck is still worth building — it just
  * cannot be benchmarked until the compiler has caught up.
  */
-import { UB_SETS } from '@mtg-lab/cards';
+import { isUniversesBeyond } from '@mtg-lab/cards';
 import type { SupportIndex } from '@mtg-lab/cards/support';
 
-import { totalCards, type Deck, type DeckEntry } from './deck.js';
-import { foldName, frontFaceName, type CardFacts, type CardPool } from './pool.js';
+import { isSameCard, totalCards, type Deck, type DeckEntry } from './deck.js';
+import { frontFaceName, type CardFacts, type CardPool } from './pool.js';
 
 export const DECK_SIZE = 60;
 export const SIDEBOARD_MAX = 15;
@@ -48,17 +48,18 @@ export interface ValidateOptions {
 /** One card across main deck and sideboard, which is how the copy limit counts. */
 interface CardTotal {
   readonly entry: DeckEntry;
-  readonly count: number;
+  count: number;
 }
 
+/** Copies per card, by the same identity the editing helpers use. */
 function totalsByCard(deck: Deck): CardTotal[] {
-  const totals = new Map<string, CardTotal>();
+  const totals: CardTotal[] = [];
   for (const entry of [...deck.main, ...deck.sideboard]) {
-    const key = entry.oracleId ?? `name:${foldName(entry.name)}`;
-    const seen = totals.get(key);
-    totals.set(key, { entry: seen?.entry ?? entry, count: (seen?.count ?? 0) + entry.count });
+    const seen = totals.find((total) => isSameCard(total.entry, entry));
+    if (seen === undefined) totals.push({ entry, count: entry.count });
+    else seen.count += entry.count;
   }
-  return [...totals.values()];
+  return totals;
 }
 
 /**
@@ -82,8 +83,8 @@ function unlimited(card: CardFacts): boolean {
  */
 function universesBeyondSet(entry: DeckEntry, card: CardFacts | undefined): string | null {
   if (card !== undefined) return card.isUb ? (card.printings[0]?.set ?? 'UB') : null;
-  const set = entry.printing?.set.toUpperCase();
-  return set !== undefined && (UB_SETS as readonly string[]).includes(set) ? set : null;
+  const printing = entry.printing;
+  return printing !== undefined && isUniversesBeyond(printing) ? printing.set : null;
 }
 
 function copies(count: number): string {
@@ -97,58 +98,61 @@ export function validateDeck(
   options: ValidateOptions = {},
 ): Violation[] {
   const violations: Violation[] = [];
+  const flag = (rule: Rule, message: string, severity: Severity = 'error', card?: string): void => {
+    violations.push({ rule, severity, message, ...(card === undefined ? {} : { card }) });
+  };
 
   const main = totalCards(deck, 'main');
   if (main < DECK_SIZE) {
-    violations.push({
-      rule: 'deck-size',
-      severity: 'error',
-      message: `the main deck has ${String(main)} cards; Standard needs at least ${String(DECK_SIZE)}`,
-    });
+    flag(
+      'deck-size',
+      `the main deck has ${String(main)} cards; Standard needs at least ${String(DECK_SIZE)}`,
+    );
   } else if (main > DECK_SIZE) {
-    violations.push({
-      rule: 'deck-size',
-      severity: 'warning',
-      message: `the main deck has ${String(main)} cards; legal, but every extra card dilutes the best ${String(DECK_SIZE)}`,
-    });
+    flag(
+      'deck-size',
+      `the main deck has ${String(main)} cards; legal, but every extra card dilutes the best ${String(DECK_SIZE)}`,
+      'warning',
+    );
   }
 
   const sideboard = totalCards(deck, 'sideboard');
   if (sideboard > SIDEBOARD_MAX) {
-    violations.push({
-      rule: 'sideboard-size',
-      severity: 'error',
-      message: `the sideboard has ${String(sideboard)} cards; Standard allows at most ${String(SIDEBOARD_MAX)}`,
-    });
+    flag(
+      'sideboard-size',
+      `the sideboard has ${String(sideboard)} cards; Standard allows at most ${String(SIDEBOARD_MAX)}`,
+    );
   }
 
-  const warnings: Violation[] = [];
   for (const { entry, count } of totalsByCard(deck)) {
     const card = entry.oracleId === null ? undefined : pool.byId(entry.oracleId);
     const name = card?.name ?? entry.name;
-    const flag = (rule: Rule, message: string, severity: Severity = 'error'): void => {
-      (severity === 'error' ? violations : warnings).push({ rule, severity, message, card: name });
-    };
 
     const ub = universesBeyondSet(entry, card);
     if (ub !== null) {
       flag(
         'universes-beyond',
         `${name} (${copies(count)}) is Universes Beyond (${ub}), which the benchmark excludes`,
+        'error',
+        name,
       );
     } else if (card === undefined) {
       flag(
         'not-in-pool',
         `${name} (${copies(count)}) is not in the Standard pool: not Standard-legal on Arena, or misspelt`,
+        'error',
+        name,
       );
     } else if (!card.legalStandard) {
-      flag('not-legal', `${name} (${copies(count)}) is not Standard-legal`);
+      flag('not-legal', `${name} (${copies(count)}) is not Standard-legal`, 'error', name);
     }
 
     if (count > MAX_COPIES && (card === undefined || !unlimited(card))) {
       flag(
         'copies',
         `${name}: ${copies(count)} across main deck and sideboard; Standard allows at most ${String(MAX_COPIES)}`,
+        'error',
+        name,
       );
     }
 
@@ -159,15 +163,25 @@ export function validateDeck(
           'engine-support',
           `${name} is not compiled yet, so the engine cannot play it`,
           'warning',
+          name,
         );
       } else if (verdict.status !== 'supported') {
         const because = verdict.reasons === undefined ? '' : `: ${verdict.reasons.join('; ')}`;
-        flag('engine-support', `${name} is ${verdict.status} in the engine${because}`, 'warning');
+        flag(
+          'engine-support',
+          `${name} is ${verdict.status} in the engine${because}`,
+          'warning',
+          name,
+        );
       }
     }
   }
 
-  return [...violations, ...warnings];
+  // Errors first: they are what stops the deck. Each half stays in deck order.
+  return [
+    ...violations.filter((found) => found.severity === 'error'),
+    ...violations.filter((found) => found.severity === 'warning'),
+  ];
 }
 
 /** Whether a deck broke no rule that makes it illegal. */

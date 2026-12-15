@@ -506,14 +506,10 @@ export interface FactsPrinting {
  * What a deck needs to know about a card: enough to resolve a decklist line,
  * judge it against the format and count it in a curve.
  */
-export interface CardFacts {
-  readonly oracleId: string;
-  readonly name: string;
-  readonly manaCost: string;
-  readonly manaValue: number;
-  readonly typeLine: string;
-  readonly oracleText: string;
-  readonly legalStandard: boolean;
+export interface CardFacts extends Pick<
+  CardSummary,
+  'oracleId' | 'name' | 'manaCost' | 'manaValue' | 'typeLine' | 'oracleText' | 'legalStandard'
+> {
   readonly isUb: boolean;
   /** Primary printing first, then by set and number. */
   readonly printings: readonly FactsPrinting[];

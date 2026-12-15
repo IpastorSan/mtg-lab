@@ -20,6 +20,8 @@ import { distinctCards, readDeck } from '@mtg-lab/cards/decks';
 import {
   addCard,
   createDeck,
+  slugify,
+  type CardRef,
   type Deck,
   type DeckEntry,
   type Printing,
@@ -67,13 +69,22 @@ const SECTIONS: Readonly<Record<string, Zone | 'about'>> = {
   companion: 'sideboard',
 };
 
-/** The card an imported line names, resolved where the pool can. */
-function resolve(pool: CardPool, name: string, printing?: Printing) {
+/**
+ * The card an imported line names, resolved where the pool can, with the
+ * printing the line gave — or, when `usePrimary`, the card's primary one.
+ */
+function resolve(
+  pool: CardPool,
+  name: string,
+  printing: Printing | undefined,
+  usePrimary = false,
+): CardRef {
   const card = pool.byName(name);
+  const chosen = printing ?? (usePrimary ? card?.printings[0] : undefined);
   return {
     oracleId: card?.oracleId ?? null,
     name: card?.name ?? name,
-    ...(printing === undefined ? {} : { printing }),
+    ...(chosen === undefined ? {} : { printing: chosen }),
   };
 }
 
@@ -90,7 +101,7 @@ function resolve(pool: CardPool, name: string, printing?: Printing) {
  */
 export function fromArenaText(text: string, pool: CardPool, options: ImportOptions = {}): Deck {
   let name = options.name;
-  let deck = createDeck('', options);
+  let deck = createDeck('Imported deck', options);
   let zone: Zone | 'about' = 'main';
   let headed = false;
 
@@ -125,12 +136,8 @@ export function fromArenaText(text: string, pool: CardPool, options: ImportOptio
     deck = addCard(deck, resolve(pool, cardName, printing), Number(count), zone);
   }
 
-  // The name may come last, under `About`, so the deck is named once it is read.
-  return {
-    ...createDeck(name ?? 'Imported deck', options),
-    main: deck.main,
-    sideboard: deck.sideboard,
-  };
+  // The name may come after cards, under a trailing `About`, so it is set last.
+  return name === undefined ? deck : { ...deck, name, slug: slugify(name) };
 }
 
 /** A deck in the starter decks' file shape. */
@@ -182,7 +189,7 @@ export function fromListJson(path: string, pool: CardPool, options: ImportOption
       : {}),
   });
   for (const { name, copies } of distinctCards(list)) {
-    deck = addCard(deck, resolve(pool, name, pool.byName(name)?.printings[0]), copies);
+    deck = addCard(deck, resolve(pool, name, undefined, true), copies);
   }
   return deck;
 }

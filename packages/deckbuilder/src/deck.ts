@@ -9,13 +9,18 @@
  * Every helper returns a new deck and never touches the clock: `updatedAt` is
  * the store's to set when it writes, so the same edits give the same value.
  */
-import { frontFaceName, foldName, type CardFacts, type CardPool } from './pool.js';
+import { CARD_COLORS, type CardColor } from '@mtg-lab/cards/options';
+
+import {
+  frontFaceName,
+  foldName,
+  type CardFacts,
+  type CardPool,
+  type FactsPrinting,
+} from './pool.js';
 
 /** One Arena printing: `(SET) 123` in Arena text, `[SET:123]` in a list. */
-export interface Printing {
-  readonly set: string;
-  readonly collectorNumber: string;
-}
+export type Printing = FactsPrinting;
 
 /** One line of a deck: a card and how many copies of it. */
 export interface DeckEntry {
@@ -49,14 +54,14 @@ export interface Deck {
 export type Zone = 'main' | 'sideboard';
 
 /** What an edit needs to know about a card: who it is, and a printing if any. */
-export type CardRef = Pick<DeckEntry, 'oracleId' | 'name'> & { readonly printing?: Printing };
+export type CardRef = Omit<DeckEntry, 'count'>;
 
 /** `Cat Attack!` → `cat-attack`: the file name a deck is stored under. */
 export function slugify(name: string): string {
   return name
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
@@ -88,7 +93,7 @@ export function createDeck(name: string, options: NewDeckOptions = {}): Deck {
  * Whether an entry is this card: by oracle id when both have one, by folded
  * name otherwise, so an unresolved card can still be edited.
  */
-function isCard(entry: CardRef, card: CardRef): boolean {
+export function isSameCard(entry: CardRef, card: CardRef): boolean {
   if (entry.oracleId !== null && card.oracleId !== null) return entry.oracleId === card.oracleId;
   return foldName(entry.name) === foldName(card.name);
 }
@@ -104,10 +109,11 @@ export function setCount(deck: Deck, card: CardRef, count: number, zone: Zone = 
     throw new RangeError(`a card count must be a whole number ≥ 0, not ${String(count)}`);
   }
   const entries = deck[zone];
-  const index = entries.findIndex((entry) => isCard(entry, card));
+  const index = entries.findIndex((entry) => isSameCard(entry, card));
+  if (index === -1 && count === 0) return deck;
   let next: DeckEntry[];
   if (index === -1) {
-    next = count === 0 ? [...entries] : [...entries, toEntry(card, count)];
+    next = [...entries, toEntry(card, count)];
   } else if (count === 0) {
     next = entries.filter((_, at) => at !== index);
   } else {
@@ -127,7 +133,7 @@ function toEntry(card: CardRef, count: number): DeckEntry {
 
 /** How many copies of a card a zone holds. */
 export function countOf(deck: Deck, card: CardRef, zone: Zone = 'main'): number {
-  return deck[zone].find((entry) => isCard(entry, card))?.count ?? 0;
+  return deck[zone].find((entry) => isSameCard(entry, card))?.count ?? 0;
 }
 
 /** Add copies of a card. */
@@ -179,9 +185,11 @@ export function curve(deck: Deck, pool: CardPool): number[] {
   return buckets;
 }
 
+/** A colour a mana symbol can be: every filter colour but colourless. */
+export type Color = Exclude<CardColor, 'C'>;
+
 /** The five colours, in WUBRG order. */
-export const COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
-export type Color = (typeof COLORS)[number];
+export const COLORS = CARD_COLORS.filter((color): color is Color => color !== 'C');
 
 /**
  * Coloured mana symbols across the main deck's costs, copies counted: what the

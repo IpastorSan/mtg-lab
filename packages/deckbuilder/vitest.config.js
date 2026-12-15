@@ -12,6 +12,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@mtg-lab\/cards$/, replacement: join(packages, 'cards/src/index.ts') },
+      { find: '@mtg-lab/cards/options', replacement: join(packages, 'cards/src/pool/options.ts') },
       { find: '@mtg-lab/cards/support', replacement: join(packages, 'cards/src/compile/cache.ts') },
       { find: '@mtg-lab/cards/decks', replacement: join(packages, 'cards/src/compile/decks.ts') },
       { find: '@mtg-lab/cards/starters', replacement: join(packages, 'cards/src/cli/starters.ts') },

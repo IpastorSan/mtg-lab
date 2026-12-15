@@ -8,7 +8,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 
-import { listCardFacts, type CardFacts } from '@mtg-lab/cards';
+import { FACE_SEPARATOR, listCardFacts, type CardFacts } from '@mtg-lab/cards';
 
 export type { CardFacts, FactsPrinting } from '@mtg-lab/cards';
 
@@ -24,15 +24,17 @@ export interface CardPool {
   byName(name: string): CardFacts | undefined;
 }
 
-/** Between the faces of a multi-faced card's name, as the pool stores it. */
-const FACE_SEPARATOR = ' // ';
-
 /**
  * Names compared folded: Arena and Scryfall disagree about case and about the
  * apostrophe in `Healer's Hawk`, and some exports write split cards with `///`.
  */
 export function foldName(name: string): string {
-  return name.trim().toLowerCase().replaceAll('’', "'").replaceAll(' /// ', FACE_SEPARATOR);
+  return name
+    .normalize('NFC')
+    .trim()
+    .toLowerCase()
+    .replaceAll('’', "'")
+    .replaceAll(' /// ', FACE_SEPARATOR);
 }
 
 /** The name of a card's first face, which is what Arena writes in a decklist. */
@@ -49,14 +51,18 @@ export function createPool(cards: Iterable<CardFacts>): CardPool {
     byId.set(card.oracleId, card);
     byName.set(foldName(card.name), card);
     for (const face of card.name.split(FACE_SEPARATOR)) {
-      if (!byFace.has(foldName(face))) byFace.set(foldName(face), card);
+      const key = foldName(face);
+      if (!byFace.has(key)) byFace.set(key, card);
     }
   }
   return {
     byId: (oracleId) => byId.get(oracleId),
     // A full name wins over a face name, so a card named like another's face
     // still resolves to itself.
-    byName: (name) => byName.get(foldName(name)) ?? byFace.get(foldName(name)),
+    byName: (name) => {
+      const key = foldName(name);
+      return byName.get(key) ?? byFace.get(key);
+    },
   };
 }
 
