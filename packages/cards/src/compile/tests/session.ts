@@ -209,21 +209,35 @@ export class TestRun {
     );
   }
 
-  /** Write the baseline scenarios and drop the ones this compile no longer has. */
+  /**
+   * Write the baseline scenarios and drop the ones this compile no longer has.
+   *
+   * A scenario the generator wrote wrong (`test-wrong` — a question it left
+   * unanswered, a board it could not build) is not written: every committed
+   * test has to hold on today's engine, and one that fails for the generator's
+   * reasons would fail that gate without saying anything about the card. The
+   * review report still names it.
+   */
   #writeTests(outcome: ReviewOutcome): number {
     const dir = join(this.#options.root, TESTS_DIR);
+    const generatorWrong = new Set(
+      outcome.review.failures
+        .filter((failure) => failure.kind === 'test-wrong')
+        .map((failure) => failure.test),
+    );
+    const scenarios = outcome.scenarios.filter((scenario) => !generatorWrong.has(scenario.name));
     const paths = generatedTestPaths(
       dir,
       outcome.card.name,
       outcome.card.key,
       'baseline',
-      outcome.scenarios.length,
+      scenarios.length,
     );
-    outcome.scenarios.forEach((scenario, index) => {
+    scenarios.forEach((scenario, index) => {
       const path = paths[index];
       if (path !== undefined) writeScenario(path, scenario);
     });
-    pruneTests(dir, outcome.card.name, outcome.card.key, 'baseline', outcome.scenarios.length);
+    pruneTests(dir, outcome.card.name, outcome.card.key, 'baseline', scenarios.length);
     return paths.length;
   }
 

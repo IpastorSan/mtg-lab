@@ -101,5 +101,13 @@ function detailOf(result: IngestedCard): string {
   }
   const scenarios = result.review?.scenarios ?? [];
   const passed = scenarios.filter((scenario) => scenario.passed).length;
-  return `${String(passed)}/${String(scenarios.length)} scenarios`;
+  const generatorWrong = (result.review?.failures ?? []).filter(
+    (failure) => failure.kind === 'test-wrong',
+  ).length;
+  return (
+    `${String(passed)}/${String(scenarios.length)} scenarios` +
+    (generatorWrong === 0
+      ? ''
+      : ` (${String(generatorWrong)} the generator wrote wrong, not written)`)
+  );
 }
