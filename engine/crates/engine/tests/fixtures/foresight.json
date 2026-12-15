@@ -1,0 +1,42 @@
+{
+  "key": "fixture:foresight",
+  "name": "Foresight",
+  "printed": {
+    "manaCost": "{U}",
+    "manaValue": 1,
+    "typeLine": "Sorcery",
+    "types": [
+      "sorcery"
+    ],
+    "colors": [
+      "U"
+    ],
+    "oracleText": "Scry 2."
+  },
+  "abilities": [
+    {
+      "kind": "spell",
+      "text": "Scry 2.",
+      "effects": [
+        {
+          "kind": "scry",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "support": {
+    "status": "supported"
+  },
+  "meta": {
+    "compilerVersion": "handwritten",
+    "schemaVersion": 2,
+    "sourceHash": ""
+  }
+}

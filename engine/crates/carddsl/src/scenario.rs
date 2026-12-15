@@ -343,7 +343,9 @@ pub struct BlockDeclaration {
 pub struct DecideStep {
     /// The kind of decision being answered, e.g. `"chooseCards"`.
     pub decision: String,
-    /// The ids or labels chosen, for the decisions that are a list of choices.
+    /// The ids or labels chosen, for the decisions that are a list of choices. For
+    /// `arrangeCards` they are the cards sent away (to the bottom, or the graveyard for
+    /// surveil); the rest stay on top in order, so no ids keeps the order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ids: Vec<String>,
     /// The single option chosen, for the decisions that are one of a list.

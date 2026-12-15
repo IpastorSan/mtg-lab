@@ -1,0 +1,32 @@
+{
+  "name": "Foresight: a scripted scry sends the named card to the bottom and keeps the other on top",
+  "card": "fixture:foresight",
+  "setup": {
+    "players": [
+      {
+        "hand": [{ "card": "fixture:foresight", "label": "foresight" }],
+        "battlefield": [{ "card": "fixture:island" }],
+        "library": [
+          { "card": "fixture:grizzly-bears", "label": "dud" },
+          { "card": "fixture:lightning-strike", "label": "gem" },
+          { "card": "fixture:forest", "label": "filler" }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    { "kind": "cast", "card": "foresight" },
+    { "kind": "pass" },
+    { "kind": "pass" },
+    { "kind": "decide", "decision": "arrangeCards", "ids": ["dud"] },
+    { "kind": "resolveStack" },
+    { "kind": "endTurn" },
+    { "kind": "endTurn" }
+  ],
+  "expect": [
+    { "kind": "zone", "card": "gem", "zone": "hand" },
+    { "kind": "zone", "card": "dud", "zone": "library" },
+    { "kind": "zone", "card": "filler", "zone": "library" }
+  ]
+}

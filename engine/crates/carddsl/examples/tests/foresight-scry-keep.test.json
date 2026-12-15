@@ -1,0 +1,31 @@
+{
+  "name": "Foresight: a scripted scry with no ids keeps the library as it was",
+  "card": "fixture:foresight",
+  "setup": {
+    "players": [
+      {
+        "hand": [{ "card": "fixture:foresight", "label": "foresight" }],
+        "battlefield": [{ "card": "fixture:island" }],
+        "library": [
+          { "card": "fixture:grizzly-bears", "label": "top" },
+          { "card": "fixture:lightning-strike", "label": "second" },
+          { "card": "fixture:forest", "label": "filler" }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    { "kind": "cast", "card": "foresight" },
+    { "kind": "pass" },
+    { "kind": "pass" },
+    { "kind": "decide", "decision": "arrangeCards" },
+    { "kind": "resolveStack" },
+    { "kind": "endTurn" },
+    { "kind": "endTurn" }
+  ],
+  "expect": [
+    { "kind": "zone", "card": "top", "zone": "hand" },
+    { "kind": "zone", "card": "second", "zone": "library" }
+  ]
+}

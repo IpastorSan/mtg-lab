@@ -431,8 +431,14 @@ impl<'a> Runner<'a> {
                 }
                 Ok(Decision::assign_combat_damage(&assignments))
             }
-            DecisionRequest::ArrangeCards(_) => {
-                Err("arrangeCards is not scriptable yet; it arrives with scry in MTG-21".to_owned())
+            DecisionRequest::ArrangeCards(it) => {
+                // The named cards go to the bottom (or the graveyard, for surveil); the engine
+                // keeps every unnamed card on top in the order it was looked at, so an empty
+                // `ids` means "leave them as they are".
+                Ok(Decision::ArrangeCards(crate::decision::ArrangeCardsDecision {
+                    top: Vec::new(),
+                    rest: ids(&it.cards)?,
+                }))
             }
             DecisionRequest::DeclareAttackers(_) | DecisionRequest::DeclareBlockers(_) => {
                 Err("use the `attack` and `block` steps for combat".to_owned())
