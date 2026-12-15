@@ -266,6 +266,11 @@ report at `data/cards/review/<slug>--<id8>.md`: the oracle text, the abilities, 
 and which of the four verdicts it came to. The report is removed when a later run comes out clean, so
 the directory is the current list of cards waiting for a person.
 
+A card ends in one of three states, and every summary — `compile`, `ingest`, `cards test` — counts
+them apart: `supported`; `partial`, a card that records an `unsupported` line and whose only
+failures, if any, are `vocabulary-gap` — accepted, waiting on the engine rather than on a person,
+and its failing scenario is not committed; and `needs-review`, a translation that does not hold.
+
 Two things `docs/plan.md` asks for that the generator does not write, and why:
 
 - **A fizzle scenario.** The only way a scenario can move a permanent off the battlefield is to cast

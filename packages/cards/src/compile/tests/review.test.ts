@@ -24,8 +24,11 @@ import {
   classify,
   fixtureCanary,
   reviewAndRepair,
+  reviewStatus,
   runCanary,
   vocabularyGap,
+  type ClassifiedFailure,
+  type FailureKind,
   type ScenarioRunner,
 } from './review.js';
 import type { Scenario, ScenarioResult } from './scenario.js';
@@ -258,9 +261,25 @@ describe('reviewAndRepair', () => {
       compile: { client },
     });
 
-    expect(outcome.review.status).toBe('needs-review');
+    // Waiting on the engine, not on a person: partial, like its support record.
+    expect(outcome.review.status).toBe('partial');
     expect(outcome.review.failures[0]?.kind).toBe('vocabulary-gap');
     expect(client.requests).toHaveLength(0);
+  });
+
+  it('comes to one of three verdicts, and only a bad translation needs review', () => {
+    const gap = bear({
+      abilities: [{ kind: 'unsupported', text: 'Flying', reason: 'no verb' }],
+      support: { status: 'partial', reasons: ['no verb'] },
+    });
+    const failure = (kind: FailureKind): ClassifiedFailure => ({ kind, test: 't', failures: [] });
+
+    expect(reviewStatus(bear(), [])).toBe('supported');
+    expect(reviewStatus(bear(), [failure('test-wrong')])).toBe('supported');
+    expect(reviewStatus(gap, [])).toBe('partial');
+    expect(reviewStatus(gap, [failure('vocabulary-gap')])).toBe('partial');
+    expect(reviewStatus(gap, [failure('card-compile-wrong')])).toBe('needs-review');
+    expect(reviewStatus(bear(), [failure('card-compile-wrong')])).toBe('needs-review');
   });
 
   it('recompiles a wrong card on Opus at xhigh, with the failure in the message', async () => {

@@ -40,7 +40,7 @@ import { assembleCard, metaFrom, printedFrom } from './carddef.js';
 import { cardViolations, inventedKinds, violationBullets, type CardValidator } from './compiler.js';
 import type { CardSource, CompileInput } from './source.js';
 import type { CardReview, ScenarioRunner } from './tests/review.js';
-import { TestRun, supportVerdict } from './tests/session.js';
+import { TestRun } from './tests/session.js';
 
 /** What ingest made of one card. `rejected` means it never reached the tests. */
 type IngestStatus = 'supported' | 'partial' | 'needs-review' | 'rejected';
@@ -128,7 +128,7 @@ export async function ingestDir(dir: string, options: IngestOptions): Promise<In
       for (const { dir: name, card } of accepted) {
         const outcome = await tests.test(card);
         tested.push(outcome);
-        const status = supportVerdict(outcome.card, outcome.review);
+        const status = outcome.review.status;
         results.set(name, { dir: name, status, violations: [], review: outcome.review });
         recordFailures(
           join(dir, name, BUNDLE_FILE),

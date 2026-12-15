@@ -71,16 +71,30 @@ export const ingestCommand: CliCommand = {
   },
 };
 
-/** One row per card: its status, then the first reason it is not done. */
-function render(results: readonly IngestedCard[]): string {
+/** Every status, in the order the closing count names them. */
+const STATUSES: readonly IngestedCard['status'][] = [
+  'supported',
+  'partial',
+  'needs-review',
+  'rejected',
+];
+
+/**
+ * One row per card — its status, then the first reason it is not done — and a
+ * count by status, so `partial` (accepted, waiting on the engine) is never
+ * read as `needs-review` (waiting on the next pass).
+ */
+export function render(results: readonly IngestedCard[]): string {
   const width = Math.max(...results.map((result) => result.dir.length));
   const statusWidth = Math.max(...results.map((result) => result.status.length));
-  return results
-    .map((result) => {
-      const detail = detailOf(result);
-      return `  ${result.dir.padEnd(width)}  ${result.status.padEnd(statusWidth)}  ${detail}`;
-    })
-    .join('\n');
+  const rows = results.map((result) => {
+    const detail = detailOf(result);
+    return `  ${result.dir.padEnd(width)}  ${result.status.padEnd(statusWidth)}  ${detail}`;
+  });
+  const counts = STATUSES.map(
+    (status) => `${String(results.filter((result) => result.status === status).length)} ${status}`,
+  );
+  return [...rows, '', `  ${counts.join(', ')}`].join('\n');
 }
 
 function detailOf(result: IngestedCard): string {

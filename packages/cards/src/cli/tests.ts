@@ -138,9 +138,15 @@ function limit(cards: readonly CardDef[], values: Values): CardDef[] {
 }
 
 /** The report a run prints: what held, what did not, and who has to look. */
-function render(results: readonly TestedCard[], wrote: boolean, engineBroken: boolean): string {
+export function render(
+  results: readonly TestedCard[],
+  wrote: boolean,
+  engineBroken: boolean,
+): string {
   const scenarios = results.flatMap((result) => result.review.scenarios);
   const passing = scenarios.filter((scenario) => scenario.passed).length;
+  const count = (status: TestedCard['review']['status']): number =>
+    results.filter((result) => result.review.status === status).length;
   const needsReview = results.filter((result) => result.review.status === 'needs-review');
   const repaired = results.filter((result) => result.compiles > 1);
 
@@ -151,7 +157,8 @@ function render(results: readonly TestedCard[], wrote: boolean, engineBroken: bo
         'scenarios',
         `${String(scenarios.length)} (${String(passing)} passed, ${percent(passing, scenarios.length)})`,
       ],
-      ['cards supported', String(results.length - needsReview.length)],
+      ['cards supported', String(count('supported'))],
+      ['cards partial (a vocabulary gap)', String(count('partial'))],
       ['cards needing review', String(needsReview.length)],
       ...(repaired.length === 0
         ? []

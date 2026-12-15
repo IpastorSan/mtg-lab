@@ -409,12 +409,14 @@ function reviewSummary(results: readonly TestedCard[]): string {
   const scenarios = results.flatMap((result) => result.review.scenarios);
   const passing = scenarios.filter((scenario) => scenario.passed).length;
   const needsReview = results.filter((result) => result.review.status === 'needs-review');
+  const partial = results.filter((result) => result.review.status === 'partial');
   const rows: [string, string][] = [
     ['tested', String(results.length)],
     [
       'scenarios',
       `${String(scenarios.length)} (${String(passing)} passed, ${percent(passing, scenarios.length)})`,
     ],
+    ['partial (a vocabulary gap)', String(partial.length)],
     ['needs review', String(needsReview.length)],
     ['recompiled by the loop', String(results.filter((result) => result.compiles > 1).length)],
   ];

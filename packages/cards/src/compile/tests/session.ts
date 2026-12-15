@@ -67,25 +67,6 @@ export interface TestedCard {
   readonly report: string | null;
 }
 
-/**
- * The verdict a tested card goes into `support.json` with.
- *
- * A failure that is the translation's makes it `needs-review`; otherwise the
- * card's own status stands. That keeps a `partial` card partial when its tests
- * pass — or fail only on the line nobody could write, which the review loop
- * classifies as a `vocabulary-gap` — rather than letting the test verdict
- * overwrite the record of a gap that `cards gaps` reads.
- */
-export function supportVerdict(
-  card: CardDef,
-  review: CardReview,
-): 'supported' | 'partial' | 'needs-review' {
-  if (review.failures.some((failure) => failure.kind === 'card-compile-wrong')) {
-    return 'needs-review';
-  }
-  return card.support.status === 'partial' ? 'partial' : 'supported';
-}
-
 /** How a run is asked for. */
 export interface TestRunOptions {
   /** The repository root, absolute. */
@@ -202,7 +183,7 @@ export class TestRun {
       join(this.#options.root, SUPPORT_PATH),
       results.map((result) => ({
         card: result.card,
-        status: supportVerdict(result.card, result.review),
+        status: result.review.status,
         ...(result.card.support.reasons === undefined
           ? {}
           : { reasons: result.card.support.reasons }),
@@ -217,11 +198,17 @@ export class TestRun {
    * unanswered, a board it could not build) is not written: every committed
    * test has to hold on today's engine, and one that fails for the generator's
    * reasons would fail that gate without saying anything about the card. The
-   * review report still names it.
+   * review report still names it. Nor is one that fails on a line the card
+   * records as `unsupported` (`vocabulary-gap`): the card is `partial` and
+   * accepted, and its gap is in `support.json`, not in a test that cannot pass.
    */
   #writeTests(outcome: ReviewOutcome): number {
     const dir = join(this.#options.root, TESTS_DIR);
-    const wrong = generatorWrong(outcome.review);
+    const wrong = new Set(
+      outcome.review.failures
+        .filter((failure) => failure.kind === 'test-wrong' || failure.kind === 'vocabulary-gap')
+        .map((failure) => failure.test),
+    );
     const scenarios = outcome.scenarios.filter((scenario) => !wrong.has(scenario.name));
     const paths = generatedTestPaths(
       dir,

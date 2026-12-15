@@ -27,7 +27,9 @@
  *
  * A card that still fails after three compiles is `needs-review`, and the
  * report — `data/cards/review/<slug>.md` — is what a human reads: the oracle
- * text, the abilities that were written, and the scenario that says no.
+ * text, the abilities that were written, and the scenario that says no. A card
+ * that fails only on a line it already records as `unsupported` is `partial`:
+ * it is waiting for the engine, not for a person.
  */
 
 import type { CardDef } from '@mtg-lab/engine-client';
@@ -94,6 +96,9 @@ export interface ClassifiedFailure {
   readonly failures: readonly ScenarioFailure[];
 }
 
+/** The three verdicts a tested card can come to. */
+export type ReviewStatus = 'supported' | 'partial' | 'needs-review';
+
 /** What one card's pass through the loop came to. */
 export interface CardReview {
   readonly name: string;
@@ -101,8 +106,8 @@ export interface CardReview {
   readonly scenarios: readonly TestedScenario[];
   readonly skipped: readonly SkippedScenario[];
   readonly failures: readonly ClassifiedFailure[];
-  /** `needs-review` when a failure was the card's fault and survived the loop. */
-  readonly status: 'supported' | 'needs-review';
+  /** The verdict `support.json` gets; `reviewStatus` says how it is reached. */
+  readonly status: ReviewStatus;
   /** The markdown written to `data/cards/review/<slug>.md` when it is not clean. */
   readonly markdown: string;
 }
@@ -421,16 +426,13 @@ export async function reviewAndRepair(
     }
   }
 
-  const bad = failures.filter(
-    (failure) => failure.kind === 'card-compile-wrong' || failure.kind === 'vocabulary-gap',
-  );
   const review: CardReview = {
     name: current.name,
     key: current.key,
     scenarios: tested,
     skipped,
     failures,
-    status: bad.length === 0 ? 'supported' : 'needs-review',
+    status: reviewStatus(current, failures),
     markdown: '',
   };
   return {
@@ -440,6 +442,21 @@ export async function reviewAndRepair(
     usage,
     scenarios,
   };
+}
+
+/**
+ * The verdict a tested card comes to.
+ *
+ * A failure that is the translation's makes it `needs-review`. Otherwise the
+ * card's own record stands: a card with an `unsupported` line is `partial`
+ * whether its tests pass or fail only on that line (a `vocabulary-gap`), so the
+ * test verdict never overwrites the record of a gap that `cards gaps` reads.
+ */
+export function reviewStatus(card: CardDef, failures: readonly ClassifiedFailure[]): ReviewStatus {
+  if (failures.some((failure) => failure.kind === 'card-compile-wrong')) return 'needs-review';
+  return card.support.status === 'partial' || vocabularyGap(card).length > 0
+    ? 'partial'
+    : 'supported';
 }
 
 /**
