@@ -306,6 +306,34 @@ either way). Commands `/deck new <name> | load <slug> | show | save` (saves to
 session's deck is appended as a `deck` entry after every change and restored from the branch on
 `session_start`, so `pi --continue` picks the deck back up.
 
+The method lives in the `deck-building` skill, `packages/deckbuilder/pi/skills/deck-building/SKILL.md`:
+archetype and win condition → colours → curve targets → roles (the tagger's names, with counts per
+archetype) → land count → tune with `deck_stats`/`deck_validate` → export, plus the best-of-one
+rules and a worked mono-red example. The extension contributes its own `skills/` dir through
+`resources_discover`, so `/skill:deck-building` exists wherever the extension loads, and its
+`before_agent_start` hook adds `pi/prompt.ts` to the system prompt as the `<mtg_deckbuilder>`
+section: the tool order, and that only Standard-legal, non-UB, engine-`supported` cards are
+suggested, owned copies first. Keep the two in step. `MTG_LAB_DECKS_ROOT` moves where decks are
+written, as it does for the web app.
+
+The end-to-end check is one `pi -p` run that must leave a legal, sixty-card, mono-red Arena export
+behind (`scripts/check-export.ts` reads it back against the pool):
+
+```bash
+mise exec -- pnpm -C packages/deckbuilder e2e                          # skips, exit 0, with no model
+MTG_E2E_MODEL=scripted mise exec -- pnpm -C packages/deckbuilder e2e   # the stand-in, no key, ~4 s
+MTG_E2E_MODEL=anthropic/claude-haiku-5-5 mise exec -- pnpm -C packages/deckbuilder e2e
+```
+
+It needs the pool with the collection imported (`cards import-collection`) and tagged (`cards tag`).
+With no `MTG_E2E_MODEL` it uses Haiku when `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` is set.
+`scripted` starts `scripts/scripted-model/server.ts`, an OpenAI-compatible endpoint that walks the
+skill's method by reading each tool result, and stops if the prompt section or the skill did not
+reach it, so the stand-in proves the wiring as well as the tools. A model for the TUI can also be a
+Claude Pro/Max login rather than a key: pi's `/login` offers "Anthropic (Claude Pro/Max)", and
+takes a `claude setup-token` token as `ANTHROPIC_OAUTH_TOKEN` — but pi warns that third-party
+harness use is billed as extra usage per token, not against the plan's limits.
+
 pi replays a resumed session's tool loadout from the transcript, so a `pi --continue` run without the
 extension (the project not trusted, no `--approve`) records its tools as removed, and they would stay
 off in every later run. The extension re-activates its own tools on `session_start` for that reason;
