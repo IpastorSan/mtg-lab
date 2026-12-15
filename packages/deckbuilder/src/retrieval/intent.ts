@@ -43,11 +43,11 @@ const COLOR_NAMES: Readonly<Record<Color, string>> = {
 
 /** What each role means to someone typing an ask, as a choice's criteria. */
 const ROLE_CRITERIA: Readonly<Record<Role | 'none', string>> = {
-  'removal-creature': 'removal: kill, destroy, exile or damage an opposing creature',
+  'removal-creature': 'removal or burn: kill, destroy, exile or damage an opposing creature',
   'removal-noncreature': 'answer an opposing artifact, enchantment or planeswalker',
   sweeper: 'a board wipe that destroys or damages every creature',
   counterspell: 'a counterspell that counters a spell',
-  ramp: 'ramp: extra mana or extra lands',
+  ramp: 'ramp: mana dorks, mana rocks, extra mana or extra lands',
   'card-advantage': 'card draw or card advantage: draw extra cards',
   threat: 'a creature that attacks and must be answered',
   finisher: 'a finisher: a big threat or effect that ends the game',
@@ -74,7 +74,7 @@ export const INTENT_QUESTIONS: Readonly<Record<string, Question>> = {
   maxMana: {
     type: 'choice',
     instructions:
-      'The highest mana value the ask allows. "cheap" means 2, "under 3" means 2, ' +
+      'The highest mana value the ask allows. "a one-drop" means 1, "cheap" means 2, "under 3" means 2, ' +
       '"a 5-drop" means 5.',
     criteria: {
       any: 'the ask sets no upper limit on cost',
@@ -84,7 +84,8 @@ export const INTENT_QUESTIONS: Readonly<Record<string, Question>> = {
   minMana: {
     type: 'choice',
     instructions:
-      'The lowest mana value the ask wants: "a 5-drop" means 5, "big" or "expensive" means 5.',
+      'The lowest mana value the ask wants. Most asks set none; "a 5-drop" means 5, "big", ' +
+      '"expensive" or "the top of the curve" means 5.',
     criteria: {
       any: 'the ask sets no lower limit on cost',
       ...Object.fromEntries(MIN_MANA.map((n) => [n, `${n} mana or more`])),

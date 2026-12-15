@@ -1,0 +1,262 @@
+{
+  "about": "Asks a deck builder types into search_cards, each with the Standard cards that answer it, picked by hand from the pool. recall@10 counts how many of an ask's expected cards are in the first ten, out of min(expected, 10). An ask with a deck is asked with that deck open.",
+  "cases": [
+    {
+      "ask": "cheap black removal",
+      "expected": [
+        "Fell",
+        "Stab",
+        "Last Gasp",
+        "Bitter Triumph",
+        "Heartless Act",
+        "Long Goodbye",
+        "Moment of Craving",
+        "Savor",
+        "Shoot the Sheriff",
+        "Candy Grapple",
+        "Feed the Swarm",
+        "Unfortunate Accident",
+        "Slice from the Shadows",
+        "Faerie Fencing",
+        "Nowhere to Run"
+      ]
+    },
+    {
+      "ask": "a 5-drop finisher for mono green",
+      "expected": [
+        "Gigantosaurus",
+        "Terrian, World Tyrant",
+        "Agonasaur Rex",
+        "Balustrade Wurm",
+        "Railway Brawler",
+        "Overlord of the Hauntwoods",
+        "Tajuru Pathwarden",
+        "Ojer Kaslem, Deepest Growth // Temple of Cultivation",
+        "Malamet Veteran",
+        "Spinewoods Paladin"
+      ]
+    },
+    {
+      "ask": "counterspells under 3",
+      "expected": [
+        "Negate",
+        "Essence Scatter",
+        "Spell Pierce",
+        "Syncopate",
+        "Three Steps Ahead",
+        "Dazzling Denial",
+        "Divert Disaster",
+        "Don't Make a Sound",
+        "Reasonable Doubt",
+        "Disdainful Stroke",
+        "Spell Snare",
+        "Get Out"
+      ]
+    },
+    {
+      "ask": "lifegain payoffs for white",
+      "expected": [
+        "Ajani's Pridemate",
+        "Essence Channeler",
+        "Exemplar of Light",
+        "Twinblade Paladin",
+        "Vanguard Seraph",
+        "Resplendent Angel",
+        "Case of the Uneaten Feast",
+        "Wax-Wane Witness"
+      ]
+    },
+    {
+      "ask": "a board wipe",
+      "deck": {
+        "name": "Azorius Control",
+        "strategy": "Counter, draw, wipe the board, win late with flyers",
+        "cards": ["4 Negate", "4 Quick Study", "3 Serra Angel", "4 Essence Scatter"]
+      },
+      "expected": [
+        "Day of Judgment",
+        "No Witnesses",
+        "Fumigate",
+        "Beyond the Quiet",
+        "Expel the Interlopers",
+        "Spectacular Pileup",
+        "Starfall Invocation"
+      ]
+    },
+    {
+      "ask": "red burn that can go to the face",
+      "expected": ["Shock", "Burst Lightning", "Lightning Strike", "Tweeze", "Flick a Coin"]
+    },
+    {
+      "ask": "green mana dorks",
+      "expected": [
+        "Llanowar Elves",
+        "Druid of the Cowl",
+        "Great Forest Druid",
+        "Intrepid Paleontologist",
+        "Overgrown Zealot",
+        "Poison Dart Frog",
+        "Rootrider Faun",
+        "Three Tree Rootweaver",
+        "Hardbristle Bandit",
+        "Noxious Newt",
+        "Thornvault Forager",
+        "Twitching Doll",
+        "Bramble Familiar // Fetch Quest"
+      ]
+    },
+    {
+      "ask": "blue card draw",
+      "expected": [
+        "Quick Study",
+        "Chart a Course",
+        "Pearl of Wisdom",
+        "Seize the Secrets",
+        "Glimmerburst",
+        "Roiling Dragonstorm",
+        "Hulldrifter",
+        "Uthros Scanship",
+        "Spellgyre"
+      ]
+    },
+    {
+      "ask": "white enchantment removal",
+      "expected": [
+        "Break the Spell",
+        "Disenchant",
+        "Requisition Raid",
+        "Cathar Commando",
+        "Felidar Cub",
+        "Keep Out",
+        "Shattered Acolyte",
+        "Banishing Light",
+        "Stormplain Detainment",
+        "Lassoed by the Law",
+        "Liminal Hold",
+        "Prayer of Binding"
+      ]
+    },
+    {
+      "ask": "elf lords that pump my other elves",
+      "expected": [
+        "Elvish Archdruid",
+        "Imperious Perfect",
+        "Morcant's Loyalist",
+        "Dwynen, Gilt-Leaf Daen"
+      ]
+    },
+    {
+      "ask": "make lots of tokens for a go-wide white deck",
+      "expected": [
+        "Hop to It",
+        "Clachan Festival",
+        "Tinker's Tote",
+        "Voice of Victory",
+        "Dalkovan Packbeasts",
+        "Ajani, Outland Chaperone",
+        "Rally the Monastery",
+        "Cosmogrand Zenith",
+        "Warren Warleader",
+        "Flowerfoot Swordmaster"
+      ]
+    },
+    {
+      "ask": "green combat tricks",
+      "expected": [
+        "Giant Growth",
+        "Blossoming Defense",
+        "Snakeskin Veil",
+        "Fanatical Strength",
+        "Staggering Size",
+        "Titanic Growth",
+        "Bestow Greatness",
+        "Overprotect",
+        "Sarkhan's Resolve",
+        "Thoughtweft Charge",
+        "High Stride",
+        "Leaping Ambush",
+        "Get a Leg Up"
+      ]
+    },
+    {
+      "ask": "a finisher for the top of my curve",
+      "deck": {
+        "name": "White Skies",
+        "strategy": "Mono-white flyers that gain life",
+        "cards": [
+          "4 Healer's Hawk",
+          "4 Resplendent Angel",
+          "4 Ajani's Pridemate",
+          "4 Vanguard Seraph",
+          "12 Plains"
+        ]
+      },
+      "expected": [
+        "Serra Angel",
+        "Lyra Dawnbringer",
+        "Exalted Sunborn",
+        "Herald of Faith",
+        "Serra Redeemer",
+        "Ancestor Dragon",
+        "Moonshaker Cavalry",
+        "Zetalpa, Primal Dawn",
+        "Herald of Eternal Dawn",
+        "Lady of Laughter",
+        "Riling Dawnbreaker // Signaling Roar",
+        "Starfield Shepherd",
+        "Astelli Reclaimer",
+        "Soaring Sandwing"
+      ]
+    },
+    {
+      "ask": "one-drop red creatures for aggro",
+      "expected": [
+        "Burnout Bashtronaut",
+        "Fanatical Firebrand",
+        "Frantic Scapegoat",
+        "Harried Spearguard",
+        "Reckless Lackey",
+        "Stadium Headliner",
+        "Rotisserie Elemental",
+        "Hired Claw",
+        "Kavaron Harrier",
+        "Rust Harvester",
+        "Clockwork Percussionist",
+        "Stromkirk Noble",
+        "Goblin Tomb Raider",
+        "Fleeting Effigy",
+        "Frenzied Goblin",
+        "Dynamite Diver"
+      ]
+    },
+    {
+      "ask": "protect my creatures from removal",
+      "deck": {
+        "name": "Selesnya Counters",
+        "strategy": "Grow a few creatures with +1/+1 counters and keep them alive",
+        "cards": [
+          "4 Llanowar Elves",
+          "4 Ajani's Pridemate",
+          "4 Railway Brawler",
+          "4 Twinblade Paladin"
+        ]
+      },
+      "expected": [
+        "Blossoming Defense",
+        "Defend the Rider",
+        "Snakeskin Veil",
+        "Royal Treatment",
+        "Overprotect",
+        "Valorous Stance",
+        "Divine Resilience",
+        "Reroute Systems",
+        "Family Reunion",
+        "Adamant Will",
+        "Horrid Vigor",
+        "Dawn's Truce",
+        "Make a Stand",
+        "Duty Beyond Death"
+      ]
+    }
+  ]
+}

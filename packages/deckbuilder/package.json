@@ -20,7 +20,8 @@
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "bash scripts/e2e.sh"
+    "e2e": "bash scripts/e2e.sh",
+    "eval": "vitest run --config vitest.eval.config.js"
   },
   "dependencies": {
     "@mtg-lab/cards": "workspace:*",

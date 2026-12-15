@@ -5,6 +5,7 @@
     "outDir": "dist"
   },
   // `pi/` is the pi extension: typechecked with the package, never built — pi
-  // loads it from source. `scripts/` is the e2e's, run by Node's type stripping.
-  "include": ["src/**/*.ts", "pi/**/*.ts", "scripts/**/*.ts"]
+  // loads it from source. `scripts/` is the e2e's, run by Node's type stripping;
+  // `eval/` is the retrieval eval, run by its own vitest config.
+  "include": ["src/**/*.ts", "pi/**/*.ts", "scripts/**/*.ts", "eval/**/*.ts"]
 }
