@@ -89,8 +89,32 @@ export const FIXTURE_CARDS: readonly PoolCard[] = [
     number: '141',
   }),
   card({ name: 'Plains', typeLine: 'Basic Land — Plains', number: '272' }),
-  card({ name: 'Mountain', typeLine: 'Basic Land — Mountain', number: '279' }),
-  card({ name: 'Blossoming Sands', typeLine: 'Land', number: '257' }),
+  card({
+    name: 'Mountain',
+    typeLine: 'Basic Land — Mountain',
+    oracleText: '({T}: Add {R}.)',
+    number: '279',
+  }),
+  card({
+    name: 'Blossoming Sands',
+    typeLine: 'Land',
+    oracleText:
+      'Blossoming Sands enters tapped.\nWhen Blossoming Sands enters, you gain 1 life.\n{T}: Add {G} or {W}.',
+    number: '257',
+  }),
+  card({
+    name: 'Cascading Cataracts',
+    typeLine: 'Indestructible Land',
+    oracleText:
+      'Indestructible\n{T}: Add {C}.\n{5}, {T}: Add five mana in any combination of colors.',
+    number: '240',
+  }),
+  card({
+    name: 'Command Tower',
+    typeLine: 'Land',
+    oracleText: '{T}: Add one mana of any color in your commander’s color identity.',
+    number: '351',
+  }),
   card({
     name: 'Relentless Rats',
     manaCost: '{1}{B}{B}',

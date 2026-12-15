@@ -3,12 +3,12 @@
  * two-space JSON with a trailing newline like everything else under `data/`,
  * so a deck the builder rewrites diffs as the cards that changed.
  */
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { repoRoot } from '@mtg-lab/engine-client';
 
-import type { Deck, DeckEntry } from './deck.js';
+import { slugify, type Deck, type DeckEntry } from './deck.js';
 
 /** Where built decks live, relative to the repository root. */
 export const BUILT_DIR = 'data/decks/built';
@@ -50,6 +50,30 @@ export function loadDeck(slug: string, options: StoreOptions = {}): Deck {
   const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (!isDeck(parsed)) throw new Error(`${path} is not a deck`);
   return parsed;
+}
+
+/**
+ * Delete one saved deck. Renaming is a save under the new slug followed by
+ * this, since the slug is the file name.
+ *
+ * @throws if there is no deck under that slug
+ */
+export function deleteDeck(slug: string, options: StoreOptions = {}): void {
+  rmSync(deckPath(slug, options.root ?? repoRoot()));
+}
+
+/**
+ * `name` if no saved deck has its slug yet, otherwise `name 2`, `name 3` … —
+ * the first that is free, so a new or copied deck never overwrites another.
+ *
+ * @throws if the name has nothing a slug can be made of
+ */
+export function unusedName(name: string, options: StoreOptions = {}): string {
+  const root = options.root ?? repoRoot();
+  for (let n = 1; ; n += 1) {
+    const candidate = n === 1 ? name : `${name} ${String(n)}`;
+    if (!existsSync(deckPath(slugify(candidate), root))) return candidate;
+  }
 }
 
 /** Every saved deck, by slug. */

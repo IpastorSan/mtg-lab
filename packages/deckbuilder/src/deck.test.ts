@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addCard,
   colorPips,
+  colorSources,
   createDeck,
   curve,
   landCount,
@@ -110,5 +111,20 @@ describe('measuring', () => {
 
   it('counts lands, basic or not', () => {
     expect(landCount(deck, pool)).toBe(12);
+  });
+
+  it('counts sources by basic type and by the mana a land says it adds', () => {
+    // Plains has no text in the fixture: its type is what makes the mana.
+    expect(colorSources(deck, pool)).toEqual({ W: 12, U: 0, B: 0, R: 0, G: 2 });
+    const more = addCard(addCard(deck, ref('Mountain'), 3), ref('Cascading Cataracts'));
+    expect(colorSources(more, pool)).toEqual({ W: 13, U: 1, B: 1, R: 4, G: 3 });
+  });
+
+  it('counts an any-colour land for all five, and spells for none', () => {
+    const tower = addCard(
+      addCard(createDeck('Tower', { now }), ref('Command Tower'), 2),
+      ref('Shock'),
+    );
+    expect(colorSources(tower, pool)).toEqual({ W: 2, U: 2, B: 2, R: 2, G: 2 });
   });
 });

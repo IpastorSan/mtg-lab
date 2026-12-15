@@ -216,3 +216,42 @@ export function landCount(deck: Deck, pool: CardPool): number {
     0,
   );
 }
+
+/** Which colour each basic land type taps for, whatever its text says. */
+const BASIC_TYPES: Readonly<Record<string, Color>> = {
+  Plains: 'W',
+  Island: 'U',
+  Swamp: 'B',
+  Mountain: 'R',
+  Forest: 'G',
+};
+
+/** The colours one land can make: its basic types, and every `Add …` clause in its text. */
+function landColors(card: CardFacts): Set<Color> {
+  const made = new Set<Color>();
+  for (const word of frontFaceName(card.typeLine).split(/\s+/)) {
+    const color = BASIC_TYPES[word];
+    if (color !== undefined) made.add(color);
+  }
+  for (const [clause] of card.oracleText.matchAll(/\badd\b[^.\n]*/gi)) {
+    if (/\bany (?:one )?colou?r|combination of colou?rs/i.test(clause)) return new Set(COLORS);
+    for (const [, symbol = ''] of clause.matchAll(/\{([WUBRG])\}/g)) made.add(symbol as Color);
+  }
+  return made;
+}
+
+/**
+ * Lands that can make each colour, copies counted: what {@link colorPips} is
+ * read against. A dual counts once for each of its colours, and a land that
+ * makes "any color" counts for all five, so the five numbers can sum to more
+ * than the land count. Basic land types count even with the reminder text
+ * gone, since the type is what makes the mana.
+ */
+export function colorSources(deck: Deck, pool: CardPool): Record<Color, number> {
+  const sources: Record<Color, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+  for (const { card, count } of known(deck, pool)) {
+    if (!isLand(card)) continue;
+    for (const color of landColors(card)) sources[color] += count;
+  }
+  return sources;
+}
