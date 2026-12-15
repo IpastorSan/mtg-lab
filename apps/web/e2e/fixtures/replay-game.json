@@ -1,0 +1,4665 @@
+{
+  "seed": "07dea970f551e6cf",
+  "cardsHash": "6da8e4cc208983cd",
+  "turnLimit": 8,
+  "decks": [
+    {
+      "name": "Cat Attack",
+      "cards": [
+        "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+        "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+        "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+        "6640c234-8863-4670-a61f-ba6f59b60d69",
+        "6640c234-8863-4670-a61f-ba6f59b60d69",
+        "c0864adb-e9aa-40b6-91ff-a0646193e887",
+        "c0864adb-e9aa-40b6-91ff-a0646193e887",
+        "c0864adb-e9aa-40b6-91ff-a0646193e887",
+        "c0864adb-e9aa-40b6-91ff-a0646193e887",
+        "dfec65a0-6fb6-463d-aa62-e84a427db217",
+        "aa571676-b390-4b8a-baea-4c4cd60c01f6",
+        "2bee2508-cd5d-4c62-a205-12d8bbb3143d",
+        "2bee2508-cd5d-4c62-a205-12d8bbb3143d",
+        "1e0cdff3-3ec5-41fc-8053-f072bae156b3",
+        "1e0cdff3-3ec5-41fc-8053-f072bae156b3",
+        "1e0cdff3-3ec5-41fc-8053-f072bae156b3",
+        "de1e1352-adb2-4ac1-bb2a-ee654d5c727d",
+        "de1e1352-adb2-4ac1-bb2a-ee654d5c727d",
+        "de1e1352-adb2-4ac1-bb2a-ee654d5c727d",
+        "448cc829-1596-4aec-b180-c0c1e0566f6b",
+        "448cc829-1596-4aec-b180-c0c1e0566f6b",
+        "448cc829-1596-4aec-b180-c0c1e0566f6b",
+        "448cc829-1596-4aec-b180-c0c1e0566f6b",
+        "5748ebf1-24e3-499d-ab7c-c2cebd462a24",
+        "5748ebf1-24e3-499d-ab7c-c2cebd462a24",
+        "fbfa19ca-98bb-4c7d-a04e-920a8aafb031",
+        "fbfa19ca-98bb-4c7d-a04e-920a8aafb031",
+        "f1d8e9a6-1903-4be5-8609-1009a463f393",
+        "f28b21a6-f7ce-437a-8c5b-0423cb55cefb",
+        "f28b21a6-f7ce-437a-8c5b-0423cb55cefb",
+        "0e969a27-1609-4ab4-b0db-46b1af8066a9",
+        "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+        "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+        "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+        "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+        "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+        "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+        "e521322b-0e83-458c-8936-7021a80ee279",
+        "45429b2c-be3b-4b2e-9bab-a059ccbda8cd",
+        "45429b2c-be3b-4b2e-9bab-a059ccbda8cd",
+        "45429b2c-be3b-4b2e-9bab-a059ccbda8cd",
+        "45429b2c-be3b-4b2e-9bab-a059ccbda8cd",
+        "75b235d3-595a-4859-be45-9559d8445db5",
+        "75b235d3-595a-4859-be45-9559d8445db5",
+        "75b235d3-595a-4859-be45-9559d8445db5",
+        "75b235d3-595a-4859-be45-9559d8445db5"
+      ]
+    },
+    {
+      "name": "Reckless Raid",
+      "cards": [
+        "6048fc70-0dcc-4b54-977d-16e240225f82",
+        "6048fc70-0dcc-4b54-977d-16e240225f82",
+        "6048fc70-0dcc-4b54-977d-16e240225f82",
+        "6048fc70-0dcc-4b54-977d-16e240225f82",
+        "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf",
+        "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf",
+        "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf",
+        "3386414c-32fa-40ae-9b30-dab976a158c1",
+        "3386414c-32fa-40ae-9b30-dab976a158c1",
+        "3386414c-32fa-40ae-9b30-dab976a158c1",
+        "86ec0b56-497f-481c-a03a-c4e64e8e7404",
+        "17ce2c17-b69b-4ebf-9c3c-c64e771af101",
+        "396cc8ce-9efa-4fc7-90a6-b439b2b021db",
+        "396cc8ce-9efa-4fc7-90a6-b439b2b021db",
+        "4c64feae-95d7-426d-9e42-d3b0841d2054",
+        "4c64feae-95d7-426d-9e42-d3b0841d2054",
+        "4c64feae-95d7-426d-9e42-d3b0841d2054",
+        "0dc158ba-7ec8-4558-91f5-0a87ef8380d4",
+        "93cf50cf-0ecc-4d3e-abea-778c1ebacec4",
+        "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+        "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+        "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+        "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b",
+        "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b",
+        "03df6a57-37c9-46d3-83b3-4a6240100714",
+        "03df6a57-37c9-46d3-83b3-4a6240100714",
+        "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+        "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+        "7c439c18-31dc-41fe-b03d-3fca06e6fc0b",
+        "64e29bfc-9313-4e8c-808c-bc27f6b018a6",
+        "64e29bfc-9313-4e8c-808c-bc27f6b018a6",
+        "64e29bfc-9313-4e8c-808c-bc27f6b018a6",
+        "64e29bfc-9313-4e8c-808c-bc27f6b018a6",
+        "361f534b-39d1-4421-b5a8-d3813c62f86d",
+        "361f534b-39d1-4421-b5a8-d3813c62f86d",
+        "361f534b-39d1-4421-b5a8-d3813c62f86d",
+        "361f534b-39d1-4421-b5a8-d3813c62f86d"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "greedy",
+      "player": 0,
+      "decisions": 103,
+      "costUsd": 0.0,
+      "calls": 0,
+      "concession": null
+    },
+    {
+      "name": "greedy",
+      "player": 1,
+      "decisions": 97,
+      "costUsd": 0.0,
+      "calls": 0,
+      "concession": null
+    }
+  ],
+  "result": {
+    "winner": null,
+    "reason": "turnLimit",
+    "turns": 8,
+    "finalLife": [19, 20]
+  },
+  "decisions": [
+    {
+      "player": 1,
+      "decision": {
+        "kind": "mulligan",
+        "option": "keep"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "mulligan",
+        "option": "keep"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "land:103"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "land:32"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "land:84"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:59"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "land:34"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:20"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "arrangeCards",
+        "top": ["card:29"],
+        "rest": []
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "land:81"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:66"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "declareAttackers",
+        "attackers": [
+          {
+            "attacker": "card:59",
+            "defender": "player:0"
+          }
+        ]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "declareBlockers",
+        "blocks": [
+          {
+            "blocker": "card:20",
+            "attacker": "card:59"
+          }
+        ]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "arrangeCards",
+        "top": ["card:29"],
+        "rest": []
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "land:40"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:21"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "arrangeCards",
+        "top": ["card:46"],
+        "rest": []
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:0"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "land:86"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "declareAttackers",
+        "attackers": [
+          {
+            "attacker": "card:66",
+            "defender": "player:0"
+          },
+          {
+            "attacker": "card:108",
+            "defender": "player:0"
+          }
+        ]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "declareBlockers",
+        "blocks": [
+          {
+            "blocker": "card:0",
+            "attacker": "card:66"
+          }
+        ]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "chooseTargets",
+        "ids": ["card:59"]
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "land:42"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "cast:28"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "chooseTargets",
+        "ids": ["card:108"]
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "declareAttackers",
+        "attackers": [
+          {
+            "attacker": "card:21",
+            "defender": "player:1"
+          }
+        ]
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "declareBlockers",
+        "blocks": [
+          {
+            "blocker": "card:59",
+            "attacker": "card:21"
+          }
+        ]
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "arrangeCards",
+        "top": ["card:8"],
+        "rest": []
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 0,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    },
+    {
+      "player": 1,
+      "decision": {
+        "kind": "priority",
+        "option": "pass"
+      }
+    }
+  ],
+  "events": [
+    {
+      "kind": "gameStarted",
+      "startingPlayer": 1,
+      "seed": "07dea970f551e6cf"
+    },
+    {
+      "kind": "libraryShuffled",
+      "player": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 93,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 93,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 103,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 103,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 59,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 59,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 73,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 73,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 94,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 94,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 66,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 66,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 89,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 89,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "handDealt",
+      "player": 1,
+      "count": 7
+    },
+    {
+      "kind": "libraryShuffled",
+      "player": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 32,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 32,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 40,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 40,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 21,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 21,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 20,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 20,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 28,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 28,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 34,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 34,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 42,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 42,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "handDealt",
+      "player": 0,
+      "count": 7
+    },
+    {
+      "kind": "handKept",
+      "player": 1,
+      "toBottom": 0
+    },
+    {
+      "kind": "handKept",
+      "player": 0,
+      "toBottom": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "turnBegan",
+      "number": 1,
+      "active": 1
+    },
+    {
+      "kind": "stepBegan",
+      "step": "untap",
+      "active": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "untap"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "upkeep",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "upkeep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "draw",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "draw"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "precombatMain",
+      "active": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 103,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "battlefield"
+    },
+    {
+      "kind": "landPlayed",
+      "player": 1,
+      "object": {
+        "id": 103,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "precombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "beginningOfCombat",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "beginningOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareAttackers",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareAttackers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endOfCombat",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "postcombatMain",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "postcombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endStep",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endStep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "cleanup",
+      "active": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "turnBegan",
+      "number": 2,
+      "active": 0
+    },
+    {
+      "kind": "stepBegan",
+      "step": "untap",
+      "active": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "untap"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "upkeep",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "upkeep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "draw",
+      "active": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 0,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 0,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "draw"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "precombatMain",
+      "active": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 32,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "battlefield"
+    },
+    {
+      "kind": "landPlayed",
+      "player": 0,
+      "object": {
+        "id": 32,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "precombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "beginningOfCombat",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "beginningOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareAttackers",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareAttackers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endOfCombat",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "postcombatMain",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "postcombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endStep",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endStep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "cleanup",
+      "active": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "turnBegan",
+      "number": 3,
+      "active": 1
+    },
+    {
+      "kind": "stepBegan",
+      "step": "untap",
+      "active": 1
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 103,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "stepEnded",
+      "step": "untap"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "upkeep",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "upkeep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "draw",
+      "active": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 84,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 84,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "draw"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "precombatMain",
+      "active": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 84,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "battlefield"
+    },
+    {
+      "kind": "landPlayed",
+      "player": 1,
+      "object": {
+        "id": 84,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 59,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "stack"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 84,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 1,
+      "mana": "{B}"
+    },
+    {
+      "kind": "manaSpent",
+      "player": 1,
+      "mana": "{B}"
+    },
+    {
+      "kind": "spellCast",
+      "player": 1,
+      "object": {
+        "id": 59,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 59,
+        "zcc": 3
+      },
+      "from": "stack",
+      "to": "battlefield"
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 59,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "precombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "beginningOfCombat",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "beginningOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareAttackers",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareAttackers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endOfCombat",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "postcombatMain",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "postcombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endStep",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endStep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "cleanup",
+      "active": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "turnBegan",
+      "number": 4,
+      "active": 0
+    },
+    {
+      "kind": "stepBegan",
+      "step": "untap",
+      "active": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "untap"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "upkeep",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "upkeep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "draw",
+      "active": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 47,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 47,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "draw"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "precombatMain",
+      "active": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 34,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "battlefield"
+    },
+    {
+      "kind": "landPlayed",
+      "player": 0,
+      "object": {
+        "id": 34,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 20,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "stack"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 32,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 0,
+      "mana": "{G}"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 34,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 0,
+      "mana": "{G}"
+    },
+    {
+      "kind": "manaSpent",
+      "player": 0,
+      "mana": "{1}{G}"
+    },
+    {
+      "kind": "spellCast",
+      "player": 0,
+      "object": {
+        "id": 20,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 20,
+        "zcc": 3
+      },
+      "from": "stack",
+      "to": "battlefield"
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 20,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 20,
+        "zcc": 3
+      },
+      "index": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 105,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 105,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "precombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "beginningOfCombat",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "beginningOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareAttackers",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareAttackers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endOfCombat",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "postcombatMain",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "postcombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endStep",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endStep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "cleanup",
+      "active": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "turnBegan",
+      "number": 5,
+      "active": 1
+    },
+    {
+      "kind": "stepBegan",
+      "step": "untap",
+      "active": 1
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 84,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "stepEnded",
+      "step": "untap"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "upkeep",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "upkeep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "draw",
+      "active": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 81,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 81,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "draw"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "precombatMain",
+      "active": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 81,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "battlefield"
+    },
+    {
+      "kind": "landPlayed",
+      "player": 1,
+      "object": {
+        "id": 81,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 66,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "stack"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 81,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 1,
+      "mana": "{B}"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 103,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 1,
+      "mana": "{R}"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 84,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 1,
+      "mana": "{B}"
+    },
+    {
+      "kind": "manaSpent",
+      "player": 1,
+      "mana": "{1}{B}{R}"
+    },
+    {
+      "kind": "spellCast",
+      "player": 1,
+      "object": {
+        "id": 66,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 66,
+        "zcc": 3
+      },
+      "from": "stack",
+      "to": "battlefield"
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 66,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "precombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "beginningOfCombat",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "beginningOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareAttackers",
+      "active": 1
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 59,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "attackersDeclared",
+      "player": 1,
+      "attackers": [
+        {
+          "id": 59,
+          "zcc": 3
+        }
+      ]
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareAttackers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareBlockers",
+      "active": 1
+    },
+    {
+      "kind": "blockersDeclared",
+      "player": 0,
+      "blockers": [
+        {
+          "id": 20,
+          "zcc": 3
+        }
+      ]
+    },
+    {
+      "kind": "becameBlocked",
+      "object": {
+        "id": 59,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareBlockers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "combatDamage",
+      "active": 1
+    },
+    {
+      "kind": "objectDamaged",
+      "object": {
+        "id": 20,
+        "zcc": 3
+      },
+      "amount": 1,
+      "source": {
+        "id": 59,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "objectDamaged",
+      "object": {
+        "id": 59,
+        "zcc": 3
+      },
+      "amount": 3,
+      "source": {
+        "id": 20,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "destroyed",
+      "object": {
+        "id": 59,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 59,
+        "zcc": 4
+      },
+      "from": "battlefield",
+      "to": "graveyard"
+    },
+    {
+      "kind": "died",
+      "object": {
+        "id": 59,
+        "zcc": 4
+      }
+    },
+    {
+      "kind": "destroyed",
+      "object": {
+        "id": 20,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 20,
+        "zcc": 4
+      },
+      "from": "battlefield",
+      "to": "graveyard"
+    },
+    {
+      "kind": "died",
+      "object": {
+        "id": 20,
+        "zcc": 4
+      }
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 59,
+        "zcc": 4
+      },
+      "index": 0
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 20,
+        "zcc": 4
+      },
+      "index": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 107,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 107,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 106,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "tokenCreated",
+      "object": {
+        "id": 108,
+        "zcc": 0
+      },
+      "controller": 1
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 106,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "combatDamage"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endOfCombat",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "postcombatMain",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "postcombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endStep",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endStep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "cleanup",
+      "active": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "turnBegan",
+      "number": 6,
+      "active": 0
+    },
+    {
+      "kind": "stepBegan",
+      "step": "untap",
+      "active": 0
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 32,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 34,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "stepEnded",
+      "step": "untap"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "upkeep",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "upkeep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "draw",
+      "active": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 29,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 29,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "draw"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "precombatMain",
+      "active": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 40,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "battlefield"
+    },
+    {
+      "kind": "landPlayed",
+      "player": 0,
+      "object": {
+        "id": 40,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 21,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "stack"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 32,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 0,
+      "mana": "{G}"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 34,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 0,
+      "mana": "{G}"
+    },
+    {
+      "kind": "manaSpent",
+      "player": 0,
+      "mana": "{1}{G}"
+    },
+    {
+      "kind": "spellCast",
+      "player": 0,
+      "object": {
+        "id": 21,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 21,
+        "zcc": 3
+      },
+      "from": "stack",
+      "to": "battlefield"
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 21,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 21,
+        "zcc": 3
+      },
+      "index": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 109,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 109,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 0,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "stack"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 40,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 0,
+      "mana": "{W}"
+    },
+    {
+      "kind": "manaSpent",
+      "player": 0,
+      "mana": "{W}"
+    },
+    {
+      "kind": "spellCast",
+      "player": 0,
+      "object": {
+        "id": 0,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 0,
+        "zcc": 3
+      },
+      "from": "stack",
+      "to": "battlefield"
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 0,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "precombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "beginningOfCombat",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "beginningOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareAttackers",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareAttackers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endOfCombat",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "postcombatMain",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "postcombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endStep",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endStep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "cleanup",
+      "active": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "turnBegan",
+      "number": 7,
+      "active": 1
+    },
+    {
+      "kind": "stepBegan",
+      "step": "untap",
+      "active": 1
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 103,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 84,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 81,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "stepEnded",
+      "step": "untap"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "upkeep",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "upkeep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "draw",
+      "active": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 86,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 1,
+      "object": {
+        "id": 86,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "draw"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "precombatMain",
+      "active": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 86,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "battlefield"
+    },
+    {
+      "kind": "landPlayed",
+      "player": 1,
+      "object": {
+        "id": 86,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "precombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "beginningOfCombat",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "beginningOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareAttackers",
+      "active": 1
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 66,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 108,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "attackersDeclared",
+      "player": 1,
+      "attackers": [
+        {
+          "id": 66,
+          "zcc": 3
+        },
+        {
+          "id": 108,
+          "zcc": 0
+        }
+      ]
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 66,
+        "zcc": 3
+      },
+      "index": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 110,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "countersAdded",
+      "object": {
+        "id": 66,
+        "zcc": 3
+      },
+      "counter": "+1/+1",
+      "count": 1
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 110,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareAttackers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareBlockers",
+      "active": 1
+    },
+    {
+      "kind": "blockersDeclared",
+      "player": 0,
+      "blockers": [
+        {
+          "id": 0,
+          "zcc": 3
+        }
+      ]
+    },
+    {
+      "kind": "becameBlocked",
+      "object": {
+        "id": 66,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareBlockers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "firstStrikeDamage",
+      "active": 1
+    },
+    {
+      "kind": "objectDamaged",
+      "object": {
+        "id": 0,
+        "zcc": 3
+      },
+      "amount": 3,
+      "source": {
+        "id": 66,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "destroyed",
+      "object": {
+        "id": 0,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 0,
+        "zcc": 4
+      },
+      "from": "battlefield",
+      "to": "graveyard"
+    },
+    {
+      "kind": "died",
+      "object": {
+        "id": 0,
+        "zcc": 4
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "firstStrikeDamage"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "combatDamage",
+      "active": 1
+    },
+    {
+      "kind": "playerDamaged",
+      "player": 0,
+      "amount": 1,
+      "source": {
+        "id": 108,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "combatDamage"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endOfCombat",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "postcombatMain",
+      "active": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "postcombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endStep",
+      "active": 1
+    },
+    {
+      "kind": "becameTarget",
+      "object": {
+        "id": 59,
+        "zcc": 4
+      },
+      "source": {
+        "id": 111,
+        "zcc": 0
+      },
+      "player": 1
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 66,
+        "zcc": 3
+      },
+      "index": 2
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 111,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 59,
+        "zcc": 5
+      },
+      "from": "graveyard",
+      "to": "battlefield"
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 111,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endStep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "cleanup",
+      "active": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "turnBegan",
+      "number": 8,
+      "active": 0
+    },
+    {
+      "kind": "stepBegan",
+      "step": "untap",
+      "active": 0
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 32,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 34,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "untapped",
+      "object": {
+        "id": 40,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "stepEnded",
+      "step": "untap"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "upkeep",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "upkeep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "draw",
+      "active": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 46,
+        "zcc": 1
+      },
+      "from": "library",
+      "to": "hand"
+    },
+    {
+      "kind": "cardDrawn",
+      "player": 0,
+      "object": {
+        "id": 46,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "draw"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "precombatMain",
+      "active": 0
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 42,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "battlefield"
+    },
+    {
+      "kind": "landPlayed",
+      "player": 0,
+      "object": {
+        "id": 42,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 28,
+        "zcc": 2
+      },
+      "from": "hand",
+      "to": "stack"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 40,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 0,
+      "mana": "{W}"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 32,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 0,
+      "mana": "{G}"
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 34,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "manaAdded",
+      "player": 0,
+      "mana": "{G}"
+    },
+    {
+      "kind": "manaSpent",
+      "player": 0,
+      "mana": "{2}{W}"
+    },
+    {
+      "kind": "spellCast",
+      "player": 0,
+      "object": {
+        "id": 28,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 28,
+        "zcc": 3
+      },
+      "from": "stack",
+      "to": "battlefield"
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 28,
+        "zcc": 2
+      }
+    },
+    {
+      "kind": "becameTarget",
+      "object": {
+        "id": 108,
+        "zcc": 0
+      },
+      "source": {
+        "id": 112,
+        "zcc": 0
+      },
+      "player": 0
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 28,
+        "zcc": 3
+      },
+      "index": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 112,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 108,
+        "zcc": 1
+      },
+      "from": "battlefield",
+      "to": "exile"
+    },
+    {
+      "kind": "exiled",
+      "object": {
+        "id": 108,
+        "zcc": 1
+      }
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 112,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 108,
+        "zcc": 2
+      },
+      "from": "exile"
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "precombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "beginningOfCombat",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "beginningOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareAttackers",
+      "active": 0
+    },
+    {
+      "kind": "tapped",
+      "object": {
+        "id": 21,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "attackersDeclared",
+      "player": 0,
+      "attackers": [
+        {
+          "id": 21,
+          "zcc": 3
+        }
+      ]
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareAttackers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "declareBlockers",
+      "active": 0
+    },
+    {
+      "kind": "blockersDeclared",
+      "player": 1,
+      "blockers": [
+        {
+          "id": 59,
+          "zcc": 5
+        }
+      ]
+    },
+    {
+      "kind": "becameBlocked",
+      "object": {
+        "id": 21,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "declareBlockers"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "combatDamage",
+      "active": 0
+    },
+    {
+      "kind": "objectDamaged",
+      "object": {
+        "id": 59,
+        "zcc": 5
+      },
+      "amount": 3,
+      "source": {
+        "id": 21,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "objectDamaged",
+      "object": {
+        "id": 21,
+        "zcc": 3
+      },
+      "amount": 1,
+      "source": {
+        "id": 59,
+        "zcc": 5
+      }
+    },
+    {
+      "kind": "destroyed",
+      "object": {
+        "id": 21,
+        "zcc": 3
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 21,
+        "zcc": 4
+      },
+      "from": "battlefield",
+      "to": "graveyard"
+    },
+    {
+      "kind": "died",
+      "object": {
+        "id": 21,
+        "zcc": 4
+      }
+    },
+    {
+      "kind": "destroyed",
+      "object": {
+        "id": 59,
+        "zcc": 5
+      }
+    },
+    {
+      "kind": "zoneChanged",
+      "object": {
+        "id": 59,
+        "zcc": 6
+      },
+      "from": "battlefield",
+      "to": "graveyard"
+    },
+    {
+      "kind": "died",
+      "object": {
+        "id": 59,
+        "zcc": 6
+      }
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 21,
+        "zcc": 4
+      },
+      "index": 1
+    },
+    {
+      "kind": "abilityTriggered",
+      "source": {
+        "id": 59,
+        "zcc": 6
+      },
+      "index": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 114,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "tokenCreated",
+      "object": {
+        "id": 115,
+        "zcc": 0
+      },
+      "controller": 1
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 114,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "resolved",
+      "object": {
+        "id": 113,
+        "zcc": 0
+      }
+    },
+    {
+      "kind": "ceasedToExist",
+      "object": {
+        "id": 113,
+        "zcc": 1
+      },
+      "from": "stack"
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "combatDamage"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endOfCombat",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endOfCombat"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "postcombatMain",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "postcombatMain"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "endStep",
+      "active": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 0
+    },
+    {
+      "kind": "priorityPassed",
+      "player": 1
+    },
+    {
+      "kind": "stepEnded",
+      "step": "endStep"
+    },
+    {
+      "kind": "stepBegan",
+      "step": "cleanup",
+      "active": 0
+    },
+    {
+      "kind": "stepEnded",
+      "step": "cleanup"
+    },
+    {
+      "kind": "gameEnded",
+      "result": {
+        "kind": "draw",
+        "reason": "turnLimit"
+      }
+    }
+  ],
+  "pilotLog": []
+}

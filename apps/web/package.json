@@ -8,11 +8,13 @@
     "build": "node scripts/sync-tokens.mjs --check && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test": "vitest run"
   },
   "dependencies": {
     "@mtg-lab/cards": "workspace:*",
     "@mtg-lab/deckbuilder": "workspace:*",
+    "@mtg-lab/engine-client": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.3.0",
     "lucide-react": "^1.46.0",
@@ -32,6 +34,7 @@
     "@types/react": "^19.2.9",
     "@types/react-dom": "^19.2.6",
     "tailwindcss": "^4.2.5",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }
