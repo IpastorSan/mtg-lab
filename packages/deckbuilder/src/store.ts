@@ -14,8 +14,18 @@ import { createDeck, slugify, type Deck, type DeckEntry } from './deck.js';
 export const BUILT_DIR = 'data/decks/built';
 
 export interface StoreOptions {
-  /** The repository root. Defaults to the one this package is in. */
+  /** The repository root. Defaults to `MTG_LAB_DECKS_ROOT`, then the one this package is in. */
   readonly root?: string;
+}
+
+/**
+ * The root decks are stored under: the one given, else `MTG_LAB_DECKS_ROOT` —
+ * which moves every front end's decks at once, so a scripted run can write
+ * somewhere it throws away — else this checkout.
+ */
+function rootOf(options: StoreOptions): string {
+  const fromEnv = process.env['MTG_LAB_DECKS_ROOT'];
+  return options.root ?? (fromEnv === undefined || fromEnv === '' ? repoRoot() : fromEnv);
 }
 
 export interface SaveOptions extends StoreOptions {
@@ -42,12 +52,12 @@ function deckPath(slug: string, root: string, extension = 'json'): string {
  * @throws if the slug is not a plain file name
  */
 export function deckFile(slug: string, options: StoreOptions = {}): string {
-  return deckPath(slug, options.root ?? repoRoot());
+  return deckPath(slug, rootOf(options));
 }
 
 /** Write a deck under its slug, stamping `updatedAt`, and return what was written. */
 export function saveDeck(deck: Deck, options: SaveOptions = {}): Deck {
-  const path = deckPath(deck.slug, options.root ?? repoRoot());
+  const path = deckPath(deck.slug, rootOf(options));
   const saved: Deck = { ...deck, updatedAt: (options.now ?? new Date()).toISOString() };
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, `${JSON.stringify(saved, null, 2)}\n`);
@@ -60,7 +70,7 @@ export function saveDeck(deck: Deck, options: SaveOptions = {}): Deck {
  * an export, rewritten whenever the deck is exported again.
  */
 export function saveArenaText(deck: Deck, text: string, options: StoreOptions = {}): string {
-  const path = deckPath(deck.slug, options.root ?? repoRoot(), 'txt');
+  const path = deckPath(deck.slug, rootOf(options), 'txt');
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, text);
   return path;
@@ -72,7 +82,7 @@ export function saveArenaText(deck: Deck, text: string, options: StoreOptions = 
  * @throws if there is no deck under that slug, or the file is not a deck
  */
 export function loadDeck(slug: string, options: StoreOptions = {}): Deck {
-  const path = deckPath(slug, options.root ?? repoRoot());
+  const path = deckPath(slug, rootOf(options));
   const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (!isDeck(parsed)) throw new Error(`${path} is not a deck`);
   return parsed;
@@ -85,7 +95,7 @@ export function loadDeck(slug: string, options: StoreOptions = {}): Deck {
  * @throws if there is no deck under that slug
  */
 export function deleteDeck(slug: string, options: StoreOptions = {}): void {
-  rmSync(deckPath(slug, options.root ?? repoRoot()));
+  rmSync(deckPath(slug, rootOf(options)));
 }
 
 /**
@@ -95,7 +105,7 @@ export function deleteDeck(slug: string, options: StoreOptions = {}): void {
  * @throws if the name has nothing a slug can be made of
  */
 export function unusedName(name: string, options: StoreOptions = {}): string {
-  const root = options.root ?? repoRoot();
+  const root = rootOf(options);
   for (let n = 1; ; n += 1) {
     const candidate = n === 1 ? name : `${name} ${String(n)}`;
     if (!existsSync(deckPath(slugify(candidate), root))) return candidate;
@@ -132,7 +142,7 @@ export function renameDeck(deck: Deck, name: string, options: SaveOptions = {}):
 export function listDeckSlugs(options: StoreOptions = {}): string[] {
   let files: string[];
   try {
-    files = readdirSync(join(options.root ?? repoRoot(), BUILT_DIR));
+    files = readdirSync(join(rootOf(options), BUILT_DIR));
   } catch {
     return [];
   }
@@ -144,7 +154,7 @@ export function listDeckSlugs(options: StoreOptions = {}): string[] {
 
 /** Every saved deck, by slug. */
 export function listDecks(options: StoreOptions = {}): Deck[] {
-  const root = options.root ?? repoRoot();
+  const root = rootOf(options);
   return listDeckSlugs({ root }).map((slug) => loadDeck(slug, { root }));
 }
 

@@ -12,8 +12,6 @@
  * It also brings the `deck-building` skill in `skills/` (the method, loaded
  * as `/skill:deck-building` or when the model reads it) and adds the tool
  * order and the card rules of `prompt.ts` to the system prompt of every run.
- * Decks are written under `MTG_LAB_DECKS_ROOT` when it is set, as the web app
- * writes them, and otherwise in the repository.
  *
  * Loaded by the repo's `.pi/extensions/deckbuilder.ts`, or `pi -e` on this
  * file. It imports the sibling packages through their builds, so
@@ -27,7 +25,7 @@ import { Text } from '@earendil-works/pi-tui';
 import { Type } from 'typebox';
 
 import { createDeck, type Deck } from '../src/deck.js';
-import { BUILT_DIR, listDeckSlugs, loadDeck, saveDeck, type StoreOptions } from '../src/store.js';
+import { BUILT_DIR, listDeckSlugs, loadDeck, saveDeck } from '../src/store.js';
 import {
   DECK_ENTRY,
   deckAdd,
@@ -77,14 +75,7 @@ function themed(theme: Theme): Paint {
   };
 }
 
-/** Where decks are written: `MTG_LAB_DECKS_ROOT`, as for the web app, or the repository. */
-function storeOptions(env: NodeJS.ProcessEnv = process.env): StoreOptions {
-  const root = env['MTG_LAB_DECKS_ROOT'];
-  return root === undefined || root === '' ? {} : { root };
-}
-
 export default function deckbuilder(pi: ExtensionAPI): void {
-  const store = storeOptions();
   let deck: Deck | null = null;
   let tools: ToolContext | null = null;
   const toolNames: string[] = [];
@@ -278,7 +269,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     executionMode: 'sequential',
     execute(_id, params, _signal, _onUpdate, ctx) {
       return run(ctx.cwd, (tools) => {
-        const done = deckExport(tools, deck, params, store);
+        const done = deckExport(tools, deck, params);
         commit(done.deck);
         return done.output;
       });
@@ -335,7 +326,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
         }
         case 'load': {
           if (arg === '') return say('Usage: /deck load <slug>');
-          const loaded = loadDeck(arg, store);
+          const loaded = loadDeck(arg);
           commit(loaded);
           return show(loaded);
         }
@@ -343,7 +334,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
           return deck === null ? say('No deck is open: /deck new <name>') : show(deck);
         case 'save': {
           if (deck === null) return say('No deck is open: /deck new <name>');
-          const saved = saveDeck(deck, store);
+          const saved = saveDeck(deck);
           commit(saved);
           return say(`Saved "${saved.name}" to ${BUILT_DIR}/${saved.slug}.json.`);
         }
@@ -364,7 +355,7 @@ export default function deckbuilder(pi: ExtensionAPI): void {
         return items.length > 0 ? items.map((name) => ({ value: name, label: name })) : null;
       }
       if (sub !== 'load') return null;
-      return listDeckSlugs(store)
+      return listDeckSlugs()
         .filter((slug) => slug.startsWith(rest.join(' ')))
         .map((slug) => ({ value: `load ${slug}`, label: slug }));
     },

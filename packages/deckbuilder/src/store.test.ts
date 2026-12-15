@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { addCard, createDeck } from './deck.js';
 import { ref } from './fixtures.js';
@@ -12,6 +12,7 @@ import {
   deckFile,
   deleteDeck,
   isDeckSlug,
+  listDeckSlugs,
   listDecks,
   loadDeck,
   renameDeck,
@@ -39,6 +40,22 @@ describe('the deck store', () => {
     expect(saved.updatedAt).toBe('2026-12-15T00:00:00.000Z');
     expect(saved.createdAt).toBe('2026-01-01T00:00:00.000Z');
     expect(loadDeck('burn', { root })).toEqual(saved);
+  });
+
+  it('stores under MTG_LAB_DECKS_ROOT when no root is given, and a given root wins', () => {
+    const fromEnv = tempRoot();
+    const given = tempRoot();
+    vi.stubEnv('MTG_LAB_DECKS_ROOT', fromEnv);
+    try {
+      saveDeck(createDeck('Burn'));
+      saveDeck(createDeck('Sligh'), { root: given });
+
+      expect(listDeckSlugs()).toEqual(['burn']);
+      expect(listDeckSlugs({ root: given })).toEqual(['sligh']);
+      expect(deckFile('burn')).toBe(join(fromEnv, BUILT_DIR, 'burn.json'));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('lists every saved deck by slug, and nothing when there is no directory', () => {
