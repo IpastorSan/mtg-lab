@@ -115,6 +115,12 @@ function ManaValueRange({
   );
 }
 
+/** `removal-creature` → `Removal creature`: a tag slug, read aloud. */
+function roleLabel(role: string): string {
+  const words = role.replaceAll('-', ' ');
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
 /** A facet list, as something to look a count up in. */
 function countsOf(facets: readonly { value: string; cards: number }[]): Map<string, number> {
   return new Map(facets.map((facet) => [facet.value, facet.cards]));
@@ -258,6 +264,27 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
             ))}
           </div>
         </Section>
+
+        {/* Only once `cards tag` has run: a section of options that all match
+            nothing would be a filter that silently empties the grid. */}
+        {facets.roles.length > 0 && (
+          <Section title="Role">
+            <div className="space-y-1.5">
+              {facets.roles.map((role) => (
+                <CheckboxRow
+                  key={role.value}
+                  id={`role-${role.value}`}
+                  label={roleLabel(role.value)}
+                  count={role.cards}
+                  checked={params.roles.includes(role.value)}
+                  onCheckedChange={() => {
+                    update({ roles: toggle(params.roles, role.value) });
+                  }}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
 
         <Section title="Pool">
           <div className="space-y-1.5">

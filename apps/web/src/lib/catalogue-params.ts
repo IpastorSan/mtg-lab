@@ -77,6 +77,8 @@ export interface CatalogueParams {
   readonly manaValueMax: number | null;
   readonly types: readonly CardType[];
   readonly rarities: readonly CardRarity[];
+  /** Role tags from `cards tag` (`removal-creature`…); a card needs any one of them. */
+  readonly roles: readonly string[];
   readonly ownedOnly: boolean;
   readonly standardOnly: boolean;
   readonly simulatableOnly: boolean;
@@ -107,6 +109,7 @@ export const DEFAULT_PARAMS: CatalogueParams = {
   manaValueMax: null,
   types: [],
   rarities: [],
+  roles: [],
   ownedOnly: false,
   // Standard is the pool this whole project is about; the switch is there to be
   // turned off, not to be found.
@@ -140,6 +143,11 @@ function parseRange(value: string): { min: number | null; max: number | null } {
   return { min: bound(rawMin), max: bound(rawMax) };
 }
 
+/** Role tags are slugs; anything else in `?roles=` was not written by this app. */
+function parseRoles(value: string): string[] {
+  return [...new Set(value.split(','))].filter((role) => /^[a-z0-9-]+$/.test(role));
+}
+
 function parseFlag(value: string | null, fallback: boolean): boolean {
   if (value === null) return fallback;
   return value !== '0' && value !== 'false';
@@ -168,6 +176,7 @@ export function parseCatalogueParams(search: ReadableSearchParams): CataloguePar
     manaValueMax: range.max,
     types: parseList(search.get('types') ?? '', CARD_TYPES),
     rarities: parseList(search.get('rarity') ?? '', CARD_RARITIES),
+    roles: parseRoles(search.get('roles') ?? ''),
     ownedOnly: parseFlag(search.get('owned'), false),
     standardOnly: parseFlag(search.get('standard'), DEFAULT_PARAMS.standardOnly),
     simulatableOnly: parseFlag(search.get('sim'), false),
@@ -203,6 +212,7 @@ export function toSearchParams(params: CatalogueParams): URLSearchParams {
   }
   if (params.types.length > 0) search.set('types', params.types.join(','));
   if (params.rarities.length > 0) search.set('rarity', params.rarities.join(','));
+  if (params.roles.length > 0) search.set('roles', params.roles.join(','));
   if (params.ownedOnly) search.set('owned', '1');
   if (!params.standardOnly) search.set('standard', '0');
   if (params.simulatableOnly) search.set('sim', '1');
@@ -269,6 +279,7 @@ export function isFiltered(params: CatalogueParams): boolean {
     params.colors.length > 0 ||
     params.types.length > 0 ||
     params.rarities.length > 0 ||
+    params.roles.length > 0 ||
     params.manaValueMin !== null ||
     params.manaValueMax !== null ||
     params.ownedOnly ||
@@ -286,6 +297,7 @@ export function toCardFilter(params: CatalogueParams, simulatable: readonly stri
     ...(params.manaValueMax !== null ? { manaValueMax: params.manaValueMax } : {}),
     types: params.types,
     rarities: params.rarities,
+    ...(params.roles.length > 0 ? { tags: params.roles } : {}),
     ownedOnly: params.ownedOnly,
     standardOnly: params.standardOnly,
     ...(params.simulatableOnly ? { oracleIds: simulatable } : {}),
@@ -309,6 +321,7 @@ export function toSearchFilter(
     ...(params.manaValueMax !== null ? { maxManaValue: params.manaValueMax } : {}),
     types: params.types,
     rarity: params.rarities,
+    ...(params.roles.length > 0 ? { roles: params.roles } : {}),
     ownedOnly: params.ownedOnly,
     legalStandard: params.standardOnly,
     excludeUb: false,
