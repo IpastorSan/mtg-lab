@@ -7,6 +7,7 @@ import { writePool } from './build.js';
 import type { PoolCard, PoolPrinting } from './build.js';
 import {
   cardFaces,
+  cardsByNamePrefix,
   facetCounts,
   getCard,
   listCardFacts,
@@ -244,6 +245,26 @@ describe('toFtsQuery', () => {
 
   it('is empty when there is nothing to search for', () => {
     expect(toFtsQuery('  ,. ')).toBe('');
+  });
+});
+
+describe('cardsByNamePrefix', () => {
+  const byPrefix = (text: string) =>
+    cardsByNamePrefix(db, text, 5).map((id) => POOL.find((c) => c.oracleId === id)?.name);
+
+  it('matches names by word prefix, legal cards first', () => {
+    expect(byPrefix('mirror-br')).toEqual([fable.name]);
+    expect(byPrefix('m')).toEqual(['Murder', fable.name]);
+  });
+
+  it('finds a card that is not Standard-legal too', () => {
+    expect(byPrefix('a')).toEqual(['Ancient Relic']);
+    expect(byPrefix('relic')).toEqual(['Ancient Relic']);
+  });
+
+  it('matches names only, not rules text', () => {
+    expect(byPrefix('destroy')).toEqual([]);
+    expect(byPrefix(' ')).toEqual([]);
   });
 });
 

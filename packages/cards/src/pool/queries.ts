@@ -388,6 +388,25 @@ export function listCards(db: DatabaseSync, options: ListCardsOptions = {}): Car
 }
 
 /**
+ * Cards whose name has words starting with the typed ones, for resolving a name
+ * typed from memory: Standard-legal first, Universes Beyond last, then the
+ * shortest name, which has the least left untyped. Oracle ids, best first.
+ */
+export function cardsByNamePrefix(db: DatabaseSync, text: string, limit: number): string[] {
+  const match = toFtsQuery(text);
+  if (match === '') return [];
+  return db
+    .prepare(
+      `SELECT c.oracle_id FROM cards_fts JOIN cards c ON c.rowid = cards_fts.rowid
+       WHERE cards_fts MATCH ?
+       ORDER BY c.legal_standard DESC, c.is_ub, length(c.name), c.name
+       LIMIT ?`,
+    )
+    .all(`name : (${match})`, limit)
+    .map((row) => str(row, 'oracle_id'));
+}
+
+/**
  * The summaries of the given cards, keyed by oracle id, for a caller that has
  * already decided which cards and in what order — search ranks ids first and
  * reads the rows only for the ones it returns. Unknown ids are left out.
