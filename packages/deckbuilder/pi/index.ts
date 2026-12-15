@@ -9,10 +9,17 @@
  * `deck` custom entry after every change and restores the last one on
  * `session_start`, so a reloaded or resumed session carries on where it was.
  *
+ * It also brings the `deck-building` skill in `skills/` (the method, loaded
+ * as `/skill:deck-building` or when the model reads it) and adds the tool
+ * order and the card rules of `prompt.ts` to the system prompt of every run.
+ *
  * Loaded by the repo's `.pi/extensions/deckbuilder.ts`, or `pi -e` on this
  * file. It imports the sibling packages through their builds, so
  * `pnpm cards build` (which builds them) has to have run once.
  */
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import type { ExtensionAPI, ExtensionContext, Theme } from '@earendil-works/pi-coding-agent';
 import { Text } from '@earendil-works/pi-tui';
 import { Type } from 'typebox';
@@ -41,6 +48,10 @@ import {
   type ToolContext,
   type ToolOutput,
 } from '../src/tools/index.js';
+import { DECKBUILDER_PROMPT, PROMPT_SECTION } from './prompt.js';
+
+/** The extension's own skills, `deck-building` among them. */
+const SKILLS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'skills');
 
 /** The custom message `/deck` answers with; its details are a `DeckView` when it shows one. */
 const DECK_MESSAGE = 'deck-view';
@@ -104,6 +115,11 @@ export default function deckbuilder(pi: ExtensionAPI): void {
     cwd: string,
     body: (tools: ToolContext) => ToolOutput<D> | Promise<ToolOutput<D>>,
   ) => toResult(await guarded(() => body(open(cwd))));
+
+  pi.on('resources_discover', () => ({ skillPaths: [SKILLS_DIR] }));
+  pi.on('before_agent_start', (event) => {
+    event.systemPromptOptions.sections[PROMPT_SECTION] = DECKBUILDER_PROMPT;
+  });
 
   pi.on('session_shutdown', () => {
     tools?.db.close();
