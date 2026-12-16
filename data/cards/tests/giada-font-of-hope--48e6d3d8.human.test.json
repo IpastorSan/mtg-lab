@@ -1,0 +1,53 @@
+{
+  "name": "Giada, Font of Hope's mana pays for an Angel spell",
+  "card": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "7de464e3-fae3-44cc-8233-776fc727c00a",
+            "label": "angel"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02",
+            "label": "giada"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          },
+          {
+            "card": "bc71ebf6-2056-41f7-be35-b2e5c34afa99"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "angel"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "angel",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "tapped",
+      "card": "giada",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

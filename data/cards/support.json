@@ -196,10 +196,7 @@
   },
   "48e6d3d8-2f27-4017-acdd-40bce8cdbc02": {
     "name": "Giada, Font of Hope",
-    "status": "partial",
-    "reasons": [
-      "{T}: Add {W}. Spend this mana only to cast an Angel spell.: addMana has no spending restriction"
-    ]
+    "status": "supported"
   },
   "499d76c1-97ff-4006-922c-be1684a7754c": {
     "name": "Claws Out",

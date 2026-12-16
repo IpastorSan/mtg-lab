@@ -68,35 +68,35 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "activated",
       "text": "{T}: Add {W}. Spend this mana only to cast an Angel spell.",
-      "reason": "addMana has no spending restriction",
-      "proposal": {
-        "name": "addMana.spendOnly",
-        "description": "A restriction on mana an ability adds: it may only be spent on spells matching a selector.",
-        "exampleParams": {
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "effects": [
+        {
           "kind": "addMana",
-          "mana": "{W}",
           "player": {
             "kind": "controller"
           },
+          "mana": "{W}",
           "spendOnly": {
             "subtypes": [
               "Angel"
             ]
           }
         }
-      }
+      ],
+      "isManaAbility": true
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "{T}: Add {W}. Spend this mana only to cast an Angel spell.: addMana has no spending restriction"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-1fad4d2f",
     "schemaVersion": 2,
     "sourceHash": "3ffa4592a7761e36379c4a6ee2bd78d00a813f59a4d11d764b1eb3785d4e94e0"
   }
