@@ -21,13 +21,50 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "activated",
       "text": "{T}: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control.",
-      "reason": "No token-copy effect, no 'put into a graveyard this turn' selector field.",
-      "proposal": {
-        "name": "createTokenCopy",
-        "description": "Create a token that is a copy of an object (card or permanent), with optional added types/subtypes; plus an ObjectSelector field `putIntoGraveyardThisTurn`.",
-        "exampleParams": {
+      "costs": [
+        {
+          "kind": "tap"
+        }
+      ],
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "zone": "graveyard",
+            "types": [
+              "creature"
+            ],
+            "putIntoGraveyardThisTurn": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "forEach",
+          "selector": {
+            "controller": {
+              "kind": "you"
+            },
+            "token": true,
+            "subtypes": [
+              "Nightmare"
+            ]
+          },
+          "bind": "n",
+          "effects": [
+            {
+              "kind": "exile",
+              "target": {
+                "kind": "var",
+                "name": "n"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "createTokenCopy",
           "of": {
             "kind": "target",
             "index": 0
@@ -37,22 +74,23 @@
           },
           "addSubtypes": [
             "Nightmare"
-          ],
-          "selectorField": {
-            "putIntoGraveyardThisTurn": true
+          ]
+        },
+        {
+          "kind": "exile",
+          "target": {
+            "kind": "target",
+            "index": 0
           }
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "{T}: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control.: No token-copy effect, no 'put into a graveyard this turn' selector field."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-fd39eb29",
     "schemaVersion": 2,
     "sourceHash": "75d9ba5c6117b00c05a422ebfef27cb4868e790c1eb4f7c587e502d2c7bec561"
   }

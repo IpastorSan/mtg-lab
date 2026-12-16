@@ -329,10 +329,7 @@
   },
   "68cc5065-0514-4adf-885f-da554e1db00a": {
     "name": "Abyssal Harvester",
-    "status": "partial",
-    "reasons": [
-      "{T}: Exile target creature card from a graveyard that was put there this turn. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control.: No token-copy effect, no 'put into a graveyard this turn' selector field."
-    ]
+    "status": "supported"
   },
   "697c851d-8475-479e-8783-cebdbe9a892d": {
     "name": "Molten Ravager",

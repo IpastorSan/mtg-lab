@@ -1,0 +1,73 @@
+{
+  "name": "Abyssal Harvester copies a creature card that died this turn as a token",
+  "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d",
+            "label": "shock"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "68cc5065-0514-4adf-885f-da554e1db00a",
+            "label": "harvester"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "lions"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "shock",
+      "targets": ["lions"]
+    },
+    {
+      "kind": "resolveStack"
+    },
+    {
+      "kind": "activate",
+      "card": "harvester",
+      "ability": 0,
+      "targets": ["lions"]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "lions",
+      "zone": "exile"
+    },
+    {
+      "kind": "tokens",
+      "player": 0,
+      "token": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+      "count": 1
+    },
+    {
+      "kind": "tapped",
+      "card": "harvester",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

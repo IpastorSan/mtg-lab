@@ -8,6 +8,5 @@ be played.
 
 | Waiting | Cards | Gap | What it would do |
 | --- | --- | --- | --- |
-| 1 | 1 | `createTokenCopy` | Create a token that is a copy of an object (card or permanent), with optional added types/subtypes; plus an ObjectSelector field `putIntoGraveyardThisTurn`. |
 | 1 | 1 | `manaValueOf+createdTokens` | An Amount for the mana value of an object (here the triggering spell), and a binding for the tokens a createToken made so later effects can affect them. |
 | 1 | 1 | `separatePiles` | Look at the top N cards of a library; one player separates them into two piles (optionally one face down), another picks a pile; the picked pile and the other each go to a zone. |
