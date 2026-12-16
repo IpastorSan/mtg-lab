@@ -198,11 +198,12 @@ every shipped file with its size, slice widths, ledger label and alt text.
 | --- | --- |
 | **Budget cap** | **$30.00** on the ledger (`MAX_SPEND_USD`); **$12** of measured OpenRouter spend for the first OpenRouter round, **$8** for the second |
 | Ledger total before MTG-59 | $3.83 (MTG-38 art $1.10, concept frames $2.73) |
-| **Spent by MTG-59** | **$5.10**, all on OpenRouter, 36 images at $0.14–0.15 each |
+| **Spent by MTG-59** | **$5.39**, all on OpenRouter, 38 images at $0.14–0.15 each |
 | Round 1 (frames, five portraits) | $2.69 measured: key `usage` $3.2504 → $5.9411 |
 | Round 2 (two portraits, emblems, crests, seal) | $2.41 measured: key `usage` $5.9411 → $8.3548 (read again after the ~30 s lag; the first read said $7.93) |
-| **Ledger total** | **$8.93** |
-| Measured vs ledger | the same to the cent in both rounds: the settle records carry each response's `usage.cost` |
+| Round 3 (Wondrous Wizardry repainted) | $0.28 measured: key `usage` $8.3548 → $8.6394, cap $1 |
+| **Ledger total** | **$9.22** |
+| Measured vs ledger | the same to the cent in every round: the settle records carry each response's `usage.cost` |
 
 **fal** was locked before the first call (`403 User is locked. Reason: Exhausted balance`):
 nothing billed, nothing on the ledger. Generation moved to the same model on OpenRouter,
@@ -223,12 +224,12 @@ first variant.
 | Frames | `frame-<hero\|panel>-<land>.webp` × 10 | Nano Banana Pro on OpenRouter, keyed, mirrored | $1.97 (14 images) |
 | Portraits | `portrait-<random\|clef\|policy\|selfplay\|llm>.webp` | the same, keyed off green | $0.72 (5 images) |
 | Portraits | `portrait-greedy`, `portrait-advisor` | the same | $0.29 (2 images) |
-| Emblems | `emblem-<starter>.webp` × 10, 128 px | the same, on the dark ground | $1.42 (10 images) |
+| Emblems | `emblem-<starter>.webp` × 10, 128 px | the same, dark ground cut out locally | $1.42 (10 images) + $0.28 (two repaints) |
 | Crests and seal | `crest-<bronze\|silver\|gold\|mythic>.webp`, `seal.webp`, 96 px | the same, keyed off green | $0.71 (5 images) |
 
 The 1280 backdrops weigh 70–112 KB as WebP and 56–78 KB as AVIF, well inside the 250 KB route
 budget; the script refuses to write a manifest with a 1280 backdrop over it. Frames are 15–46 KB,
-portraits 19–29 KB, emblems 1–3 KB, crests and the seal 4–6 KB.
+portraits 19–29 KB, emblems 6–12 KB (transparent), crests and the seal 4–6 KB.
 
 Picks: every frame and portrait is the variant named in `PICKS` in the script — v1 except
 `frame-panel-plains` (v2), `frame-panel-island` (v2) and `frame-panel-forest` (v2).
@@ -250,7 +251,12 @@ robe has crescent moons, neither a sign for a colour), no logo or Wizards mark, 
 watermark (the backdrops checked at full size in the corner where the model signs), no lettering
 (the Scholar's and the Apprentice's books are blank), no franchise character.
 
-Round 2 had no rejects. The judgement calls: the Deckwright's fanned cards are blank parchment
+Round 2's only reject came later, in review on main: `emblem-wondrous-wizardry-v1`, a young
+dark-haired wizard in robes throwing lightning between flying books, read as a famous boy wizard,
+and § 0 bars recognisable characters. Round 3 repainted it as an object scene: `-v2` was an
+astrolabe among open books, but the astrolabe's rim carried letter-like glyphs and the pages
+scribbled lines of pseudo-text, so it was rejected too; `-v3` (rings engraved with plain lines,
+pages blank) ships. Round 2's other judgement calls: the Deckwright's fanned cards are blank parchment
 with no frame or markings; Arcane Aerialists has a small moon in its night sky, a scene and not
 a sign for a colour; Morbid Machinations has fungus and leaves where the Black–Green theme might
 have drawn a skull; Vampiric Hunger's noble is the generic folkloric vampire, not a named

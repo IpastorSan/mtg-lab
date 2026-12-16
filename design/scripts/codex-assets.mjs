@@ -226,8 +226,10 @@ const STARTERS = {
   'wondrous-wizardry': {
     name: 'Wondrous Wizardry',
     desc:
-      'a young wizard in a star-flecked blue coat conjuring crackling arcs of blue and orange ' +
-      'lightning between two floating open spellbooks with blank pages',
+      'no figure at all: an ornate brass and silver astrolabe seen at an angle, its rings plain ' +
+      'and engraved only with fine lines, no glyphs or numerals on it, three open spellbooks with ' +
+      'perfectly blank empty pages floating around it, ribbons of swirling arcane light in blue ' +
+      'and silver looping between them, motes of light',
   },
   'vampiric-hunger': {
     name: 'Vampiric Hunger',
@@ -395,7 +397,7 @@ const PICKS = {
   'emblem-might-of-the-legion': 'v1',
   'emblem-cat-attack': 'v1',
   'emblem-path-of-power': 'v1',
-  'emblem-wondrous-wizardry': 'v1',
+  'emblem-wondrous-wizardry': 'v3',
   'emblem-vampiric-hunger': 'v1',
   'emblem-learn-from-the-land': 'v1',
   'crest-bronze': 'v1',
@@ -679,6 +681,54 @@ function sliceOf({ buffer, width: w, height: h }) {
  * within `tolerance` of the ground colour (the border's median) goes transparent, with a one-pixel
  * feather on the boundary.
  */
+/**
+ * Cut a soft painted vignette out of the flat dark ground it dissolves into. The ground is the
+ * border's median colour; a flood fill from the border takes every connected pixel near it, and
+ * inside that region alpha ramps with the distance from the ground, so the dissolving edge stays a
+ * soft fade. Dark parts of the subject that the fill does not reach stay opaque.
+ */
+async function cutGround(path, { reach = 50, soft = [18, 50] } = {}) {
+  const { data, info } = await sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const n = w * h;
+  const border = [];
+  for (let x = 0; x < w; x += 1) border.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y += 1) border.push(y * w, y * w + w - 1);
+  const ground = [0, 1, 2].map((c) => {
+    const v = border.map((i) => data[i * 3 + c]).sort((a, b) => a - b);
+    return v[v.length >> 1];
+  });
+  const dist = (i) =>
+    Math.hypot(data[i * 3] - ground[0], data[i * 3 + 1] - ground[1], data[i * 3 + 2] - ground[2]);
+  const region = new Uint8Array(n);
+  const stack = border.filter((i) => dist(i) < reach);
+  for (const i of stack) region[i] = 1;
+  while (stack.length > 0) {
+    const i = stack.pop();
+    const x = i % w;
+    for (const j of [i - w, i + w, x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1]) {
+      if (j >= 0 && j < n && !region[j] && dist(j) < reach) {
+        region[j] = 1;
+        stack.push(j);
+      }
+    }
+  }
+  const out = Buffer.alloc(n * 4);
+  for (let i = 0; i < n; i += 1) {
+    data.copy(out, i * 4, i * 3, i * 3 + 3);
+    const a = region[i] ? Math.max(0, Math.min(1, (dist(i) - soft[0]) / (soft[1] - soft[0]))) : 1;
+    // Un-mix the ground from a half-faded pixel, so the fade has no charcoal halo.
+    if (a > 0 && a < 1) {
+      for (let c = 0; c < 3; c += 1) {
+        const v = (data[i * 3 + c] - ground[c] * (1 - a)) / a;
+        out[i * 4 + c] = Math.max(0, Math.min(255, Math.round(v)));
+      }
+    }
+    out[i * 4 + 3] = Math.round(a * 255);
+  }
+  return sharp(out, { raw: { width: w, height: h, channels: 4 } });
+}
+
 async function cutFlat(img, tolerance = 34) {
   const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;
@@ -867,7 +917,11 @@ async function processAll() {
     const file = `${a.id}.webp`;
     // The Arena's campaign draws all ten on one route, inside its 400 KB of art: 128 px is 2x the
     // 4rem boss emblem (`.emblem` in components/arena/arena.css).
-    await webp(sharp(`${CAND}${a.id}-${v}.png`).resize(128, 128), 80).toFile(`${OUT}${file}`);
+    // The painted charcoal ground is cut out so the vignette sits in the medallion, not as a
+    // dark square inside it.
+    const cut = await (await cutGround(`${CAND}${a.id}-${v}.png`)).png().toBuffer();
+    // Alpha is most of the weight at this size; a soft painted fade needs little alpha precision.
+    await sharp(cut).resize(128, 128).webp({ quality: 76, alphaQuality: 50, effort: 6 }).toFile(`${OUT}${file}`);
     add({
       id: a.id,
       kind: 'emblem',
@@ -875,6 +929,7 @@ async function processAll() {
       ...fileInfo(file),
       width: 128,
       height: 128,
+      transparent: true,
       label: `codex-${a.id}-${v}`,
       alt: a.alt,
     });

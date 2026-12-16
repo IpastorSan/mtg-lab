@@ -122,9 +122,15 @@ moonlight from the upper left and a warm rim light, keyed off green. 288×384 tr
 
 **Emblems** — one per Standard-tier starter (`data/decks/starters/README.md`), the deck's theme as
 a painted vignette that dissolves into flat dark charcoal: no border, ring, medallion, banner or
-coat of arms, and no Wizards card art or character. 128×128 on the dark ground, twice the 4rem
-boss emblem; the campaign draws all ten on one route, so they stay small (about 25 KB together). Subjects are in `STARTERS`; the two traps are Black and Green themes,
-which must not fall back on a skull or a lone tree.
+coat of arms, and no Wizards card art or character. `process` cuts the charcoal ground out
+(`cutGround`: a flood fill from the border over near-ground pixels, alpha ramping with the distance
+from the ground and the ground un-mixed from the fade, so the dissolve stays soft and dark parts of
+the subject the fill cannot reach stay opaque), and the vignette sits in the Arena's octagonal
+medallion rather than as a dark square inside it. 128×128 transparent, twice the 4rem boss emblem;
+the campaign draws all ten on one route, so they stay small (about 54 KB together, alpha at quality
+50). Subjects are in `STARTERS`. The traps: Black and Green themes must not fall back on a skull or
+a lone tree, and a theme with an obvious famous figure (a young wizard with lightning) gets an
+object scene instead, which is why Wondrous Wizardry is an astrolabe among blank spellbooks.
 
 **Crests and seal** — rank crests built around a tall kite-cut gem (a cut no sigil uses) with
 swept wings and a laurel: bronze with smoky quartz, silver with a diamond, gold with citrine,
