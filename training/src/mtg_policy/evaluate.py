@@ -6,7 +6,8 @@
 One `mtg-engine run-match --deck-b starters` per starter, each starter in turn as
 `--deck-a`, so every ordered pair of the ten is played `--games` times with the
 seats alternating. Prints the win rate of `--pilot` over all of them and the
-games per second the engine reported; `--out` keeps the run directories.
+games per second the engine reported; `--out` keeps the run directories, and
+`--game-files` writes the replayable game files `pnpm arena verify` reads.
 """
 
 from __future__ import annotations
@@ -43,6 +44,7 @@ def main() -> None:
     parser.add_argument("--engine", type=Path, default=Path("target/release/mtg-engine"))
     parser.add_argument("--cards", type=Path, default=Path("data/cards/compiled"))
     parser.add_argument("--out", type=Path, help="keep the run directories here")
+    parser.add_argument("--game-files", action="store_true", help="also write game-<i>.json")
     args = parser.parse_args()
 
     out = args.out or Path(tempfile.mkdtemp(prefix="mtg-evaluate-"))
@@ -60,6 +62,8 @@ def main() -> None:
         ]  # fmt: skip
         if args.policy:
             command += ["--policy", str(args.policy)]
+        if not args.game_files:
+            command.append("--summary-only")
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
         for summary_path in sorted((out / deck.stem).glob("*/summary.json")):
             summary = json.loads(summary_path.read_text())
