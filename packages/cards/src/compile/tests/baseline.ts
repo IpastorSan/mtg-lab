@@ -480,13 +480,18 @@ function activatedScenario(
     expect.unshift({ kind: 'tapped', card: CARD, tapped: true });
   }
 
+  // An ability that works only from the graveyard ("return this card from your graveyard") is
+  // activated with the card there; the battlefield is the default and the usual case.
+  const zones = ability.zones ?? [];
+  const fromGraveyard = zones.includes('graveyard') && !zones.includes('battlefield');
+  const source = placement(card.key, CARD);
   return {
     name: assuming(`${card.name} pays for its ${ordinal(index)} ability and resolves`, answers),
     card: card.key,
     setup: setupOf(
-      {
-        battlefield: [placement(card.key, CARD), ...lands, ...candidates(board, MINE)],
-      },
+      fromGraveyard
+        ? { graveyard: [source], battlefield: [...lands, ...candidates(board, MINE)] }
+        : { battlefield: [source, ...lands, ...candidates(board, MINE)] },
       seatOne(board),
     ),
     steps: [
