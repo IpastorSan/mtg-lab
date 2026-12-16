@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { CardTileLink } from '@/components/catalogue/card-tile-link';
 import { HitRanksLine } from '@/components/catalogue/hit-ranks';
 import { ManaCost } from '@/components/catalogue/mana-cost';
+import { RarityGem } from '@/components/catalogue/rarity-gem';
 import { InDeckCount } from '@/components/deck/deck-card-controls';
 import {
   Card,
@@ -86,7 +87,11 @@ export function CardTile({
         )
       }
     >
-      <Card data-card-pane="text" interactive className="identity-wash h-full art:hidden">
+      <Card
+        data-card-pane="text"
+        interactive
+        className="identity-wash inventory-slot h-full art:hidden"
+      >
         <CardHeader>
           <div className="flex items-start justify-between gap-2">
             <CardTitle>{card.name}</CardTitle>
@@ -104,10 +109,14 @@ export function CardTile({
         )}
 
         {/* The two things the printed card cannot tell you: what it costs to
-            make one, and whether you already have it. */}
-        <CardFooter>
-          <span className="capitalize">{card.rarityBest} wildcard</span>
-          {card.owned > 0 && <span className="text-foreground">{card.owned} owned</span>}
+            make one — its tier, as an inventory marks one, with a small stone
+            beside the words — and how many you already have, as a stack count. */}
+        <CardFooter className="flex-wrap items-center">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <RarityGem rarity={card.rarityBest} />
+            <span className="capitalize">{card.rarityBest} wildcard</span>
+          </span>
+          {card.owned > 0 && <OwnedCount owned={card.owned} />}
           <InDeckCount oracleId={card.oracleId} />
         </CardFooter>
         {ranks !== undefined && (
@@ -142,14 +151,30 @@ export function CardTile({
             />
           )}
 
-          <figcaption className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm">{card.name}</span>
-            <InDeckCount oracleId={card.oracleId} />
-            <ManaCost cost={card.manaCost} className="shrink-0" />
+          <figcaption className="space-y-1">
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="truncate text-sm">{card.name}</span>
+              <ManaCost cost={card.manaCost} className="shrink-0" />
+            </span>
+            {/* Tier and stack under the caption, never on the picture. */}
+            <span className="flex items-center gap-2 text-xs">
+              <RarityGem rarity={card.rarityBest} label={`${card.rarityBest} wildcard`} />
+              {card.owned > 0 && <OwnedCount owned={card.owned} />}
+              <InDeckCount oracleId={card.oracleId} />
+            </span>
           </figcaption>
           {ranks !== undefined && <HitRanksLine ranks={ranks} />}
         </div>
       </figure>
     </CardTileLink>
+  );
+}
+
+/** Copies held, as an inventory prints a stack: a small plate with the number. */
+function OwnedCount({ owned }: { owned: number }) {
+  return (
+    <span className="stack-count font-data text-xs whitespace-nowrap" data-testid="owned-count">
+      {owned} owned
+    </span>
   );
 }

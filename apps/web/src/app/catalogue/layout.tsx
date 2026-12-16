@@ -1,10 +1,11 @@
+import { CodexScreen } from '@/components/codex/codex-panel';
 import { DeckPanel } from '@/components/deck/deck-panel';
 import { DeckProvider } from '@/components/deck/deck-provider';
 import { openDeckView } from '@/lib/decks';
 
 /**
- * The catalogue's frame: the filter rail, the grid and the deck panel in one
- * row, with the open deck shared by all three.
+ * The Codex's frame: the filter rail, the grid and the loadout in one row of
+ * framed panels over the land, with the open deck shared by all three.
  *
  * The panel lives here rather than in the page because a layout is not
  * re-rendered when only the query string changes — filtering, paging and
@@ -19,10 +20,13 @@ import { openDeckView } from '@/lib/decks';
 export default async function CatalogueLayout({ children }: LayoutProps<'/catalogue'>) {
   return (
     <DeckProvider view={await openDeckView()}>
-      <div className="flex flex-col gap-6 px-4 py-6 lg:flex-row">
+      {/* `.codex-open`: the rail, the grid and the loadout are framed panels of
+          their own, and the shell's hero frame steps back so the land shows
+          between them (`codex-inventory.css`). */}
+      <CodexScreen>
         {children}
         <DeckPanel />
-      </div>
+      </CodexScreen>
     </DeckProvider>
   );
 }

@@ -10,6 +10,9 @@
 /* The Codex materials: backdrop, frames, plaques, gems and the land picker. */
 @import './codex.css';
 
+/* The Codex, Loadout and Advisor screens: open panels, bookmarks, slots, dialogue. */
+@import './codex-inventory.css';
+
 /* Tailwind's own scale is replaced rather than extended: the brief's sizes,
    radii and tracking are the ones this UI is drawn to, so `text-sm` has to mean
    13px everywhere, including inside a shadcn class string nobody rewrote.

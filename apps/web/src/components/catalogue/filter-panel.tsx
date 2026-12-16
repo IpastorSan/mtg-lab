@@ -5,6 +5,7 @@ import { ChevronDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
+import { ColorSigil } from '@/components/codex/gem';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -27,11 +28,32 @@ interface FilterPanelProps {
   readonly simulatableCount: number;
 }
 
-/** A section head is a type-line rule with the section's name in the gap. */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * A section of the rail, headed by a bookmark tab sticking out of the panel's
+ * edge (`codex-inventory.css`). `active` is how many of its filters are on; a
+ * section with any carries the number and a set stone, so a glance down the
+ * bookmarks says where the pool has been narrowed.
+ */
+function Section({
+  title,
+  active = 0,
+  children,
+}: {
+  title: string;
+  active?: number;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="space-y-2">
-      <h3 className="typeline eyebrow">{title}</h3>
+    <section className="space-y-2.5">
+      <h3 className="plaque codex-bookmark" data-active={active > 0 ? '' : undefined}>
+        {title}
+        {active > 0 && (
+          <span className="codex-bookmark-count">
+            {active}
+            <span className="sr-only"> on</span>
+          </span>
+        )}
+      </h3>
       {children}
     </section>
   );
@@ -129,8 +151,8 @@ function countsOf(facets: readonly { value: string; cards: number }[]): Map<stri
 /**
  * Everything you can narrow the pool by, in one rail.
  *
- * Colour identity is the signature element at chip scale: a pill, an 18px chip
- * of pigment torn along the paper grain, the colour's **name**, and its count.
+ * Colour identity is a pill per colour: the colour's gem sigil (a torn chip of
+ * pigment for colourless, which has no gem), its **name**, and its count.
  * The name is not decoration — it is what makes the filter work for someone who
  * cannot separate cinnabar from bruised plum, and it is why pressing a pill can
  * safely mean "fill it with that pigment".
@@ -183,7 +205,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
       </div>
 
       <div className={cn('space-y-5 lg:block', open ? 'block' : 'hidden')}>
-        <Section title="Colour identity">
+        <Section title="Colour identity" active={params.colors.length}>
           <ToggleGroup
             type="multiple"
             variant="identity"
@@ -204,7 +226,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
                 style={pigmentVars(option.code)}
                 className="pl-1.5"
               >
-                <span aria-hidden className="identity-chip" />
+                <ColorSigil color={option.code} className="[--gem-size:1.15rem]" />
                 {option.label}
                 <span className="font-data text-[10px] opacity-75">
                   {(colorCounts.get(option.code) ?? 0).toLocaleString()}
@@ -214,7 +236,10 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
           </ToggleGroup>
         </Section>
 
-        <Section title="Mana value">
+        <Section
+          title="Mana value"
+          active={params.manaValueMin !== null || params.manaValueMax !== null ? 1 : 0}
+        >
           <ManaValueRange
             // Remounting on a URL change is how the thumbs follow Back, Clear and
             // a pasted link without an effect that copies props into state.
@@ -231,7 +256,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
           />
         </Section>
 
-        <Section title="Type">
+        <Section title="Type" active={params.types.length}>
           <div className="space-y-1.5">
             {TYPE_OPTIONS.filter((type) => (typeCounts.get(type) ?? 0) > 0).map((type) => (
               <CheckboxRow
@@ -248,7 +273,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
           </div>
         </Section>
 
-        <Section title="Wildcard rarity">
+        <Section title="Wildcard rarity" active={params.rarities.length}>
           <div className="space-y-1.5">
             {RARITY_OPTIONS.map((option) => (
               <CheckboxRow
@@ -268,7 +293,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
         {/* Only once `cards tag` has run: a section of options that all match
             nothing would be a filter that silently empties the grid. */}
         {facets.roles.length > 0 && (
-          <Section title="Role">
+          <Section title="Role" active={params.roles.length}>
             <div className="space-y-1.5">
               {facets.roles.map((role) => (
                 <CheckboxRow
@@ -286,7 +311,7 @@ export function FilterPanel({ facets, simulatableCount }: FilterPanelProps) {
           </Section>
         )}
 
-        <Section title="Pool">
+        <Section title="Pool" active={Number(params.ownedOnly) + Number(params.simulatableOnly)}>
           <div className="space-y-1.5">
             <CheckboxRow
               id="standard-only"

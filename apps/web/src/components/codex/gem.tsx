@@ -1,3 +1,5 @@
+import type { CardColor } from '@mtg-lab/cards/options';
+
 import type { GemColor } from '@/lib/codex/game';
 import { cn } from '@/lib/utils';
 
@@ -25,5 +27,18 @@ export function Gem({
       className={cn('gem', `gem-${color.toLowerCase()}`, className)}
       {...(label === undefined ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label })}
     />
+  );
+}
+
+/**
+ * Any card colour's mark beside its name: the gem sigil for the five colours,
+ * and for colourless, which has no gem, the torn chip of pigment. Decorative;
+ * the caller prints the name.
+ */
+export function ColorSigil({ color, className }: { color: CardColor; className?: string }) {
+  return color === 'C' ? (
+    <span aria-hidden className="identity-chip" />
+  ) : (
+    <Gem color={color} className={className} />
   );
 }

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { CardStatusBadges } from '@/components/catalogue/card-status-badges';
 import { ManaCost } from '@/components/catalogue/mana-cost';
 import { useCatalogueParams } from '@/components/catalogue/use-catalogue-params';
+import { ColorSigil } from '@/components/codex/gem';
 import { DeckCardControls } from '@/components/deck/deck-card-controls';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -56,7 +57,10 @@ export function CardDrawer({
     >
       <SheetContent
         side="right"
-        className="w-full gap-0 overflow-y-auto sm:max-w-md"
+        /* In a hero Frame: the land's border around the drawer, which floats
+           clear of the screen's edges where there is room. The frame is the
+           drawer's edge; the card image inside sits on the flat panel. */
+        className="frame frame-hero w-full gap-0 overflow-y-auto sm:max-w-md sm:data-[side=right]:inset-y-3 sm:data-[side=right]:right-3 sm:data-[side=right]:h-auto"
         data-testid="card-drawer"
       >
         {card !== null && (
@@ -70,13 +74,13 @@ export function CardDrawer({
             </SheetHeader>
 
             <div className="space-y-5 px-4 pb-8">
-              {/* The colour identity as pigment and as words. The words are the
-                  half that has to survive; the chips are the half that makes
+              {/* The colour identity as gem sigils and as words. The words are
+                  the half that has to survive; the gems are the half that makes
                   this look like the rest of the app. */}
               <div className="flex flex-wrap items-center gap-2">
                 {identity.map((color) => (
                   <Badge key={color} variant="identity" style={pigmentVars(color)}>
-                    <span aria-hidden className="identity-chip" />
+                    <ColorSigil color={color} className="[--gem-size:1rem]" />
                     {COLOR_LABELS[color]}
                   </Badge>
                 ))}

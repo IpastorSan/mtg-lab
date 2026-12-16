@@ -5,6 +5,7 @@ import { CardTile } from '@/components/catalogue/card-tile';
 import { EmptyResults } from '@/components/catalogue/empty-results';
 import { FilterPanel } from '@/components/catalogue/filter-panel';
 import { HitRanksDetail } from '@/components/catalogue/hit-ranks';
+import { CodexPanel, PanelTitle } from '@/components/codex/codex-panel';
 import { Pagination } from '@/components/catalogue/pagination';
 import { ResultsToolbar } from '@/components/catalogue/results-toolbar';
 import {
@@ -23,7 +24,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * The card pool, as a wall of cards.
+ * The card pool, as the Codex: an inventory of card tiles in a framed panel,
+ * the filter rail's sections as bookmarks along its own panel's edge.
  *
  * The grid is the page — filters sit in a rail beside it rather than above it,
  * so narrowing the pool never pushes the cards off the screen, and the page
@@ -79,11 +81,20 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
      layout's, so the panel keeps its state while the filters change. */
   return (
     <>
-      <aside className="order-1 lg:sticky lg:top-20 lg:h-fit lg:w-60 lg:shrink-0">
+      <CodexPanel
+        as="aside"
+        aria-label="Filters"
+        title={<PanelTitle>Index</PanelTitle>}
+        className="order-1 lg:sticky lg:top-24 lg:w-64 lg:shrink-0"
+      >
         <FilterPanel facets={facets} simulatableCount={simulatable.length} />
-      </aside>
+      </CodexPanel>
 
-      <main className="order-3 min-w-0 flex-1 space-y-4 lg:order-2">
+      <CodexPanel
+        as="main"
+        title={<PanelTitle as="h1">Codex</PanelTitle>}
+        className="order-3 min-w-0 flex-1 space-y-4 lg:order-2"
+      >
         <ResultsToolbar
           total={results?.total ?? 0}
           page={results?.page ?? 1}
@@ -115,7 +126,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
         )}
 
         {results !== null && <Pagination page={results.page} pageCount={results.pageCount} />}
-      </main>
+      </CodexPanel>
 
       <CardDrawer
         card={card}
