@@ -419,7 +419,7 @@ function playerLine(player: PlayerSummary, view: PlayerView): string {
       : `hand=${String(player.hand.count)}`;
   const parts = [`${player.name}: ${String(player.life)}hp`, hand, `lib=${String(player.library)}`];
   // Only in the viewer's own summary, and only while a static lets them see it.
-  if (player.libraryTop !== undefined) parts.push(`top=${player.libraryTop.name}`);
+  if (player.libraryTop != null) parts.push(`top=${player.libraryTop.name}`);
   if (player.poison > 0) parts.push(`poison=${String(player.poison)}`);
   if (player.hasLost) parts.push('(lost)');
 
