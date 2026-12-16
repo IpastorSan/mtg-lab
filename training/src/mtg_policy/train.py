@@ -74,18 +74,28 @@ def rows_of(offsets: np.ndarray, records: np.ndarray) -> np.ndarray:
 
 
 def batch(data: dict, records: np.ndarray, device: torch.device):
-    """The tensors for a set of record indices: states, options, segments, labels."""
+    """The tensors for a set of record indices: states, options, segments, labels, and the
+    option rows' indices into `data["options"]`."""
     offsets = data["offsets"]
-    rows = rows_of(offsets, records)
+    rows = torch.from_numpy(rows_of(offsets, records)).to(device)
     counts = offsets[records + 1] - offsets[records]
     segment = np.repeat(np.arange(len(records)), counts)
     chosen_row = np.concatenate([[0], np.cumsum(counts)[:-1]]) + data["chosen"][records]
     return (
         data["states"][torch.from_numpy(records).to(device)],
-        data["options"][torch.from_numpy(rows).to(device)],
+        data["options"][rows],
         torch.from_numpy(segment).to(device),
         torch.from_numpy(chosen_row).to(device),
+        rows,
     )
+
+
+def normalised(states: np.ndarray, options: np.ndarray, norms: dict, device: torch.device) -> dict:
+    """States and option rows as the network reads them, `(x - mean) / std`, on the device."""
+    return {
+        "states": torch.from_numpy((states - norms["stateMean"]) / norms["stateStd"]).to(device),
+        "options": torch.from_numpy((options - norms["optionMean"]) / norms["optionStd"]).to(device),
+    }
 
 
 def evaluate(
@@ -105,7 +115,7 @@ def evaluate(
     with torch.no_grad():
         for start in range(0, len(records), 8192):
             part = records[start : start + 8192]
-            states, options, segment, chosen = batch(data, part, device)
+            states, options, segment, chosen, _ = batch(data, part, device)
             scores = model(states, options, segment)
             logp = segment_log_softmax(scores, segment, len(part))
             loss += -logp[chosen].sum().item()
@@ -162,6 +172,12 @@ def export(model: Scorer, norms: dict, meta: dict, training: dict) -> dict:
     }
 
 
+def write_weights(weights: dict, path: Path) -> None:
+    """A weights file as `Network::from_json` reads it: compact JSON, one line."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(weights, separators=(",", ":")) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", type=Path, required=True, help="a directory `mtg-engine record` wrote")
@@ -197,8 +213,7 @@ def main() -> None:
         norms[key] = np.where(norms[key] < 1e-6, 1.0, norms[key]).astype(np.float32)
 
     data = {
-        "states": torch.from_numpy((dataset.states - norms["stateMean"]) / norms["stateStd"]).to(device),
-        "options": torch.from_numpy((dataset.options - norms["optionMean"]) / norms["optionStd"]).to(device),
+        **normalised(dataset.states, dataset.options, norms, device),
         "offsets": dataset.offsets,
         "chosen": dataset.chosen,
     }
@@ -214,7 +229,7 @@ def main() -> None:
         total = 0.0
         for start in range(0, len(order), args.batch):
             part = order[start : start + args.batch]
-            states, options, segment, chosen = batch(data, part, device)
+            states, options, segment, chosen, _ = batch(data, part, device)
             logp = segment_log_softmax(model(states, options, segment), segment, len(part))
             loss = -logp[chosen].mean()
             optimiser.zero_grad()
@@ -256,8 +271,7 @@ def main() -> None:
         "train": {"records": trained["records"], "agreement": trained["agreement"]},
         "seconds": round(time.time() - started, 1),
     }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(export(model, norms, dataset.meta, training), separators=(",", ":")) + "\n")
+    write_weights(export(model, norms, dataset.meta, training), args.out)
     print(f"held-out agreement {held['agreement']:.4f}; written to {args.out} ({args.out.stat().st_size} bytes)")
 
 

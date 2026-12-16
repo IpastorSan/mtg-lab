@@ -51,10 +51,11 @@ def load(directory: Path) -> Dataset:
     starts, fields = [], []
     at = 0
     while at < len(raw):
-        header = HEADER.unpack_from(raw, at)  # game, kind, seat, outcome, life, options, chosen
+        header = HEADER.unpack_from(raw, at)
+        _game, _kind, _seat, _outcome, _life, options_here, _chosen = header
         starts.append(at)
         fields.append(header)
-        at += HEADER.size + 4 * (state_dim + header[5] * option_dim)
+        at += HEADER.size + 4 * (state_dim + options_here * option_dim)
     if at != len(raw):
         raise ValueError(f"records.bin does not end on a record boundary ({at} != {len(raw)})")
     game, kind, seat, outcome, life, counts, chosen = (np.array(column) for column in zip(*fields))

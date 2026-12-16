@@ -8,9 +8,9 @@
 One `mtg-engine run-match --deck-b starters` per starter, each starter in turn as
 `--deck-a`, so every ordered pair of the ten is played `--games` times with the
 seats alternating; the ten runs go side by side. Prints the win rate of `--pilot`
-over all of them (draws count as games not won) and the games per second the
-engine reported; `--out` keeps the run directories, and `--game-files` writes
-the replayable game files `pnpm arena verify` reads.
+over all of them (draws count as games not won); `--out` keeps the run
+directories, and `--game-files` writes the replayable game files `pnpm arena
+verify` reads.
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 STARTERS = Path("data/decks/starters")
+ENGINE = Path("target/release/mtg-engine")
+CARDS = Path("data/cards/compiled")
 
 
 def standard_starters() -> list[Path]:
@@ -48,7 +50,6 @@ class Result:
     draws: int = 0
     games: int = 0
     failed: int = 0
-    seconds: float = 0.0
 
     @property
     def win_rate(self) -> float:
@@ -74,8 +75,8 @@ def evaluate(
     games: int,
     seed: str,
     out: Path,
-    engine: Path = Path("target/release/mtg-engine"),
-    cards: Path = Path("data/cards/compiled"),
+    engine: Path = ENGINE,
+    cards: Path = CARDS,
     game_files: bool = False,
     threads_each: int = 2,
 ) -> Result:
@@ -112,7 +113,6 @@ def evaluate(
             result.draws += summary["draws"]
             result.games += summary["games"]
             result.failed += summary["failed"]
-            result.seconds += summary["seconds"]
     return result
 
 
@@ -124,8 +124,8 @@ def main() -> None:
     parser.add_argument("--opponent-policy", type=Path, help="other weights for the opponent's seat")
     parser.add_argument("--games", type=int, default=20, help="games per ordered deck pair")
     parser.add_argument("--seed", default="evaluate")
-    parser.add_argument("--engine", type=Path, default=Path("target/release/mtg-engine"))
-    parser.add_argument("--cards", type=Path, default=Path("data/cards/compiled"))
+    parser.add_argument("--engine", type=Path, default=ENGINE)
+    parser.add_argument("--cards", type=Path, default=CARDS)
     parser.add_argument("--out", type=Path, help="keep the run directories here")
     parser.add_argument("--game-files", action="store_true", help="also write game-<i>.json")
     args = parser.parse_args()

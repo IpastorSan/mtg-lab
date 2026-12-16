@@ -41,16 +41,15 @@ import torch
 from torch import nn
 
 from mtg_policy.dataset import load
-from mtg_policy.evaluate import evaluate
-from mtg_policy.train import FORMAT, Scorer, export, rows_of, segment_log_softmax
+from mtg_policy.evaluate import CARDS, ENGINE, evaluate
+from mtg_policy.train import FORMAT, Scorer, batch, export, normalised, segment_log_softmax, write_weights
 
-ENGINE = Path("target/release/mtg-engine")
-CARDS = Path("data/cards/compiled")
 SLOTS = ("mirror", "greedy", "league")
+CHUNK = 16384  # records per forward pass outside training
 
 
 def load_weights(path: Path, device: torch.device) -> tuple[Scorer, dict[str, np.ndarray], dict]:
-    """A weights file as a trainable `Scorer`, its input norms and its `training` block."""
+    """A weights file as a trainable `Scorer`, its input norms and its layout (`export`'s `meta`)."""
     weights = json.loads(path.read_text())
     if weights["format"] != FORMAT:
         raise ValueError(f"{path} is not a policy weights file")
@@ -66,7 +65,7 @@ def load_weights(path: Path, device: torch.device) -> tuple[Scorer, dict[str, np
         key: np.array(weights[key], dtype=np.float32) for key in ("stateMean", "stateStd", "optionMean", "optionStd")
     }
     meta = {key: weights[key] for key in ("featureVersion", "stateDim", "optionDim")}
-    return model.to(device), norms, {"meta": meta, "training": weights.get("training", {})}
+    return model.to(device), norms, meta
 
 
 class Value(nn.Module):
@@ -83,69 +82,56 @@ class Value(nn.Module):
         return self.net(torch.cat([states, onehot], dim=1)).squeeze(1)
 
 
-def play(policy: Path, slot: str, opponent: Path | None, games: int, seed: str, temperature: float, out: Path) -> None:
+def play(policy: Path, slot: str, opponent: Path, games: int, seed: str, temperature: float, out: Path) -> None:
     command = [
         str(ENGINE), "selfplay", "--cards", str(CARDS), "--policy", str(policy),
         "--temperature", str(temperature), "--games", str(games), "--seed", seed, "--out", str(out),
     ]  # fmt: skip
     if slot == "greedy":
         command += ["--opponent-pilot", "greedy"]
-    elif slot == "league" and opponent is not None:
+    elif slot == "league":
         command += ["--opponent-policy", str(opponent)]
     subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
 
 
 def gather(directories: list[tuple[int, Path]], norms: dict[str, np.ndarray], device: torch.device) -> dict:
-    """Every record of a generation's datasets, normalised and on the device."""
+    """Every record of a generation's datasets (one per slot), normalised and on the device."""
     parts = [(slot, load(directory)) for slot, directory in directories]
     offsets, base = [np.zeros(1, dtype=np.int64)], 0
     for _, it in parts:
         offsets.append(it.offsets[1:] + base)
         base += it.offsets[-1]
-    # A seat in a game of one dataset is a trajectory: (dataset, game, seat).
+    # A seat in a game of one slot's dataset is a trajectory: (slot, game, seat).
     trajectory = np.concatenate(
-        [(np.uint64(i) << np.uint64(40)) | (it.game.astype(np.uint64) << np.uint64(1)) | it.seat for i, (_, it) in enumerate(parts)]
+        [(np.uint64(slot) << np.uint64(40)) | (it.game.astype(np.uint64) << np.uint64(1)) | it.seat for slot, it in parts]
     )
-    states = np.concatenate([it.states for _, it in parts])
-    options = np.concatenate([it.options for _, it in parts])
+    outcome = np.concatenate([it.outcome for _, it in parts]).astype(np.float32)
+    life = np.concatenate([it.life for _, it in parts]).astype(np.float32)
     return {
-        "states": torch.from_numpy((states - norms["stateMean"]) / norms["stateStd"]).to(device),
-        "options": torch.from_numpy((options - norms["optionMean"]) / norms["optionStd"]).to(device),
+        **normalised(np.concatenate([it.states for _, it in parts]), np.concatenate([it.options for _, it in parts]), norms, device),
+        "count": len(outcome),
         "offsets": np.concatenate(offsets),
         "chosen": np.concatenate([it.chosen for _, it in parts]),
         "slot": np.concatenate([np.full(len(it), slot, dtype=np.int64) for slot, it in parts]),
-        "outcome": np.concatenate([it.outcome for _, it in parts]).astype(np.float32),
-        "life": np.concatenate([it.life for _, it in parts]).astype(np.float32),
+        "outcome": outcome,
+        "life": life,
         "trajectory": trajectory,
-        "kind": np.concatenate([it.kind for _, it in parts]),
     }
 
 
-def batch(data: dict, records: np.ndarray, device: torch.device):
-    """States, options, the option rows' indices and segments, and each record's chosen row."""
-    offsets = data["offsets"]
-    rows = rows_of(offsets, records)
-    counts = offsets[records + 1] - offsets[records]
-    segment = np.repeat(np.arange(len(records)), counts)
-    chosen_row = np.concatenate([[0], np.cumsum(counts)[:-1]]) + data["chosen"][records]
-    rows_t = torch.from_numpy(rows).to(device)
-    return (
-        data["states"][torch.from_numpy(records).to(device)],
-        data["options"][rows_t],
-        rows_t,
-        torch.from_numpy(segment).to(device),
-        torch.from_numpy(chosen_row).to(device),
-    )
+def returns(data: dict, shaping: float) -> np.ndarray:
+    """What a trajectory is paid: the outcome, plus `shaping` × the life margin over 20, clamped."""
+    return data["outcome"] + shaping * np.clip(data["life"] / 20.0, -1.0, 1.0)
 
 
 def all_log_probs(model: Scorer, data: dict, temperature: float, device: torch.device) -> torch.Tensor:
     """log π(row) for every option row, at the temperature the games were sampled at."""
     out = torch.empty(len(data["options"]), device=device)
-    count = len(data["offsets"]) - 1
+    count = data["count"]
     with torch.no_grad():
-        for start in range(0, count, 16384):
-            records = np.arange(start, min(start + 16384, count))
-            states, options, rows, segment, _ = batch(data, records, device)
+        for start in range(0, count, CHUNK):
+            records = np.arange(start, min(start + CHUNK, count))
+            states, options, segment, _, rows = batch(data, records, device)
             out[rows] = segment_log_softmax(model(states, options, segment) / temperature, segment, len(records))
     return out
 
@@ -155,15 +141,14 @@ def values_of(value: Value, data: dict, device: torch.device) -> np.ndarray:
         slots = torch.from_numpy(data["slot"]).to(device)
         return np.concatenate(
             [
-                value(data["states"][start : start + 65536], slots[start : start + 65536]).cpu().numpy()
-                for start in range(0, len(data["slot"]), 65536)
+                value(data["states"][start : start + CHUNK], slots[start : start + CHUNK]).cpu().numpy()
+                for start in range(0, data["count"], CHUNK)
             ]
         )
 
 
-def advantages(data: dict, values: np.ndarray, shaping: float, lam: float) -> tuple[np.ndarray, np.ndarray]:
-    """GAE(λ) with γ = 1 along each trajectory, the return paid at its last decision."""
-    reward = data["outcome"] + shaping * np.clip(data["life"] / 20.0, -1.0, 1.0)
+def advantages(data: dict, values: np.ndarray, reward: np.ndarray, lam: float) -> tuple[np.ndarray, np.ndarray]:
+    """GAE(λ) with γ = 1 along each trajectory, `reward` paid at its last decision."""
     # A stable sort keeps each trajectory's decisions in the order they were made.
     order = np.argsort(data["trajectory"], kind="stable")
     key = data["trajectory"][order].tolist()
@@ -184,39 +169,45 @@ def advantages(data: dict, values: np.ndarray, shaping: float, lam: float) -> tu
     return out, out + values
 
 
-def fit_value(value: Value, optimiser, data: dict, targets: np.ndarray, epochs: int, batch_size: int, device, rng) -> float:
+def value_step(value: Value, optimiser, states: torch.Tensor, slots: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+    """One squared-error step of the value network; the loss, detached."""
+    loss = ((value(states, slots) - targets) ** 2).mean()
+    optimiser.zero_grad()
+    loss.backward()
+    optimiser.step()
+    return loss.detach()
+
+
+def fit_value(value: Value, optimiser, data: dict, targets: np.ndarray, epochs: int, batch_size: int, device, rng) -> None:
     targets_t = torch.from_numpy(targets.astype(np.float32)).to(device)
     slots = torch.from_numpy(data["slot"]).to(device)
-    total = 0.0
     for _ in range(epochs):
         order = torch.from_numpy(rng.permutation(len(targets))).to(device)
-        total = 0.0
         for start in range(0, len(order), batch_size):
             part = order[start : start + batch_size]
-            loss = ((value(data["states"][part], slots[part]) - targets_t[part]) ** 2).mean()
-            optimiser.zero_grad()
-            loss.backward()
-            optimiser.step()
-            total += loss.item() * len(part)
-    return total / len(targets)
+            value_step(value, optimiser, data["states"][part], slots[part], targets_t[part])
 
 
 def ppo(model: Scorer, optimiser, value: Value, value_optimiser, data: dict, args, device, rng) -> dict:
     """One generation's update; returns what it did, for the curve."""
-    count = len(data["offsets"]) - 1
+    count = data["count"]
     old = all_log_probs(model, data, args.temperature, device)
     values = values_of(value, data, device)
-    adv, targets = advantages(data, values, args.shaping, args.gae_lambda)
+    reward = returns(data, args.shaping)
+    adv, targets = advantages(data, values, reward, args.gae_lambda)
     normalised = (adv - adv.mean()) / (adv.std() + 1e-8)
     adv_t = torch.from_numpy(normalised).to(device)
     targets_t = torch.from_numpy(targets.astype(np.float32)).to(device)
     slots = torch.from_numpy(data["slot"]).to(device)
-    stats = {"pg": 0.0, "kl": 0.0, "entropy": 0.0, "clipped": 0.0, "valueLoss": 0.0, "steps": 0}
+    # Summed on the device and read once at the end: an `.item()` per step
+    # would wait for the GPU five times a step.
+    stats = {key: torch.zeros((), device=device) for key in ("pg", "kl", "entropy", "clipped", "valueLoss")}
+    steps = 0
     for _ in range(args.epochs):
         order = rng.permutation(count)
         for start in range(0, count, args.batch):
             records = order[start : start + args.batch]
-            states, options, rows, segment, chosen = batch(data, records, device)
+            states, options, segment, chosen, rows = batch(data, records, device)
             records_t = torch.from_numpy(records).to(device)
             logp = segment_log_softmax(model(states, options, segment) / args.temperature, segment, len(records))
             old_rows = old[rows]
@@ -232,27 +223,18 @@ def ppo(model: Scorer, optimiser, value: Value, value_optimiser, data: dict, arg
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimiser.step()
 
-            value_loss = ((value(states, slots[records_t]) - targets_t[records_t]) ** 2).mean()
-            value_optimiser.zero_grad()
-            value_loss.backward()
-            value_optimiser.step()
+            value_loss = value_step(value, value_optimiser, states, slots[records_t], targets_t[records_t])
 
-            stats["pg"] += pg.item()
-            stats["kl"] += kl.item()
-            stats["entropy"] += entropy.item()
-            stats["clipped"] += ((ratio - 1).abs() > args.clip).float().mean().item()
-            stats["valueLoss"] += value_loss.item()
-            stats["steps"] += 1
-    steps = max(stats.pop("steps"), 1)
-    out = {key: round(total / steps, 5) for key, total in stats.items()}
+            stats["pg"] += pg.detach()
+            stats["kl"] += kl.detach()
+            stats["entropy"] += entropy.detach()
+            stats["clipped"] += ((ratio - 1).abs() > args.clip).float().mean().detach()
+            stats["valueLoss"] += value_loss
+            steps += 1
+    out = {key: round(total.item() / max(steps, 1), 5) for key, total in stats.items()}
     out["records"] = int(count)
-    out["meanReturn"] = round(float((data["outcome"]).mean()), 4)
+    out["meanReturn"] = round(float(reward.mean()), 4)
     return out
-
-
-def write_weights(model: Scorer, norms: dict, meta: dict, training: dict, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(export(model, norms, meta, training), separators=(",", ":")) + "\n")
 
 
 def held_out(policy: Path, init: Path, games: int, seed: str, scratch: Path) -> dict:
@@ -277,13 +259,13 @@ def main() -> None:
     parser.add_argument("--hours", type=float, default=1.5, help="stop starting generations after this")
     parser.add_argument("--games", type=int, nargs=3, default=[4000, 3000, 3000], metavar=("MIRROR", "GREEDY", "LEAGUE"))
     parser.add_argument("--temperature", type=float, default=1.0)
-    parser.add_argument("--soften", type=float, default=1.0, help="divide the init's scores by this first")
-    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--soften", type=float, default=5.0, help="divide the init's scores by this first")
+    parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--value-lr", type=float, default=1e-3)
-    parser.add_argument("--epochs", type=int, default=2)
+    parser.add_argument("--epochs", type=int, default=4)
     parser.add_argument("--batch", type=int, default=4096, help="records per step")
     parser.add_argument("--clip", type=float, default=0.2)
-    parser.add_argument("--kl", type=float, default=0.1, help="KL(previous generation ‖ new) weight")
+    parser.add_argument("--kl", type=float, default=0.02, help="KL(previous generation ‖ new) weight")
     parser.add_argument("--entropy", type=float, default=0.003)
     parser.add_argument("--shaping", type=float, default=0.1, help="weight of the life margin in the return")
     parser.add_argument("--gae-lambda", type=float, default=0.95)
@@ -307,8 +289,7 @@ def main() -> None:
     league_rng = random.Random(args.seed + first)
     device = torch.device(args.device)
     current = args.checkpoints / f"gen-{first - 1}.json"
-    model, norms, init_info = load_weights(current if curve else args.init, device)
-    meta = init_info["meta"]
+    model, norms, meta = load_weights(current if curve else args.init, device)
     if not curve:
         with torch.no_grad():
             # Imitation leaves the scores so far apart that sampling never
@@ -337,7 +318,7 @@ def main() -> None:
     else:
         started = time.time()
         league = [args.init]
-        write_weights(model, norms, meta, {"init": str(args.init), "generation": 0}, current)
+        write_weights(export(model, norms, meta, {"init": str(args.init), "generation": 0}), current)
         zero = held_out(current, args.init, args.eval_games, args.eval_seed, scratch)
         curve = [{"generation": 0, "trainingGames": 0, "seconds": round(time.time() - started), "heldOut": zero}]
         curve_path.write_text(json.dumps(curve[0]) + "\n")
@@ -352,24 +333,19 @@ def main() -> None:
         directory = args.datasets / f"gen-{generation}"
         shutil.rmtree(args.datasets, ignore_errors=True)
         opponent = league_rng.choice(league)
-        dirs = []
+        dirs, sampled = [], {}
         for slot, (name, games) in enumerate(zip(SLOTS, args.games, strict=True)):
             if games > 0:
                 out = directory / name
                 play(current, name, opponent, games, f"selfplay-g{generation}-{name}", args.temperature, out)
                 dirs.append((slot, out))
+                sampled[name] = json.loads((out / "dataset.json").read_text())
                 played += games
-        sampled = {
-            name: json.loads((directory / name / "dataset.json").read_text())
-            for name, games in zip(SLOTS, args.games, strict=True)
-            if games > 0
-        }
         record_seconds = time.time() - tick
         data = gather(dirs, norms, device)
         if warm_value:
             # A fresh value network is noise; fit it to the plain returns first.
-            reward = data["outcome"] + args.shaping * np.clip(data["life"] / 20.0, -1.0, 1.0)
-            fit_value(value, value_optimiser, data, reward, 2, args.batch, device, rng)
+            fit_value(value, value_optimiser, data, returns(data, args.shaping), 2, args.batch, device, rng)
             warm_value = False
         stats = ppo(model, optimiser, value, value_optimiser, data, args, device, rng)
         del data
@@ -383,7 +359,7 @@ def main() -> None:
             "command": command,
             "trainingGames": played,
         }
-        write_weights(model, norms, meta, training, current)
+        write_weights(export(model, norms, meta, training), current)
         result = held_out(current, args.init, args.eval_games, args.eval_seed, scratch)
         league.append(current)
         entry = {
@@ -443,7 +419,7 @@ def promote(curve: list[dict], args, command: str, started: float) -> None:
         "heldOut": summary["final"],
         "selectedOn": summary["selectedOn"],
     }
-    args.promote.write_text(json.dumps(content, separators=(",", ":")) + "\n")
+    write_weights(content, args.promote)
     print(f"written to {args.promote} ({args.promote.stat().st_size} bytes)")
 
 
