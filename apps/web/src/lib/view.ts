@@ -22,11 +22,13 @@ export const VIEWS = [
 export type CardView = (typeof VIEWS)[number]['value'];
 
 /**
- * Text, and not because art is second class: forty-eight hotlinked images is
- * forty-eight requests to somebody else's CDN, and the brand pass chose text
- * tiles for readers who came to read rules text (`docs/design/pass.md`).
+ * Art: in the Planar Codex the catalogue is a wall of cards, so a first visit
+ * shows the cards themselves (decided 2026-12-16). Text stays one click away and
+ * is remembered once chosen. The v1 pass had text first, to spare Scryfall's CDN
+ * forty-eight requests a page (`docs/design/pass.md`); the images stay lazy, and
+ * Scryfall's guidelines allow hotlinking them unmodified.
  */
-export const DEFAULT_VIEW: CardView = 'text';
+export const DEFAULT_VIEW: CardView = 'art';
 
 /** The URL parameter, and the key the choice is remembered under. */
 export const VIEW_PARAM = 'view';
@@ -38,7 +40,7 @@ export function isView(value: string | null | undefined): value is CardView {
 
 /**
  * The resolution rule, inlined into `<head>` next to the theme's and run before
- * the first paint: the URL first, the remembered choice second, text last.
+ * the first paint: the URL first, the remembered choice second, `DEFAULT_VIEW` last.
  *
  * Deliberately tiny and deliberately silent, like the theme's — a browser that
  * refuses storage still gets a grid. It is also the only copy of the rule:

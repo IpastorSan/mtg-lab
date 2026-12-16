@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_DB_PATH, openPoolDb } from '@mtg-lab/cards';
 
 import { VIEW_STORAGE_KEY } from '../src/lib/view';
-import { hydrated } from './hydrated';
+import { hydrated, LANDS_ON_CATALOGUE } from './hydrated';
 
 /**
  * The catalogue, end to end, over the pool the app actually reads.
@@ -42,7 +42,7 @@ function aDoubleFacedCard(): { oracleId: string; name: string } {
 
 test('serves the catalogue from the root and fills the grid', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/catalogue$/);
+  await expect(page).toHaveURL(LANDS_ON_CATALOGUE);
 
   const tiles = page.getByTestId('card-tile');
   await expect(tiles.first()).toBeVisible();
@@ -93,11 +93,28 @@ test('switches to art and back, and says which it is in the URL', async ({ page 
   await expect(art).toBeVisible();
   await expect(art).toHaveAttribute('src', new RegExp(`^${SCRYFALL_IMAGES}`));
 
-  // Text is the default, so going back to it leaves no trace in the URL.
+  // Back to text, which is not the default, so the URL says so.
   await page.getByRole('button', { name: 'Text', exact: true }).click();
-  await expect(page).not.toHaveURL(/view=/);
+  await expect(page).toHaveURL(/view=text/);
   await expect(page.getByTestId('card-art').first()).toBeHidden();
   await expect(page.getByTestId('card-tile').first()).toContainText('wildcard');
+});
+
+test.describe('a first visit, with no view remembered', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('opens on the card art, and keeps the default out of the URL', async ({ page }) => {
+    await page.goto('/catalogue');
+    expect(await page.evaluate(() => document.documentElement.dataset['view'])).toBe('art');
+    const art = page.getByTestId('card-art').first();
+    await expect(art).toBeVisible();
+    await expect(art).toHaveAttribute('src', new RegExp(`^${SCRYFALL_IMAGES}`));
+    await expect(page.getByRole('button', { name: 'Art', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page).not.toHaveURL(/view=/);
+  });
 });
 
 test('the art view survives a reload, because it is in the URL', async ({ page }) => {
@@ -126,7 +143,7 @@ test('the text view asks Scryfall for nothing', async ({ page }) => {
     if (request.url().startsWith(SCRYFALL_IMAGES)) asked.push(request.url());
   });
 
-  await page.goto('/catalogue');
+  await page.goto('/catalogue?view=text');
   await expect(page.getByTestId('card-tile').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
 
