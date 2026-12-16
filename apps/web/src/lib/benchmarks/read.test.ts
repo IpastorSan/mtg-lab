@@ -65,15 +65,20 @@ describe('the win-rate matrix', () => {
 });
 
 describe('listRuns', () => {
-  it('lists the comparison and the deck run, newest first', () => {
+  it('lists the comparisons and the deck runs, newest first, a group’s runs one level down', () => {
     const { runs, problems } = listRuns(roots);
     expect(problems).toEqual([]);
-    // The comparison started at 02:06 on the 16th; the deck run says only its day.
+    // The comparisons say their minute; the deck runs only their day. The
+    // self-play directory is not a run, and the starters and blunders
+    // directories are groups of them.
     expect(runs.map((run) => [run.kind, run.ref.segments.join('/'), run.startedAt])).toEqual([
+      ['compare', '2026-12-16-blunders/llm-v2', '2026-12-16T09:48:57.591Z'],
       ['compare', '2026-12-15-pilots', '2026-12-16T02:06:32.312Z'],
       ['deck', '2026-12-16-cat-attack', '2026-12-16'],
+      ['deck', '2026-12-16-starters/cat-attack', '2026-12-16'],
+      ['deck', '2026-12-16-starters/path-of-power', '2026-12-16'],
     ]);
-    const [compare, deck] = runs;
+    const [, compare, deck] = runs;
     expect(compare?.title).toBe('greedy · random · clef');
     expect(compare?.games).toBe(900 + 180 + 64);
     expect(compare?.incomplete).toBe('58 matches not played');
@@ -170,6 +175,26 @@ describe('readBenchmark', () => {
       'cat-attack--reckless-raid',
     ]);
     expect(page).toMatchObject({ kind: 'matchup', games: [], matchup: { turnLimitDraws: null } });
+  });
+
+  it('reads a group’s run and its matchups one segment deeper', () => {
+    const run = readBenchmark(roots, ['2026-12-16-starters', 'path-of-power']);
+    expect(run).toMatchObject({
+      kind: 'deck',
+      deck: 'Path of Power',
+      ref: { name: '2026-12-16-starters/path-of-power' },
+    });
+    const page = readBenchmark(roots, ['2026-12-16-starters', 'path-of-power', 'reckless-raid']);
+    expect(page).toMatchObject({
+      kind: 'matchup',
+      matchup: {
+        opponent: 'Reckless Raid',
+        wins: 55,
+        segments: ['2026-12-16-starters', 'path-of-power', 'reckless-raid'],
+      },
+    });
+    expect(readBenchmark(roots, ['2026-12-16-starters'])).toBeNull();
+    expect(readBenchmark(roots, ['2026-12-16-starters', 'nobody'])).toBeNull();
   });
 
   it('answers null for paths that name nothing, and never leaves the root', () => {

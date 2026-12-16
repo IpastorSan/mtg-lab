@@ -14,10 +14,11 @@ const COMPARE = '2026-12-15-pilots';
 
 test('lists the runs, and a comparison shows its matrix and pilot costs', async ({ page }) => {
   await page.goto('/benchmarks');
-  // The two fixture runs; the chat's own simulations (chat.spec.ts) are listed
+  // The five fixture runs (two of them in the starters group, one in the
+  // blunders group); the chat's own simulations (chat.spec.ts) are listed
   // beside them, from the suite's decks root, and are not counted here.
   await expect(page.locator('[data-testid="run-row"]:not([data-run^="simulations/"])')).toHaveCount(
-    2,
+    5,
   );
   const row = page.locator(`[data-testid="run-row"][data-run="${COMPARE}"]`);
   await expect(row).toContainText('greedy · random · clef');

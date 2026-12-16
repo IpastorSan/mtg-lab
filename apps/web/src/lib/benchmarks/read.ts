@@ -10,6 +10,11 @@
  *   adds a `run.json`), `mtg-engine run-match`, and under the simulations root
  *   `simulate_deck`'s last run of each deck.
  *
+ * A directory that is neither is read as a **group** of runs one level down —
+ * `2026-12-16-starters/<deck>/` (a deck run per starter) or
+ * `2026-12-16-blunders/<run>/` (a comparison per annotated run) — and each of
+ * those is addressed as `<group>/<run>`.
+ *
  * Game files are gitignored, so a run may come with none of them: every number
  * that needs them (turn-limit draws, the game lists) says "not on disk" rather
  * than zero. Files are read through {@link readCached}, so a page visit
@@ -61,8 +66,10 @@ export interface RunRef {
   readonly segments: readonly string[];
 }
 
+/** `name` is a directory under the root, or `group/run` for a run one level down. */
 function refOf(source: RunSource, name: string): RunRef {
-  return { source, name, segments: source === 'simulations' ? [SIMULATIONS, name] : [name] };
+  const parts = name.split('/');
+  return { source, name, segments: source === 'simulations' ? [SIMULATIONS, ...parts] : parts };
 }
 
 /** One deck against one opponent, and where its games are. */
@@ -165,7 +172,8 @@ export interface RunProblem {
 
 // --- The filesystem -------------------------------------------------------------
 
-function subdirectories(dir: string): string[] {
+/** The directories under `dir` a URL can name, sorted; none when it cannot be read. */
+export function subdirectories(dir: string): string[] {
   try {
     return readdirSync(dir, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && PATH_SEGMENT.test(entry.name))
@@ -420,20 +428,38 @@ function listing(run: Run): RunListing {
   };
 }
 
+/**
+ * Every run under both roots, read whole but without its games — a group's runs
+ * in place of the group — and the ones that cannot be read, apart.
+ */
+export function allRuns(roots: RunRoots): { runs: Run[]; problems: RunProblem[] } {
+  const runs: Run[] = [];
+  const problems: RunProblem[] = [];
+  const visit = (ref: RunRef, nested: boolean): void => {
+    const run = runAt(roots, ref, false);
+    if (typeof run === 'string') problems.push({ ref, problem: run });
+    else if (run !== null) runs.push(run);
+    else if (!nested) {
+      for (const child of subdirectories(join(roots[ref.source], ref.name))) {
+        visit(refOf(ref.source, `${ref.name}/${child}`), true);
+      }
+    }
+  };
+  for (const source of ['benchmarks', 'simulations'] as const) {
+    for (const name of subdirectories(roots[source])) visit(refOf(source, name), false);
+  }
+  return { runs, problems };
+}
+
 /** Every run under both roots, newest first; the ones that cannot be read, apart. */
 export function listRuns(roots: RunRoots): { runs: RunListing[]; problems: RunProblem[] } {
-  const runs: RunListing[] = [];
-  const problems: RunProblem[] = [];
-  for (const source of ['benchmarks', 'simulations'] as const) {
-    for (const name of subdirectories(roots[source])) {
-      const ref = refOf(source, name);
-      const run = runAt(roots, ref, false);
-      if (typeof run === 'string') problems.push({ ref, problem: run });
-      else if (run !== null) runs.push(listing(run));
-    }
-  }
-  runs.sort((a, b) => (b.startedAt ?? '').localeCompare(a.startedAt ?? ''));
-  return { runs, problems };
+  const { runs, problems } = allRuns(roots);
+  return { runs: listingsOf(runs), problems };
+}
+
+/** The index's rows for runs already read, newest first. */
+export function listingsOf(runs: readonly Run[]): RunListing[] {
+  return runs.map(listing).sort((a, b) => (b.startedAt ?? '').localeCompare(a.startedAt ?? ''));
 }
 
 /**
@@ -447,17 +473,25 @@ export function readBenchmark(
   if (segments.length === 0 || !segments.every((segment) => PATH_SEGMENT.test(segment)))
     return null;
   const [head, ...tail] = segments;
-  const [source, name, rest] =
+  const [source, top, after] =
     head === SIMULATIONS
       ? (['simulations', tail[0], tail.slice(1)] as const)
       : (['benchmarks', head, tail] as const);
-  if (name === undefined) return null;
+  if (top === undefined) return null;
 
-  const run = runAt(roots, refOf(source, name), rest.length === 0);
+  // A run at the top, or else a group's run one segment deeper.
+  let rest: readonly string[] = after;
+  let run = runAt(roots, refOf(source, top), rest.length === 0);
+  const [child, ...below] = after;
+  if (run === null && child !== undefined) {
+    rest = below;
+    run = runAt(roots, refOf(source, `${top}/${child}`), rest.length === 0);
+  }
   if (run === null || typeof run === 'string' || rest.length === 0) return run;
 
   // A comparison keeps its matches under `games/<pair>/<match>`, a deck run
   // under `<opponent>`; the URL is the same path without the `games/`.
+  const name = run.ref.name;
   const [matchups, gameDir] =
     run.kind === 'compare'
       ? [run.groups.flatMap((group) => group.matchups), [name, 'games', ...rest]]
