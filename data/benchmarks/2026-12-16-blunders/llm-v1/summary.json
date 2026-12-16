@@ -1,0 +1,355 @@
+{
+  "decks": [
+    "Path of Power",
+    "Arcane Aerialists",
+    "Cat Attack",
+    "Reckless Raid",
+    "Vampiric Hunger"
+  ],
+  "pilots": [
+    "llm",
+    "greedy"
+  ],
+  "seed": "blunders",
+  "turnLimit": 30,
+  "allowPartial": false,
+  "droppedCards": {},
+  "startedAt": "2026-12-16T09:32:05.333Z",
+  "seconds": 547.1813127409999,
+  "cardsHash": "3c426833fb07def6",
+  "skippedMatches": 0,
+  "stoppedBecause": null,
+  "totalCostUsd": 0.28904287,
+  "pairs": [
+    {
+      "pilots": [
+        "llm",
+        "greedy"
+      ],
+      "deckPairs": 20,
+      "gamesPerDeckPair": 1,
+      "games": 20,
+      "wins": 5,
+      "losses": 14,
+      "draws": 1,
+      "failed": 0,
+      "winRate": 0.25,
+      "meanTurns": 16.35,
+      "turnLimitGames": 1
+    }
+  ],
+  "pilotResults": [
+    {
+      "pilot": "llm",
+      "games": 20,
+      "decisionsPerGame": 202.85,
+      "callsPerGame": 30.55,
+      "meanLatencyMs": 5534.12092055877,
+      "costUsd": 0.28904287,
+      "costPerGameUsd": 0.0144521435,
+      "fallbacks": 4,
+      "concessions": 0
+    },
+    {
+      "pilot": "greedy",
+      "games": 20,
+      "decisionsPerGame": 212.9,
+      "callsPerGame": 0,
+      "meanLatencyMs": null,
+      "costUsd": 0,
+      "costPerGameUsd": 0,
+      "fallbacks": 0,
+      "concessions": 0
+    }
+  ],
+  "matches": [
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Arcane Aerialists",
+      "opponent": "Cat Attack",
+      "games": 1,
+      "wins": 1,
+      "losses": 0,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 15,
+      "costUsd": 0.014724560000000001
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Arcane Aerialists",
+      "opponent": "Path of Power",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 15,
+      "costUsd": 0.01567943
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Arcane Aerialists",
+      "opponent": "Reckless Raid",
+      "games": 1,
+      "wins": 1,
+      "losses": 0,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 16,
+      "costUsd": 0.011759640000000002
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Arcane Aerialists",
+      "opponent": "Vampiric Hunger",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 23,
+      "costUsd": 0.01979609
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Cat Attack",
+      "opponent": "Arcane Aerialists",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 14,
+      "costUsd": 0.013369320000000002
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Cat Attack",
+      "opponent": "Path of Power",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 11,
+      "costUsd": 0.009698100000000003
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Cat Attack",
+      "opponent": "Reckless Raid",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 9,
+      "costUsd": 0.00635417
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Cat Attack",
+      "opponent": "Vampiric Hunger",
+      "games": 1,
+      "wins": 1,
+      "losses": 0,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 15,
+      "costUsd": 0.01612423
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Path of Power",
+      "opponent": "Arcane Aerialists",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 12,
+      "costUsd": 0.00944294
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Path of Power",
+      "opponent": "Cat Attack",
+      "games": 1,
+      "wins": 1,
+      "losses": 0,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 15,
+      "costUsd": 0.01712179
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Path of Power",
+      "opponent": "Reckless Raid",
+      "games": 1,
+      "wins": 0,
+      "losses": 0,
+      "draws": 1,
+      "failed": 0,
+      "meanTurns": 30,
+      "costUsd": 0.023796280000000003
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Path of Power",
+      "opponent": "Vampiric Hunger",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 15,
+      "costUsd": 0.00944176
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Reckless Raid",
+      "opponent": "Arcane Aerialists",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 19,
+      "costUsd": 0.019261120000000003
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Reckless Raid",
+      "opponent": "Cat Attack",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 13,
+      "costUsd": 0.01043118
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Reckless Raid",
+      "opponent": "Path of Power",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 13,
+      "costUsd": 0.011050800000000001
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Reckless Raid",
+      "opponent": "Vampiric Hunger",
+      "games": 1,
+      "wins": 1,
+      "losses": 0,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 24,
+      "costUsd": 0.03382297
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Vampiric Hunger",
+      "opponent": "Arcane Aerialists",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 18,
+      "costUsd": 0.01771881
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Vampiric Hunger",
+      "opponent": "Cat Attack",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 9,
+      "costUsd": 0.00510558
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Vampiric Hunger",
+      "opponent": "Path of Power",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 16,
+      "costUsd": 0.01046102
+    },
+    {
+      "pilot": "llm",
+      "opponentPilot": "greedy",
+      "deck": "Vampiric Hunger",
+      "opponent": "Reckless Raid",
+      "games": 1,
+      "wins": 0,
+      "losses": 1,
+      "draws": 0,
+      "failed": 0,
+      "meanTurns": 25,
+      "costUsd": 0.01388308
+    }
+  ],
+  "blunders": {
+    "model": "openai/gpt-5-nano",
+    "promptVersion": "1-2a84e94f",
+    "sample": 10,
+    "games": 20,
+    "candidates": 557,
+    "annotated": 199,
+    "costUsd": 0.5101628899999999,
+    "stoppedBecause": null,
+    "pilots": {
+      "llm": {
+        "decisions": 199,
+        "failed": 0,
+        "blunders": {
+          "minor": 26,
+          "major": 33,
+          "game-losing": 0
+        },
+        "per100": {
+          "minor": 13.07,
+          "major": 16.58,
+          "game-losing": 0,
+          "total": 29.65
+        },
+        "costUsd": 0.5101628899999998
+      }
+    }
+  }
+}
