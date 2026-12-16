@@ -19,7 +19,13 @@ import type { EngineClient } from '@mtg-lab/engine-client';
 
 import { RandomAgent, type PlayerAgent } from './agent.js';
 import { withAutopilot } from './autopilot.js';
-import { BUILD_TIMEOUT_MS, type EngineFixture, playGame, startEngine } from './engine.fixtures.js';
+import {
+  BUILD_TIMEOUT_MS,
+  type EngineFixture,
+  landsPlayed,
+  playGame,
+  startEngine,
+} from './engine.fixtures.js';
 
 /** Fifty games of lands and passes is a lot of messages. */
 const GAMES_TIMEOUT_MS = 600_000;
@@ -89,6 +95,10 @@ describe('fifty autopilot games', () => {
       for (const game of games) {
         expect(game.over?.kind).toMatch(/^(winner|draw)$/u);
         expect(game.decisions).toBeGreaterThan(0);
+        // The yield passes up to the end step, but never a land drop: a game of
+        // Forests where none was played is a pilot never asked on its own turn.
+        const lands = game.agents.reduce((total, agent) => total + landsPlayed(agent.log), 0);
+        expect(lands).toBeGreaterThan(0);
       }
       // Every answer the engine refuses arrives as a thrown `BridgeError`, so a
       // game that finished at all finished legally; this says so out loud.

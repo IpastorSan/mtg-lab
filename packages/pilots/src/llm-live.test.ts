@@ -19,8 +19,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EngineClient } from '@mtg-lab/engine-client';
 
 import { RandomAgent } from './agent.js';
-import { withAutopilot } from './autopilot.js';
-import { BUILD_TIMEOUT_MS, type EngineFixture, playGame, startEngine } from './engine.fixtures.js';
+import { type AutopilotAgent, withAutopilot } from './autopilot.js';
+import {
+  BUILD_TIMEOUT_MS,
+  type EngineFixture,
+  landsPlayed,
+  playGame,
+  startEngine,
+} from './engine.fixtures.js';
 import { LlmAgent } from './llm-agent.js';
 
 /** The switch. Nothing here runs without it. */
@@ -50,20 +56,20 @@ describe.skipIf(!LIVE)('ten live games', () => {
     'plays them out with no illegal decision and a cache that engages',
     async () => {
       const pilots: LlmAgent[] = [];
+      const seats: AutopilotAgent[] = [];
 
       for (let game = 0; game < GAMES; game += 1) {
         // One pilot per game: the conversation, the recovery counters and the
         // spend are all per game, which is what the arena will do too.
         const pilot = new LlmAgent({ name: `haiku-${String(game)}` });
         pilots.push(pilot);
+        const seat = withAutopilot(pilot, { yieldUntil: 'endStep' });
+        seats.push(seat);
         await playGame(fixture, {
           seed: `live-${String(game)}`,
           deckSize: 40,
           turnLimit: 8,
-          agents: [
-            withAutopilot(pilot, { yieldUntil: 'endStep' }),
-            withAutopilot(new RandomAgent(game), { yieldUntil: 'endStep' }),
-          ],
+          agents: [seat, withAutopilot(new RandomAgent(game), { yieldUntil: 'endStep' })],
         });
       }
 
@@ -81,6 +87,11 @@ describe.skipIf(!LIVE)('ten live games', () => {
       // thrown `BridgeError` and would have failed the run above.
       expect(engine.unmatchedReplies).toBe(0);
       expect(asked.length).toBeGreaterThan(0);
+
+      // The yield passes up to the end step but never the seat's own land drop,
+      // so the model was asked on its own turn and put a Forest down.
+      const lands = seats.reduce((total, seat) => total + landsPlayed(seat.log), 0);
+      expect(lands).toBeGreaterThan(0);
 
       // No seat gave up, and nothing was auto-answered by a recovery rule.
       for (const pilot of pilots) expect(pilot.concession).toBeUndefined();
