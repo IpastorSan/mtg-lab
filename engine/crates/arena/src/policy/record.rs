@@ -216,6 +216,9 @@ pub struct DatasetSummary {
     pub state_dim: usize,
     /// Numbers per option row.
     pub option_dim: usize,
+    /// The fingerprint of the cards the games were played with, as a game
+    /// file's `cardsHash`: the same seed over other cards is another dataset.
+    pub cards_hash: String,
     /// Who was taught from.
     pub teacher: String,
     /// Who sat across.
@@ -318,6 +321,7 @@ pub fn record(
         feature_version: FEATURE_VERSION,
         state_dim: STATE_DIM,
         option_dim: OPTION_DIM,
+        cards_hash: crate::cards::cards_hash(cards),
         teacher: options.teacher.name().to_owned(),
         opponent: options.opponent.name().to_owned(),
         seed: options.seed.to_owned(),
