@@ -76,7 +76,7 @@ export type PlayerId = number;
 /**
  * Why a player is being asked to pick cards.
  */
-export type ChoosePurpose = "discard" | "sacrifice" | "search" | "reveal" | "return" | "exile";
+export type ChoosePurpose = "discard" | "sacrifice" | "search" | "reveal" | "return" | "exile" | "removeCounters";
 /**
  * What an arrangement is for.
  */

@@ -604,6 +604,12 @@ The affected permanents don't untap during their controller's untap step (CR 502
 
 - `affects`: `Affected` — Which objects this applies to.
 
+### `castFromGraveyard`
+
+"You may cast this card from your graveyard by … in addition to paying its other costs": read off the card while it is in its owner's graveyard, the way flashback is.
+
+- `additionalCosts?`: list of `Cost` — Paid on top of its mana cost and any additional cost it prints.
+
 ## TriggerEvent
 
 What a triggered ability watches for.
@@ -1031,6 +1037,14 @@ Take counters off a permanent.
 - `amount`: `Amount` — How many.
 - `counter`: `CounterKind` — Which kind.
 - `what`: `Ref` — What they come off; `self` is the common case.
+
+### `removeCountersAmong`
+
+Take counters off any of the payer's permanents matching a selector, spread however the payer likes: "removing six counters from among creatures you control".
+
+- `amount`: `Amount` — How many, in all.
+- `counter?`: `CounterKind` — Which kind; any kind at all when absent.
+- `selector`: `ObjectSelector` — The permanents they may come off; the payer's own, on the battlefield.
 
 ### `exileFrom`
 

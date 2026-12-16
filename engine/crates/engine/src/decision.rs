@@ -387,6 +387,9 @@ pub enum ChoosePurpose {
     Return,
     /// Exile them.
     Exile,
+    /// Take these counters off the permanents they are on, one choice per
+    /// counter, to pay a cost.
+    RemoveCounters,
 }
 
 /// Choose cards from a set (MTG-16/M2).

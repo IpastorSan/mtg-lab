@@ -793,7 +793,8 @@ fn affects_of(effect: AppliedKind<'_>) -> Option<&Affected> {
         StaticEffect::CostModification(_)
         | StaticEffect::AdditionalLandDrop(_)
         | StaticEffect::MaxHandSize(_)
-        | StaticEffect::CantGainLife(_) => None,
+        | StaticEffect::CantGainLife(_)
+        | StaticEffect::CastFromGraveyard(_) => None,
     }
 }
 

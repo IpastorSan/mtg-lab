@@ -184,6 +184,22 @@ pub enum CounterKind {
     Incubation,
 }
 
+impl CounterKind {
+    /// The name the card prints and the wire spells, `+1/+1`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PlusOnePlusOne => "+1/+1",
+            Self::MinusOneMinusOne => "-1/-1",
+            Self::Loyalty => "loyalty",
+            Self::Charge => "charge",
+            Self::Stun => "stun",
+            Self::Shield => "shield",
+            Self::Incubation => "incubation",
+        }
+    }
+}
+
 /// A comparison an `ObjectSelector` or a condition applies to a number.
 ///
 /// The compared-against amount is boxed because the types are mutually

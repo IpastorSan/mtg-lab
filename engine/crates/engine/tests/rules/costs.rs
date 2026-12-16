@@ -393,3 +393,87 @@ fn a_permanent_spell_pays_its_casting_cost_as_it_is_cast() {
     assert_eq!(table.zone(bears), Some(Zone::Graveyard));
     assert_eq!(table.zone(arbiter), Some(Zone::Battlefield));
 }
+
+/// "You may cast this card from your graveyard by removing three counters from
+/// among creatures you control in addition to paying its other costs."
+fn regrowing_wurm(table: &mut Table) -> ObjectId {
+    use carddsl::cost::RemoveCountersAmongCost;
+    use carddsl::static_effect::CastFromGraveyard;
+    let permission = statically(StaticEffect::CastFromGraveyard(CastFromGraveyard {
+        additional_costs: vec![Cost::RemoveCountersAmong(RemoveCountersAmongCost {
+            selector: ObjectSelector {
+                types: vec![CardType::Creature],
+                ..ObjectSelector::default()
+            },
+            counter: None,
+            amount: amount(3),
+        })],
+    }));
+    let key = table.define(test_creature("test:regrowing-wurm", 5, 5, vec![permission]));
+    let mut wurm = ObjectId(0);
+    table.with_state(|state| wurm = state.add_object(key.clone(), YOU, Zone::Graveyard, false));
+    wurm
+}
+
+/// Put `count` +1/+1 counters on a permanent, as if they had always been there.
+fn with_counters(table: &mut Table, id: ObjectId, count: i32) {
+    table.with_state(|state| {
+        state.object_mut(id).counters.push(engine::state::CounterStack {
+            kind: carddsl::amount::CounterKind::PlusOnePlusOne,
+            count,
+        });
+    });
+}
+
+/// How many counters of every kind a permanent has.
+fn counters_on(table: &Table, id: ObjectId) -> i32 {
+    table.state.object(id).counters.iter().map(|it| it.count).sum()
+}
+
+#[test]
+fn a_card_that_says_so_is_cast_from_the_graveyard_by_removing_counters_among_creatures() {
+    // CR 601.2h: the counters are spread over the creatures, and with exactly
+    // as many as the cost asks there is nothing to choose.
+    let mut table = Table::new();
+    let wurm = regrowing_wurm(&mut table);
+    let bears = table.board(YOU, BEARS);
+    let other = table.board(YOU, BEARS);
+    with_counters(&mut table, bears, 2);
+    assert!(!table.can(&cast_id(wurm)), "two counters do not pay for three");
+
+    with_counters(&mut table, other, 1);
+    table.cast(wurm).resolve();
+    assert_eq!(table.zone(wurm), Some(Zone::Battlefield));
+    assert_eq!(counters_on(&table, bears) + counters_on(&table, other), 0);
+}
+
+#[test]
+fn the_payer_chooses_which_counters_go_when_there_are_more_than_enough() {
+    let mut table = Table::new();
+    let wurm = regrowing_wurm(&mut table);
+    let bears = table.board(YOU, BEARS);
+    let other = table.board(YOU, BEARS);
+    with_counters(&mut table, bears, 2);
+    with_counters(&mut table, other, 2);
+
+    table.act(&cast_id(wurm));
+    let DecisionRequest::ChooseCards(request) = table.request() else {
+        panic!("four counters, three to take: the payer chooses");
+    };
+    assert_eq!(request.purpose, engine::decision::ChoosePurpose::RemoveCounters);
+    assert_eq!((request.choices.len(), request.min, request.max), (4, 3, 3));
+    // The first two are the first Grizzly Bears', the last two the other's.
+    let ids: Vec<String> = [0, 2, 3].iter().map(|it| request.choices[*it].id.clone()).collect();
+    table.answer(&Decision::choose_cards(&ids)).resolve();
+    assert_eq!(table.zone(wurm), Some(Zone::Battlefield));
+    assert_eq!((counters_on(&table, bears), counters_on(&table, other)), (1, 0));
+}
+
+#[test]
+fn a_card_with_no_such_permission_stays_in_the_graveyard() {
+    let mut table = Table::new();
+    let key = table.define(test_creature("test:plain-wurm", 5, 5, Vec::new()));
+    let mut wurm = ObjectId(0);
+    table.with_state(|state| wurm = state.add_object(key.clone(), YOU, Zone::Graveyard, false));
+    assert!(!table.can(&cast_id(wurm)));
+}

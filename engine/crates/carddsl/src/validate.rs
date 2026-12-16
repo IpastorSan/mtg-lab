@@ -424,6 +424,10 @@ impl Walk {
                     self.reference(&format!("{path}.what"), &it.what);
                     self.amount(&format!("{path}.amount"), &it.amount);
                 }
+                Cost::RemoveCountersAmong(it) => {
+                    self.selector(&format!("{path}.selector"), &it.selector);
+                    self.amount(&format!("{path}.amount"), &it.amount);
+                }
                 Cost::ExileFrom(it) => {
                     self.maybe_selector(&format!("{path}.selector"), it.selector.as_ref());
                     self.amount(&format!("{path}.amount"), &it.amount);
@@ -713,6 +717,9 @@ impl Walk {
                 }
             }
             StaticEffect::AdditionalLandDrop(_) | StaticEffect::CantGainLife(_) => {}
+            StaticEffect::CastFromGraveyard(it) => {
+                self.costs(&format!("{path}.additionalCosts"), &it.additional_costs);
+            }
         }
     }
 

@@ -29,6 +29,10 @@ pub enum Cost {
     Discard(DiscardCost),
     /// Take counters off a permanent.
     RemoveCounters(RemoveCountersCost),
+    /// Take counters off any of the payer's permanents matching a selector,
+    /// spread however the payer likes: "removing six counters from among
+    /// creatures you control".
+    RemoveCountersAmong(RemoveCountersAmongCost),
     /// Exile cards from a zone, as a graveyard cost does.
     ExileFrom(ExileFromCost),
     /// Spend loyalty counters, which is how a planeswalker ability is activated
@@ -104,6 +108,20 @@ pub struct RemoveCountersCost {
     /// Which kind.
     pub counter: CounterKind,
     /// How many.
+    pub amount: Amount,
+}
+
+/// Take counters off the payer's permanents matching a selector, as many from
+/// each as the payer chooses.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RemoveCountersAmongCost {
+    /// The permanents they may come off; the payer's own, on the battlefield.
+    pub selector: ObjectSelector,
+    /// Which kind; any kind at all when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counter: Option<CounterKind>,
+    /// How many, in all.
     pub amount: Amount,
 }
 

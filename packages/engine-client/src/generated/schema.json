@@ -1513,6 +1513,49 @@
           },
           {
             "additionalProperties": false,
+            "description": "Take counters off any of the payer's permanents matching a selector,\nspread however the payer likes: \"removing six counters from among\ncreatures you control\".",
+            "properties": {
+              "amount": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How many, in all."
+              },
+              "counter": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/CounterKind"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Which kind; any kind at all when absent."
+              },
+              "kind": {
+                "const": "removeCountersAmong",
+                "type": "string"
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "The permanents they may come off; the payer's own, on the battlefield."
+              }
+            },
+            "required": [
+              "kind",
+              "selector",
+              "amount"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Exile cards from a zone, as a graveyard cost does.",
             "properties": {
               "amount": {
@@ -5508,6 +5551,27 @@
               "affects"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "\"You may cast this card from your graveyard by … in addition to paying\nits other costs\": read off the card while it is in its owner's\ngraveyard, the way flashback is.",
+            "properties": {
+              "additionalCosts": {
+                "description": "Paid on top of its mana cost and any additional cost it prints.",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "castFromGraveyard",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
           }
         ],
         "title": "StaticEffect"
@@ -7334,6 +7398,11 @@
           {
             "const": "exile",
             "description": "Exile them.",
+            "type": "string"
+          },
+          {
+            "const": "removeCounters",
+            "description": "Take these counters off the permanents they are on, one choice per\ncounter, to pay a cost.",
             "type": "string"
           }
         ],
@@ -10324,6 +10393,11 @@
           {
             "const": "exile",
             "description": "Exile them.",
+            "type": "string"
+          },
+          {
+            "const": "removeCounters",
+            "description": "Take these counters off the permanents they are on, one choice per\ncounter, to pay a cost.",
             "type": "string"
           }
         ],

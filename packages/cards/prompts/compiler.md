@@ -161,6 +161,11 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     for the spell: `{"kind": "addMana", "player": {"kind": "controller"}, "mana": "{W}",
 "spendOnly": {"subtypes": ["Angel"]}}` inside the mana ability, which keeps the whole line as
     its `text`.
+36. **"You may cast this card from your graveyard by removing six counters from among creatures
+    you control in addition to paying its other costs" is a `castFromGraveyard` static** whose
+    `additionalCosts` hold
+    `{"kind": "removeCountersAmong", "selector": {"types": ["creature"]}, "amount": {"kind": "const", "value": 6}}`;
+    leave `counter` out when any kind of counter will do.
 
 ## Worked examples
 

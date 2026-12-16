@@ -123,6 +123,34 @@ pub struct Casting {
     /// that cost instead of its own (CR 702.34a).
     #[serde(default)]
     pub flashback: bool,
+    /// Whether a spell is being cast from the graveyard because its own card
+    /// says it may be, paying that permission's costs on top of its own.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub from_graveyard: bool,
+}
+
+/// Where a spell is cast from, as far as what it costs is concerned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Via {
+    /// Its owner's hand, or wherever a `mayPlay` lets it be cast from.
+    Hand,
+    /// Its owner's graveyard, for its flashback cost (CR 702.34a).
+    Flashback,
+    /// Its owner's graveyard, by the permission its card prints.
+    Graveyard,
+}
+
+impl Via {
+    /// How a cast in progress is being paid for.
+    const fn of(casting: &Casting) -> Self {
+        if casting.flashback {
+            Self::Flashback
+        } else if casting.from_graveyard {
+            Self::Graveyard
+        } else {
+            Self::Hand
+        }
+    }
 }
 
 /// How far through CR 601 a cast has got.
@@ -199,6 +227,20 @@ fn flashback_of(card: &CardDef) -> Option<&[Cost]> {
     })
 }
 
+/// What casting this card from its owner's graveyard costs on top of its own
+/// costs, if its card says it may be cast from there.
+fn graveyard_permission(card: &CardDef) -> Option<&[Cost]> {
+    card.abilities.iter().find_map(|ability| match ability {
+        Ability::Static(it) => match &it.effect {
+            carddsl::static_effect::StaticEffect::CastFromGraveyard(it) => {
+                Some(it.additional_costs.as_slice())
+            }
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
 /// The mana parts of a cost, as one mana cost.
 fn mana_of(costs: &[Cost]) -> Result<ManaCost, EngineError> {
     let mut cost = ManaCost::default();
@@ -211,8 +253,8 @@ fn mana_of(costs: &[Cost]) -> Result<ManaCost, EngineError> {
 }
 
 /// The mana a spell costs before kicker and taxes: its own, or its flashback.
-fn base_cost(card: &CardDef, flashback: bool) -> Result<ManaCost, EngineError> {
-    match flashback_of(card).filter(|_| flashback) {
+fn base_cost(card: &CardDef, via: Via) -> Result<ManaCost, EngineError> {
+    match flashback_of(card).filter(|_| via == Via::Flashback) {
         Some(costs) => mana_of(costs),
         None => mana_cost_of(card, None),
     }
@@ -221,7 +263,7 @@ fn base_cost(card: &CardDef, flashback: bool) -> Result<ManaCost, EngineError> {
 /// The whole mana cost of what is being cast: printed, kicked and taxed.
 fn total_cost(card: &CardDef, casting: &Casting) -> Result<ManaCost, EngineError> {
     let mut cost = match casting.ability {
-        None => base_cost(card, casting.flashback)?,
+        None => base_cost(card, Via::of(casting))?,
         Some(_) => mana_cost_of(card, casting.ability)?,
     };
     if casting.kicked {
@@ -485,16 +527,7 @@ pub fn options(
     // while a player is being asked what they want to do.
     let every = every_mana_source(cards, state, player)?;
     let sources = admitted(cards, state, every.clone(), None);
-    // CR 702.34a: a card with flashback may also be cast from its owner's
-    // graveyard, for the flashback cost.
-    let player_zones = state.player(player);
-    let flashbacks = player_zones
-        .graveyard
-        .iter()
-        .filter(|id| state.card_of(cards, **id).is_ok_and(|card| flashback_of(card).is_some()));
-    let hand = player_zones.hand.iter().map(|id| (*id, false));
-    let permitted = layers::may_play(state, player).into_iter().map(|id| (id, false));
-    for (id, flashback) in hand.chain(flashbacks.map(|id| (*id, true))).chain(permitted) {
+    for (id, via) in castable(cards, state, player) {
         let card = state.card_of(cards, id)?;
         if card.printed.types.contains(&CardType::Land) {
             continue;
@@ -504,14 +537,14 @@ pub fn options(
             continue;
         }
         let delta = layers::cost_modification(cards, state, player, id)?;
-        let cost = taxed(base_cost(card, flashback)?, delta);
+        let cost = taxed(base_cost(card, via)?, delta);
         let pool = state.player(player).mana_pool;
         let sources = spell_sources(cards, state, &every, &sources, id);
         let sources = sources.as_ref();
         let Some(plan) = plan_for(pool, sources, &cost, 0) else {
             continue;
         };
-        let additional = spell_costs(card, flashback);
+        let additional = spell_costs(card, via);
         if !additional.is_empty() {
             let budget = costs::Budget { base: cost, x: 0, pool, sources };
             let paying = costs::Payer {
@@ -592,6 +625,25 @@ pub fn options(
         }
     }
     Ok(options)
+}
+
+/// Every card this player might cast from where it is, and how.
+///
+/// The hand; the graveyard for a card with flashback (CR 702.34a) or one that
+/// says it may be cast from there; and whatever a `mayPlay` permits.
+fn castable(cards: &CardIndex, state: &GameState, player: PlayerId) -> Vec<(ObjectId, Via)> {
+    let zones = state.player(player);
+    let from_graveyard = zones.graveyard.iter().filter_map(|id| {
+        let card = state.card_of(cards, *id).ok()?;
+        if flashback_of(card).is_some() {
+            Some((*id, Via::Flashback))
+        } else {
+            graveyard_permission(card).map(|_| (*id, Via::Graveyard))
+        }
+    });
+    let hand = zones.hand.iter().map(|id| (*id, Via::Hand));
+    let permitted = layers::may_play(state, player).into_iter().map(|id| (id, Via::Hand));
+    hand.chain(from_graveyard).chain(permitted).collect()
 }
 
 /// The sources that may pay for one spell: the unrestricted ones, unless a
@@ -739,8 +791,9 @@ fn without_mana(costs: Vec<Cost>) -> Vec<Cost> {
 
 /// The additional costs printed on a spell ("As an additional cost to cast
 /// this spell, sacrifice a creature"), which CR 601.2b makes part of casting it,
-/// and the non-mana half of a flashback cost when it is cast that way.
-fn spell_costs(card: &CardDef, flashback: bool) -> Vec<Cost> {
+/// and the non-mana half of a flashback cost when it is cast that way, or what
+/// a graveyard permission adds when it is cast by that.
+fn spell_costs(card: &CardDef, via: Via) -> Vec<Cost> {
     let mut costs: Vec<Cost> = card
         .abilities
         .iter()
@@ -752,8 +805,12 @@ fn spell_costs(card: &CardDef, flashback: bool) -> Vec<Cost> {
             costs.extend(it.costs.iter().cloned());
         }
     }
-    if flashback {
-        costs.extend(without_mana(flashback_of(card).unwrap_or_default().to_vec()));
+    match via {
+        Via::Flashback => {
+            costs.extend(without_mana(flashback_of(card).unwrap_or_default().to_vec()));
+        }
+        Via::Graveyard => costs.extend(graveyard_permission(card).unwrap_or_default().to_vec()),
+        Via::Hand => {}
     }
     costs
 }
@@ -764,7 +821,7 @@ fn other_costs(card: &CardDef, casting: &Casting) -> Vec<Cost> {
     match (casting.trigger, casting.ability) {
         (true, _) => Vec::new(),
         (false, Some(index)) => without_mana(costs_of(card, index)),
-        (false, None) => spell_costs(card, casting.flashback),
+        (false, None) => spell_costs(card, Via::of(casting)),
     }
 }
 
@@ -876,7 +933,9 @@ pub fn begin(
     if !targets_allow(cards, state, player, Some(action.object), &card, action.ability)? {
         return Err(illegal("nothing legal to target"));
     }
-    let flashback = action.ability.is_none() && state.object(action.object).zone == Zone::Graveyard;
+    let from_graveyard =
+        action.ability.is_none() && state.object(action.object).zone == Zone::Graveyard;
+    let flashback = from_graveyard && flashback_of(&card).is_some();
     let object = match action.ability {
         // CR 601.2a: the card goes on the stack, where it *is* the spell.
         None => {
@@ -917,6 +976,7 @@ pub fn begin(
         cost_delta,
         trigger: false,
         flashback,
+        from_graveyard: from_graveyard && !flashback,
     });
     advance_casting(cards, state, events)
 }
@@ -968,6 +1028,7 @@ pub(crate) fn begin_trigger(
         cost_delta: 0,
         trigger: true,
         flashback: false,
+        from_graveyard: false,
     });
     advance_casting(cards, state, events)
 }

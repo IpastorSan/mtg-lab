@@ -626,6 +626,21 @@ export type Cost =
     }
   | {
       /**
+       * How many, in all.
+       */
+      amount: Amount;
+      /**
+       * Which kind; any kind at all when absent.
+       */
+      counter?: CounterKind | null;
+      kind: "removeCountersAmong";
+      /**
+       * The permanents they may come off; the payer's own, on the battlefield.
+       */
+      selector: ObjectSelector;
+    }
+  | {
+      /**
        * How many.
        */
       amount: Amount;
@@ -2058,6 +2073,13 @@ export type StaticEffect =
        */
       affects: Affected;
       kind: "cantBeCountered";
+    }
+  | {
+      /**
+       * Paid on top of its mana cost and any additional cost it prints.
+       */
+      additionalCosts?: Cost[];
+      kind: "castFromGraveyard";
     };
 /**
  * What a static ability applies to.

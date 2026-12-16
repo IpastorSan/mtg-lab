@@ -136,6 +136,12 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   solver taps one only for a pip the pool cannot already cover, so restricted mana never floats
   and the pool carries no tags; an `addMana` with `spendOnly` that resolves outside a mana
   ability is refused as not implemented rather than added untagged.
+- A `castFromGraveyard{additionalCosts}` static is read off the card in its owner's graveyard,
+  the way flashback is: the priority options offer it from there, the cast carries
+  `from_graveyard`, and the permission's costs are paid with the spell's own, its mana cost
+  unchanged. `removeCountersAmong{selector, counter?, amount}` is the cost that takes counters
+  from any of the payer's matching permanents; with more counters than it needs it asks a
+  `chooseCards` with the `removeCounters` purpose, one choice per counter (`counter:<n>`).
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

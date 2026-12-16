@@ -79,6 +79,19 @@ pub enum StaticEffect {
     /// "This spell can't be countered" (CR 101.2): read off the spell itself,
     /// so `affects` is `{"kind": "object", "object": {"kind": "self"}}`.
     CantBeCountered(Restriction),
+    /// "You may cast this card from your graveyard by … in addition to paying
+    /// its other costs": read off the card while it is in its owner's
+    /// graveyard, the way flashback is.
+    CastFromGraveyard(CastFromGraveyard),
+}
+
+/// This card may be cast from its owner's graveyard, paying more.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CastFromGraveyard {
+    /// Paid on top of its mana cost and any additional cost it prints.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub additional_costs: Vec<crate::cost::Cost>,
 }
 
 /// Add to power and toughness.

@@ -58,6 +58,8 @@ pub(crate) enum Leaf {
     Discard(Vec<ObjectId>),
     /// Take counters of one kind off the source.
     RemoveCounters(CounterKind, u32),
+    /// Take these counters off these permanents, which the payer chose.
+    RemoveCountersFrom(Vec<(ObjectId, CounterKind)>),
     /// Move loyalty counters on the source, either way (CR 606.2).
     Loyalty(i32),
 }
@@ -209,6 +211,15 @@ fn walk(
                     Leaf::RemoveCounters(it.counter, amount)
                 }
                 _ => return Ok(Some(Step::Unpayable)),
+            }
+        }
+        Cost::RemoveCountersAmong(it) => {
+            let amount =
+                crate::interpreter::eval_count(payer.cards, state, scope, &Env::new(), &it.amount)?;
+            let found = counters_among(payer, &it.selector, it.counter)?;
+            match choose_counters(payer, &found, amount, key, answer)? {
+                Ok(chosen) => Leaf::RemoveCountersFrom(chosen),
+                Err(step) => return Ok(Some(step)),
             }
         }
         // CR 606.3: a planeswalker has to have the counters it spends.
@@ -406,6 +417,93 @@ fn choose(
     Ok(Ok(chosen))
 }
 
+/// Every counter on the payer's permanents matching a selector, one entry per
+/// counter, in battlefield order: the list a `removeCountersAmong` question
+/// offers, which is rebuilt the same way when the answer comes back.
+fn counters_among(
+    payer: &Payer,
+    selector: &ObjectSelector,
+    kind: Option<CounterKind>,
+) -> Result<Vec<(ObjectId, CounterKind)>, EngineError> {
+    let mut found = Vec::new();
+    for id in candidates(payer, selector, Zone::Battlefield)? {
+        for stack in &payer.state.object(id).counters {
+            if kind.is_some_and(|it| it != stack.kind) {
+                continue;
+            }
+            let count = usize::try_from(stack.count.max(0)).unwrap_or(0);
+            found.extend(std::iter::repeat_n((id, stack.kind), count));
+        }
+    }
+    Ok(found)
+}
+
+/// The id a counter is offered under: its place in [`counters_among`]'s list.
+fn counter_id(index: usize) -> String {
+    format!("counter:{index}")
+}
+
+/// Pick `count` of the counters: all of them when that is every one there is,
+/// by the answer, or by asking.
+fn choose_counters(
+    payer: &Payer,
+    found: &[(ObjectId, CounterKind)],
+    count: u32,
+    key: &str,
+    answer: &impl Fn(&str) -> Option<Decision>,
+) -> Result<Result<Vec<(ObjectId, CounterKind)>, Step>, EngineError> {
+    let count = count as usize;
+    if found.len() < count {
+        return Ok(Err(Step::Unpayable));
+    }
+    // Every counter there is, or counters that are all alike: no choice to make.
+    let first = found.first().copied();
+    if found.len() == count || found.iter().all(|it| Some(*it) == first) {
+        return Ok(Ok(found[..count].to_vec()));
+    }
+    let Some(decision) = answer(key) else {
+        let choices = found
+            .iter()
+            .enumerate()
+            .map(|(index, (id, kind))| Choice {
+                id: counter_id(index),
+                text: format!(
+                    "a {} counter on {}",
+                    kind.name(),
+                    choice_for(payer.cards, payer.state, *id).text
+                ),
+            })
+            .collect();
+        let wanted = u32::try_from(count).unwrap_or(u32::MAX);
+        let request = DecisionRequest::ChooseCards(ChooseCardsRequest {
+            player: payer.player,
+            purpose: ChoosePurpose::RemoveCounters,
+            choices,
+            min: wanted,
+            max: wanted,
+        });
+        return Ok(Err(Step::Ask { key: key.to_owned(), request }));
+    };
+    let Decision::ChooseCards(it) = &decision else {
+        return Err(EngineError::UnexpectedDecision { got: decision.kind().to_owned() });
+    };
+    let illegal = |reason: &str| EngineError::IllegalDecision {
+        id: it.ids.join(","),
+        reason: reason.to_owned(),
+    };
+    if it.ids.len() != count {
+        return Err(illegal("choose exactly as many counters as the cost asks for"));
+    }
+    let mut taken: Vec<usize> = Vec::with_capacity(count);
+    for id in &it.ids {
+        let index = (0..found.len())
+            .find(|index| counter_id(*index) == *id && !taken.contains(index))
+            .ok_or_else(|| illegal("that is not one of the counters, or it is named twice"))?;
+        taken.push(index);
+    }
+    Ok(Ok(taken.into_iter().map(|index| found[index]).collect()))
+}
+
 /// Read which alternative a `oneOf` answer named.
 fn option_in(decision: &Decision, payable: &[usize]) -> Result<usize, EngineError> {
     let Decision::ChooseMode(it) = decision else {
@@ -434,7 +532,7 @@ pub(crate) fn describe(costs: &[Cost]) -> String {
             Cost::Sacrifice(_) => "sacrifice a permanent".to_owned(),
             Cost::PayLife(_) => "life".to_owned(),
             Cost::Discard(_) => "discard".to_owned(),
-            Cost::RemoveCounters(_) => "counters".to_owned(),
+            Cost::RemoveCounters(_) | Cost::RemoveCountersAmong(_) => "counters".to_owned(),
             Cost::ExileFrom(_) => "an exile".to_owned(),
             Cost::Loyalty(it) => format!("{:+} loyalty", it.change),
             Cost::OneOf(it) => {
@@ -482,6 +580,11 @@ pub(crate) fn pay(
             Leaf::RemoveCounters(kind, amount) => {
                 if let Some(id) = source {
                     remove_counters(cards, state, events, id, *kind, *amount);
+                }
+            }
+            Leaf::RemoveCountersFrom(taken) => {
+                for (id, kind) in taken {
+                    remove_counters(cards, state, events, *id, *kind, 1);
                 }
             }
             Leaf::Loyalty(change) => {
