@@ -109,6 +109,8 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   `object` selector matches the source, whatever the damage hits, so "prevent all combat damage
   that would be dealt by this creature" is `{"kind": "wouldDealDamage", "combatOnly": true,
   "object": {"self": true}}` with `replaceWith: prevent`.
+- A `castingCost{costs}` ability is "as an additional cost to cast this spell" on a permanent card,
+  which has no `spell` ability to hold `additionalCosts`; the cast pays it with the spell's own.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

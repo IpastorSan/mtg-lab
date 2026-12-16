@@ -69,6 +69,13 @@ An ability that replaces an event with another.
 - `replaceWith`: `ReplaceWith` — What happens instead.
 - `text`: `string` — The oracle text this was compiled from.
 
+### `castingCost`
+
+"As an additional cost to cast this spell, …" on a permanent card, which has no `spell` ability to carry `additionalCosts` (CR 601.2f).
+
+- `costs`: list of `Cost` — What has to be paid besides the mana cost.
+- `text`: `string` — The oracle line.
+
 ### `unsupported`
 
 Text the compiler could not express in this DSL.

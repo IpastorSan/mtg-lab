@@ -369,3 +369,27 @@ fn a_cost_the_player_may_pay_does_its_effects_only_if_paid() {
     assert_eq!(table.state.player(YOU).life, 23, "paid");
     assert_eq!(tapped(&table), 1);
 }
+
+#[test]
+fn a_permanent_spell_pays_its_casting_cost_as_it_is_cast() {
+    // CR 601.2f: "As an additional cost to cast this spell, sacrifice a
+    // creature" on a creature card, which has no spell ability to carry it.
+    let mut table = Table::new();
+    let card = test_creature(
+        "test:arbiter",
+        3,
+        3,
+        vec![Ability::CastingCost(carddsl::ability::CastingCostAbility {
+            text: "As an additional cost to cast this spell, sacrifice a creature.".to_owned(),
+            costs: vec![sacrifice_a_creature()],
+        })],
+    );
+    let key = table.define(card);
+    let arbiter = table.hand(YOU, &key);
+    assert!(!table.can(&cast_id(arbiter)), "no creature to sacrifice, no cast");
+
+    let bears = table.board(YOU, BEARS);
+    table.cast(arbiter).resolve();
+    assert_eq!(table.zone(bears), Some(Zone::Graveyard));
+    assert_eq!(table.zone(arbiter), Some(Zone::Battlefield));
+}

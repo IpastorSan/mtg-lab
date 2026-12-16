@@ -138,6 +138,8 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     combat damage that would be dealt to and dealt by this creature" is two replacement abilities,
     one of each, both `"combatOnly": true` with `"object": {"self": true}` and
     `"replaceWith": {"kind": "prevent"}`.
+30. **A permanent's "As an additional cost to cast this spell, …" is a `castingCost` ability**
+    with `costs`, since only an instant or sorcery has a `spell` ability to put `additionalCosts` on.
 
 ## Worked examples
 

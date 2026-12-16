@@ -44,6 +44,9 @@ pub enum Ability {
     Static(StaticAbility),
     /// An ability that replaces an event with another.
     Replacement(ReplacementAbility),
+    /// "As an additional cost to cast this spell, …" on a permanent card, which
+    /// has no `spell` ability to carry `additionalCosts` (CR 601.2f).
+    CastingCost(CastingCostAbility),
     /// Text the compiler could not express in this DSL.
     Unsupported(UnsupportedAbility),
 }
@@ -59,7 +62,11 @@ impl Ability {
             Self::Spell(ability) => &ability.targets,
             Self::Activated(ability) => &ability.targets,
             Self::Triggered(ability) => &ability.targets,
-            Self::Keyword(_) | Self::Static(_) | Self::Replacement(_) | Self::Unsupported(_) => &[],
+            Self::Keyword(_)
+            | Self::Static(_)
+            | Self::Replacement(_)
+            | Self::CastingCost(_)
+            | Self::Unsupported(_) => &[],
         }
     }
 
@@ -73,9 +80,11 @@ impl Ability {
             Self::Spell(ability) => ability.modal.as_ref(),
             Self::Activated(ability) => ability.modal.as_ref(),
             Self::Triggered(ability) => ability.modal.as_ref(),
-            Self::Keyword(_) | Self::Static(_) | Self::Replacement(_) | Self::Unsupported(_) => {
-                None
-            }
+            Self::Keyword(_)
+            | Self::Static(_)
+            | Self::Replacement(_)
+            | Self::CastingCost(_)
+            | Self::Unsupported(_) => None,
         }
     }
 
@@ -89,6 +98,7 @@ impl Ability {
             Self::Triggered(ability) => &ability.text,
             Self::Static(ability) => &ability.text,
             Self::Replacement(ability) => &ability.text,
+            Self::CastingCost(ability) => &ability.text,
             Self::Unsupported(ability) => &ability.text,
         }
     }
@@ -321,6 +331,16 @@ pub enum ReplaceWith {
 pub struct ReplacementEffects {
     /// What happens instead, in order.
     pub effects: Vec<Effect>,
+}
+
+/// Costs a permanent spell adds to its mana cost as it is cast.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CastingCostAbility {
+    /// The oracle line.
+    pub text: String,
+    /// What has to be paid besides the mana cost.
+    pub costs: Vec<crate::cost::Cost>,
 }
 
 /// Text the compiler could not express in this DSL.

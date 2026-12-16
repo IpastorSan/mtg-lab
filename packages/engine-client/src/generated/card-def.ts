@@ -170,6 +170,17 @@ export type Ability =
       text: string;
     }
   | {
+      /**
+       * What has to be paid besides the mana cost.
+       */
+      costs: Cost[];
+      kind: "castingCost";
+      /**
+       * The oracle line.
+       */
+      text: string;
+    }
+  | {
       kind: "unsupported";
       /**
        * What would be needed to support it.

@@ -167,6 +167,7 @@ fn ability_effects(ability: &Ability) -> &[Effect] {
         Ability::Keyword(_)
         | Ability::Static(_)
         | Ability::Replacement(_)
+        | Ability::CastingCost(_)
         | Ability::Unsupported(_) => &[],
     }
 }
@@ -268,6 +269,7 @@ fn captured_names(ability: &Ability) -> &'static [&'static str] {
         | Ability::Spell(_)
         | Ability::Activated(_)
         | Ability::Static(_)
+        | Ability::CastingCost(_)
         | Ability::Unsupported(_) => &[],
     }
 }
@@ -366,6 +368,7 @@ impl Walk {
                     self.condition(&format!("{path}.condition"), condition);
                 }
             }
+            Ability::CastingCost(it) => self.costs(&format!("{path}.costs"), &it.costs),
             Ability::Replacement(it) => {
                 self.replacement(&format!("{path}.event"), &it.event);
                 if let Some(condition) = &it.condition {

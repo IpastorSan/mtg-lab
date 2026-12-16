@@ -729,6 +729,11 @@ fn spell_costs(card: &CardDef, flashback: bool) -> Vec<Cost> {
         .find_map(spell_ability)
         .map(|it| it.additional_costs.clone())
         .unwrap_or_default();
+    for ability in &card.abilities {
+        if let carddsl::ability::Ability::CastingCost(it) = ability {
+            costs.extend(it.costs.iter().cloned());
+        }
+    }
     if flashback {
         costs.extend(without_mana(flashback_of(card).unwrap_or_default()));
     }

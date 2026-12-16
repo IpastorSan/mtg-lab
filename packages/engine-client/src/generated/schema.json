@@ -337,6 +337,33 @@
           },
           {
             "additionalProperties": false,
+            "description": "\"As an additional cost to cast this spell, …\" on a permanent card, which\nhas no `spell` ability to carry `additionalCosts` (CR 601.2f).",
+            "properties": {
+              "costs": {
+                "description": "What has to be paid besides the mana cost.",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "castingCost",
+                "type": "string"
+              },
+              "text": {
+                "description": "The oracle line.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "text",
+              "costs"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Text the compiler could not express in this DSL.",
             "properties": {
               "kind": {
