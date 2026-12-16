@@ -144,6 +144,32 @@ describe('mana', () => {
     expect(line(rendered, 'Untapped lands:')).toBe('Untapped lands: 1');
   });
 
+  it('says what is floating on any prompt, read off the view', () => {
+    // Each seat's own pool: whoever is being asked reads theirs.
+    const view = sampleView();
+    const pools = ['{R}{G}', '{W}'];
+    const floating = {
+      ...view,
+      players: view.players.map((player, seat) => ({ ...player, pool: pools[seat] ?? '' })),
+    };
+    for (const request of SAMPLE_REQUESTS) {
+      expect(line(render(request, floating), 'Untapped lands:'), request.kind).toContain(
+        `Floating: ${pools[request.player] ?? ''}`,
+      );
+    }
+    expect(line(render(sampleRequest('priority')), 'Untapped lands:')).not.toContain('Floating');
+  });
+
+  it('counts lands by the types the engine states, not by the type line', () => {
+    const view = sampleView();
+    const battlefield = view.battlefield.map((card) =>
+      card.object.id === 11 ? { ...card, typeLine: 'Something Else' } : card,
+    );
+    expect(
+      line(render(sampleRequest('priority'), { ...view, battlefield }), 'Untapped lands:'),
+    ).toBe('Untapped lands: 1');
+  });
+
   it('lists every plan of a payment, by the permanents it taps', () => {
     expect(line(render(sampleRequest('payMana')), 'Choices')).toBe(
       'Choices (2): Forest {G} [plan=0], Llanowar Elves {G} [plan=1]',

@@ -468,20 +468,17 @@ function payment(board: Board, options: readonly Choice[], plan: readonly string
     .join(' + ');
 }
 
-/**
- * A type line that says this is a land.
- *
- * A word match rather than a substring one, so `Basic Land — Island` counts and
- * a subtype that merely ends in those letters does not.
- */
-const LAND_TYPE = /\bland\b/iu;
-
-/** `Untapped lands: 2, Land drops remaining: 1`. */
+/** `Untapped lands: 2, Floating: {G}, Land drops remaining: 1`. */
 function manaLine(view: PlayerView, request: DecisionRequest): string {
+  // Card types as the engine states them, never read back out of a type line.
   const untapped = controlledBy(view.battlefield, request.player).filter(
-    (card) => !card.tapped && LAND_TYPE.test(card.typeLine),
+    (card) => !card.tapped && card.types.includes('land'),
   ).length;
   const parts = [`Untapped lands: ${String(untapped)}`];
+  // Mana in the pool is the engine's to state and is on the view for every
+  // prompt, because it can be spent at any priority, not only on a `payMana`.
+  const pool = view.players.find((it) => it.id === request.player)?.pool ?? '';
+  if (pool !== '') parts.push(`Floating: ${pool}`);
   // Only where a land could actually be played: a land drop is a sorcery-speed
   // action, so saying anything about it during a mulligan or in combat is noise
   // in a prompt that is paid for by the token. How many are left is read off the
