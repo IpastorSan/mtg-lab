@@ -15,6 +15,7 @@
  */
 import type { Classifier } from '@mtg-lab/cards/clef';
 import type { DecisionRequest, PlayerView } from '@mtg-lab/engine-client';
+import type { ChatClient } from '@mtg-lab/pilots';
 import { describe, expect, it, vi } from 'vitest';
 
 import { greedyAnswer, isPilotName, seat } from './agents.js';
@@ -115,6 +116,37 @@ describe('the greedy policy', () => {
   });
 });
 
+/** A turn-three main phase for seat zero, with nothing on the board. */
+function emptyView(): PlayerView {
+  const player = (id: number): PlayerView['players'][number] => ({
+    id,
+    name: `P${String(id)}`,
+    life: 20,
+    poison: 0,
+    library: 40,
+    mulligans: 0,
+    hasLost: false,
+    graveyard: [],
+    hand: id === 0 ? { kind: 'cards', cards: [] } : { kind: 'hidden', count: 7 },
+  });
+  return {
+    viewer: 0,
+    version: 1,
+    battlefield: [],
+    exile: [],
+    stack: [],
+    players: [player(0), player(1)],
+    turn: {
+      number: 3,
+      active: 0,
+      step: 'precombatMain',
+      priority: 0,
+      landDropsRemaining: 1,
+      landsPlayed: 0,
+    },
+  };
+}
+
 describe('the seats a run can build', () => {
   it('answers a pilot name the way the flag spells it', () => {
     expect(isPilotName('greedy')).toBe(true);
@@ -162,34 +194,7 @@ describe('the seats a run can build', () => {
     };
     const pilot = seat('clef', { classifier }).forGame('cccc');
     const request: DecisionRequest = { kind: 'yesNo', player: 0, question: 'Draw a card?' };
-    const player = (id: number): PlayerView['players'][number] => ({
-      id,
-      name: `P${String(id)}`,
-      life: 20,
-      poison: 0,
-      library: 40,
-      mulligans: 0,
-      hasLost: false,
-      graveyard: [],
-      hand: id === 0 ? { kind: 'cards', cards: [] } : { kind: 'hidden', count: 7 },
-    });
-    const view: PlayerView = {
-      viewer: 0,
-      version: 1,
-      battlefield: [],
-      exile: [],
-      stack: [],
-      players: [player(0), player(1)],
-      turn: {
-        number: 3,
-        active: 0,
-        step: 'precombatMain',
-        priority: 0,
-        landDropsRemaining: 1,
-        landsPlayed: 0,
-      },
-    };
-    const decision = await pilot.agent.decide(request, view, {
+    const decision = await pilot.agent.decide(request, emptyView(), {
       gameId: 'cccc',
       index: 0,
       render: pilot.render,
@@ -197,5 +202,30 @@ describe('the seats a run can build', () => {
     expect(decision).toEqual({ kind: 'yesNo', yes: true });
     expect(pilot.books?.()).toMatchObject({ calls: 1, costUsd: 0.00002, concession: null });
     expect(pilot.books?.().log).toHaveLength(1);
+  });
+
+  it('flies llm on GPT-5 nano through the chat client it is given', async () => {
+    const models: string[] = [];
+    const chat: ChatClient = {
+      chat(request) {
+        models.push(request.model);
+        return Promise.resolve({
+          content: '{"yes": true, "reasoning": "a free card"}',
+          usage: { input: 1000, cached: 0, cacheWrite: 0, output: 100 },
+          costUsd: 0.0001,
+        });
+      },
+    };
+    const pilot = seat('llm', { chat }).forGame('dddd');
+    const request: DecisionRequest = { kind: 'yesNo', player: 0, question: 'Draw a card?' };
+    const decision = await pilot.agent.decide(request, emptyView(), {
+      gameId: 'dddd',
+      index: 0,
+      render: pilot.render,
+    });
+    expect(decision).toEqual({ kind: 'yesNo', yes: true });
+    expect(models).toEqual(['openrouter/openai/gpt-5-nano']);
+    // 1000 input at $0.05/M and 100 output at $0.40/M.
+    expect(pilot.books?.().costUsd).toBeCloseTo(0.00009, 10);
   });
 });

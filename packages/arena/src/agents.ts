@@ -41,7 +41,10 @@ import {
   defaultDamage,
   renderContext,
   withAutopilot,
+  openRouterFromEnv,
+  openRouterPilotClient,
   type AgentContext,
+  type ChatClient,
   type OracleSource,
   type PilotDecisionEntry,
   type PilotModel,
@@ -133,6 +136,8 @@ export interface SeatOptions {
    * environment when absent.
    */
   readonly classifier?: Classifier;
+  /** Who answers for `llm`; OpenRouter, keyed from the environment or `.env`, when absent. */
+  readonly chat?: ChatClient;
 }
 
 /**
@@ -150,6 +155,9 @@ export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
   // before a single game is set up; and limited per call rather than per
   // decision, because most of a Clef seat's decisions never reach Clef.
   const clef = pilot === 'clef' ? (options.classifier ?? clefFromEnv()) : undefined;
+  // The same for OpenRouter, whose key may live in the repo's .env as Clef's does.
+  const openRouter =
+    pilot === 'llm' ? openRouterPilotClient(options.chat ?? openRouterFromEnv()) : undefined;
   const classifier =
     clef === undefined || options.limiter === undefined
       ? clef
@@ -172,8 +180,12 @@ export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
         case 'haiku':
         case 'sonnet':
         case 'llm': {
-          requireKey(pilot);
-          const llm = new LlmAgent({ model: PILOT_MODELS[pilot], name: pilot });
+          if (openRouter === undefined) requireKey(pilot);
+          const llm = new LlmAgent({
+            model: PILOT_MODELS[pilot],
+            name: pilot,
+            ...(openRouter === undefined ? {} : { client: openRouter }),
+          });
           const limited = options.limiter === undefined ? llm : withLimit(llm, options.limiter);
           return metered(pilot, llm, withAutopilot(limited, autopilot), render);
         }
@@ -245,10 +257,9 @@ function metered(
  * single game is set up.
  */
 function requireKey(pilot: LlmPilotName): void {
-  const key = pilot === 'llm' ? 'OPENROUTER_API_KEY' : 'ANTHROPIC_API_KEY';
-  if ((process.env[key] ?? '') !== '') return;
+  if ((process.env['ANTHROPIC_API_KEY'] ?? '') !== '') return;
   throw new Error(
-    `--pilot ${pilot} needs ${key} in the environment: without a key, ` +
+    `--pilot ${pilot} needs ANTHROPIC_API_KEY in the environment: without a key, ` +
       `run the benchmark with --pilot greedy or --pilot random`,
   );
 }
