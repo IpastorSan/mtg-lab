@@ -184,6 +184,44 @@ describe('a match of four games on two workers', () => {
   );
 
   it(
+    'plays greedy against greedy to a life loss on the seats’ standing yield',
+    async () => {
+      // MTG-46: a seat whose yield passed its own main phases never played a
+      // land, and every game was a draw on the turn limit with both at 20.
+      // A deck with lands enough to cast what it holds, so a game that runs to
+      // the turn limit says the seats never acted rather than that they could not.
+      const dir = workspace();
+      const source = sources();
+      const compiled = readCompiled(source);
+      const path = join(dir, 'stompy.json');
+      const list = ['16 Forest', '12 Grizzly Bears', '8 Rampaging Brute', '4 Giant Growth'];
+      writeFileSync(
+        path,
+        JSON.stringify({ name: 'Stompy', cards: list.map((line) => line.replace(' ', ' [TST:1] ')) }),
+      );
+      const stompy = loadDeck(path, source, compiled);
+      const { files } = await runMatch({
+        deckA: stompy,
+        deckB: stompy,
+        agentA: seat('greedy'),
+        agentB: seat('greedy'),
+        games: 2,
+        seed: 'life-loss',
+        parallelism: 2,
+        outDir: dir,
+        cardsDir: CARDS,
+        turnLimit: 30,
+      });
+
+      for (const file of files) {
+        const record = JSON.parse(readFileSync(file, 'utf8')) as GameRecord;
+        expect(record.result.reason).toBe('opponentLost');
+      }
+    },
+    GAMES_TIMEOUT_MS,
+  );
+
+  it(
     'writes games that replay to the same game, and refuses ones that do not',
     async () => {
       const dir = workspace();

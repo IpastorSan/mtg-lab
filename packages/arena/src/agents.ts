@@ -113,12 +113,12 @@ export interface SeatOptions {
   /** The bound on model calls in flight, shared by every seat of a run. */
   readonly limiter?: Limiter;
   /**
-   * Where the autopilot yields to; no yield by default. A standing yield to
-   * `endStep` passes every main-phase priority, so a seat flown with one never
-   * plays a land or a sorcery-speed spell — opt in only for a pilot that should
-   * not act on its own turn.
+   * Where the autopilot yields to; `endStep` by default, `null` for no yield.
+   * The yield passes instant-speed windows before the end step (combat aside)
+   * and never a land drop or a sorcery-speed action in the seat's own main
+   * phase, so it saves a pilot calls without costing it its turn.
    */
-  readonly yieldUntil?: 'endStep';
+  readonly yieldUntil?: 'endStep' | null;
   /**
    * Who answers for `clef`, shared by every seat of a run so the client's
    * pacing caps the run's rate rather than each seat's; Clef from the
@@ -136,7 +136,8 @@ export interface SeatOptions {
  */
 export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
   const oracle = options.oracle ?? (() => undefined);
-  const autopilot = options.yieldUntil === undefined ? {} : { yieldUntil: options.yieldUntil };
+  const yieldUntil = options.yieldUntil === undefined ? 'endStep' : options.yieldUntil;
+  const autopilot = yieldUntil === null ? {} : { yieldUntil };
   // Built here rather than per game, so missing credentials refuse the run
   // before a single game is set up; and limited per call rather than per
   // decision, because most of a Clef seat's decisions never reach Clef.
