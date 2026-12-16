@@ -21,7 +21,7 @@
 import type { Choice, Decision, DecisionRequest, PlayerView, Step } from '@mtg-lab/engine-client';
 
 import { type AgentContext, type PlayerAgent, defaultDamage } from './agent.js';
-import { COMBAT_STEPS, stepPrecedes } from './steps.js';
+import { COMBAT_STEPS, MAIN_STEPS, stepPrecedes } from './steps.js';
 
 /** How many decisions one step may take before something is clearly wrong. */
 const STEP_DECISION_LIMIT = 30;
@@ -32,9 +32,11 @@ export interface AutopilotOptions {
    * Pass priority until this step arrives, every turn.
    *
    * A standing yield, re-armed each turn: `endStep` means "wake me at the end
-   * step", and everything before it in that turn is passed. Combat steps and
-   * every non-priority request break it regardless. Absent means no yield — the
-   * pilot sees every priority it could actually act on.
+   * step", and everything before it in that turn is passed. Combat steps, every
+   * non-priority request, and a sorcery-speed action on offer in the seat's own
+   * main phase break it regardless — a yield gives up instant-speed windows, never
+   * a land drop or a sorcery. Absent means no yield — the pilot sees every
+   * priority it could actually act on.
    */
   readonly yieldUntil?: Step;
   /** How many decisions one step may take; {@link STEP_DECISION_LIMIT} by default. */
@@ -260,10 +262,22 @@ function autoPriority(
     return answer({ kind: 'priority', option: pass.id }, 'opponent-step');
   }
 
-  if (yieldUntil !== undefined && held(view.turn.step, yieldUntil)) {
-    return answer({ kind: 'priority', option: pass.id }, 'yield');
-  }
-  return undefined;
+  if (yieldUntil === undefined || !held(view.turn.step, yieldUntil)) return undefined;
+
+  // A yield is for priorities that could wait. A land drop, a creature or any
+  // other sorcery-speed action in the seat's own main phase cannot: passing it
+  // is the turn's only chance to take it, and a standing yield that passed it
+  // every turn is a pilot that never plays a land (MTG-46's 30-turn draws).
+  if (ownMainPhase(request, view) && acts.some((it) => it.timing === 'sorcery')) return undefined;
+  return answer({ kind: 'priority', option: pass.id }, 'yield');
+}
+
+/** Whether `request` is asked in its own player's main phase. */
+function ownMainPhase(
+  request: Extract<DecisionRequest, { kind: 'priority' }>,
+  view: PlayerView,
+): boolean {
+  return view.turn.active === request.player && MAIN_STEPS.has(view.turn.step);
 }
 
 /** Whether a yield to `target` still covers `step`; combat always breaks it. */

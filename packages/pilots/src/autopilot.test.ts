@@ -98,6 +98,24 @@ describe('yieldUntil', () => {
     expect(autoAnswer(castable, at('precombatMain'), 'endStep')?.reason).toBe('yield');
   });
 
+  it('never passes a sorcery-speed action in the seat’s own main phase', () => {
+    const land = priority(NORTH, { id: 'land:31', timing: 'sorcery' });
+    for (const step of ['precombatMain', 'postcombatMain'] as const) {
+      expect(autoAnswer(land, at(step), 'endStep')).toBeUndefined();
+    }
+    const both = priority(
+      NORTH,
+      { id: 'cast:30', timing: 'instant' },
+      { id: 'cast:32', timing: 'sorcery' },
+    );
+    expect(autoAnswer(both, at('precombatMain'), 'endStep')).toBeUndefined();
+  });
+
+  it('still passes a sorcery-speed option outside the seat’s own main phase', () => {
+    const land = priority(NORTH, { id: 'land:31', timing: 'sorcery' });
+    expect(autoAnswer(land, at('upkeep'), 'endStep')?.reason).toBe('yield');
+  });
+
   it('breaks at the step it was asked to stop at, and after it', () => {
     expect(autoAnswer(castable, at('endStep'), 'endStep')).toBeUndefined();
     expect(autoAnswer(castable, at('cleanup'), 'endStep')).toBeUndefined();
