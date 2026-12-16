@@ -1,0 +1,45 @@
+{
+  "generation": 46,
+  "selectedOn": {
+    "seed": "heldout-eval",
+    "gamesPerPair": 20,
+    "greedy": {
+      "wins": 1302,
+      "losses": 598,
+      "draws": 100,
+      "games": 2000,
+      "failed": 0,
+      "winRate": 0.651
+    },
+    "init": {
+      "wins": 1270,
+      "losses": 638,
+      "draws": 92,
+      "games": 2000,
+      "failed": 0,
+      "winRate": 0.635
+    }
+  },
+  "final": {
+    "seed": "heldout-final",
+    "gamesPerPair": 40,
+    "greedy": {
+      "wins": 2654,
+      "losses": 1154,
+      "draws": 192,
+      "games": 4000,
+      "failed": 0,
+      "winRate": 0.6635
+    },
+    "init": {
+      "wins": 2624,
+      "losses": 1195,
+      "draws": 181,
+      "games": 4000,
+      "failed": 0,
+      "winRate": 0.656
+    }
+  },
+  "trainingGames": 460000,
+  "seconds": 4354
+}
