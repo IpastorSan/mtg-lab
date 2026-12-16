@@ -54,12 +54,24 @@ pub enum Keyword {
     Kicker(Kicker),
     /// Taxes an opponent who targets this permanent.
     Ward(Ward),
+    /// "Hexproof from instants": it can't be the target of matching spells or
+    /// abilities from matching sources an opponent controls (CR 702.11d).
+    HexproofFrom(HexproofFrom),
     /// Whenever its controller casts a noncreature spell, it gets +1/+1 until
     /// end of turn (CR 702.108).
     Prowess,
     /// "Affinity for Cats": this spell costs {1} less for each permanent its
     /// caster controls that matches (CR 702.41).
     Affinity(Affinity),
+}
+
+/// What a permanent with hexproof from something is hexproof from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct HexproofFrom {
+    /// The sources it is hexproof from, as cards: `{"types": ["instant"]}`,
+    /// `{"colors": ["black"]}`. Never names a zone.
+    pub selector: ObjectSelector,
 }
 
 /// What a spell with affinity counts.

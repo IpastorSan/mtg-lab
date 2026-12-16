@@ -1199,6 +1199,12 @@ Taxes an opponent who targets this permanent.
 
 - `cost`: list of `Cost` — The tax; the targeting spell or ability is countered unless it is paid.
 
+### `hexproofFrom`
+
+"Hexproof from instants": it can't be the target of matching spells or abilities from matching sources an opponent controls (CR 702.11d).
+
+- `selector`: `ObjectSelector` — The sources it is hexproof from, as cards: `{"types": ["instant"]}`, `{"colors": ["black"]}`. Never names a zone.
+
 ### `prowess`
 
 Whenever its controller casts a noncreature spell, it gets +1/+1 until end of turn (CR 702.108).

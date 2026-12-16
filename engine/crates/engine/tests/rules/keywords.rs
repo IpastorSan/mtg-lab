@@ -200,3 +200,46 @@ fn prowess_pumps_for_a_noncreature_spell_until_end_of_turn() {
     table.next_turn();
     assert_eq!(table.pt(monk), (1, 1));
 }
+
+#[test]
+fn hexproof_from_instants_stops_only_an_opponents_instants() {
+    // CR 702.11d.
+    use carddsl::card::CardType;
+    use carddsl::selector::ObjectSelector;
+    let mut table = Table::new();
+    let saint = crate::support::test_creature(
+        "test:saint",
+        2,
+        2,
+        vec![carddsl::ability::Ability::Keyword(carddsl::ability::KeywordAbility {
+            text: "hexproof from instants".to_owned(),
+            keyword: carddsl::keyword::Keyword::HexproofFrom(carddsl::keyword::HexproofFrom {
+                selector: ObjectSelector {
+                    types: vec![CardType::Instant],
+                    ..ObjectSelector::default()
+                },
+            }),
+        })],
+    );
+    let saint = table.define(saint);
+    let theirs = table.board(crate::support::THEM, &saint);
+    let shove = |key: &str, types: Vec<CardType>| {
+        let mut card = crate::support::test_instant(
+            key,
+            vec![crate::support::target_creature()],
+            vec![carddsl::effect::Effect::Tap(carddsl::effect::Tap {
+                target: crate::support::target(0),
+            })],
+        );
+        card.printed.types = types;
+        card
+    };
+    let instant = table.define(shove("test:instant-tap", vec![CardType::Instant]));
+    let instant = table.hand(crate::support::YOU, &instant);
+    let sorcery = table.define(shove("test:sorcery-tap", vec![CardType::Sorcery]));
+    let sorcery = table.hand(crate::support::YOU, &sorcery);
+
+    assert!(!table.can(&engine::decision::cast_id(instant)), "no legal target");
+    table.cast(sorcery).target(theirs).resolve();
+    assert!(table.state.object(theirs).tapped);
+}

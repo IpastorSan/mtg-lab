@@ -839,11 +839,28 @@ pub fn is_untargetable_by(
     state: &GameState,
     id: ObjectId,
     chooser: PlayerId,
+    source: Option<ObjectId>,
 ) -> Result<bool, EngineError> {
-    if controller_of(state, id) != chooser
-        && characteristics(cards, state, id)?.has(&Keyword::Hexproof)
-    {
-        return Ok(true);
+    if controller_of(state, id) != chooser {
+        let it = characteristics(cards, state, id)?;
+        if it.has(&Keyword::Hexproof) {
+            return Ok(true);
+        }
+        // CR 702.11d: hexproof from a quality is read off the source, as the
+        // card it is wherever it is: a spell on the stack, or the permanent an
+        // ability comes from.
+        if let Some(source) = source {
+            for keyword in &it.keywords() {
+                let Keyword::HexproofFrom(from) = keyword else { continue };
+                let selector = ObjectSelector {
+                    zone: Some(state.object(source).zone),
+                    ..from.selector.clone()
+                };
+                if matches(cards, state, Scope::new(Some(id), chooser), &selector, source)? {
+                    return Ok(true);
+                }
+            }
+        }
     }
     for applied in &continuous_effects(cards, state, id)? {
         let AppliedKind::Static(StaticEffect::CantBeTargeted(it)) = applied.effect else {

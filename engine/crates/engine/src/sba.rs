@@ -241,7 +241,7 @@ fn aura_is_legally_attached(
         }
     }
     // CR 303.4h: an opponent's hexproof creature is not a legal host either.
-    Ok(!layers::is_untargetable_by(cards, state, host, state.object(id).controller)?)
+    Ok(!layers::is_untargetable_by(cards, state, host, state.object(id).controller, None)?)
 }
 
 /// 704.5j: two legendary permanents with the same name under one controller.

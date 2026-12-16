@@ -406,6 +406,9 @@ impl Walk {
             Keyword::Kicker(it) => self.costs(&format!("{path}.cost"), &it.cost),
             Keyword::Ward(it) => self.costs(&format!("{path}.cost"), &it.cost),
             Keyword::Affinity(it) => self.selector(&format!("{path}.selector"), &it.selector),
+            Keyword::HexproofFrom(it) => {
+                self.selector(&format!("{path}.selector"), &it.selector);
+            }
             Keyword::Prowess
             | Keyword::Flying
             | Keyword::Reach

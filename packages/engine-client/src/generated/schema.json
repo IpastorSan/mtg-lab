@@ -3449,6 +3449,29 @@
             "type": "object"
           },
           {
+            "additionalProperties": false,
+            "description": "\"Hexproof from instants\": it can't be the target of matching spells or\nabilities from matching sources an opponent controls (CR 702.11d).",
+            "properties": {
+              "kind": {
+                "const": "hexproofFrom",
+                "type": "string"
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "The sources it is hexproof from, as cards: `{\"types\": [\"instant\"]}`,\n`{\"colors\": [\"black\"]}`. Never names a zone."
+              }
+            },
+            "required": [
+              "kind",
+              "selector"
+            ],
+            "type": "object"
+          },
+          {
             "description": "Whenever its controller casts a noncreature spell, it gets +1/+1 until\nend of turn (CR 702.108).",
             "properties": {
               "kind": {

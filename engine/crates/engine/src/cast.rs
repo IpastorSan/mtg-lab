@@ -382,7 +382,7 @@ pub fn legal_targets(
     match spec {
         TargetSpec::Object(it) => {
             for id in layers::matching(cards, state, scope, &it.selector)? {
-                if !layers::is_untargetable_by(cards, state, id, chooser)? {
+                if !layers::is_untargetable_by(cards, state, id, chooser, source)? {
                     found.push(Target::Object(state.object(id).reference()));
                 }
             }
@@ -400,7 +400,7 @@ pub fn legal_targets(
             let creatures =
                 ObjectSelector { types: vec![CardType::Creature], ..Default::default() };
             for id in layers::matching(cards, state, scope, &creatures)? {
-                if !layers::is_untargetable_by(cards, state, id, chooser)? {
+                if !layers::is_untargetable_by(cards, state, id, chooser, source)? {
                     found.push(Target::Object(state.object(id).reference()));
                 }
             }
@@ -459,7 +459,7 @@ pub fn options(
                 continue;
             }
         }
-        if !targets_allow(cards, state, player, None, card, None)? {
+        if !targets_allow(cards, state, player, Some(id), card, None)? {
             continue;
         }
         let option = ActionOption {

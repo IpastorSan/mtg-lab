@@ -257,6 +257,14 @@ export type Keyword =
       kind: "ward";
     }
   | {
+      kind: "hexproofFrom";
+      /**
+       * The sources it is hexproof from, as cards: `{"types": ["instant"]}`,
+       * `{"colors": ["black"]}`. Never names a zone.
+       */
+      selector: ObjectSelector;
+    }
+  | {
       kind: "prowess";
     }
   | {
