@@ -305,8 +305,11 @@ impl<'a> Runner<'a> {
         for _ in 0..PATIENCE {
             let answer = match self.request() {
                 Some(DecisionRequest::ChooseMode(request)) => {
+                    // A step that names no modes leaves the question to a
+                    // `decide` step: it may be a cost's choice ("sacrifice a
+                    // creature or pay {3}{B}") rather than the spell's modes.
                     if modes.is_empty() {
-                        return Err("the spell asks for its modes and the step names none".into());
+                        return Ok(());
                     }
                     let ids = modes
                         .iter()
