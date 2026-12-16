@@ -10,6 +10,9 @@
  * starts under `prefers-reduced-motion`.
  */
 
+/** The media query every moving thing obeys: when it matches, nothing moves. */
+export const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
 export const MAX_PARTICLES = 28;
 
 export type Particle = {

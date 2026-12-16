@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
-import { sprite } from '@/components/codex/embers';
+import { drawMotes, emberSprite, fitCanvas } from '@/components/codex/embers';
 import { chime } from '@/lib/codex/chime';
-import { burst, opacity, stepBurst } from '@/lib/codex/embers';
+import { burst, stepBurst } from '@/lib/codex/embers';
 import {
   finishCurrent,
   getServerStage,
@@ -29,40 +29,33 @@ export function MilestoneStage() {
   const { current, serial } = stage;
   const showing = current !== null;
 
+  // Its turn on stage: the chime, then the next milestone after `MILESTONE_MS`.
   useEffect(() => {
     if (!showing) return;
     chime();
     const timer = window.setTimeout(finishCurrent, MILESTONE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [showing, serial]);
 
+  // The burst: one handful of the land's embers from behind the banner, drawn
+  // until the last one fades. Nothing respawns, so the loop always ends.
+  useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d');
-    if (!canvas || !context) {
-      return () => {
-        window.clearTimeout(timer);
-      };
-    }
-    const ratio = Math.min(window.devicePixelRatio, 2);
-    canvas.width = Math.round(window.innerWidth * ratio);
-    canvas.height = Math.round(window.innerHeight * ratio);
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const rgb = getComputedStyle(document.documentElement).getPropertyValue('--ember').trim();
-    const mote = sprite(rgb);
+    if (!showing || !canvas || !context) return;
+    fitCanvas(canvas, context);
+    const mote = emberSprite();
     let particles = burst(window.innerWidth / 2, window.innerHeight * 0.3, Math.random);
     let last = 0;
     let frame = requestAnimationFrame(function draw(now) {
       particles = stepBurst(particles, last === 0 ? 0 : (now - last) / 1000);
       last = now;
-      context.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      for (const particle of particles) {
-        const size = particle.radius * 7;
-        context.globalAlpha = opacity(particle);
-        context.drawImage(mote, particle.x - size / 2, particle.y - size / 2, size, size);
-      }
-      context.globalAlpha = 1;
+      drawMotes(context, mote, particles, 7, 1);
       frame = particles.length > 0 ? requestAnimationFrame(draw) : 0;
     });
     return () => {
-      window.clearTimeout(timer);
       cancelAnimationFrame(frame);
       context.clearRect(0, 0, window.innerWidth, window.innerHeight);
     };

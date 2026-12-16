@@ -13,7 +13,8 @@ import {
 
 import { changeCount, removeLine, type ActionResult } from '@/app/actions/deck';
 import { parseSixty, SIXTY_KEY, sixtyMilestone } from '@/lib/camp/milestones';
-import { celebrate, readStored, writeStored } from '@/lib/codex/milestone';
+import { celebrate } from '@/lib/codex/milestone';
+import { readStored, writeStored } from '@/lib/storage';
 import { applyCountChange, EMPTY_VIEW, type DeckCard, type DeckView } from '@/lib/deck-view';
 
 interface DeckContextValue {

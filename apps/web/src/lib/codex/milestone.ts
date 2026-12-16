@@ -13,8 +13,7 @@
  */
 
 import type { Milestone } from '../camp/milestones';
-
-export const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+import { REDUCED_MOTION } from './embers';
 
 /** How long one milestone holds the stage, flourish to fade, in ms. */
 export const MILESTONE_MS = 3200;
@@ -105,24 +104,4 @@ export function celebrate(milestone: Milestone): void {
 /** The current milestone is done: the next one, if any, takes the stage. */
 export function finishCurrent(): void {
   set(leave(state));
-}
-
-// --- Remembering what was seen ---------------------------------------------------
-
-/** The stored record, or `null` when storage is refused or empty. */
-export function readStored(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-/** Write a record; storage being refused only means it may be shown again. */
-export function writeStored(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Nothing to do: a browser that keeps nothing sees the first look again.
-  }
 }

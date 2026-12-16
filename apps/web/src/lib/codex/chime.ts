@@ -9,7 +9,7 @@
  * lands before one simply plays no sound.
  */
 
-import { readStored, writeStored } from './milestone';
+import { readStored, writeStored } from '../storage';
 
 export const SOUND_KEY = 'mtg-lab.sound';
 

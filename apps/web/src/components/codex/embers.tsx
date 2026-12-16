@@ -2,8 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-import { opacity, step, type Particle } from '@/lib/codex/embers';
-import { REDUCED_MOTION } from '@/lib/codex/milestone';
+import { opacity, REDUCED_MOTION, step, type Particle } from '@/lib/codex/embers';
 import { subscribeToTheme } from '@/lib/theme';
 
 /** Thirty frames a second is plenty for motes this slow, and half the work. */
@@ -17,7 +16,7 @@ const SPRITE = 16;
  * costs a fraction of a `shadowBlur` per particle per frame, which is what
  * keeps the canvas off the main thread's books.
  */
-export function sprite(rgb: string): HTMLCanvasElement {
+function sprite(rgb: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = SPRITE * 2;
   canvas.height = SPRITE * 2;
@@ -32,6 +31,36 @@ export function sprite(rgb: string): HTMLCanvasElement {
     context.fillRect(0, 0, SPRITE * 2, SPRITE * 2);
   }
   return canvas;
+}
+
+/** The land's mote: the sprite in its current `--ember` colour. */
+export function emberSprite(): HTMLCanvasElement {
+  return sprite(getComputedStyle(document.documentElement).getPropertyValue('--ember').trim());
+}
+
+/** Size a full-window canvas to the screen, at most two device pixels per CSS pixel. */
+export function fitCanvas(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): void {
+  const ratio = Math.min(window.devicePixelRatio, 2);
+  canvas.width = Math.round(window.innerWidth * ratio);
+  canvas.height = Math.round(window.innerHeight * ratio);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+
+/** Clear the window and stamp each particle's mote, `scale` times its radius, faded by `alpha`. */
+export function drawMotes(
+  context: CanvasRenderingContext2D,
+  mote: HTMLCanvasElement,
+  particles: readonly Particle[],
+  scale: number,
+  alpha: number,
+): void {
+  context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  for (const particle of particles) {
+    const size = particle.radius * scale;
+    context.globalAlpha = opacity(particle) * alpha;
+    context.drawImage(mote, particle.x - size / 2, particle.y - size / 2, size, size);
+  }
+  context.globalAlpha = 1;
 }
 
 /**
@@ -60,15 +89,11 @@ export function Embers() {
     let last = 0;
     let mote: HTMLCanvasElement | null = null;
     const readColor = () => {
-      mote = sprite(getComputedStyle(document.documentElement).getPropertyValue('--ember').trim());
+      mote = emberSprite();
     };
 
     function resize() {
-      if (!canvas) return;
-      const ratio = Math.min(window.devicePixelRatio, 2);
-      canvas.width = Math.round(window.innerWidth * ratio);
-      canvas.height = Math.round(window.innerHeight * ratio);
-      context?.setTransform(ratio, 0, 0, ratio, 0, 0);
+      if (canvas && context) fitCanvas(canvas, context);
     }
 
     function draw(now: number) {
@@ -79,13 +104,7 @@ export function Embers() {
       particles = step(particles, last === 0 ? 0 : (now - last) / 1000, width, height, Math.random);
       last = now;
 
-      context.clearRect(0, 0, width, height);
-      for (const particle of particles) {
-        const size = particle.radius * 6;
-        context.globalAlpha = opacity(particle) * 0.7;
-        context.drawImage(mote, particle.x - size / 2, particle.y - size / 2, size, size);
-      }
-      context.globalAlpha = 1;
+      drawMotes(context, mote, particles, 6, 0.7);
     }
 
     function start() {

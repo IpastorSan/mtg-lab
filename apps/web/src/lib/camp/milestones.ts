@@ -18,6 +18,8 @@
  * the storage, the effect and the reduced-motion check are the callers'.
  */
 
+import { parseJson } from '../storage';
+
 export const MILESTONES_KEY = 'mtg-lab.milestones';
 export const SIXTY_KEY = 'mtg-lab.milestones.sixty';
 
@@ -56,18 +58,9 @@ function strings(value: unknown): string[] | null {
   return Array.isArray(value) && value.every((it) => typeof it === 'string') ? value : null;
 }
 
-function parse(raw: string | null): unknown {
-  if (raw === null) return null;
-  try {
-    return JSON.parse(raw) as unknown;
-  } catch {
-    return null;
-  }
-}
-
 /** The stored record, or `null` for none (or one that cannot be read, which is the same). */
 export function parseSeen(raw: string | null): Seen | null {
-  const value = parse(raw);
+  const value = parseJson(raw);
   if (typeof value !== 'object' || value === null) return null;
   const record = value as Record<string, unknown>;
   const runs = strings(record['runs']);
@@ -78,11 +71,7 @@ export function parseSeen(raw: string | null): Seen | null {
 
 /** The decks that have reached sixty here; nothing readable is none. */
 export function parseSixty(raw: string | null): string[] {
-  return strings(parse(raw)) ?? [];
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
+  return strings(parseJson(raw)) ?? [];
 }
 
 /** A banner's worth of names: the first three, and how many more. */
@@ -116,8 +105,7 @@ export function arenaMilestones(
   if (fresh.length > 0) {
     milestones.push({
       kind: 'run',
-      title:
-        fresh.length === 1 ? 'A run finished' : `${plural(fresh.length, 'run', 'runs')} finished`,
+      title: fresh.length === 1 ? 'A run finished' : `${String(fresh.length)} runs finished`,
       detail: namesOf(fresh.map((run) => run.title)),
     });
   }
