@@ -193,6 +193,8 @@ pub fn new_game(cards: &CardIndex, config: GameConfig) -> GameState {
             priority: None,
             consecutive_passes: 0,
             lands_played: 0,
+            extra_combats: 0,
+            triggered_once: Vec::new(),
         },
         combat: None,
         effects: Vec::new(),
@@ -801,6 +803,11 @@ fn step_forward(
         Step::DeclareBlockers if combat::needs_first_strike_step(cards, state)? => {
             Some(Step::FirstStrikeDamage)
         }
+        // CR 500.8: an additional combat phase comes straight after this one.
+        Step::EndOfCombat if state.turn.extra_combats > 0 => {
+            state.turn.extra_combats -= 1;
+            Some(Step::BeginningOfCombat)
+        }
         other => other.next(),
     };
     match next {
@@ -860,6 +867,8 @@ fn begin_turn(
         priority: None,
         consecutive_passes: 0,
         lands_played: 0,
+        extra_combats: 0,
+        triggered_once: Vec::new(),
     };
     // A turn's history is about this turn, and nothing in v1 looks further back.
     state.turn_events.clear();

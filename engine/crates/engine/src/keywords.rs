@@ -128,6 +128,7 @@ fn ward_trigger(cost: &[Cost]) -> Ability {
         condition: None,
         intervening_if: None,
         optional: false,
+        first_time_each_turn: false,
         targets: Vec::new(),
         // `triggered.object` is what did the targeting, which is what ward
         // counters; its controller is who is asked to pay.
@@ -153,6 +154,7 @@ fn prowess_trigger() -> Ability {
         condition: None,
         intervening_if: None,
         optional: false,
+        first_time_each_turn: false,
         targets: Vec::new(),
         effects: vec![Effect::PumpPt(PumpPt {
             target: Ref::This,

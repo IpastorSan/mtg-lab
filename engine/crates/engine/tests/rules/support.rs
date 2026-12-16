@@ -632,6 +632,7 @@ pub fn triggered(
         condition: None,
         intervening_if: None,
         optional: false,
+        first_time_each_turn: false,
         targets: Vec::new(),
         effects,
         zones: Vec::new(),

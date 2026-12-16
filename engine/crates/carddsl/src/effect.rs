@@ -153,6 +153,10 @@ pub enum Effect {
     /// replacement effect a resolution leaves on some objects for a while
     /// (CR 614.1).
     CreateReplacement(CreateReplacement),
+
+    // --- the turn ---
+    /// "After this phase, there is an additional combat phase" (CR 500.8).
+    AdditionalCombatPhase(AdditionalCombatPhase),
 }
 
 impl Effect {
@@ -213,6 +217,7 @@ impl Effect {
             Self::MayPay(_) => "mayPay",
             Self::ReflexiveTrigger(_) => "reflexiveTrigger",
             Self::CreateReplacement(_) => "createReplacement",
+            Self::AdditionalCombatPhase(_) => "additionalCombatPhase",
         }
     }
 }
@@ -757,6 +762,15 @@ pub struct CreateReplacement {
     /// How long it lasts.
     pub duration: Duration,
 }
+
+/// An extra combat phase in this turn (CR 500.8).
+///
+/// It comes straight after the combat phase in progress — "after this phase" —
+/// or, resolved outside combat, after the turn's next one. No main phase comes
+/// with it: a card that adds one says so, and this one does not.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct AdditionalCombatPhase {}
 
 /// A trigger an effect sets off as it resolves (CR 603.12).
 ///

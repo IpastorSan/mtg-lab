@@ -99,6 +99,11 @@ export type Ability =
        */
       effects: Effect[];
       /**
+       * "For the first time each turn": it triggers at most once per turn for
+       * each object it is on, however often the event happens.
+       */
+      firstTimeEachTurn?: boolean;
+      /**
        * When set, it is re-checked on resolution and the ability does nothing if
        * it no longer holds (CR 603.4).
        */
@@ -1328,6 +1333,9 @@ export type Effect =
        * The objects it watches.
        */
       target: Ref;
+    }
+  | {
+      kind: "additionalCombatPhase";
     };
 /**
  * How long a continuous effect created during resolution lasts.

@@ -331,6 +331,19 @@ pub struct Turn {
     pub consecutive_passes: u32,
     /// How many lands the active player has played this turn.
     pub lands_played: u32,
+    /// Combat phases still to come after the one in progress (CR 500.8).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub extra_combats: u32,
+    /// The "first time each turn" triggers that have gone off this turn: the
+    /// object, and which of its abilities.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub triggered_once: Vec<(ObjectRef, usize)>,
+}
+
+/// Whether a count is zero, for `skip_serializing_if`.
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde hands it a reference")]
+const fn is_zero(count: &u32) -> bool {
+    *count == 0
 }
 
 /// The phases of a turn (CR 500.1).

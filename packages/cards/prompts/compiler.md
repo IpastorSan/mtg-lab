@@ -153,6 +153,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     of them. Until the end of your next turn, you may play that card" is
     `{"kind": "exileTopMayPlay", "player": {"kind": "controller"}, "count": {"kind": "const", "value": 2}, "choose": {"kind": "const", "value": 1}, "duration": "yourNextTurn"}`;
     leave `choose` out when every exiled card may be played.
+34. **"For the first time each turn" is the trigger's `firstTimeEachTurn`**, not a condition:
+    "Whenever this creature attacks for the first time each turn" is an `attacks` trigger on
+    `{"self": true}` with `"firstTimeEachTurn": true`. "After this phase, there is an additional
+    combat phase" is `{"kind": "additionalCombatPhase"}`.
 
 ## Worked examples
 

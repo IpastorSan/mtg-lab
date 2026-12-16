@@ -275,6 +275,7 @@ fn healer(table: &mut Table) -> engine::state::ObjectId {
                 condition: None,
                 intervening_if: Some(carddsl::condition::Condition::WasKicked),
                 optional: false,
+                first_time_each_turn: false,
                 targets: Vec::new(),
                 effects: vec![carddsl::effect::Effect::GainLife(carddsl::effect::PlayerAmount {
                     player: carddsl::selector::Ref::Controller,

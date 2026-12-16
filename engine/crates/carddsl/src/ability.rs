@@ -220,6 +220,10 @@ pub struct TriggeredAbility {
     /// Whether its controller may decline it ("you may draw a card").
     #[serde(default, skip_serializing_if = "crate::is_false")]
     pub optional: bool,
+    /// "For the first time each turn": it triggers at most once per turn for
+    /// each object it is on, however often the event happens.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    pub first_time_each_turn: bool,
     /// The choices made as it goes on the stack.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<TargetSpec>,

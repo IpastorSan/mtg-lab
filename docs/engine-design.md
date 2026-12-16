@@ -125,6 +125,11 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   options offer those cards (lands as land drops) for as long as the effect lasts and the card
   stays where it is. `yourNextTurn` effects remember the turn they began in (`since_turn`) and
   wear off in the cleanup step of their controller's next turn.
+- `additionalCombatPhase` (CR 500.8) counts an extra combat on the turn: leaving the end of
+  combat step with one owed goes back to the beginning of combat. A trigger's
+  `firstTimeEachTurn` is kept in turn memory as the object and the ability that fired, so
+  "attacks for the first time each turn" does not fire again in the extra combat, and a
+  permanent that changes zones is a new object that may fire again (CR 400.7).
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

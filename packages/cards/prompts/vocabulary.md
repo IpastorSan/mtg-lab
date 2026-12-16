@@ -44,6 +44,7 @@ An ability that triggers on an event.
 
 - `condition?`: `Condition` — When set, the event only triggers it while this holds.
 - `effects`: list of `Effect` — What happens on resolution, in order; `[]` when `modal` says it instead.
+- `firstTimeEachTurn?`: `boolean` — "For the first time each turn": it triggers at most once per turn for each object it is on, however often the event happens.
 - `interveningIf?`: `Condition` — When set, it is re-checked on resolution and the ability does nothing if it no longer holds (CR 603.4).
 - `modal?`: `Modal` — The modes, for a trigger that says "choose one —", chosen as it goes on the stack (CR 603.3c), as on a spell.
 - `on`: `TriggerEvent` — The event it watches for.
@@ -456,6 +457,10 @@ A player may pay a cost; if they do, this happens ("you may pay {R}. If you do, 
 - `event`: `ReplacementEvent` — What it watches them for.
 - `replaceWith`: `ReplaceWith` — What happens instead.
 - `target`: `Ref` — The objects it watches.
+
+### `additionalCombatPhase`
+
+"After this phase, there is an additional combat phase" (CR 500.8).
 
 ## StaticEffect
 

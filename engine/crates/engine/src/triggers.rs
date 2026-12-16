@@ -80,7 +80,9 @@ pub(crate) fn scan(
         let mut queued = Vec::new();
         for source in watchers(world) {
             let Ok(card) = world.card_of(cards, source) else { continue };
-            for (index, ability) in crate::keywords::abilities_of(card).into_iter().enumerate() {
+            let abilities = crate::keywords::abilities_of(card);
+            let printed = abilities.len();
+            for (index, ability) in abilities.into_iter().enumerate() {
                 let Ability::Triggered(it) = ability else { continue };
                 if !watches_from(world, &it, source) {
                     continue;
@@ -94,33 +96,46 @@ pub(crate) fn scan(
                     if !gates_open(cards, world, scope, &it, &env) {
                         continue;
                     }
-                    queued.push((source, index, None, env));
+                    queued.push((source, index, None, env, it.first_time_each_turn));
                 }
             }
             // Layer 6 can grant a permanent a trigger its card does not print
             // ("target creature gains 'When this creature dies, …'"). It has no
             // index on the card, so it goes on the stack as the program it is,
             // with its own targets.
-            for it in granted_triggers(cards, world, source) {
+            // Numbered after the printed ones, so that a granted "first time
+            // each turn" is remembered apart from them.
+            for (n, it) in granted_triggers(cards, world, source).into_iter().enumerate() {
                 if !watches_from(world, &it, source) {
                     continue;
                 }
                 let scope = Scope::new(Some(source), controller_of(world, source));
                 for env in occurrences(cards, world, scope, &it.on, event) {
                     if gates_open(cards, world, scope, &it, &env) {
-                        queued.push((source, 0, Some(it.clone()), env));
+                        let once = it.first_time_each_turn;
+                        queued.push((source, printed + n, Some(it.clone()), env, once));
                     }
                 }
             }
         }
         queued
     };
-    for (source, index, granted, env) in queued.drain(..) {
+    for (source, index, granted, env, once) in queued.drain(..) {
         let reference = state.object(source).reference();
+        // "For the first time each turn": the object and the ability are
+        // remembered for the rest of the turn, and a second event finds them.
+        if once {
+            if state.turn.triggered_once.contains(&(reference, index)) {
+                continue;
+            }
+            state.turn.triggered_once.push((reference, index));
+        }
         state.trigger_queue.push(QueuedTrigger {
             source: reference,
             controller: controller_of(state, source),
-            ability_index: index,
+            // A granted trigger has no index on the card; it goes on the stack
+            // as its own program.
+            ability_index: if granted.is_some() { 0 } else { index },
             program: granted.as_ref().map(crate::cast::triggered_program),
             targets: granted.map(|it| it.targets).unwrap_or_default(),
             env,

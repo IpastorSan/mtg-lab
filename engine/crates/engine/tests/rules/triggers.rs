@@ -100,6 +100,7 @@ fn an_intervening_if_that_has_stopped_holding_does_nothing() {
                 },
             })),
             optional: false,
+            first_time_each_turn: false,
             targets: Vec::new(),
             effects: drain(),
             zones: vec![Zone::Battlefield, Zone::Graveyard],
@@ -135,6 +136,7 @@ fn an_intervening_if_that_still_holds_resolves() {
                 },
             })),
             optional: false,
+            first_time_each_turn: false,
             targets: Vec::new(),
             effects: drain(),
             zones: vec![Zone::Battlefield, Zone::Graveyard],
@@ -462,6 +464,7 @@ fn a_granted_dies_trigger_fires_and_reads_its_own_creature() {
         condition: None,
         intervening_if: None,
         optional: false,
+        first_time_each_turn: false,
         targets: Vec::new(),
         effects: vec![Effect::PutOntoBattlefield(PutOntoBattlefield {
             target: Ref::Triggered(TriggeredRef { var: "object".to_owned() }),

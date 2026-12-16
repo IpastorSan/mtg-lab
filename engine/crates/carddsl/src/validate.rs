@@ -627,6 +627,7 @@ impl Walk {
             Effect::ReflexiveTrigger(it) => {
                 self.nested.push((path.to_owned(), Nested::Reflexive(it.clone())));
             }
+            Effect::AdditionalCombatPhase(_) => {}
             // Checked as the replacement ability it amounts to, so that its
             // `triggered` values are its event's.
             Effect::CreateReplacement(it) => {
@@ -1038,6 +1039,7 @@ mod tests {
             condition: None,
             intervening_if: None,
             optional: false,
+            first_time_each_turn: false,
             targets: Vec::new(),
             effects: vec![Effect::GainLife(PlayerAmount {
                 player: Ref::Controller,

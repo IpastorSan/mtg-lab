@@ -183,6 +183,12 @@ impl Run<'_> {
                 self.push_floating(affected, Vec::new(), effect, it.duration);
                 Ok(Flow::Next)
             }
+
+            // --- the turn ---
+            Effect::AdditionalCombatPhase(_) => {
+                self.state.turn.extra_combats += 1;
+                Ok(Flow::Next)
+            }
         }
     }
 

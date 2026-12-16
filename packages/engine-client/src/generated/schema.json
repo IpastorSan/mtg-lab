@@ -183,6 +183,10 @@
                 },
                 "type": "array"
               },
+              "firstTimeEachTurn": {
+                "description": "\"For the first time each turn\": it triggers at most once per turn for\neach object it is on, however often the event happens.",
+                "type": "boolean"
+              },
               "interveningIf": {
                 "anyOf": [
                   {
@@ -3483,6 +3487,20 @@
               "event",
               "replaceWith",
               "duration"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "\"After this phase, there is an additional combat phase\" (CR 500.8).",
+            "properties": {
+              "kind": {
+                "const": "additionalCombatPhase",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
             ],
             "type": "object"
           }
