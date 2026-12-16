@@ -938,6 +938,11 @@ fn grant_priority(
     if state.is_over() {
         return Ok(false);
     }
+    // A replacement's program the checks queued runs first; the loop comes
+    // back here once it has.
+    if !state.frames.is_empty() {
+        return Ok(true);
+    }
     // One trigger per call: putting one on the stack can ask for its targets,
     // and the loop comes back round for the next.
     crate::triggers::put_on_stack(cards, state, events)

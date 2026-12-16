@@ -17,6 +17,11 @@
 //! repeats it. Each pass collects everything it will do *before* it does any of
 //! it, so no action inside a pass can see another's half-finished work.
 //!
+//! A pass can also queue work rather than do it: a replacement whose "instead"
+//! is a program puts that program on the frame stack ([`crate::replacements`]).
+//! The fixpoint stops there, the program runs, and the next time a player would
+//! receive priority the check starts again from a board where it has happened.
+//!
 //! # What this milestone checks
 //!
 //! 704.5a life at or below zero, 704.5b drawing from an empty library, 704.5c
@@ -61,7 +66,12 @@ pub fn run_to_fixpoint(
     events: &mut Vec<GameEvent>,
 ) -> Result<(), EngineError> {
     for _ in 0..MAX_PASSES {
-        if !run(cards, state, events)? {
+        // A pass that queued a replacement's "instead" program has to let it
+        // run before the next look: until it does, the creature it saved is
+        // still there with its lethal damage, and a second pass would replace
+        // the same death again (CR 614.1). The caller runs the frames and
+        // comes back.
+        if !run(cards, state, events)? || !state.frames.is_empty() {
             return Ok(());
         }
     }
@@ -361,7 +371,7 @@ pub(crate) fn die(
     }
     // CR 614: "if it would die, exile it instead" gets its say before anything
     // dies, and before any look-back is taken.
-    if !crate::replacements::would_die(cards, state, events, id) {
+    if !crate::replacements::would_die(cards, state, id) {
         return;
     }
     // One snapshot, shared by the zone change and by the `Died` that follows it:

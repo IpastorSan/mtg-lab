@@ -56,7 +56,6 @@ use carddsl::selector::{ObjectSelector, Zone};
 use carddsl::trigger::{ReplacementEvent, TRIGGERED_OBJECT, TRIGGERED_PLAYER};
 
 use crate::error::EngineError;
-use crate::events::GameEvent;
 use crate::frames::{Env, EnvValue, Frame, Scope, triggered_key};
 use crate::interpreter::Hit;
 use crate::layers;
@@ -130,36 +129,8 @@ pub(crate) fn would_be_dealt_damage(
 }
 
 /// Whether the permanent actually dies (CR 614: "instead" may say otherwise).
-///
-/// "Exile it instead" is done here and now rather than queued: a creature
-/// with lethal damage left on the battlefield until a frame ran would be
-/// destroyed again by every state-based action pass in between.
-pub(crate) fn would_die(
-    cards: &CardIndex,
-    state: &mut GameState,
-    events: &mut Vec<GameEvent>,
-    id: ObjectId,
-) -> bool {
-    let queued = state.frames.len();
-    if !applies(cards, state, Proposed::Die(id)) {
-        return true;
-    }
-    if state.frames.len() == queued + 1
-        && state.frames.last().is_some_and(|it| exiles_it(&it.program))
-    {
-        state.frames.pop();
-        crate::events::move_zone(cards, state, events, id, Zone::Exile);
-    }
-    false
-}
-
-/// Whether a replacement's program is exactly "exile it", the object the event
-/// was about.
-fn exiles_it(program: &[carddsl::effect::Effect]) -> bool {
-    let it = carddsl::selector::Ref::Triggered(carddsl::selector::TriggeredRef {
-        var: TRIGGERED_OBJECT.to_owned(),
-    });
-    matches!(program, [carddsl::effect::Effect::Exile(exile)] if exile.target == it && exile.until.is_none())
+pub(crate) fn would_die(cards: &CardIndex, state: &mut GameState, id: ObjectId) -> bool {
+    !applies(cards, state, Proposed::Die(id))
 }
 
 /// Whether the card actually reaches the graveyard.

@@ -187,9 +187,17 @@ fn a_player_who_cannot_gain_life_does_not() {
 /// "Deal 3 damage to target creature. If that creature would die this turn,
 /// exile it instead."
 fn dragonfire(table: &mut Table, key: &str) -> engine::state::ObjectId {
+    use carddsl::effect::Exile;
+    let it = Ref::Triggered(carddsl::selector::TriggeredRef { var: "object".to_owned() });
+    die_instead(table, key, vec![Effect::Exile(Exile { target: it, until: None })])
+}
+
+/// "Deal 3 damage to target creature. If that creature would die this turn,
+/// <instead> instead."
+fn die_instead(table: &mut Table, key: &str, instead: Vec<Effect>) -> engine::state::ObjectId {
     use carddsl::ability::{ReplaceWith, ReplacementEffects};
-    use carddsl::effect::{CreateReplacement, DealDamage, Effect, Exile};
-    use carddsl::selector::{ObjectSelector, Ref, TriggeredRef};
+    use carddsl::effect::{CreateReplacement, DealDamage, Effect};
+    use carddsl::selector::ObjectSelector;
     use carddsl::trigger::{ObjectEvent, ReplacementEvent};
     let card = crate::support::test_instant(
         key,
@@ -205,12 +213,7 @@ fn dragonfire(table: &mut Table, key: &str) -> engine::state::ObjectId {
                 event: ReplacementEvent::WouldDie(ObjectEvent {
                     object: ObjectSelector::default(),
                 }),
-                replace_with: ReplaceWith::Effects(ReplacementEffects {
-                    effects: vec![Effect::Exile(Exile {
-                        target: Ref::Triggered(TriggeredRef { var: "object".to_owned() }),
-                        until: None,
-                    })],
-                }),
+                replace_with: ReplaceWith::Effects(ReplacementEffects { effects: instead }),
                 duration: carddsl::duration::Duration::ThisTurn,
             }),
         ],
@@ -228,6 +231,29 @@ fn a_replacement_a_spell_creates_exiles_what_would_die() {
     let bears = table.board(crate::support::THEM, "fixture:grizzly-bears");
     table.cast(spell).target(bears).resolve();
     assert_eq!(table.zone(bears), Some(engine::state::Zone::Exile));
+    assert!(!table.saw(|it| matches!(it, engine::events::GameEvent::Died { .. })));
+}
+
+#[test]
+fn an_instead_program_runs_once_for_the_one_death_it_replaces() {
+    // CR 704.3 and 614.1: the replaced death is one event, so its program runs
+    // once — state-based actions wait for it rather than destroying the
+    // creature again on every pass while it is still on the battlefield.
+    use carddsl::effect::ReturnToHand;
+    let it = Ref::Triggered(carddsl::selector::TriggeredRef { var: "object".to_owned() });
+    let mut table = Table::new();
+    let spell = die_instead(
+        &mut table,
+        "test:return-instead",
+        vec![
+            Effect::GainLife(PlayerAmount { player: Ref::Controller, amount: amount(1) }),
+            Effect::ReturnToHand(ReturnToHand { target: it }),
+        ],
+    );
+    let bears = table.board(THEM, BEARS);
+    table.cast(spell).target(bears).resolve();
+    assert_eq!(table.zone(bears), Some(Zone::Hand));
+    assert_eq!(table.state.player(YOU).life, 21, "one death, one program");
     assert!(!table.saw(|it| matches!(it, engine::events::GameEvent::Died { .. })));
 }
 

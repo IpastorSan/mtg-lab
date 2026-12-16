@@ -102,8 +102,9 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   this: it deals damage equal to its power" deals the power it was sacrificed with.
 - `createReplacement{target, event, replaceWith, duration}` leaves a floating `Replacement` on the
   objects it names; the CR 616 pass considers floating replacements beside printed ones, in
-  timestamp order. "Exile it instead" of dying is done on the spot rather than queued, so a
-  creature with lethal damage is not destroyed again by the next state-based action pass.
+  timestamp order. A state-based action pass that queues an "instead" program stops the
+  fixpoint until the program has run (CR 704.3), so a creature with lethal damage is not
+  destroyed again — and its replacement not applied again — by the next pass.
   `thisTurn` durations now wear off in the cleanup step with `endOfTurn` ones.
 - `wouldDealDamage` is the replacement event for damage about to be dealt *by* an object: its
   `object` selector matches the source, whatever the damage hits, so "prevent all combat damage
