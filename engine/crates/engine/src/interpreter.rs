@@ -439,26 +439,40 @@ impl Run<'_> {
 
     /// Exile the top cards and let the player play the chosen ones for a while.
     ///
-    /// The choice is asked before anything moves, so a parked question resumes
-    /// on the same cards: the library has not changed in between.
+    /// The cards are exiled before the question, so nobody is ever asked about
+    /// a library card. A parked question resumes with its answer and does not
+    /// exile again: the answer names the cards, which are in exile by then.
     fn exile_top_may_play(
         &mut self,
         it: &carddsl::effect::ExileTopMayPlay,
     ) -> Result<Flow, EngineError> {
         let count = self.count(&it.count)? as usize;
         for player in self.players(&it.player)? {
-            let top: Vec<ObjectId> =
-                self.state.player(player).library.iter().take(count).copied().collect();
+            let suffix = suffix_for(player);
+            let answered = self.env.get(&ask_key(self.pc, &suffix)).is_some();
+            let exiled: Vec<ObjectId> = if answered {
+                // Every card of theirs in exile; the answer was checked against
+                // the ones actually offered before it got here.
+                let exile = &self.state.zones.exile;
+                exile.iter().copied().filter(|id| self.state.object(*id).owner == player).collect()
+            } else {
+                let top: Vec<ObjectId> =
+                    self.state.player(player).library.iter().take(count).copied().collect();
+                for id in &top {
+                    events::move_zone(self.cards, self.state, self.events, *id, Zone::Exile);
+                }
+                top
+            };
             let most = match &it.choose {
                 Some(choose) => self.count(choose)?,
-                None => u32::try_from(top.len()).unwrap_or(u32::MAX),
+                None => u32::try_from(count).unwrap_or(u32::MAX),
             }
-            .min(u32::try_from(top.len()).unwrap_or(u32::MAX));
-            let chosen = if most as usize == top.len() {
-                top.clone()
+            .min(u32::try_from(exiled.len().min(count)).unwrap_or(u32::MAX));
+            let chosen = if !answered && most as usize == exiled.len() {
+                exiled
             } else {
                 let choices: Vec<Choice> =
-                    top.iter().map(|id| choice_for(self.cards, self.state, *id)).collect();
+                    exiled.iter().map(|id| choice_for(self.cards, self.state, *id)).collect();
                 let request = DecisionRequest::ChooseCards(ChooseCardsRequest {
                     player,
                     purpose: ChoosePurpose::Exile,
@@ -466,14 +480,11 @@ impl Run<'_> {
                     min: most,
                     max: most,
                 });
-                let Some(answer) = self.ask(&suffix_for(player), request) else {
+                let Some(answer) = self.ask(&suffix, request) else {
                     return Ok(Flow::Parked);
                 };
                 chosen_objects(&answer, &choices, most, most)?
             };
-            for id in &top {
-                events::move_zone(self.cards, self.state, self.events, *id, Zone::Exile);
-            }
             let affected = chosen.iter().map(|id| self.state.object(*id).reference()).collect();
             let scope = self.scope;
             self.scope.controller = player;
@@ -524,9 +535,11 @@ impl Run<'_> {
             let taken = if most == 0 {
                 Vec::new()
             } else {
+                // Looking at library cards is a private look, as a search is: only
+                // this player is shown them.
                 let request = DecisionRequest::ChooseCards(ChooseCardsRequest {
                     player,
-                    purpose: ChoosePurpose::Reveal,
+                    purpose: ChoosePurpose::Search,
                     choices: choices.clone(),
                     min: 0,
                     max: most,

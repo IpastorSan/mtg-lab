@@ -116,10 +116,11 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   `Scope::gone` holds, which only lasts until the card moves again (CR 400.7).
 - `revealUntil{player, selector, to}` reveals from the top until a card matches and moves it;
   `lookAtTop{player, count, selector, upTo, to}` asks which of the top `count` matching cards to
-  take (a `chooseCards` with `min: 0`). Both put what is left on the bottom in an order drawn
+  take (a `chooseCards` with `min: 0` and the `search` purpose, since it is the same private
+  look). Both put what is left on the bottom in an order drawn
   from the game's generator, so a replay reproduces it.
-- `exileTopMayPlay{player, count, choose?, duration}` asks which of the top cards to keep playable
-  before exiling them all, then leaves a floating `MayPlay` on the chosen ones: the priority
+- `exileTopMayPlay{player, count, choose?, duration}` exiles the top cards, asks which of them to
+  keep playable (from exile, so no question ever names a library card), then leaves a floating `MayPlay` on the chosen ones: the priority
   options offer those cards (lands as land drops) for as long as the effect lasts and the card
   stays where it is. `yourNextTurn` effects remember the turn they began in (`since_turn`) and
   wear off in the cleanup step of their controller's next turn.
