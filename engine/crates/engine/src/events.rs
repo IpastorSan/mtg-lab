@@ -483,7 +483,13 @@ pub(crate) fn move_zone_after(
     if to == Zone::Graveyard && !crate::replacements::to_graveyard(cards, state, id, from) {
         return state.object(id).reference();
     }
+    // CR 608.2h: what it was as it left is what "its power" means afterwards.
+    let last_known = (from == Zone::Battlefield)
+        .then(|| crate::layers::characteristics(cards, state, id).ok())
+        .flatten()
+        .map(|it| crate::state::LastKnown { power: it.power, toughness: it.toughness });
     let from = state.move_object(id, to);
+    state.object_mut(id).last_known = last_known;
     if to == Zone::Battlefield {
         // CR 614.1c: "enters tapped" and "enters with counters" modify the event
         // itself, so they are applied before anything is told it happened.

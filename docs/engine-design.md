@@ -93,7 +93,11 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   a granted trigger's `triggered` values are its own event's. A trigger granted by layer 6 fires:
   the trigger scan also reads each permanent's characteristics, and a granted trigger goes on the
   stack as a program with its own targets (its `interveningIf` is checked when it triggers only).
-  `putOntoBattlefield` takes `counters{counter, amount}` for "with a +1/+1 counter on it". A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  `putOntoBattlefield` takes `counters{counter, amount}` for "with a +1/+1 counter on it".
+- Last known information (CR 608.2h): a permanent leaving the battlefield keeps its power and
+  toughness as `last_known` until its next move, `powerOf`/`toughnessOf` of an object off the
+  battlefield read it, and a frame whose source has gone keeps it as `Scope::gone`, so "sacrifice
+  this: it deals damage equal to its power" deals the power it was sacrificed with. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,

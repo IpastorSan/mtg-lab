@@ -1510,6 +1510,9 @@ pub fn objects_of(
 /// numbers, without the counters and effects it had. That is also what
 /// `Ref::This` already reads for a source that has left.
 fn last_known(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Option<ObjectId> {
+    if *reference == Ref::This && scope.source.is_none() {
+        return scope.gone;
+    }
     refs_of(state, scope, env, reference).first().map(|it| it.id)
 }
 
@@ -1624,11 +1627,17 @@ pub fn eval_amount(
             .first()
             .map_or(0, |id| state.object(*id).counters(it.counter))),
         Amount::PowerOf(it) => match last_known(state, scope, env, &it.object) {
-            Some(id) => Ok(characteristics(cards, state, id)?.power),
+            Some(id) => match state.object(id).last_known {
+                Some(it) if state.object(id).zone != Zone::Battlefield => Ok(it.power),
+                _ => Ok(characteristics(cards, state, id)?.power),
+            },
             None => Ok(0),
         },
         Amount::ToughnessOf(it) => match last_known(state, scope, env, &it.object) {
-            Some(id) => Ok(characteristics(cards, state, id)?.toughness),
+            Some(id) => match state.object(id).last_known {
+                Some(it) if state.object(id).zone != Zone::Battlefield => Ok(it.toughness),
+                _ => Ok(characteristics(cards, state, id)?.toughness),
+            },
             None => Ok(0),
         },
         Amount::Life(it) => Ok(players_of(state, scope, env, &it.player)?

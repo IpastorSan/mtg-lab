@@ -173,6 +173,19 @@ pub struct GameObject {
     /// trigger's or a granted trigger's own targets, never the card's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<carddsl::selector::TargetSpec>,
+    /// What it looked like as it last left the battlefield, while that is the
+    /// last move it made: CR 608.2h's last known information.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_known: Option<LastKnown>,
+}
+
+/// A permanent's power and toughness as it left the battlefield (CR 608.2h).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LastKnown {
+    /// Its power then, after layers.
+    pub power: i32,
+    /// Its toughness then, after layers.
+    pub toughness: i32,
 }
 
 impl GameObject {
@@ -1023,6 +1036,7 @@ impl GameState {
             ability: None,
             program: None,
             targets: Vec::new(),
+            last_known: None,
         });
         self.zone_list_mut(controller, zone).push(id);
         id
@@ -1092,6 +1106,7 @@ impl GameState {
             .then(|| object.memory.remove(crate::frames::KICKED_KEY))
             .flatten();
         object.memory = BTreeMap::new();
+        object.last_known = None;
         if let Some(kicked) = kicked {
             object.memory.insert(crate::frames::KICKED_KEY.to_owned(), kicked);
         }

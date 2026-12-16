@@ -154,13 +154,17 @@ pub struct Scope {
     /// case, which this engine does not implement. Everywhere else it is
     /// `false`, and a selector sees the game as it really is.
     pub printed: bool,
+    /// The source, when it has left the battlefield since: "its power" is
+    /// then read from its last known information (CR 608.2h), though "this"
+    /// names nothing any more.
+    pub gone: Option<ObjectId>,
 }
 
 impl Scope {
     /// A scope that may consult the layers, which is nearly all of them.
     #[must_use]
     pub const fn new(source: Option<ObjectId>, controller: PlayerId) -> Self {
-        Self { source, controller, printed: false }
+        Self { source, controller, printed: false, gone: None }
     }
 
     /// The same scope, restricted to what is printed on a card.
@@ -217,12 +221,17 @@ impl Frame {
     /// Who this frame acts for, and what it is printed on.
     #[must_use]
     pub fn scope(&self, state: &GameState) -> Scope {
-        Scope::new(
-            // The source may have left the zone it was in — a spell resolving is
-            // the usual case — and then "this" simply names nothing.
-            self.source.and_then(|it| state.resolve(it)).map(|it| it.id),
-            self.controller,
-        )
+        // The source may have left the zone it was in — a spell resolving is
+        // the usual case — and then "this" simply names nothing; a permanent
+        // that left the battlefield still has a last known power.
+        let source = self.source.and_then(|it| state.resolve(it)).map(|it| it.id);
+        let gone = self
+            .source
+            .filter(|_| source.is_none())
+            .and_then(|it| state.objects.get(it.id.index()))
+            .filter(|it| it.last_known.is_some())
+            .map(|it| it.id);
+        Scope { gone, ..Scope::new(source, self.controller) }
     }
 }
 
