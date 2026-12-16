@@ -196,11 +196,13 @@ every shipped file with its size, slice widths, ledger label and alt text.
 
 | | |
 | --- | --- |
-| **Budget cap** | **$30.00** on the ledger (`MAX_SPEND_USD`); **$12** of measured OpenRouter spend for this issue |
+| **Budget cap** | **$30.00** on the ledger (`MAX_SPEND_USD`); **$12** of measured OpenRouter spend for the first OpenRouter round, **$8** for the second |
 | Ledger total before MTG-59 | $3.83 (MTG-38 art $1.10, concept frames $2.73) |
-| **Spent by MTG-59** | **$2.69**, all on OpenRouter, 19 images at $0.140–0.145 each |
-| **Ledger total** | **$6.52** |
-| Measured on the key | `/api/v1/auth/key` `usage` went from $3.2504 to $5.9411: **$2.6907**, the same to the cent as the ledger's settle records, which carry each response's `usage.cost` |
+| **Spent by MTG-59** | **$5.10**, all on OpenRouter, 36 images at $0.14–0.15 each |
+| Round 1 (frames, five portraits) | $2.69 measured: key `usage` $3.2504 → $5.9411 |
+| Round 2 (two portraits, emblems, crests, seal) | $2.41 measured: key `usage` $5.9411 → $8.3548 (read again after the ~30 s lag; the first read said $7.93) |
+| **Ledger total** | **$8.93** |
+| Measured vs ledger | the same to the cent in both rounds: the settle records carry each response's `usage.cost` |
 
 **fal** was locked before the first call (`403 User is locked. Reason: Exhausted balance`):
 nothing billed, nothing on the ledger. Generation moved to the same model on OpenRouter,
@@ -208,8 +210,8 @@ nothing billed, nothing on the ledger. Generation moved to the same model on Ope
 
 **OpenRouter** then ran out too: the account (not the key) is down to $0.74 of credit, and image
 output needs at least $1 (`402 This request requires at least $1.00 in balance for image or video
-output`). Every 402 settled at $0. The sets below marked "not generated" wait on a top-up;
-about $2.50 at one variant each.
+output`). Every 402 settled at $0. After the top-up, round 2 generated the rest, every pick a
+first variant.
 
 ## What shipped, and how
 
@@ -220,13 +222,13 @@ about $2.50 at one variant each.
 | Intent icons | `intent-<attack\|block\|cast\|pass\|mulligan\|activate>.svg` | hand-drawn, `design/art/codex-intent/` | $0 |
 | Frames | `frame-<hero\|panel>-<land>.webp` × 10 | Nano Banana Pro on OpenRouter, keyed, mirrored | $1.97 (14 images) |
 | Portraits | `portrait-<random\|clef\|policy\|selfplay\|llm>.webp` | the same, keyed off green | $0.72 (5 images) |
-| Portraits | `portrait-greedy`, `portrait-advisor` | — | not generated |
-| Emblems | `emblem-<starter>.webp` × 10 | — | not generated |
-| Crests and seal | `crest-<bronze\|silver\|gold\|mythic>.webp`, `seal.webp` | — | not generated |
+| Portraits | `portrait-greedy`, `portrait-advisor` | the same | $0.29 (2 images) |
+| Emblems | `emblem-<starter>.webp` × 10, 128 px | the same, on the dark ground | $1.42 (10 images) |
+| Crests and seal | `crest-<bronze\|silver\|gold\|mythic>.webp`, `seal.webp`, 96 px | the same, keyed off green | $0.71 (5 images) |
 
 The 1280 backdrops weigh 70–112 KB as WebP and 56–78 KB as AVIF, well inside the 250 KB route
 budget; the script refuses to write a manifest with a 1280 backdrop over it. Frames are 15–46 KB,
-portraits 43–63 KB.
+portraits 19–29 KB, emblems 1–3 KB, crests and the seal 4–6 KB.
 
 Picks: every frame and portrait is the variant named in `PICKS` in the script — v1 except
 `frame-panel-plains` (v2), `frame-panel-island` (v2) and `frame-panel-forest` (v2).
@@ -248,6 +250,13 @@ robe has crescent moons, neither a sign for a colour), no logo or Wizards mark, 
 watermark (the backdrops checked at full size in the corner where the model signs), no lettering
 (the Scholar's and the Apprentice's books are blank), no franchise character.
 
+Round 2 had no rejects. The judgement calls: the Deckwright's fanned cards are blank parchment
+with no frame or markings; Arcane Aerialists has a small moon in its night sky, a scene and not
+a sign for a colour; Morbid Machinations has fungus and leaves where the Black–Green theme might
+have drawn a skull; Vampiric Hunger's noble is the generic folkloric vampire, not a named
+character; the seal is round, as seals are, but bronze and ribboned, not a coloured cost icon;
+the mythic crest is violet and teal, not a mythic rarity symbol's orange.
+
 ## Reproducing
 
 ```bash
@@ -257,6 +266,3 @@ mise exec -- node design/scripts/codex-assets.mjs usage                   # key 
 mise exec -- node design/scripts/codex-assets.mjs process                 # picks -> public/art/codex
 mise exec -- node design/scripts/codex-assets.mjs sheets                  # screenshots/v2/art-*.jpg
 ```
-
-To finish the set after a top-up: `generate portrait-greedy portrait-advisor emblems crests seal`,
-review each against § 0, add the picks, `process`, `sheets`.

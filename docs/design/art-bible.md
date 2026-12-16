@@ -107,7 +107,8 @@ manifest's `band` is the visible border thickness down the middle of an edge, a 
 `border-image-width`.
 
 **Portraits** — 3:4 busts, the head in the upper third so an arched or circular mask works, cool
-moonlight from the upper left and a warm rim light, keyed off green. 512×683 transparent WebP. Mixed ancestries on purpose, all original:
+moonlight from the upper left and a warm rim light, keyed off green. 288×384 transparent WebP: twice the pilot page's 144 px, the largest draw
+(512×683 took the Arena over its 400 KB of art). Mixed ancestries on purpose, all original:
 
 | Pilot | Title | Who |
 | --- | --- | --- |
@@ -121,15 +122,16 @@ moonlight from the upper left and a warm rim light, keyed off green. 512×683 tr
 
 **Emblems** — one per Standard-tier starter (`data/decks/starters/README.md`), the deck's theme as
 a painted vignette that dissolves into flat dark charcoal: no border, ring, medallion, banner or
-coat of arms, and no Wizards card art or character. 512×512 on the dark ground (it sits on a dark
-boss card, so no cut-out). Subjects are in `STARTERS`; the two traps are Black and Green themes,
+coat of arms, and no Wizards card art or character. 128×128 on the dark ground, twice the 4rem
+boss emblem; the campaign draws all ten on one route, so they stay small (about 25 KB together). Subjects are in `STARTERS`; the two traps are Black and Green themes,
 which must not fall back on a skull or a lone tree.
 
 **Crests and seal** — rank crests built around a tall kite-cut gem (a cut no sigil uses) with
 swept wings and a laurel: bronze with smoky quartz, silver with a diamond, gold with citrine,
 mythic in blackened silver with a violet-teal opal. Mythic is deliberately **not** orange-red, the
 colour of a mythic rarity symbol. The seal is a dripped bronze-gold wax seal with crossed swords in
-a laurel, and ribbon tails. All keyed off green, trimmed, 256 px transparent.
+a laurel, and ribbon tails. All keyed off green, trimmed, 96 px transparent: twice the 2.25rem
+crest and 2.5rem seal the Arena draws.
 
 **Intent icons** — drawn by hand as 24×24 SVG in `design/art/codex-intent/`, one solid
 silhouette each in `currentColor`, so an icon takes the theme's text colour: attack, a longsword;
