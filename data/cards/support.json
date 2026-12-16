@@ -620,10 +620,7 @@
   },
   "ba5a2689-3578-4b1a-99d6-6b6d2356330e": {
     "name": "Strongbox Raider",
-    "status": "partial",
-    "reasons": [
-      "Raid — When this creature enters, if you attacked this turn, exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.: no effect exiles cards from the top of a library and lets their owner play one of them for a duration"
-    ]
+    "status": "supported"
   },
   "bb95db4d-5017-4121-bf79-d68476602d8c": {
     "name": "Zombify",

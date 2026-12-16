@@ -21,59 +21,49 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Raid — When this creature enters, if you attacked this turn, exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.",
-      "reason": "no effect exiles cards from the top of a library and lets their owner play one of them for a duration",
-      "proposal": {
-        "name": "exileTopMayPlay",
-        "description": "Exile the top N cards of a player's library; the player chooses some of them and may play those until a duration ends (impulse draw).",
-        "exampleParams": {
-          "on": {
-            "kind": "entersBattlefield",
-            "object": {
-              "self": true
-            }
-          },
-          "interveningIf": {
-            "kind": "thisTurn",
-            "event": {
-              "kind": "attacks",
-              "object": {
-                "controller": {
-                  "kind": "you"
-                }
-              }
-            }
-          },
-          "effects": [
-            {
-              "kind": "exileTopMayPlay",
-              "player": {
-                "kind": "controller"
-              },
-              "count": {
-                "kind": "const",
-                "value": 2
-              },
-              "choose": {
-                "kind": "const",
-                "value": 1
-              },
-              "duration": "yourNextTurn"
-            }
-          ]
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
         }
-      }
+      },
+      "interveningIf": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "attacks",
+          "object": {
+            "controller": {
+              "kind": "you"
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "kind": "exileTopMayPlay",
+          "player": {
+            "kind": "controller"
+          },
+          "count": {
+            "kind": "const",
+            "value": 2
+          },
+          "choose": {
+            "kind": "const",
+            "value": 1
+          },
+          "duration": "yourNextTurn"
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Raid — When this creature enters, if you attacked this turn, exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.: no effect exiles cards from the top of a library and lets their owner play one of them for a duration"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-b6b38d3a",
     "schemaVersion": 2,
     "sourceHash": "3842f92fedf6dc9869be9f84588edc8d461842f052ee5ab746d8c48370b0f323"
   }
