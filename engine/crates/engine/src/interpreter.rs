@@ -122,6 +122,8 @@ impl Run<'_> {
             Effect::Sacrifice(it) => self.sacrifice(&it.target),
             Effect::Attach(it) => self.attach(it),
             Effect::SearchLibrary(it) => self.search_library(it),
+            Effect::RevealUntil(it) => self.reveal_until(it),
+            Effect::LookAtTop(it) => self.look_at_top_take(it),
             Effect::CreateToken(it) => self.create_tokens(it),
 
             // --- cards, life and mana ---
@@ -432,6 +434,81 @@ impl Run<'_> {
             shuffle(self.cards, self.state, self.events, player);
         }
         Ok(Flow::Next)
+    }
+
+    /// Reveal from the top until a card matches: it goes where the effect
+    /// says, and the rest go to the bottom in a random order.
+    fn reveal_until(&mut self, it: &carddsl::effect::RevealUntil) -> Result<Flow, EngineError> {
+        let selector = ObjectSelector { zone: Some(Zone::Library), ..it.selector.clone() };
+        for player in self.players(&it.player)? {
+            let library = self.state.player(player).library.clone();
+            let hit = library.iter().position(|id| {
+                layers::matches(self.cards, self.state, self.scope, &selector, *id).unwrap_or(false)
+            });
+            // With nothing to stop at, the whole library is revealed and goes
+            // back in a random order.
+            let revealed = hit.unwrap_or(library.len());
+            if let Some(at) = hit {
+                events::move_zone(self.cards, self.state, self.events, library[at], it.to);
+            }
+            self.bottom_at_random(player, &library[..revealed]);
+        }
+        Ok(Flow::Next)
+    }
+
+    /// Look at the top cards, take up to some that match, and put the rest
+    /// on the bottom in a random order.
+    fn look_at_top_take(&mut self, it: &carddsl::effect::LookAtTop) -> Result<Flow, EngineError> {
+        let count = self.count(&it.count)? as usize;
+        let most = self.count(&it.up_to)?;
+        let selector = ObjectSelector { zone: Some(Zone::Library), ..it.selector.clone() };
+        for player in self.players(&it.player)? {
+            let library = &self.state.player(player).library;
+            let top: Vec<ObjectId> = library.iter().take(count).copied().collect();
+            let choices: Vec<Choice> = top
+                .iter()
+                .filter(|id| {
+                    layers::matches(self.cards, self.state, self.scope, &selector, **id)
+                        .unwrap_or(false)
+                })
+                .map(|id| choice_for(self.cards, self.state, *id))
+                .collect();
+            let most = most.min(u32::try_from(choices.len()).unwrap_or(u32::MAX));
+            let taken = if most == 0 {
+                Vec::new()
+            } else {
+                let request = DecisionRequest::ChooseCards(ChooseCardsRequest {
+                    player,
+                    purpose: ChoosePurpose::Reveal,
+                    choices: choices.clone(),
+                    min: 0,
+                    max: most,
+                });
+                let Some(answer) = self.ask(&suffix_for(player), request) else {
+                    return Ok(Flow::Parked);
+                };
+                chosen_objects(&answer, &choices, 0, most)?
+            };
+            for id in &taken {
+                events::move_zone(self.cards, self.state, self.events, *id, it.to);
+            }
+            let rest: Vec<ObjectId> = top.into_iter().filter(|id| !taken.contains(id)).collect();
+            self.bottom_at_random(player, &rest);
+        }
+        Ok(Flow::Next)
+    }
+
+    /// Move cards still in a library to its bottom, in a random order.
+    fn bottom_at_random(&mut self, player: PlayerId, cards: &[ObjectId]) {
+        let mut moving: Vec<ObjectId> = cards
+            .iter()
+            .copied()
+            .filter(|id| self.state.object(*id).zone == Zone::Library)
+            .collect();
+        self.state.rng.shuffle(&mut moving);
+        let library = &mut self.state.player_mut(player).library;
+        library.retain(|id| !moving.contains(id));
+        library.extend(moving);
     }
 
     /// CR 111: put tokens onto the battlefield under somebody's control.

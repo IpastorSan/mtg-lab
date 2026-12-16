@@ -517,6 +517,16 @@ impl Walk {
                 }
                 self.reference(&format!("{path}.to"), &it.to);
             }
+            Effect::RevealUntil(it) => {
+                self.reference(&format!("{path}.player"), &it.player);
+                self.selector(&format!("{path}.selector"), &it.selector);
+            }
+            Effect::LookAtTop(it) => {
+                self.reference(&format!("{path}.player"), &it.player);
+                self.selector(&format!("{path}.selector"), &it.selector);
+                self.amount(&format!("{path}.count"), &it.count);
+                self.amount(&format!("{path}.upTo"), &it.up_to);
+            }
             Effect::SearchLibrary(it) => {
                 self.reference(&format!("{path}.player"), &it.player);
                 self.selector(&format!("{path}.selector"), &it.selector);

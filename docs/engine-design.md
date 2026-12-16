@@ -114,6 +114,10 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
 - `followSource` is the `Ref` for the source's card where it went when it left the battlefield
   ("return this card to its owner's hand" on a dies trigger): it names the object the frame's
   `Scope::gone` holds, which only lasts until the card moves again (CR 400.7).
+- `revealUntil{player, selector, to}` reveals from the top until a card matches and moves it;
+  `lookAtTop{player, count, selector, upTo, to}` asks which of the top `count` matching cards to
+  take (a `chooseCards` with `min: 0`). Both put what is left on the bottom in an order drawn
+  from the game's generator, so a replay reproduces it.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

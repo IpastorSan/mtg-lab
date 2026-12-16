@@ -181,6 +181,24 @@ Search a library for cards, then shuffle it (CR 701.19).
 - `tapped?`: `boolean` — Whether what was found arrives tapped, when it goes to the battlefield.
 - `to`: `Zone` — Where what was found goes.
 
+### `revealUntil`
+
+Reveal cards from the top of a library until one matches; that one goes to a zone and the rest to the bottom in a random order.
+
+- `player`: `Ref` — Whose library.
+- `selector`: `ObjectSelector` — What the revealing stops at.
+- `to`: `Zone` — Where that card goes.
+
+### `lookAtTop`
+
+Look at the top cards of a library, take up to some that match to a zone, and put the rest on the bottom in a random order.
+
+- `count`: `Amount` — How many cards are looked at.
+- `player`: `Ref` — Whose library.
+- `selector`: `ObjectSelector` — What may be taken from among them.
+- `to`: `Zone` — Where what is taken goes.
+- `upTo`: `Amount` — How many may be taken, at most; the player may take fewer.
+
 ### `createToken`
 
 Create token copies of a token definition.

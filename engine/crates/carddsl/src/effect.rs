@@ -68,6 +68,12 @@ pub enum Effect {
     Attach(Attach),
     /// Search a library for cards, then shuffle it (CR 701.19).
     SearchLibrary(SearchLibrary),
+    /// Reveal cards from the top of a library until one matches; that one
+    /// goes to a zone and the rest to the bottom in a random order.
+    RevealUntil(RevealUntil),
+    /// Look at the top cards of a library, take up to some that match to a
+    /// zone, and put the rest on the bottom in a random order.
+    LookAtTop(LookAtTop),
     /// Create token copies of a token definition.
     CreateToken(CreateToken),
 
@@ -169,6 +175,8 @@ impl Effect {
             Self::Sacrifice(_) => "sacrifice",
             Self::Attach(_) => "attach",
             Self::SearchLibrary(_) => "searchLibrary",
+            Self::RevealUntil(_) => "revealUntil",
+            Self::LookAtTop(_) => "lookAtTop",
             Self::CreateToken(_) => "createToken",
             Self::Draw(_) => "draw",
             Self::Discard(_) => "discard",
@@ -345,6 +353,38 @@ pub struct Attach {
     pub attachment: Option<Ref>,
     /// What it becomes attached to.
     pub to: Ref,
+}
+
+/// "Reveal cards from the top of your library until you reveal a creature
+/// card. Put that card into your hand and the rest on the bottom of your
+/// library in a random order."
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RevealUntil {
+    /// Whose library.
+    pub player: Ref,
+    /// What the revealing stops at.
+    pub selector: ObjectSelector,
+    /// Where that card goes.
+    pub to: Zone,
+}
+
+/// "Look at the top six cards of your library. You may put a creature card
+/// from among them onto the battlefield. Put the rest on the bottom in a
+/// random order."
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct LookAtTop {
+    /// Whose library.
+    pub player: Ref,
+    /// How many cards are looked at.
+    pub count: Amount,
+    /// What may be taken from among them.
+    pub selector: ObjectSelector,
+    /// How many may be taken, at most; the player may take fewer.
+    pub up_to: Amount,
+    /// Where what is taken goes.
+    pub to: Zone,
 }
 
 /// Search a library for cards, then shuffle it (CR 701.19).

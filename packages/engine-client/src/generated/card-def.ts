@@ -807,6 +807,44 @@ export type Effect =
       to: Zone;
     }
   | {
+      kind: "revealUntil";
+      /**
+       * Whose library.
+       */
+      player: Ref;
+      /**
+       * What the revealing stops at.
+       */
+      selector: ObjectSelector;
+      /**
+       * Where that card goes.
+       */
+      to: Zone;
+    }
+  | {
+      /**
+       * How many cards are looked at.
+       */
+      count: Amount;
+      kind: "lookAtTop";
+      /**
+       * Whose library.
+       */
+      player: Ref;
+      /**
+       * What may be taken from among them.
+       */
+      selector: ObjectSelector;
+      /**
+       * Where what is taken goes.
+       */
+      to: Zone;
+      /**
+       * How many may be taken, at most; the player may take fewer.
+       */
+      upTo: Amount;
+    }
+  | {
       /**
        * Who gets them.
        */

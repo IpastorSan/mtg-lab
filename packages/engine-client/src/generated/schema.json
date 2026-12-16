@@ -2139,6 +2139,106 @@
           },
           {
             "additionalProperties": false,
+            "description": "Reveal cards from the top of a library until one matches; that one\ngoes to a zone and the rest to the bottom in a random order.",
+            "properties": {
+              "kind": {
+                "const": "revealUntil",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Whose library."
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "What the revealing stops at."
+              },
+              "to": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Zone"
+                  }
+                ],
+                "description": "Where that card goes."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "selector",
+              "to"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Look at the top cards of a library, take up to some that match to a\nzone, and put the rest on the bottom in a random order.",
+            "properties": {
+              "count": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How many cards are looked at."
+              },
+              "kind": {
+                "const": "lookAtTop",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Whose library."
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "What may be taken from among them."
+              },
+              "to": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Zone"
+                  }
+                ],
+                "description": "Where what is taken goes."
+              },
+              "upTo": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How many may be taken, at most; the player may take fewer."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "count",
+              "selector",
+              "upTo",
+              "to"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Create token copies of a token definition.",
             "properties": {
               "controller": {

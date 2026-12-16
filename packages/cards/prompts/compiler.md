@@ -144,6 +144,11 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     leaves-the-battlefield trigger brings its own source back ("when enchanted creature dies,
     return this card to its owner's hand"), the card is a new object, so the target is
     `{"kind": "followSource"}`, not `self`.
+32. **"Reveal cards until …" is `revealUntil`; "look at the top N … put the rest on the bottom"
+    is `lookAtTop`.** Both put the rest on the bottom in a random order themselves. "You may
+    reveal a creature card … from among them" is `lookAtTop` with `"upTo": {"kind": "const",
+    "value": 1}`, which already lets the player take none; a "you may" before `revealUntil` is a
+    `may` around it.
 
 ## Worked examples
 

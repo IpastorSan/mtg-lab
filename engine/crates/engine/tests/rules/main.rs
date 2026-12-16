@@ -22,6 +22,7 @@ mod fizzling;
 mod keywords;
 mod last_known;
 mod layering;
+mod library_reveals;
 mod mana;
 mod modes;
 mod replacements;
