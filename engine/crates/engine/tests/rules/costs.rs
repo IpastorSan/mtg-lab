@@ -147,6 +147,7 @@ fn an_ability_can_sacrifice_another_permanent() {
             modal: None,
             is_mana_ability: false,
             limit: None,
+            zones: Vec::new(),
         })],
     );
     let altar = table.define(altar);
@@ -211,6 +212,7 @@ fn a_sacrifice_naming_nothing_is_refused() {
             modal: None,
             is_mana_ability: false,
             limit: None,
+            zones: Vec::new(),
         })],
     );
     assert!(!carddsl::validate(&card).is_empty());

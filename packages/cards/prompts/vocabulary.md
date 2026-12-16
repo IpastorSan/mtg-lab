@@ -36,6 +36,7 @@ An ability a player can activate by paying its cost.
 - `modal?`: `Modal` — The modes, for an ability that says "choose one —", as on a spell.
 - `targets?`: list of `TargetSpec` — The choices made as it is activated.
 - `text`: `string` — The oracle text this was compiled from.
+- `zones?`: list of `Zone` — The zones it can be activated from, when that is not the battlefield: `["graveyard"]` for "return this card from your graveyard to the battlefield" (CR 602.1).
 
 ### `triggered`
 

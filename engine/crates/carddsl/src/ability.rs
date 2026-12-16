@@ -149,6 +149,19 @@ pub struct ActivatedAbility {
     /// zones — starts counting again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<ActivationLimit>,
+    /// The zones it can be activated from, when that is not the battlefield:
+    /// `["graveyard"]` for "return this card from your graveyard to the
+    /// battlefield" (CR 602.1).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<Zone>,
+}
+
+impl ActivatedAbility {
+    /// Whether it can be activated while its card is in this zone.
+    #[must_use]
+    pub fn works_from(&self, zone: Zone) -> bool {
+        if self.zones.is_empty() { zone == Zone::Battlefield } else { self.zones.contains(&zone) }
+    }
 }
 
 /// How many times an activated ability may be activated, and over what.

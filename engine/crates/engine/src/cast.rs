@@ -484,14 +484,19 @@ pub fn options(
         }
         options.push(option);
     }
-    for id in &state.zones.battlefield {
+    // CR 602.1: a permanent's abilities from the battlefield, and the ones a
+    // card says work from its owner's graveyard from there.
+    let mine =
+        state.zones.battlefield.iter().filter(|id| layers::controller_of(state, **id) == player);
+    for id in mine.chain(&state.player(player).graveyard) {
         let id = *id;
-        if layers::controller_of(state, id) != player {
-            continue;
-        }
+        let zone = state.object(id).zone;
         let card = state.card_of(cards, id)?;
         for (index, ability) in abilities_of(card).into_iter().enumerate() {
             let Ability::Activated(activated) = ability else { continue };
+            if !activated.works_from(zone) {
+                continue;
+            }
             let timing = crate::keywords::timing_of(card, index);
             if !timing_allows(state, player, timing) {
                 continue;

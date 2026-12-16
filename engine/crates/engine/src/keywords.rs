@@ -109,6 +109,7 @@ fn equip_ability(cost: &[Cost]) -> Ability {
         })],
         is_mana_ability: false,
         limit: None,
+        zones: Vec::new(),
     })
 }
 

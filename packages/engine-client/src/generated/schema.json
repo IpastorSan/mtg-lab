@@ -144,6 +144,13 @@
               "text": {
                 "description": "The oracle text this was compiled from.",
                 "type": "string"
+              },
+              "zones": {
+                "description": "The zones it can be activated from, when that is not the battlefield:\n`[\"graveyard\"]` for \"return this card from your graveyard to the\nbattlefield\" (CR 602.1).",
+                "items": {
+                  "$ref": "#/$defs/Zone"
+                },
+                "type": "array"
               }
             },
             "required": [

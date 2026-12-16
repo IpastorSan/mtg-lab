@@ -117,6 +117,9 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     counters are the counter kind `incubation`. "Hexproof from instants" is the keyword
     `{"kind": "hexproofFrom", "selector": {"types": ["instant"]}}`. "When this creature
     enters, if it was kicked" is an `entersBattlefield` trigger with `"interveningIf": {"kind": "wasKicked"}`.
+24. **An ability that works from the graveyard says so.** "{1}{B}: Return this card from your
+    graveyard to the battlefield tapped" is an `activated` ability with `"zones": ["graveyard"]`
+    and `putOntoBattlefield` of `self` with `"tapped": true`.
 
 ## Worked examples
 

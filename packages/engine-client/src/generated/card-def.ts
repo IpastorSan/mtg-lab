@@ -82,6 +82,12 @@ export type Ability =
        * The oracle text this was compiled from.
        */
       text: string;
+      /**
+       * The zones it can be activated from, when that is not the battlefield:
+       * `["graveyard"]` for "return this card from your graveyard to the
+       * battlefield" (CR 602.1).
+       */
+      zones?: Zone[];
     }
   | {
       /**
