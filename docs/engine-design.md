@@ -111,6 +111,9 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   "object": {"self": true}}` with `replaceWith: prevent`.
 - A `castingCost{costs}` ability is "as an additional cost to cast this spell" on a permanent card,
   which has no `spell` ability to hold `additionalCosts`; the cast pays it with the spell's own.
+- `followSource` is the `Ref` for the source's card where it went when it left the battlefield
+  ("return this card to its owner's hand" on a dies trigger): it names the object the frame's
+  `Scope::gone` holds, which only lasts until the card moves again (CR 400.7).
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

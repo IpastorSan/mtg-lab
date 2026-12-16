@@ -28,6 +28,11 @@ pub enum Ref {
     /// variant is `This` and serde renames it.
     #[serde(rename = "self")]
     This,
+    /// The source's card where it went when it left the battlefield: "return
+    /// this card to its owner's hand" on a leaves-the-battlefield or dies
+    /// trigger, which `self` cannot say because the card is a new object there
+    /// (CR 400.7). Names nothing once the card has moved again.
+    FollowSource,
     /// The player who controls the source.
     Controller,
     /// The single opponent of the source's controller (this is a two-player game).

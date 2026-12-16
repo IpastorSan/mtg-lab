@@ -215,3 +215,34 @@ fn an_aura_sees_the_creature_it_enchanted_die() {
         "CR 603.10a: it triggered on the board the creature left, still attached there"
     );
 }
+
+#[test]
+fn an_aura_returns_its_own_card_from_the_graveyard() {
+    // Angelic Destiny: "When enchanted creature dies, return this card to its
+    // owner's hand." The aura is in the graveyard by the time the trigger
+    // resolves, a new object there (CR 400.7), which followSource still names.
+    let mut table = Table::new();
+    let key = table.define(attachment(
+        "test:destiny",
+        "Aura",
+        vec![triggered(
+            TriggerEvent::Dies(ObjectEvent {
+                object: ObjectSelector { is: Some(Ref::Enchanted), ..selector() },
+            }),
+            vec![Effect::ReturnToHand(carddsl::effect::ReturnToHand { target: Ref::FollowSource })],
+        )],
+    ));
+    let destiny = table.board(YOU, &key);
+    let host = table.board(YOU, BEARS);
+    attach(&mut table, destiny, host);
+    let kill = table.define(test_instant(
+        "test:kill",
+        vec![crate::support::target_creature()],
+        vec![Effect::Destroy(carddsl::effect::Destroy { target: target(0) })],
+    ));
+    let kill = table.hand(YOU, &kill);
+
+    table.cast(kill).target(host).resolve();
+    assert_eq!(table.zone(host), Some(Zone::Graveyard));
+    assert_eq!(table.zone(destiny), Some(Zone::Hand), "back from the graveyard");
+}

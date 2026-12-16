@@ -140,6 +140,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     `"replaceWith": {"kind": "prevent"}`.
 30. **A permanent's "As an additional cost to cast this spell, …" is a `castingCost` ability**
     with `costs`, since only an instant or sorcery has a `spell` ability to put `additionalCosts` on.
+31. **"Return this card" from where a permanent went is `followSource`.** When a dies or
+    leaves-the-battlefield trigger brings its own source back ("when enchanted creature dies,
+    return this card to its owner's hand"), the card is a new object, so the target is
+    `{"kind": "followSource"}`, not `self`.
 
 ## Worked examples
 

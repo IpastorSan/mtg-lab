@@ -871,7 +871,12 @@ impl Walk {
                 self.reference(&format!("{path}.object"), &it.object);
                 return;
             }
-            Ref::This | Ref::Controller | Ref::Opponent | Ref::EachPlayer | Ref::EachOpponent => {
+            Ref::This
+            | Ref::FollowSource
+            | Ref::Controller
+            | Ref::Opponent
+            | Ref::EachPlayer
+            | Ref::EachOpponent => {
                 return;
             }
         };

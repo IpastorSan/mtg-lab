@@ -1029,6 +1029,10 @@ The object this ability is printed on.
 
 Spelled `self` on the wire; `Self` is a reserved word in Rust, so the variant is `This` and serde renames it.
 
+### `followSource`
+
+The source's card where it went when it left the battlefield: "return this card to its owner's hand" on a leaves-the-battlefield or dies trigger, which `self` cannot say because the card is a new object there (CR 400.7). Names nothing once the card has moved again.
+
 ### `controller`
 
 The player who controls the source.

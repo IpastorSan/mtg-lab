@@ -307,6 +307,9 @@ export type Ref =
       kind: "self";
     }
   | {
+      kind: "followSource";
+    }
+  | {
       kind: "controller";
     }
   | {

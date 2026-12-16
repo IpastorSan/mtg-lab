@@ -1496,7 +1496,7 @@ pub fn players_of(
             .filter_map(|id| state.combat.as_ref()?.attack_by(id).map(|attack| attack.defender))
             .collect(),
         // These name objects; a caller that accepts either asks through `hits_of`.
-        Ref::This | Ref::Enchanted | Ref::Equipped => Vec::new(),
+        Ref::This | Ref::FollowSource | Ref::Enchanted | Ref::Equipped => Vec::new(),
     })
 }
 
@@ -1527,10 +1527,9 @@ pub fn objects_of(
 
 /// The object a `Ref` names first, for reading a number off it — even after it
 /// has left (CR 608.2h: "that creature's toughness" of a creature just
-/// sacrificed). The engine keeps no snapshot of last-known information yet, so
-/// an object that has moved is read as it is now, in its new zone: its printed
-/// numbers, without the counters and effects it had. That is also what
-/// `Ref::This` already reads for a source that has left.
+/// sacrificed). An object that left the battlefield carries its last known
+/// power and toughness until it moves again, and that is what the number is
+/// read from; `Ref::This` for a source that has left names that object.
 fn last_known(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Option<ObjectId> {
     if *reference == Ref::This && scope.source.is_none() {
         return scope.gone;
@@ -1542,6 +1541,12 @@ fn last_known(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Op
 fn refs_of(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Vec<ObjectRef> {
     match reference {
         Ref::This => scope.source.into_iter().map(|id| state.object(id).reference()).collect(),
+        // The card a source became when it left the battlefield, as long as it
+        // has not moved since: `gone` is only set while its last known
+        // information is, which the next move clears.
+        Ref::FollowSource => {
+            scope.gone.into_iter().map(|id| state.object(id).reference()).collect()
+        }
         Ref::Enchanted | Ref::Equipped => {
             scope.source.and_then(|id| state.object(id).attached_to).into_iter().collect()
         }
