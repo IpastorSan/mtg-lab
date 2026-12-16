@@ -120,9 +120,9 @@ loads about 120–140 KB of art.
 
 ## The shell
 
-- **Top bar** (`site-header.tsx`): opaque bar in the land's metal, the name, tab plaques
-  (Catalogue, Decks, Chat, Arena, Replays — Arena is `/benchmarks`, renamed in the tab only), and
-  the card search. The current tab glows and carries a set stone under it: two signals.
+- **Top bar** (`site-header.tsx`): opaque bar in the land's metal, the name (a link to Camp), tab
+  plaques (Camp, Catalogue, Decks, Chat, Arena, Replays — Arena is `/benchmarks`, renamed in the
+  tab only), and the card search. The current tab glows and carries a set stone under it: two signals.
 - **Backdrop and embers** behind everything (`layout.tsx`).
 - **One hero frame** around each route's content.
 - **Footer** (`site-footer.tsx`): the Fan Content disclaimer and "UI art is AI-generated and is
@@ -146,7 +146,8 @@ land's colours without being forked.
 30 fps from a pre-rendered glow sprite, tinted by `--ember` and re-tinted when `data-theme`
 changes. It never starts under `prefers-reduced-motion` and stops if the preference turns on
 (CSS also hides it), and it pauses while the tab is hidden. Everything else is 160–240 ms colour
-and border transitions, cut to nothing by the reduced-motion rule in `tokens.css`.
+and border transitions, cut to nothing by the reduced-motion rule in `tokens.css`, except the one
+big effect, the milestone (§ Camp).
 
 ## Replays: the battle chronicle (MTG-62)
 
@@ -234,6 +235,10 @@ fixture review beside it, at decision 151 (the game-losing block), served from a
 `MTG_LAB_DECKS_ROOT` and renamed from the script's output. It was taken with no art at all, so
 the backdrop is the gradient and the intent tokens are the CSS fallback.
 
+`camp-<land>.png` (MTG-64) were taken with the repository's runs, as a first visit (the
+welcome), from a storage state whose open deck is a duplicate of the Reckless Raid starter made
+through the Decks page in a scratch `MTG_LAB_DECKS_ROOT`, so it has no simulation yet.
+
 `codex-`, `loadout-` and `advisor-<land>.png` (MTG-63) were taken with no art at all (every
 component on its CSS fallback), named with the script's `name=/route` form and started from a
 storage state (`SCREENSHOT_STATE`) whose deck and chat were made with the scripted stand-in
@@ -284,9 +289,65 @@ newest deck that is not one of its own bosses. Run directories may be grouped on
 (`2026-12-16-starters/<deck>/`, `2026-12-16-blunders/<run>/`); such a run's URL is
 `/benchmarks/<group>/<run>`.
 
+## Camp and the milestones (MTG-64)
+
+`/camp` is the home page: `/` redirects there (a 307 in `next.config.ts`), its tab comes first
+and the name in the top bar links to it. Every other URL is unchanged. Like the Arena it is a
+`<main data-shell="open">` of `ArenaPanel`s on the land; `lib/camp/read.ts` reads it through the
+same doors the other screens use (`lib/benchmarks.ts`, `lib/decks.ts`, `lib/replays.ts`), and
+`lib/camp/camp.ts` says the runs in sentences. Nothing on it is estimated.
+
+| Panel | What it shows | Source |
+| --- | --- | --- |
+| Last deck | the open deck (the `mtg-lab.deck` cookie), else the built deck with the latest `updatedAt`: name, count/60, colour gems, the curve, the last simulation line, and Continue (the Decks page's `openDeck` action, which opens it in the catalogue) | `openDeckView`, `deckView` |
+| Last run | the newest run (latest start day, then the summary written last): kind, day, headline, games, cost, links to its page and to its first game on disk | `summary.json`, the game files |
+| Top pilot | the ladder's rank 1 as the Arena's character sheet, linking to the Arena | `pilotSheets` |
+| Quests | the Arena's own Quests panel, the same detection (`questsOf`) | `summary.json` |
+| New since last visit | runs, built decks and reviewed games written after the visit's cutoff | file times, below |
+
+Each panel has an empty state. The sound switch sits under the title.
+
+**New since last visit** (`lib/camp/news.ts`). A run's time is its newest `summary.json`'s mtime,
+a built deck's its own `updatedAt`, a reviewed game's its `game-<i>.annotations.json`'s mtime. The
+browser keeps `{ since, last }` in `localStorage` (`mtg-lab.camp.visit`): `last` is when Camp was
+last drawn, `since` the cutoff of the visit in progress. A Camp view more than 30 minutes after
+`last` starts a new visit whose cutoff is that `last`; within 30 minutes the cutoff stays, so a
+reload does not empty the list. The first visit has no cutoff: Camp says welcome and lists the
+five newest things on disk. Times are the server's clock, the one that wrote the files. The server
+sends the 40 newest items; the panel shows eight and counts the rest.
+
+**The milestone** (`components/codex/milestone.tsx`, one `MilestoneStage` in the shell). Three
+events, detected by the pure rules in `lib/camp/milestones.ts`:
+
+- **A run finished**: a run with no shortfall that this browser has not seen finished. Several
+  at once are one milestone ("3 runs finished"). Watched on Camp and on the Arena.
+- **A new top pilot**: the ladder's leader differs from the one this browser saw lead last.
+- **A deck reached sixty**: the open deck's saved count moved to exactly sixty from anything
+  else, watched in the deck provider (catalogue, Decks, Chat). Once per deck: 59 and back to 60
+  is tuning.
+
+A browser with no record (`mtg-lab.milestones`) only writes one on its first look, since what
+was on disk before it ever looked is not news; the sixty list is kept apart
+(`mtg-lab.milestones.sixty`). The record is written before anything is celebrated, so a milestone
+fires once and a reload never replays it. The stage shows one at a time for 3.2 s: a banner on a
+flat panel, the seal stamped onto its top edge, a burst of at most 48 of the land's embers from
+behind it (`burst`, `stepBurst` in `lib/codex/embers.ts`), and a fade. It never takes a pointer.
+Under `prefers-reduced-motion` nothing is drawn or played, though the milestone is still
+announced through the stage's `aria-live` region, which announces every milestone.
+
+**Sound** is off by default. The "Milestone sound" switch on Camp (`aria-pressed`, kept in
+`mtg-lab.sound`) turns it on and plays the chime once. The chime is synthesised with WebAudio
+(`lib/codex/chime.ts`: a rising four-note bell arpeggio, two partials a note, exponential decay),
+so there is no audio file. A browser holds the `AudioContext` until the page has had a click,
+so a milestone on a cold load may be silent.
+
+`e2e/camp.spec.ts` covers `/` landing on Camp, the panels in Plains and Swamp with axe's
+contrast rule, the visit rule's three states, a run milestone firing once and not on the reload,
+the same under reduced motion (announced, never drawn), the sound switch, and a deck reaching
+sixty once. `/camp` is in the 400 KB art budget check.
+
 ## Left for later
 
-- Camp, the home page, and `Milestone` (the one big effect) are MTG-64.
 - MTG-59's art is partial: the Greedy and Deckwright portraits, the starter emblems, the rank
   crests and the seal are still to be painted, so those draw their CSS fallback.
 - `codex-`, `arena-`, `pilot-` and `replay-<land>.png` were retaken on 2026-12-16 with the art

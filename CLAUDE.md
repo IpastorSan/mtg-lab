@@ -37,7 +37,7 @@ before bumping it.
 | `packages/pilots`        | `PlayerAgent`: LLM pilots, autopilot, board renderer, blunder annotator       |
 | `packages/arena`         | benchmark orchestrator over bridge workers                                    |
 | `packages/deckbuilder`   | RAG retrieval, deck model, pi extension, Arena export                         |
-| `apps/web`               | Next.js 16 + shadcn UI: catalogue, decks, chat, arena (benchmarks), replays   |
+| `apps/web`               | Next.js 16 + shadcn UI: camp, catalogue, decks, chat, arena, replays          |
 | `data/cards/`            | `compiled/`, `tests/`, `gaps/`, `support.json` — committed                    |
 | `data/tokens/`           | the hand-written token catalogue `createToken` names — committed              |
 | `data/cards.sqlite`      | the Standard pool, rebuilt by `pnpm cards build` — gitignored                 |
@@ -291,7 +291,7 @@ mise exec -- pnpm arena compare --decks <a.json>,<b.json> --pilots llm,greedy --
 same reason `cards` does:
 
 ```bash
-mise exec -- pnpm web dev              # http://localhost:3000 → /catalogue
+mise exec -- pnpm web dev              # http://localhost:3000 → /camp
 mise exec -- pnpm web build            # production build
 mise exec -- pnpm web e2e              # the Playwright smoke test (starts its own server on 3100)
 mise exec -- pnpm web e2e --ui         # ... with the Playwright inspector
@@ -378,8 +378,8 @@ is a copy written by `apps/web/scripts/sync-tokens.mjs`, and `next build` runs i
 (`components/app-shell/land-picker.tsx`), and set before the first paint by the head script.
 
 The shell (`layout.tsx`) puts the land's `Backdrop` and `Embers` canvas behind every page and each
-route inside one hero `Frame`; a route that lays out framed panels of its own (Catalogue, Decks
-and Chat, Arena, Replays) puts `data-shell="open"` on its root (`CodexScreen` does) and the
+route inside one hero `Frame`; a route that lays out framed panels of its own (Camp, Catalogue,
+Decks and Chat, Arena, Replays) puts `data-shell="open"` on its root (`CodexScreen` does) and the
 hero frame steps back, so the land shows between them. Text only ever sits on opaque panels. The Codex components and their
 CSS are `src/components/codex/` and `src/app/codex.css`. Their painted art (MTG-59) lives in
 `public/art/codex/` with a `manifest.json`; `src/lib/codex/manifest.ts` turns it into `--art-*`
@@ -388,6 +388,16 @@ not list, so the page never requests missing art. At most 400 KB of art per rout
 checks it). `node apps/web/scripts/screenshots.mjs <base-url> [routes…]` writes
 `docs/design/screenshots/v2/<route>-<land>.png` against a running dev server. Card art is never
 tinted, filtered or blended by a theme — Scryfall's guidelines forbid it, and § 0 says why.
+
+`/camp` is the home page (`/` redirects there): the open or last-saved deck, the newest run, the
+ladder's leader, the Arena's quests and "new since last visit", all read through the doors above
+(`src/lib/camp/`). The visit is kept in `localStorage`; the rule (file mtimes and a deck's
+`updatedAt` against a cutoff that moves after 30 minutes away) is in `src/lib/camp/news.ts`. The
+shell's one `MilestoneStage` (`components/codex/milestone.tsx`) is the one big effect: a banner,
+the seal and an ember burst when a run finishes, a new pilot leads the ladder or a deck reaches
+sixty (`src/lib/camp/milestones.ts`), each once per browser, recorded in `localStorage`, only
+announced through its `aria-live` region under reduced motion, with a WebAudio chime that is off
+until Camp's switch turns it on. `docs/design/codex.md` § Camp and the milestones has both rules.
 
 Playwright comes from mise (`npm:playwright`), the runner from the app's own `@playwright/test`. If
 the browser is missing: `mise exec -- playwright install chromium`.
