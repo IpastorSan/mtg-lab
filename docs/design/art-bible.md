@@ -31,8 +31,9 @@ Approved by Ignacio on 2026-12-16 ("Spectacular, let's go with this"). They are 
 - `design/candidates/concepts/codex-sigils.png` — the five sigils. These **are** the shipped
   sigils, cut out.
 
-Every other painted asset is a Nano Banana Pro **edit** call fed two or three of these as
-references, with the instruction to take only style, palette, materials and finish from them
+Every other painted asset is a Nano Banana Pro call (on OpenRouter as
+`google/gemini-3-pro-image`, or on fal as `fal-ai/nano-banana-pro/edit`) fed two or three of these
+as references, with the instruction to take only style, palette, materials and finish from them
 (`REFS_ONLY`). Which references each set gets is in `assets()` in the script: frames get their
 land's Arena mock and backdrop; portraits get two Arena mocks (they hold painted busts) and the
 island backdrop; emblems get two backdrops and a mock; crests and the seal get the sigil sheet and
@@ -84,18 +85,29 @@ box border takes the flat slate ground and stops at each gem's silver rim. 128 p
 The cuts are deliberately the five shapes no mana symbol has: hexagon, oval, shield, trillion,
 step-cut rectangle. Never a circle.
 
-**Frames** — symmetric, flat-lit, empty-centred, for CSS `border-image`. Generated on a flat
-chroma ground (green, magenta for the forest, whose moss would key out with green) and keyed out
-locally, which takes the inside and the outside in one pass. Then trimmed, resized to 512×512 and
+**Cut-outs** — frames, portraits, crests and the seal are painted on a chroma ground (green;
+magenta for the forest, whose moss would key out with green) and keyed out locally by `process`.
+The model never paints a truly flat screen: the ground drifts from green into white in a soft
+gradient. So the key is not a colour distance but two tests taken together: a flood fill from the
+image border (and from the centre, for frames) that walks any smooth gradient but only across
+ground-coloured pixels (the chroma at any lightness, or the near-white it fades into; without that
+it follows a painterly soft edge into a face), plus every pixel whose hue is plainly the chroma, which catches pockets the fill cannot reach.
+The boundary is feathered and green spill is pulled out. Subjects keyed on green are prompted with
+no green on them (Greedy's coat is oxblood for that reason).
+
+**Frames** — symmetric, flat-lit, empty-centred, for CSS `border-image`. Keyed inside and outside
+in one pass, then trimmed, resized to 512×512 and
 **mirrored four ways from the top-left quadrant**, so the symmetry nine-slicing needs is exact by
 construction rather than hoped for. The prompt asks for ornament only in the corners and plain
 mouldings of constant width between them; the slice widths in the manifest are measured, not
 guessed: the corner piece reaches the point where the edge's coverage profile settles to its
-mid-edge value. `hero` is the heavy weight with a land gem in each corner; `panel` is slim, no gems.
+mid-edge value, capped at 30% of the side (the forest's vines run the whole edge, so it never
+settles). `hero` is the heavy weight with a land gem in each corner; `panel` is slim, no gems. The
+manifest's `band` is the visible border thickness down the middle of an edge, a hint for
+`border-image-width`.
 
 **Portraits** — 3:4 busts, the head in the upper third so an arched or circular mask works, cool
-moonlight from the upper left and a warm rim light, on flat dark charcoal, background removed
-(Recraft, $0.01). 512×683 transparent WebP. Mixed ancestries on purpose, all original:
+moonlight from the upper left and a warm rim light, keyed off green. 512×683 transparent WebP. Mixed ancestries on purpose, all original:
 
 | Pilot | Title | Who |
 | --- | --- | --- |
@@ -117,7 +129,7 @@ which must not fall back on a skull or a lone tree.
 swept wings and a laurel: bronze with smoky quartz, silver with a diamond, gold with citrine,
 mythic in blackened silver with a violet-teal opal. Mythic is deliberately **not** orange-red, the
 colour of a mythic rarity symbol. The seal is a dripped bronze-gold wax seal with crossed swords in
-a laurel, and ribbon tails. All 256 px, background removed.
+a laurel, and ribbon tails. All keyed off green, trimmed, 256 px transparent.
 
 **Intent icons** — drawn by hand as 24×24 SVG in `design/art/codex-intent/`, one solid
 silhouette each in `currentColor`, so an icon takes the theme's text colour: attack, a longsword;
@@ -131,9 +143,9 @@ ornament belongs on frames, not on 16 px glyphs.
 
 | Model | Used for | Why |
 | --- | --- | --- |
-| `fal-ai/nano-banana-pro/edit` ($0.15) | frames, portraits, emblems, crests, seal | Takes up to 14 reference images and follows a long materials prompt; the golden set came from it, so it matches without a LoRA. |
-| `recraft/remove-background` ($0.01) | portraits, crests, seal | Clean hair and wing edges, where a colour key would fringe. |
-| none (sharp) | backdrops, sigils, frame keying | They are the approved images; cropping and keying cost nothing and change nothing. |
+| `google/gemini-3-pro-image` on OpenRouter (~$0.14 measured, per token) | frames, portraits, emblems, crests, seal | Nano Banana Pro: takes up to 14 reference images and follows a long materials prompt; the golden set came from it, so it matches without a LoRA. The default since the fal balance ran out (2026-12-16). |
+| `fal-ai/nano-banana-pro/edit` ($0.15) | the same, with `--provider fal` | The same model; kept so the script reproduces either way. |
+| none (sharp) | backdrops, sigils, every cut-out | The backdrops and sigils are the approved images; keying locally costs nothing and needs no background-removal model on either provider. |
 | none (hand-drawn SVG) | intent icons | See above. |
 
 **No LoRA.** The plan budgeted a FLUX style LoRA (~$2) in case references did not hold the style.
@@ -145,10 +157,16 @@ References are tried first; a LoRA is trained only if a set drifts and rerolls d
 ln -s <scratch install with @fal-ai/client and sharp>/node_modules design/scripts/node_modules
 mise exec -- node design/scripts/codex-assets.mjs generate          # every asset with no candidate
 mise exec -- node design/scripts/codex-assets.mjs generate portraits  # one new variant of a set
+mise exec -- node design/scripts/codex-assets.mjs --provider fal generate seal  # the fal route
+mise exec -- node design/scripts/codex-assets.mjs usage             # OpenRouter key spend vs ledger
 mise exec -- node design/scripts/codex-assets.mjs process           # picks -> apps/web/public/art/codex
 mise exec -- node design/scripts/codex-assets.mjs sheets            # docs/design/screenshots/v2/art-*.jpg
 ```
 
-`generate` spends money through `fal-lib.mjs` (the ledger, the $30 cap). `process` and `sheets`
+`generate` spends money through `fal-lib.mjs` (the ledger, the $30 cap). On OpenRouter it needs
+`OPENROUTER_API_KEY` (environment, else the repo's `.env`); each call reserves $0.15 and settles
+with the response's measured `usage.cost`, and `usage` compares the ledger with the key's own
+total (`/api/v1/auth/key`, which lags ~30 s). OpenRouter answers 402 `in_flight_budget_exhausted`
+when too many image calls run at once; the script runs two at a time and retries that answer. `process` and `sheets`
 are free and deterministic: they read only the variants named in `PICKS`. An asset with no pick
 yet is left out of the manifest, and the UI falls back to the concept image or a pure-CSS frame.

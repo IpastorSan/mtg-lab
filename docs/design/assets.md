@@ -196,15 +196,20 @@ every shipped file with its size, slice widths, ledger label and alt text.
 
 | | |
 | --- | --- |
-| **Budget cap** | **$30.00** (`MAX_SPEND_USD`, raised for the build) |
+| **Budget cap** | **$30.00** on the ledger (`MAX_SPEND_USD`); **$12** of measured OpenRouter spend for this issue |
 | Ledger total before MTG-59 | $3.83 (MTG-38 art $1.10, concept frames $2.73) |
-| **Spent by MTG-59** | **$0.00** |
-| **Ledger total** | **$3.83** |
+| **Spent by MTG-59** | **$2.69**, all on OpenRouter, 19 images at $0.140–0.145 each |
+| **Ledger total** | **$6.52** |
+| Measured on the key | `/api/v1/auth/key` `usage` went from $3.2504 to $5.9411: **$2.6907**, the same to the cent as the ledger's settle records, which carry each response's `usage.cost` |
 
-The fal account's balance ran out before the first MTG-59 call: the upload of the first reference
-came back `403 User is locked. Reason: Exhausted balance`. Nothing was billed and nothing reached
-the ledger (an upload is not a `call()`). The sets that need generation wait on a top-up; the
-estimate for them is about $6 at one variant each, $10–12 with rerolls.
+**fal** was locked before the first call (`403 User is locked. Reason: Exhausted balance`):
+nothing billed, nothing on the ledger. Generation moved to the same model on OpenRouter,
+`google/gemini-3-pro-image`; `--provider fal` keeps the old route.
+
+**OpenRouter** then ran out too: the account (not the key) is down to $0.74 of credit, and image
+output needs at least $1 (`402 This request requires at least $1.00 in balance for image or video
+output`). Every 402 settled at $0. The sets below marked "not generated" wait on a top-up;
+about $2.50 at one variant each.
 
 ## What shipped, and how
 
@@ -213,10 +218,18 @@ estimate for them is about $6 at one variant each, $10–12 with rerolls.
 | Backdrops | `backdrop-<land>-{2560,1280}.{webp,avif}` × 5 | golden `codex-<land>-backdrop.png`, cropped | $0 |
 | Sigils | `sigil-<w\|u\|b\|r\|g>.webp` | golden `codex-sigils.png`, cut out locally | $0 |
 | Intent icons | `intent-<attack\|block\|cast\|pass\|mulligan\|activate>.svg` | hand-drawn, `design/art/codex-intent/` | $0 |
-| Frames, portraits, emblems, crests, seal | — | Nano Banana Pro edit with golden references | waiting on the fal top-up |
+| Frames | `frame-<hero\|panel>-<land>.webp` × 10 | Nano Banana Pro on OpenRouter, keyed, mirrored | $1.97 (14 images) |
+| Portraits | `portrait-<random\|clef\|policy\|selfplay\|llm>.webp` | the same, keyed off green | $0.72 (5 images) |
+| Portraits | `portrait-greedy`, `portrait-advisor` | — | not generated |
+| Emblems | `emblem-<starter>.webp` × 10 | — | not generated |
+| Crests and seal | `crest-<bronze\|silver\|gold\|mythic>.webp`, `seal.webp` | — | not generated |
 
 The 1280 backdrops weigh 70–112 KB as WebP and 56–78 KB as AVIF, well inside the 250 KB route
-budget; the script refuses to write a manifest with a 1280 backdrop over it.
+budget; the script refuses to write a manifest with a 1280 backdrop over it. Frames are 15–46 KB,
+portraits 43–63 KB.
+
+Picks: every frame and portrait is the variant named in `PICKS` in the script — v1 except
+`frame-panel-plains` (v2), `frame-panel-island` (v2) and `frame-panel-forest` (v2).
 
 ## Rejects
 
@@ -224,17 +237,26 @@ budget; the script refuses to write a manifest with a 1280 backdrop over it.
 | --- | --- | --- |
 | Backdrop crop `{left: 112, top: 57, width: 2528, height: 1422}` | The right edge stopped at x = 2640, past where the painted signatures start; their tails were still in the lower-right corner of four of the five at full size. Replaced by a crop that stops above them (y < 1404) and keeps the whole dome. | $0 |
 | First mulligan icon | The two back cards were almost hidden behind the front one and the arrow touched them; refanned at ±24° with the arrow clear. | $0 |
-| Recraft background removal for the sigils | Not needed: the sheet's ground is flat and every gem has a silver rim, so a flood fill cuts them cleanly. | $0 |
+| `frame-panel-island-v1` | A first-prompt test: a thin plain frame floating in a white-to-green gradient, not touching the edges, almost no ornament. The prompt then asked for a bevelled band with metal inlay lines and corner ornament reaching along the sides. | $0.14 |
+| `frame-panel-forest-v1` | Painted the observatory's orrery inside the frame (taken from the reference backdrop) instead of an empty centre. | $0.14 |
+| `frame-panel-plains-v1`, `frame-hero-plains-v2` | Not rejected on § 0: duplicates from a rerun of the whole set after the first run's 402s. The other variant of each was the better one (v1's panel did not reach the canvas edge). | $0.28 |
+| First portrait key | The gradient flood fill walked along soft painted edges into the faces and robes (dark holes in four of five busts). The fill may now only cross ground-coloured pixels; frames re-keyed identically but for one, hero-swamp, which lost a few stray pixels. | $0 |
 
 Every shipped image was reviewed against `brief.md` § 0: no circular coloured icon, none of the
-five mana motifs, no logo or Wizards mark, no signature or watermark (the backdrops checked at full
-size in the corner where the model signs), no lettering, no franchise character.
+five mana motifs (the island hero frame's sapphires are small ovals set in filigree, the Oracle's
+robe has crescent moons, neither a sign for a colour), no logo or Wizards mark, no signature or
+watermark (the backdrops checked at full size in the corner where the model signs), no lettering
+(the Scholar's and the Apprentice's books are blank), no franchise character.
 
 ## Reproducing
 
 ```bash
 ln -s /tmp/falgen/node_modules design/scripts/node_modules        # @fal-ai/client + sharp, gitignored
-mise exec -- node design/scripts/codex-assets.mjs generate [id|set ...]   # spends, capped at $30
+mise exec -- node design/scripts/codex-assets.mjs generate [id|set ...]   # OpenRouter; --provider fal
+mise exec -- node design/scripts/codex-assets.mjs usage                   # key spend vs the ledger
 mise exec -- node design/scripts/codex-assets.mjs process                 # picks -> public/art/codex
 mise exec -- node design/scripts/codex-assets.mjs sheets                  # screenshots/v2/art-*.jpg
 ```
+
+To finish the set after a top-up: `generate portrait-greedy portrait-advisor emblems crests seal`,
+review each against § 0, add the picks, `process`, `sheets`.
