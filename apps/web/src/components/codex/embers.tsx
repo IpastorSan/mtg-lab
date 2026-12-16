@@ -3,9 +3,8 @@
 import { useEffect, useRef } from 'react';
 
 import { opacity, step, type Particle } from '@/lib/codex/embers';
+import { REDUCED_MOTION } from '@/lib/codex/milestone';
 import { subscribeToTheme } from '@/lib/theme';
-
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 /** Thirty frames a second is plenty for motes this slow, and half the work. */
 const FRAME_MS = 1000 / 30;
@@ -18,7 +17,7 @@ const SPRITE = 16;
  * costs a fraction of a `shadowBlur` per particle per frame, which is what
  * keeps the canvas off the main thread's books.
  */
-function sprite(rgb: string): HTMLCanvasElement {
+export function sprite(rgb: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = SPRITE * 2;
   canvas.height = SPRITE * 2;

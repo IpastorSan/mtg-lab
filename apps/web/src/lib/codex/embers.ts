@@ -75,3 +75,47 @@ export function step(
   while (next.length < limit) next.push(spawn(width, height, random));
   return next.slice(0, limit);
 }
+
+/** The milestone's burst: at most this many motes, once. */
+export const BURST_PARTICLES = 48;
+
+/**
+ * The milestone's ember burst: `count` motes (capped at {@link BURST_PARTICLES})
+ * flung out from (`x`, `y`) in every direction, faster and shorter-lived than
+ * the field's, and drawn with the same sprite.
+ */
+export function burst(x: number, y: number, random: Random, count = BURST_PARTICLES): Particle[] {
+  const total = Math.min(Math.max(count, 0), BURST_PARTICLES);
+  return Array.from({ length: total }, (_, index) => {
+    const angle = (index / total) * Math.PI * 2 + random() * 0.3;
+    const speed = 90 + random() * 220;
+    return {
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 40,
+      age: 0,
+      life: 0.8 + random() * 0.9,
+      radius: 1 + random() * 2,
+    };
+  });
+}
+
+/**
+ * Advance a burst by `dt` seconds: it slows, sinks a little, ages, and the dead
+ * go. Nothing respawns, so a burst always ends.
+ */
+export function stepBurst(particles: readonly Particle[], dt: number): Particle[] {
+  const seconds = Math.min(Math.max(dt, 0), 0.1);
+  const drag = Math.pow(0.12, seconds);
+  return particles
+    .map((particle) => ({
+      ...particle,
+      x: particle.x + particle.vx * seconds,
+      y: particle.y + particle.vy * seconds,
+      vx: particle.vx * drag,
+      vy: particle.vy * drag + 60 * seconds,
+      age: particle.age + seconds,
+    }))
+    .filter((particle) => particle.age < particle.life);
+}

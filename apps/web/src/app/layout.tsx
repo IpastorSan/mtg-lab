@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/app-shell/site-header';
 import { Backdrop } from '@/components/codex/backdrop';
 import { Embers } from '@/components/codex/embers';
 import { Frame } from '@/components/codex/frame';
+import { MilestoneStage } from '@/components/codex/milestone';
 import { codexArtStyle } from '@/lib/codex/art';
 import { DEFAULT_THEME, THEME_BOOTSTRAP } from '@/lib/theme';
 import { DEFAULT_VIEW, VIEW_BOOTSTRAP } from '@/lib/view';
@@ -100,6 +101,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         </Frame>
         <SiteFooter />
         <LandPicker />
+        <MilestoneStage />
       </body>
     </html>
   );

@@ -1,8 +1,19 @@
 'use client';
 
-import { createContext, useContext, useMemo, useOptimistic, useState, useTransition } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 
 import { changeCount, removeLine, type ActionResult } from '@/app/actions/deck';
+import { parseSixty, SIXTY_KEY, sixtyMilestone } from '@/lib/camp/milestones';
+import { celebrate, readStored, writeStored } from '@/lib/codex/milestone';
 import { applyCountChange, EMPTY_VIEW, type DeckCard, type DeckView } from '@/lib/deck-view';
 
 interface DeckContextValue {
@@ -43,6 +54,7 @@ export function DeckProvider({
   );
   const [saving, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  useSixtyWatch(view);
 
   const value = useMemo<DeckContextValue>(() => {
     // Ninety-odd tiles ask for their count on every render; one map answers them all.
@@ -71,6 +83,36 @@ export function DeckProvider({
   }, [deck, saving, error, edit]);
 
   return <DeckContext value={value}>{children}</DeckContext>;
+}
+
+/**
+ * The deck-reached-sixty milestone: watches the deck as the server saved it
+ * (never the optimistic copy, which runs ahead of the file) and celebrates the
+ * first time a deck's count moves to exactly its size in this browser
+ * (`sixtyMilestone`). Opening a deck that is already whole is not a move.
+ */
+function useSixtyWatch(view: DeckView | null): void {
+  const previous = useRef<{ id: string; total: number } | null>(null);
+  const id = view?.id ?? null;
+  const total = view?.total ?? 0;
+  const size = view?.size ?? 0;
+  const slug = view?.slug ?? '';
+  const name = view?.name ?? '';
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = id === null ? null : { id, total };
+    if (id === null || before?.id !== id || view?.readOnly !== false) return;
+    const found = sixtyMilestone(
+      parseSixty(readStored(SIXTY_KEY)),
+      { slug, name },
+      before.total,
+      total,
+      size,
+    );
+    if (found === null) return;
+    writeStored(SIXTY_KEY, JSON.stringify(found.next));
+    celebrate(found.milestone);
+  }, [id, total, size, slug, name, view?.readOnly]);
 }
 
 /** The open deck. Only the catalogue has one, so only its components may ask. */
