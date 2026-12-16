@@ -382,6 +382,15 @@
   --backdrop-art: var(--art-backdrop-forest-1280, none);
 }
 
+/* On a phone the painted borders thin out: at full width a hero frame's two
+   22px sides alone would push a 400px page into sideways scrolling. */
+@media (max-width: 640px) {
+  :root {
+    --frame-hero-width: 10px;
+    --frame-panel-width: 8px;
+  }
+}
+
 @media (min-width: 1921px) {
   :root[data-theme='plains'] {
     --backdrop-art: var(--art-backdrop-plains-2560, var(--art-backdrop-plains-1280, none));
