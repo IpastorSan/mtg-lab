@@ -89,6 +89,7 @@ const CONTEXT = {
   seed: 'bench',
   turnLimit: 30,
   allowPartial: true,
+  cardsHash: '0123456789abcdef',
   droppedCards: { A: 3 },
   startedAt: '2026-12-15T22:00:00.000Z',
   seconds: 90,

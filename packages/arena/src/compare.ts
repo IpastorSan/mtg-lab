@@ -33,6 +33,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { EngineClient } from '@mtg-lab/engine-client';
 import { PilotApiError } from '@mtg-lab/pilots';
 
 import { type PilotName, type Seat, isPaidPilot } from './agents.js';
@@ -99,8 +100,8 @@ export interface CompareOptions {
   readonly maxCostUsd?: number;
   /**
    * Keep every match already on disk that is whole — all its games, none
-   * thrown, no decision answered by a fallback, no seat conceded — and play only
-   * the rest. Its seed is its decks', so a kept match is the match a fresh run
+   * thrown, no decision answered by a fallback, no seat conceded, played on the
+   * cards `cardsDir` holds now — and play only the rest. Its seed is its decks', so a kept match is the match a fresh run
    * would play.
    */
   readonly resume?: boolean;
@@ -169,6 +170,8 @@ export interface ComparisonReport {
   readonly seed: string;
   readonly turnLimit: number;
   readonly allowPartial: boolean;
+  /** The fingerprint of the cards every game was played with. */
+  readonly cardsHash: string;
   /** The decks' dropped card copies by deck name, when decks were partial. */
   readonly droppedCards: Readonly<Record<string, number>>;
   readonly startedAt: string;
@@ -349,6 +352,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
   let spent = 0;
   let skipped = 0;
   let stoppedBecause: string | null = null;
+  const cardsHash = await cardsHashOf(options.cardsDir);
 
   for (const pair of pilotPairs(pilots)) {
     const games = gamesFor(pair, options.games, options.paidGames);
@@ -361,7 +365,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
       deckPairs(options.decks).map(([deckA, deckB]) =>
         pool.run(async () => {
           const outDir = join(pairDir, `${slug(deckA.deck.name)}--${slug(deckB.deck.name)}`);
-          let played = options.resume === true ? keptMatch(outDir, games) : undefined;
+          let played = options.resume === true ? keptMatch(outDir, games, cardsHash) : undefined;
           if (played === undefined) {
             if (spent >= (options.maxCostUsd ?? Infinity))
               stoppedBecause ??= 'the --max-cost budget was spent';
@@ -431,6 +435,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
     droppedCards: dropped,
     startedAt: startedAt.toISOString(),
     seconds: (performance.now() - started) / 1000,
+    cardsHash,
     skippedMatches: skipped,
     stoppedBecause,
   });
@@ -443,6 +448,17 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
   return report;
 }
 
+/** The fingerprint the bridge gives a card directory, which every game file records. */
+async function cardsHashOf(dir: string): Promise<string> {
+  const engine = EngineClient.start();
+  try {
+    await engine.loadCards({ dir });
+    return (await engine.cardsHash()).cardsHash;
+  } finally {
+    await engine.stop();
+  }
+}
+
 /** One game file, as written. */
 function readRecord(file: string): GameRecord {
   return JSON.parse(readFileSync(file, 'utf8')) as GameRecord;
@@ -452,11 +468,13 @@ function readRecord(file: string): GameRecord {
 function keptMatch(
   dir: string,
   games: number,
+  cardsHash: string,
 ): { summary: MatchSummary; records: GameRecord[] } | undefined {
   const summaryFile = join(dir, 'summary.json');
   if (!existsSync(summaryFile)) return undefined;
   const summary = JSON.parse(readFileSync(summaryFile, 'utf8')) as MatchSummary;
-  if (summary.games !== games || summary.failed !== 0 || summary.pilotErrors !== 0) {
+  const whole = summary.games === games && summary.failed === 0 && summary.pilotErrors === 0;
+  if (!whole || summary.cardsHash !== cardsHash) {
     return undefined;
   }
   const files = Array.from({ length: games }, (_, index) => gameFile(dir, index));
@@ -555,8 +573,8 @@ export function renderComparison(report: ComparisonReport): string {
     '',
     `${String(report.decks.length)} decks (${report.decks.join(', ')}), every ordered pair of ` +
       `them for each pair of pilots, seats alternating, the same seeds across pilots. Seed ` +
-      `\`${report.seed}\`, turn limit ${String(report.turnLimit)}, ` +
-      `${(report.seconds / 60).toFixed(1)} min, ${dollars(report.totalCostUsd)} in all.`,
+      `\`${report.seed}\`, turn limit ${String(report.turnLimit)}, cards \`${report.cardsHash}\`, ` +
+      `${dollars(report.totalCostUsd)} in all.`,
     ...partial,
     ...(report.skippedMatches === 0
       ? []
