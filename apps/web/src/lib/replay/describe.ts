@@ -5,7 +5,7 @@
  * the card's name and the seat's. Names come from the board — which object an
  * id is — and from the card lookup the server did against the pool.
  */
-import type { Board } from './board';
+import type { Board, ObjectState } from './board';
 import type { Decision, GameEvent, PlayerId } from './game-file';
 import { idIn, STEP_LABELS } from './timeline';
 
@@ -22,6 +22,52 @@ export interface CardInfo {
 }
 
 export type CardLookup = Readonly<Record<string, CardInfo>>;
+
+/** A number with its sign, and a true minus: `+2`, `−3`, `0`. */
+export function signed(value: number): string {
+  return value > 0 ? `+${String(value)}` : value < 0 ? `−${String(-value)}` : '0';
+}
+
+/** A life total or a total of any kind, with a true minus when it is below zero. */
+export function total(value: number): string {
+  return value < 0 ? signed(value) : String(value);
+}
+
+/** Dollars, to the precision a model call's cost needs. */
+export function costText(usd: number): string {
+  return usd === 0 ? '$0' : `$${usd.toFixed(usd < 0.1 ? 4 : 2)}`;
+}
+
+/** The counters that change power and toughness, netted: +1/+1 against -1/-1. */
+export function netPlusOnes(object: ObjectState): number {
+  return (object.counters['+1/+1'] ?? 0) - (object.counters['-1/-1'] ?? 0);
+}
+
+/** The counters a tile lists by name: everything but the ones its stats already count. */
+export function otherCounters(object: ObjectState): [string, number][] {
+  return Object.entries(object.counters).filter(
+    ([kind]) => kind !== '+1/+1' && kind !== '-1/-1' && kind !== 'loyalty',
+  );
+}
+
+/**
+ * The printed stats with counters on top — `3/3` for a 2/2 with a +1/+1, a
+ * planeswalker's loyalty — or `null` for a card with neither. Continuous
+ * effects are not in the events, so they are not in here (`board.ts`).
+ */
+export function statsOf(info: CardInfo | undefined, object: ObjectState): string | null {
+  if (info?.power === null || info?.power === undefined || info.toughness === null) {
+    return info?.loyalty === null || info?.loyalty === undefined
+      ? null
+      : String(Number(info.loyalty) + (object.counters['loyalty'] ?? 0));
+  }
+  const delta = netPlusOnes(object);
+  const shift = (value: string) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? String(number + delta) : value;
+  };
+  return `${shift(info.power)}/${shift(info.toughness)}`;
+}
 
 /** A key the pool does not know, made readable: `fixture:grizzly-bears` → `Grizzly Bears`. */
 export function fallbackName(key: string): string {

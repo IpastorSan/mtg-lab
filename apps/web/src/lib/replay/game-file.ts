@@ -11,21 +11,14 @@
  * It is pure on purpose: the server reads local files through it and the open
  * page reads an uploaded one through the same function.
  */
-import type { Decision, GameEvent, PlayerId } from '@mtg-lab/engine-client';
+import type { Decision, DeckSpec, GameEvent, PlayerId } from '@mtg-lab/engine-client';
 
 export type { Decision, GameEvent, PlayerId };
-
-/** One seat's deck: a label and one card key per physical card. */
-export interface GameDeck {
-  readonly name: string;
-  readonly cards: readonly string[];
-}
 
 /** Who flew a seat, and what it cost. */
 export interface GameAgent {
   readonly name: string;
   readonly player: PlayerId;
-  readonly decisions: number;
   readonly costUsd: number;
 }
 
@@ -55,13 +48,10 @@ export interface PilotLogEntry {
   readonly model: string;
   readonly latencyMs: number;
   readonly costUsd: number;
-  readonly auto: boolean;
 }
 
 export interface GameFile {
-  readonly seed: string;
-  readonly turnLimit: number | null;
-  readonly decks: readonly GameDeck[];
+  readonly decks: readonly DeckSpec[];
   readonly agents: readonly GameAgent[];
   readonly result: GameOutcome;
   readonly decisions: readonly RecordedDecision[];
@@ -90,7 +80,6 @@ function pilotEntry(value: unknown): PilotLogEntry | null {
     model: str(value['model'], 'unknown model'),
     latencyMs: num(value['latencyMs']),
     costUsd: num(value['costUsd']),
-    auto: value['auto'] === true,
   };
 }
 
@@ -119,8 +108,6 @@ export function parseGameFile(value: unknown): GameFile {
   const pilotLog = Array.isArray(value['pilotLog']) ? value['pilotLog'] : [];
 
   return {
-    seed: str(value['seed']),
-    turnLimit: typeof value['turnLimit'] === 'number' ? value['turnLimit'] : null,
     decks: decks.map((deck, seat) => ({
       name: str(deck['name'], `Seat ${String(seat + 1)}`),
       cards: Array.isArray(deck['cards']) ? deck['cards'].map((card) => str(card)) : [],
@@ -128,7 +115,6 @@ export function parseGameFile(value: unknown): GameFile {
     agents: agents.map((agent, seat) => ({
       name: str(agent['name'], 'unknown'),
       player: num(agent['player'], seat),
-      decisions: num(agent['decisions']),
       costUsd: num(agent['costUsd']),
     })),
     result: {
@@ -143,6 +129,13 @@ export function parseGameFile(value: unknown): GameFile {
     events: events as GameEvent[],
     pilotLog: pilotLog.map(pilotEntry).filter((entry) => entry !== null),
   };
+}
+
+/** Who flew each seat, in seat order. */
+export function pilotsOf(game: GameFile): string[] {
+  return game.decks.map(
+    (_, seat) => game.agents.find((agent) => agent.player === seat)?.name ?? 'unknown pilot',
+  );
 }
 
 /** What the replay list shows of one game, without its events. */
@@ -160,9 +153,7 @@ export interface GameSummary {
 export function summarize(game: GameFile): GameSummary {
   return {
     decks: game.decks.map((deck) => deck.name),
-    pilots: game.decks.map(
-      (_, seat) => game.agents.find((agent) => agent.player === seat)?.name ?? 'unknown',
-    ),
+    pilots: pilotsOf(game),
     winner: game.result.winner,
     reason: game.result.reason,
     turns: game.result.turns,

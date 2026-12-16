@@ -37,6 +37,11 @@ describe('the board, folded out of a real game', () => {
     const board = boardAt(FIXTURE, FIXTURE.events.length);
     expect(board.seats.map((seat) => seat.life)).toEqual(FIXTURE.result.finalLife);
     expect(timeline.turns.at(-1)?.lifeAfter).toEqual(FIXTURE.result.finalLife);
+    expect(timeline.frames[0]?.lifeBefore).toEqual([STARTING_LIFE, STARTING_LIFE]);
+    for (const frame of timeline.frames) {
+      const asked = boardAt(FIXTURE, frame.start).seats.map((seat) => seat.life);
+      expect(frame.lifeBefore).toEqual(asked);
+    }
   });
 
   it('accounts for every card in exactly one zone', () => {

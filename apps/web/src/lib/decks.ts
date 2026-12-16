@@ -60,7 +60,7 @@ export function parseDeckId(value: string | undefined): DeckId | null {
 }
 
 /** The repository, found the way the pool is: up from the working directory. */
-function repoRoot(): string {
+export function repoRoot(): string {
   return dirname(repoFile('pnpm-workspace.yaml'));
 }
 

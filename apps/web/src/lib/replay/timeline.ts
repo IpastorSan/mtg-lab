@@ -21,6 +21,9 @@
 import { applyEvent, emptyBoard, objectIdsOf, type Step } from './board';
 import type { Decision, GameEvent, GameFile, PilotLogEntry, PlayerId } from './game-file';
 
+/** The URL parameter the open decision rides in, counted from 1, so a position can be linked. */
+export const FRAME_PARAM = 'd';
+
 export interface Frame {
   readonly index: number;
   readonly player: PlayerId;
@@ -34,6 +37,8 @@ export interface Frame {
   /** The turn and step it was asked in. */
   readonly turn: number;
   readonly step: Step | null;
+  /** Life totals when it was asked, in seat order. */
+  readonly lifeBefore: readonly number[];
   /** What the model said about it, when a model was asked. */
   readonly pilot: PilotLogEntry | null;
 }
@@ -41,8 +46,6 @@ export interface Frame {
 export interface TurnMark {
   readonly turn: number;
   readonly active: PlayerId;
-  /** The first decision asked in this turn, or `null` for a turn nobody was asked in. */
-  readonly firstFrame: number | null;
   /** Life totals once the turn was over, in seat order. */
   readonly lifeAfter: readonly number[];
 }
@@ -68,8 +71,14 @@ function anchorOf(player: PlayerId, decision: Decision): ((event: GameEvent) => 
       if (decision.option === 'pass') {
         return (event) => event.kind === 'priorityPassed' && event.player === player;
       }
-      const id = idIn(decision.option, 'land', 'cast', 'activate');
-      return id === null ? null : (event) => objectIdsOf(event).includes(id);
+      // A land drop or a cast moves the card first; an activation's first
+      // mark is its cost or its announcement, both of which name the source.
+      const moved = idIn(decision.option, 'land', 'cast');
+      if (moved !== null) {
+        return (event) => event.kind === 'zoneChanged' && event.object.id === moved;
+      }
+      const source = idIn(decision.option, 'activate');
+      return source === null ? null : (event) => objectIdsOf(event).includes(source);
     }
     case 'mulligan':
       return decision.option === 'keep'
@@ -103,16 +112,8 @@ function positions(game: GameFile): { start: number; anchored: boolean }[] {
   let cursor = 0;
   for (const { player, decision } of game.decisions) {
     const anchor = anchorOf(player, decision);
-    let found = -1;
-    if (anchor !== null) {
-      for (let at = cursor; at < game.events.length; at += 1) {
-        const event = game.events[at];
-        if (event !== undefined && anchor(event)) {
-          found = at;
-          break;
-        }
-      }
-    }
+    const found =
+      anchor === null ? -1 : game.events.findIndex((event, at) => at >= cursor && anchor(event));
     if (found >= 0) {
       placed.push({ start: found, anchored: true });
       cursor = found + 1;
@@ -128,22 +129,24 @@ function positions(game: GameFile): { start: number; anchored: boolean }[] {
  * seat, in the same turn, of the same kind. The log is in order and only ever
  * skips decisions (the autopilot's), so a forward scan is enough.
  */
-function attachPilotLog(
-  frames: Omit<Frame, 'pilot'>[],
-  log: readonly PilotLogEntry[],
-): (PilotLogEntry | null)[] {
-  const paired: (PilotLogEntry | null)[] = frames.map(() => null);
+function attachPilotLog(frames: Omit<Frame, 'pilot'>[], log: readonly PilotLogEntry[]): Frame[] {
+  const paired: Frame[] = frames.map((frame) => ({ ...frame, pilot: null }));
   let from = 0;
   for (const entry of log) {
-    const at = frames.findIndex(
-      (frame, index) =>
-        index >= from &&
-        frame.player === entry.player &&
-        frame.turn === entry.turn &&
-        frame.decision.kind === entry.requestKind,
-    );
-    if (at < 0) continue;
-    paired[at] = entry;
+    let at = from;
+    while (
+      at < frames.length &&
+      !(
+        frames[at]?.player === entry.player &&
+        frames[at]?.turn === entry.turn &&
+        frames[at]?.decision.kind === entry.requestKind
+      )
+    ) {
+      at += 1;
+    }
+    const frame = paired[at];
+    if (frame === undefined) continue;
+    paired[at] = { ...frame, pilot: entry };
     from = at + 1;
   }
   return paired;
@@ -152,7 +155,7 @@ function attachPilotLog(
 export function buildTimeline(game: GameFile): Timeline {
   const placed = positions(game);
   const board = emptyBoard(game);
-  const asked: { turn: number; step: Step | null }[] = [];
+  const asked: { turn: number; step: Step | null; life: number[] }[] = [];
   const turns: { turn: number; active: PlayerId; lifeAfter: number[] }[] = [
     { turn: 0, active: 0, lifeAfter: [] },
   ];
@@ -161,7 +164,7 @@ export function buildTimeline(game: GameFile): Timeline {
   let next = 0;
   const askUpTo = (at: number) => {
     while (next < placed.length && (placed[next]?.start ?? Infinity) <= at) {
-      asked.push({ turn: board.turn, step: board.step });
+      asked.push({ turn: board.turn, step: board.step, life: life() });
       next += 1;
     }
   };
@@ -187,25 +190,15 @@ export function buildTimeline(game: GameFile): Timeline {
     anchored: placed[index]?.anchored ?? false,
     turn: asked[index]?.turn ?? 0,
     step: asked[index]?.step ?? null,
+    lifeBefore: asked[index]?.life ?? [],
   }));
-  const pilots = attachPilotLog(bare, game.pilotLog);
-  const frames = bare.map((frame, index) => ({ ...frame, pilot: pilots[index] ?? null }));
-
-  return {
-    frames,
-    turns: turns.map((mark) => {
-      const first = frames.find((frame) => frame.turn === mark.turn);
-      return { ...mark, firstFrame: first === undefined ? null : first.index };
-    }),
-  };
+  return { frames: attachPilotLog(bare, game.pilotLog), turns };
 }
 
 /** The frame a turn starts at: its first decision, or the nearest one before it. */
 export function frameForTurn(timeline: Timeline, turn: number): number {
-  const mark = timeline.turns.find((it) => it.turn === turn);
-  if (mark?.firstFrame !== null && mark?.firstFrame !== undefined) return mark.firstFrame;
-  const before = timeline.frames.findLast((frame) => frame.turn <= turn);
-  return before?.index ?? 0;
+  const first = timeline.frames.find((frame) => frame.turn === turn);
+  return (first ?? timeline.frames.findLast((frame) => frame.turn <= turn))?.index ?? 0;
 }
 
 /** The five phases a turn is read in, and the steps each one holds (CR 500.1). */

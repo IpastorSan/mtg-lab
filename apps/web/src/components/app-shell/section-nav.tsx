@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 const SECTIONS = [
   { href: '/catalogue', label: 'Catalogue' },
   { href: '/decks', label: 'Decks' },
+  { href: '/replays', label: 'Replays' },
 ] as const;
 
 /**
