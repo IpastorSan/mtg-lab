@@ -55,6 +55,9 @@ export default tseslint.config(
       // node_modules outside the repo, so they are in no tsconfig and type-aware
       // linting cannot resolve them.
       'design/**',
+      // The policy trainer is Python; its uv virtualenv ships PyTorch's own
+      // JavaScript, which is nobody's to lint.
+      'training/**',
     ],
   },
   js.configs.recommended,
