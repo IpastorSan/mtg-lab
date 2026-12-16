@@ -1,6 +1,7 @@
 # mtg-lab as a game — redesign plan
 
-Status: **approved 2026-12-16 — Planar Codex, one theme per colour.** The build follows § Build plan.
+Status: **approved 2026-12-16 — Planar Codex, one theme per colour.** The build follows § Build plan;
+phase 2 (design system v2 and the shell) is built and recorded in `docs/design/codex.md`.
 Research behind it: `docs/design/research-game-ui.md`. Concept frames: `design/candidates/concepts/`
 (gitignored; regenerate with `design/scripts/concepts.mjs`, $1.08 on the ledger).
 

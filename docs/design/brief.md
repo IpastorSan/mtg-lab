@@ -1,5 +1,10 @@
 # mtg-lab — design brief
 
+> **v1.** The direction below ("one paper, five lights") was replaced by the Planar Codex on
+> 2026-12-16 (`game-ui-plan.md`, built as `codex.md`). § 0 (legal) still binds every change, and
+> so do the accessibility rules: 4.5:1 for text, a focus ring that is never removed, colour never
+> the only signal, Scryfall images never tinted, filtered or covered.
+
 > **One paper, five lights.**
 > Deliverables: `tokens.css` (the five themes), `preview.html` + `screenshots/`, `assets.md`
 > (what was generated and what it cost), `design/art/` (the art), `design/art/README.md`

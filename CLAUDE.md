@@ -37,7 +37,7 @@ before bumping it.
 | `packages/pilots`        | `PlayerAgent`: LLM pilots, autopilot, board renderer, blunder annotator       |
 | `packages/arena`         | benchmark orchestrator over bridge workers                                    |
 | `packages/deckbuilder`   | RAG retrieval, deck model, pi extension, Arena export                         |
-| `apps/web`               | Next.js 16 + shadcn UI: catalogue, decks, chat, benchmarks, replays           |
+| `apps/web`               | Next.js 16 + shadcn UI: catalogue, decks, chat, arena (benchmarks), replays   |
 | `data/cards/`            | `compiled/`, `tests/`, `gaps/`, `support.json` — committed                    |
 | `data/tokens/`           | the hand-written token catalogue `createToken` names — committed              |
 | `data/cards.sqlite`      | the Standard pool, rebuilt by `pnpm cards build` — gitignored                 |
@@ -362,16 +362,29 @@ node packages/deckbuilder/scripts/scripted-model/server.ts 3101 &
 MTG_LAB_CHAT_MODEL=scripted/scripted MTG_SCRIPTED_MODEL_PORT=3101 mise exec -- pnpm web dev
 ```
 
-`apps/web/src/components/ui/` started as vanilla shadcn and now carries the brand pass: the class
-strings are ours, the Radix primitives and their data attributes are not — never fork a primitive to
-get a look. `docs/design/brief.md` is the spec for how they look and `docs/design/pass.md` records
-what the pass decided.
+`apps/web/src/components/ui/` started as vanilla shadcn and carries our class strings; the Radix
+primitives and their data attributes are not ours — never fork a primitive to get a look. The look
+is the **Planar Codex** (design system v2): `docs/design/codex.md` is the record of what it
+decided, `docs/design/game-ui-plan.md` the approved plan, and `docs/design/brief.md` § 0 (legal)
+plus its accessibility rules still bind; the rest of `brief.md` and `pass.md` are the v1 direction.
 
-`<html data-theme>` carries one of five themes named for the basic lands (`src/lib/theme.ts`), and
-the palettes live in `docs/design/tokens.css`, which is the source of truth. `src/app/tokens.css` is
-a copy written by `apps/web/scripts/sync-tokens.mjs`; `next build` runs it with `--check`, so
-editing the copy instead of the brief fails a gate. Card art is never tinted, filtered or blended by
-a theme — Scryfall's guidelines forbid it, and the brief's § 0 says why.
+`<html data-theme>` carries one of five land themes (`src/lib/theme.ts`; the names are v1's, so
+stored choices carry over), each the same observatory set in its land with its own materials. The
+palettes and materials live in `docs/design/tokens.css`, the source of truth; `src/app/tokens.css`
+is a copy written by `apps/web/scripts/sync-tokens.mjs`, and `next build` runs it with `--check`.
+`node apps/web/scripts/contrast.mjs` prints the contrast table from it (`--check` fails under
+4.5:1). The theme is chosen in the land picker, a gem pill fixed to the lower-right corner
+(`components/app-shell/land-picker.tsx`), and set before the first paint by the head script.
+
+The shell (`layout.tsx`) puts the land's `Backdrop` and `Embers` canvas behind every page and each
+route inside one hero `Frame`; text only ever sits on opaque panels. The Codex components and their
+CSS are `src/components/codex/` and `src/app/codex.css`. Their painted art (MTG-59) lives in
+`public/art/codex/` with a `manifest.json`; `src/lib/codex/manifest.ts` turns it into `--art-*`
+CSS variables in `<head>`, and every component draws a CSS fallback for a file the manifest does
+not list, so the page never requests missing art. At most 400 KB of art per route (the e2e suite
+checks it). `node apps/web/scripts/screenshots.mjs <base-url> [routes…]` writes
+`docs/design/screenshots/v2/<route>-<land>.png` against a running dev server. Card art is never
+tinted, filtered or blended by a theme — Scryfall's guidelines forbid it, and § 0 says why.
 
 Playwright comes from mise (`npm:playwright`), the runner from the app's own `@playwright/test`. If
 the browser is missing: `mise exec -- playwright install chromium`.

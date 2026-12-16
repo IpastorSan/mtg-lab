@@ -1,4 +1,9 @@
-# The brand pass — what `apps/web` looks like now, and why
+# The brand pass — what `apps/web` looked like in v1, and why
+
+> **Superseded by `codex.md`** (MTG-60, 2026-12-16): the Planar Codex direction replaced "one
+> paper, five lights". This file stays as the record of the v1 pass; its contrast table, fonts
+> and paper grain no longer describe the app. Its accessibility decisions — one focus rule,
+> colour never alone, card images never tinted, the identity wash's inset — still hold.
 
 MTG-39 applied `brief.md` to the catalogue. The brief is still the spec; this file is the
 record of what the build decided when the spec met 3,479 real cards, and it is the place to
