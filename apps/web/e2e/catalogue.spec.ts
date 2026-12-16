@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_DB_PATH, openPoolDb } from '@mtg-lab/cards';
 
 import { VIEW_STORAGE_KEY } from '../src/lib/view';
+import { hydrated } from './hydrated';
 
 /**
  * The catalogue, end to end, over the pool the app actually reads.
@@ -54,6 +55,7 @@ test('serves the catalogue from the root and fills the grid', async ({ page }) =
 test('a colour filter survives a reload, because it is in the URL', async ({ page }) => {
   await page.goto('/catalogue');
   const before = await page.getByTestId('card-tile').count();
+  await hydrated(page);
 
   await page.getByRole('button', { name: 'Red' }).click();
   await expect(page).toHaveURL(/colors=R/);
@@ -80,6 +82,7 @@ test('opens a card in the drawer, both faces of it', async ({ page }) => {
 test('switches to art and back, and says which it is in the URL', async ({ page }) => {
   await page.goto('/catalogue');
   await expect(page.getByTestId('card-tile').first()).toBeVisible();
+  await hydrated(page);
 
   await page.getByRole('button', { name: 'Art', exact: true }).click();
   await expect(page).toHaveURL(/view=art/);

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { STORAGE_KEY, THEMES } from '../src/lib/theme';
+import { hydrated } from './hydrated';
 
 /**
  * The Codex shell: the land picker in the lower-right corner, the backdrop, the
@@ -18,17 +19,6 @@ function remember(page: Page, theme: string) {
       window.localStorage.setItem(key ?? '', value ?? '');
     },
     [STORAGE_KEY, theme],
-  );
-}
-
-/**
- * Wait until React has hydrated, so a click lands on a handler rather than on
- * server HTML. The ember canvas is the tell: its effect sizes it to the window
- * on mount (reduced motion or not), and until then it is a default 300 px wide.
- */
-function hydrated(page: Page) {
-  return page.waitForFunction(
-    () => document.querySelector<HTMLCanvasElement>('canvas.embers')?.width !== 300,
   );
 }
 
