@@ -430,7 +430,7 @@ Set up something that happens later ("at the beginning of the next end step, …
 Do this unless a player pays a cost.
 
 - `cost`: list of `Cost` — What it would cost them.
-- `effects`: list of `Effect` — What happens if they do not.
+- `effects`: list of `Effect` — What happens if they do not pay, for `unlessPays`; if they do, for `mayPay`.
 - `player`: `Ref` — Who may pay.
 
 ### `mayPay`
@@ -438,7 +438,7 @@ Do this unless a player pays a cost.
 A player may pay a cost; if they do, this happens ("you may pay {R}. If you do, …"). Same shape as `unlessPays`, the other way round.
 
 - `cost`: list of `Cost` — What it would cost them.
-- `effects`: list of `Effect` — What happens if they do not.
+- `effects`: list of `Effect` — What happens if they do not pay, for `unlessPays`; if they do, for `mayPay`.
 - `player`: `Ref` — Who may pay.
 
 ### `reflexiveTrigger`

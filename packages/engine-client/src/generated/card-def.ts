@@ -1273,7 +1273,8 @@ export type Effect =
        */
       cost: Cost[];
       /**
-       * What happens if they do not.
+       * What happens if they do not pay, for `unlessPays`; if they do, for
+       * `mayPay`.
        */
       effects: Effect[];
       kind: "unlessPays";
@@ -1288,7 +1289,8 @@ export type Effect =
        */
       cost: Cost[];
       /**
-       * What happens if they do not.
+       * What happens if they do not pay, for `unlessPays`; if they do, for
+       * `mayPay`.
        */
       effects: Effect[];
       kind: "mayPay";

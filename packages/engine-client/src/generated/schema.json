@@ -3341,7 +3341,7 @@
                 "type": "array"
               },
               "effects": {
-                "description": "What happens if they do not.",
+                "description": "What happens if they do not pay, for `unlessPays`; if they do, for\n`mayPay`.",
                 "items": {
                   "$ref": "#/$defs/Effect"
                 },
@@ -3380,7 +3380,7 @@
                 "type": "array"
               },
               "effects": {
-                "description": "What happens if they do not.",
+                "description": "What happens if they do not pay, for `unlessPays`; if they do, for\n`mayPay`.",
                 "items": {
                   "$ref": "#/$defs/Effect"
                 },
