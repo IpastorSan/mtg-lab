@@ -10,7 +10,9 @@
  * The client mirrors `ScryfallClient`'s manners: requests are paced (a slot
  * every `1000 / maxPerSecond` ms, so several can be in flight while the rate
  * stays capped), 429s and 5xx are retried with a back-off, and anything else
- * fails at once. Nothing is cached here — the caller knows what an answer is
+ * fails at once — including the 429 that says the account's daily free
+ * allocation is spent ({@link DAILY_ALLOCATION_CODE}), which no back-off can
+ * outwait. Nothing is cached here — the caller knows what an answer is
  * worth keeping under, this client does not.
  *
  * Credentials come from `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`,
@@ -28,6 +30,13 @@ import type { HttpResponse } from '../scryfall/client.js';
 export type { HttpResponse };
 
 export const DEFAULT_CLEF_MODEL = 'clef-flash';
+
+/**
+ * The Workers AI error code of a 429 that means the free plan's 10,000 daily
+ * neurons are gone. It comes back for every call until the allocation resets,
+ * so retrying it only turns each call into a slow failure.
+ */
+export const DAILY_ALLOCATION_CODE = 4006;
 
 /** Workers AI's price for clef-flash, in US dollars per million input tokens. */
 export const CLEF_USD_PER_MILLION_INPUT = 0.038;
@@ -143,7 +152,7 @@ export interface ClefClientOptions {
 /** The body Workers AI wraps every answer in. */
 interface Envelope {
   readonly success?: boolean;
-  readonly errors?: readonly { readonly message?: string }[];
+  readonly errors?: readonly { readonly message?: string; readonly code?: number }[];
   readonly result?: {
     readonly answers?: Record<string, Answer>;
     readonly usage?: { readonly input_tokens?: number; readonly output_tokens?: number };
@@ -203,7 +212,7 @@ export class ClefClient implements Classifier {
       });
       const text = await response.text();
       if (response.ok) return this.#read(text, questions);
-      if (response.status !== 429 && response.status < 500) {
+      if ((response.status !== 429 && response.status < 500) || isDailyAllocation(text)) {
         throw new ClefHttpError(
           response.status,
           `Clef -> ${String(response.status)} ${response.statusText}: ${errorMessages(text)}`,
@@ -292,6 +301,16 @@ function retryAfterMs(response: HttpResponse, fallbackMs: number): number {
 }
 
 /** The `errors[].message`s of a Workers AI body, or the body itself when it is not one. */
+/** Whether an error body says the daily free allocation is spent. */
+function isDailyAllocation(text: string): boolean {
+  try {
+    const envelope = JSON.parse(text) as Envelope;
+    return (envelope.errors ?? []).some((error) => error.code === DAILY_ALLOCATION_CODE);
+  } catch {
+    return false;
+  }
+}
+
 function errorMessages(text: string): string {
   try {
     const envelope = JSON.parse(text) as Envelope;

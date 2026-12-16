@@ -99,6 +99,20 @@ describe('ClefClient', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('fails at once on the 429 that says the daily allocation is spent', async () => {
+    const fetch = vi.fn<FetchLike>(() =>
+      Promise.resolve(
+        response(429, {
+          success: false,
+          errors: [{ message: 'you have used up your daily free allocation', code: 4006 }],
+        }),
+      ),
+    );
+    const failure = client(fetch).classify('Murder', QUESTIONS);
+    await expect(failure).rejects.toMatchObject({ name: 'ClefHttpError', status: 429 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses an answer that leaves a question out', async () => {
     const body = {
       ...OK_BODY,
