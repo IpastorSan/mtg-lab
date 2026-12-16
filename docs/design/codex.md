@@ -236,6 +236,11 @@ fixture review beside it, at decision 151 (the game-losing block), served from a
 `MTG_LAB_DECKS_ROOT` and renamed from the script's output. It was taken with no art at all, so
 the backdrop is the gradient and the intent tokens are the CSS fallback.
 
+`codex-`, `loadout-` and `advisor-<land>.png` (MTG-63) were taken with no art at all (every
+component on its CSS fallback), named with the script's `name=/route` form and started from a
+storage state (`SCREENSHOT_STATE`) whose deck and chat were made with the scripted stand-in
+model against a scratch `MTG_LAB_DECKS_ROOT`.
+
 ## The Arena (MTG-61)
 
 `/benchmarks` is the Arena; its URLs did not change. Roster on the left, Pilot Duels in the hero
@@ -284,16 +289,8 @@ newest deck that is not one of its own bosses. Run directories may be grouped on
 
 ## Left for later
 
-- The other per-screen redesigns (MTG-62..64) arrange panels so more of the land shows; until
-  then the backdrop is visible around the one hero frame.
-
-`codex-`, `loadout-` and `advisor-<land>.png` (MTG-63) were taken with no art at all (every
-component on its CSS fallback), named with the script's `name=/route` form and started from a
-storage state (`SCREENSHOT_STATE`) whose deck and chat were made with the scripted stand-in
-model against a scratch `MTG_LAB_DECKS_ROOT`.
-
-## Left for later
-
-- The per-screen redesigns of Arena, Replays and Camp (MTG-61, 62, 64) arrange their panels so
-  more of the land shows; until then those routes sit in the one hero frame.
-- `Milestone` (the one big effect) comes with Camp (MTG-64's phase), not here.
+- Camp, the home page, and `Milestone` (the one big effect) are MTG-64.
+- MTG-59's art is partial: the Greedy and Deckwright portraits, the starter emblems, the rank
+  crests and the seal are still to be painted, so those draw their CSS fallback.
+- Every screenshot above predates the painted frames and portraits; retake them with
+  `scripts/screenshots.mjs` once the art set is whole.
