@@ -2,7 +2,7 @@
 
 The record layout is `engine/crates/arena/src/policy/record.rs`'s module table,
 also in `docs/engine-design.md` § Policy pilot: a 12-byte header (u32 game,
-u8 kind, u8 seat, i8 outcome, u8 pad, u16 options, u16 chosen) followed by the
+u8 kind, u8 seat, i8 outcome, i8 life margin, u16 options, u16 chosen) followed by the
 state vector and the option rows, all little-endian f32.
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-HEADER = struct.Struct("<IBBbxHH")
+HEADER = struct.Struct("<IBBbbHH")
 
 
 @dataclass
@@ -25,7 +25,9 @@ class Dataset:
     meta: dict
     game: np.ndarray  # (N,) u32
     kind: np.ndarray  # (N,) u8
-    outcome: np.ndarray  # (N,) i8
+    seat: np.ndarray  # (N,) u8
+    outcome: np.ndarray  # (N,) i8, 1 won, 0 drew, -1 lost
+    life: np.ndarray  # (N,) i8, the seat's final life minus the other's (0 before MTG-49)
     chosen: np.ndarray  # (N,) i64, index within the record's options
     states: np.ndarray  # (N, STATE_DIM) f32
     options: np.ndarray  # (M, OPTION_DIM) f32
@@ -49,13 +51,13 @@ def load(directory: Path) -> Dataset:
     starts, fields = [], []
     at = 0
     while at < len(raw):
-        header = HEADER.unpack_from(raw, at)  # game, kind, seat, outcome, options, chosen
+        header = HEADER.unpack_from(raw, at)  # game, kind, seat, outcome, life, options, chosen
         starts.append(at)
         fields.append(header)
-        at += HEADER.size + 4 * (state_dim + header[4] * option_dim)
+        at += HEADER.size + 4 * (state_dim + header[5] * option_dim)
     if at != len(raw):
         raise ValueError(f"records.bin does not end on a record boundary ({at} != {len(raw)})")
-    game, kind, _seat, outcome, counts, chosen = (np.array(column) for column in zip(*fields))
+    game, kind, seat, outcome, life, counts, chosen = (np.array(column) for column in zip(*fields))
 
     count = len(starts)
     counts = counts.astype(np.int64)
@@ -76,7 +78,9 @@ def load(directory: Path) -> Dataset:
         meta=meta,
         game=game.astype(np.uint32),
         kind=kind.astype(np.uint8),
+        seat=seat.astype(np.uint8),
         outcome=outcome.astype(np.int8),
+        life=life.astype(np.int8),
         chosen=chosen.astype(np.int64),
         states=states,
         options=options,

@@ -1,13 +1,14 @@
 [project]
 name = "mtg-policy"
 version = "0.1.0"
-description = "Imitation training for the native policy pilot (engine/crates/arena/src/policy)"
+description = "Imitation and self-play training for the native policy pilot (engine/crates/arena/src/policy)"
 requires-python = ">=3.13,<3.14"
 dependencies = ["numpy>=2.2", "torch>=2.15"]
 
 [project.scripts]
 train = "mtg_policy.train:main"
 evaluate = "mtg_policy.evaluate:main"
+selfplay = "mtg_policy.selfplay:main"
 
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]
