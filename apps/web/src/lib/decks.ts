@@ -29,6 +29,7 @@ import {
   loadDeck,
   totalCards,
   toArenaText,
+  toListJson,
   validateDeck,
   type Deck,
   type StoreOptions,
@@ -36,7 +37,10 @@ import {
 
 import { cookies } from 'next/headers';
 
-import type { DeckCard, DeckView } from './deck-view';
+import { readRunSummary } from './benchmarks/read';
+import { winRate } from './benchmarks/report';
+import { LOADOUT_TOP, type DeckCard, type DeckView, type SimulationRecord } from './deck-view';
+import { readCached } from './file-cache';
 import { queryDeckPool } from './pool';
 import { repoFile } from './repo';
 
@@ -78,6 +82,14 @@ export function repoRoot(): string {
 export function storeOptions(): StoreOptions {
   const root = process.env['MTG_LAB_DECKS_ROOT'];
   return { root: root === undefined || root === '' ? repoRoot() : root };
+}
+
+/** Where `simulate_deck` writes under a root (`SIMULATIONS_DIR` in the deck builder's tools). */
+const SIMULATIONS_DIR = 'data/decks/simulations';
+
+/** The directory the deck builder's simulations are in, beside the built decks. */
+export function simulationsDir(): string {
+  return join(storeOptions().root ?? repoRoot(), SIMULATIONS_DIR);
 }
 
 const handle = globalThis as typeof globalThis & {
@@ -132,7 +144,13 @@ export function starterDecks(): { id: DeckId; deck: Deck }[] {
 export function deckCard(oracleId: string): DeckCard | null {
   const card = queryDeckPool().byId(oracleId);
   if (card === undefined) return null;
-  return { oracleId, name: card.name, manaCost: card.manaCost, group: cardGroup(card) };
+  return {
+    oracleId,
+    name: card.name,
+    manaCost: card.manaCost,
+    manaValue: card.manaValue,
+    group: cardGroup(card),
+  };
 }
 
 /** A count and a legality at a glance, for the Decks list. */
@@ -174,6 +192,7 @@ export function deckView(deck: Deck, id: DeckId): DeckView {
         oracleId: entry.oracleId,
         name,
         manaCost: card?.manaCost ?? '',
+        manaValue: card?.manaValue ?? 0,
         group: card === undefined ? 'spells' : cardGroup(card),
         count: entry.count,
         problems: violations.filter((found) => found.card === name).map((found) => found.message),
@@ -183,7 +202,10 @@ export function deckView(deck: Deck, id: DeckId): DeckView {
     lands: landCount(deck, pool),
     // The panel stops at 6+: a seven-drop bar of its own is a bar of zeros in
     // almost every Standard deck.
-    curve: [...buckets.slice(0, 6), buckets.slice(6).reduce((a, b) => a + b, 0)],
+    curve: [
+      ...buckets.slice(0, LOADOUT_TOP),
+      buckets.slice(LOADOUT_TOP).reduce((a, b) => a + b, 0),
+    ],
     pips: colorPips(deck, pool),
     sources: colorSources(deck, pool),
     legal: isLegal(violations),
@@ -191,6 +213,37 @@ export function deckView(deck: Deck, id: DeckId): DeckView {
       .filter((found) => found.card === undefined)
       .map((found) => ({ message: found.message, error: found.severity === 'error' })),
     arenaText: toArenaText(deck),
+    simulation: lastSimulation(deck),
+  };
+}
+
+/** The `cards` of a list-form deck file, sorted so two lists compare as sets. */
+function listCards(value: unknown): readonly string[] {
+  const cards = (value as { cards?: unknown } | null)?.cards;
+  if (!Array.isArray(cards)) throw new Error('the simulated deck has no card list');
+  return cards.map(String).sort();
+}
+
+/**
+ * The deck's last simulation, from what `simulate_deck` left on disk: the run
+ * the Arena lists under `simulations/<slug>`, its summaries only, and
+ * whether the list it played (`deck.json` beside the games) is the deck as it
+ * stands. `null` when it never ran or the run cannot be read.
+ */
+function lastSimulation(deck: Deck): SimulationRecord | null {
+  const dir = simulationsDir();
+  const run = readRunSummary('simulations', dir, deck.slug);
+  if (run === null || typeof run === 'string' || run.kind !== 'deck') return null;
+  if (run.matchups.length === 0) return null;
+  const played = readCached(join(dir, deck.slug, 'deck.json'), 'simulated-list', listCards);
+  const now = [...toListJson(deck, queryDeckPool()).cards].sort();
+  return {
+    games: run.total.games,
+    wins: run.total.wins,
+    winRate: winRate(run.total),
+    opponents: run.matchups.length,
+    pilot: run.pilot,
+    current: Array.isArray(played) && played.join('\n') === now.join('\n'),
   };
 }
 

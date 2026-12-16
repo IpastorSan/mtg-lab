@@ -24,17 +24,15 @@ import { joinAnnotations, type GameReview } from './replay/annotations';
 import { parseGameFile, type GameFile, type GameSummary } from './replay/game-file';
 import { fallbackName, type CardInfo, type CardLookup } from './replay/describe';
 import { GAME_FILE, PATH_SEGMENT, gameSummaryOf } from './replay/read-summary';
-import { repoRoot, storeOptions } from './decks';
+import { repoRoot, simulationsDir } from './decks';
 import { queryCard } from './pool';
 
-/** Where `simulate_deck` writes, under a root (`SIMULATIONS_DIR` in the deck builder's tools). */
-const SIMULATIONS_DIR = 'data/decks/simulations';
 const BENCHMARKS_DIR = 'data/benchmarks';
 
 const SOURCES = {
   simulations: {
     label: 'Deck builder simulations',
-    dir: () => join(storeOptions().root ?? repoRoot(), SIMULATIONS_DIR),
+    dir: simulationsDir,
   },
   benchmarks: {
     label: 'Benchmarks',

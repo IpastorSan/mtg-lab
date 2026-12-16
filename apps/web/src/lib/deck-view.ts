@@ -31,6 +31,8 @@ export interface DeckCard {
   readonly oracleId: string;
   readonly name: string;
   readonly manaCost: string;
+  /** What the loadout files the card under; 0 for a card the pool does not know. */
+  readonly manaValue: number;
   readonly group: CardGroup;
 }
 
@@ -64,6 +66,64 @@ export interface DeckView {
   /** Violations that are about the deck rather than one card. */
   readonly deckProblems: readonly { readonly message: string; readonly error: boolean }[];
   readonly arenaText: string;
+  /** The deck's last `simulate_deck` run, or `null` when it has never been simulated. */
+  readonly simulation: SimulationRecord | null;
+}
+
+/**
+ * The last simulation the chat ran on a deck, as the loadout states it: read
+ * from the games `simulate_deck` leaves in `data/decks/simulations/<slug>/`.
+ */
+export interface SimulationRecord {
+  readonly games: number;
+  readonly wins: number;
+  /** Wins over all games, draws and failures counted, as the arena counts it. */
+  readonly winRate: number;
+  readonly opponents: number;
+  readonly pilot: string;
+  /** Whether it was run on the list as it stands, rather than an earlier one. */
+  readonly current: boolean;
+}
+
+/** One row of the loadout: the non-land cards at one mana value, or the lands. */
+export interface LoadoutRow {
+  /** `0`…`5`, `6+` (six and up together, as the curve has it) or `lands`. */
+  readonly key: string;
+  readonly label: string;
+  readonly lines: readonly DeckLine[];
+  readonly count: number;
+}
+
+/** Where the curve, and so the loadout, stops counting: six and up are one row. */
+export const LOADOUT_TOP = 6;
+
+/** How many copies the lines hold between them. */
+export function copiesIn(lines: readonly DeckLine[]): number {
+  return lines.reduce((total, line) => total + line.count, 0);
+}
+
+/**
+ * The deck as a game's inventory lays it out: one row per mana value, cheapest
+ * first, then the lands. Rows with nothing in them are left out — an empty
+ * shelf says nothing the curve above it has not already said — and within a
+ * row the order is the deck's own.
+ */
+export function loadoutRows(lines: readonly DeckLine[]): LoadoutRow[] {
+  // Buckets 0 … LOADOUT_TOP by mana value (the last is "and up"), then the lands.
+  const buckets = Array.from({ length: LOADOUT_TOP + 2 }, (): DeckLine[] => []);
+  for (const line of lines) {
+    const at =
+      line.group === 'lands'
+        ? LOADOUT_TOP + 1
+        : Math.min(LOADOUT_TOP, Math.max(0, Math.floor(line.manaValue)));
+    buckets[at]?.push(line);
+  }
+  return buckets.flatMap((found, at) => {
+    if (found.length === 0) return [];
+    const key = at > LOADOUT_TOP ? 'lands' : at === LOADOUT_TOP ? `${String(at)}+` : String(at);
+    const label = key === 'lands' ? 'Lands' : `${key} mana`;
+    return [{ key, label, lines: found, count: copiesIn(found) }];
+  });
 }
 
 /**
@@ -105,4 +165,5 @@ export const EMPTY_VIEW: DeckView = {
   legal: false,
   deckProblems: [],
   arenaText: '',
+  simulation: null,
 };

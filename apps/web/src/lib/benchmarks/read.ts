@@ -506,6 +506,17 @@ export function listingsOf(runs: readonly Run[]): RunListing[] {
 }
 
 /**
+ * A run's summaries without its games — what the index reads — for a caller
+ * that wants a run's totals and not its per-game numbers: the loadout's last
+ * simulation line, drawn on every deck edit. Only the source's own root is
+ * read, so that is the one root it takes.
+ */
+export function readRunSummary(source: RunSource, root: string, name: string): Run | string | null {
+  if (!PATH_SEGMENT.test(name)) return null;
+  return runAt({ benchmarks: root, simulations: root }, refOf(source, name), false);
+}
+
+/**
  * What `/benchmarks/<segments>` shows: a run, one matchup's games, nothing
  * (`null`), or the sentence saying why the run cannot be read.
  */
