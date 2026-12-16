@@ -241,3 +241,64 @@ fn a_created_replacement_lasts_the_turn_and_no_longer() {
     table.next_turn();
     assert!(table.state.effects.is_empty(), "CR 514.2: gone in the cleanup step");
 }
+
+/// "Prevent all combat damage that would be dealt to and dealt by this
+/// creature."
+fn fog_bank(table: &mut Table) -> engine::state::ObjectId {
+    use carddsl::trigger::DamageEvent;
+    let this = carddsl::selector::ObjectSelector { this: Some(true), ..crate::support::selector() };
+    let prevent = |event| {
+        Ability::Replacement(ReplacementAbility {
+            text: String::new(),
+            event,
+            condition: None,
+            replace_with: ReplaceWith::Prevent,
+        })
+    };
+    let key = table.define(test_creature(
+        "test:fog-bank",
+        3,
+        2,
+        vec![
+            prevent(ReplacementEvent::WouldBeDealtDamage(DamageEvent {
+                object: this.clone(),
+                combat_only: true,
+                noncombat: false,
+                to_player: None,
+            })),
+            prevent(ReplacementEvent::WouldDealDamage(DamageEvent {
+                object: this,
+                combat_only: true,
+                noncombat: false,
+                to_player: None,
+            })),
+        ],
+    ));
+    table.board(YOU, &key)
+}
+
+#[test]
+fn damage_a_creature_would_deal_can_be_prevented_at_its_source() {
+    // CR 615: the replacement watches the source, whatever it hits.
+    let mut table = Table::new();
+    let fog = fog_bank(&mut table);
+    table.attack(&[(fog, THEM)]).through_combat();
+    assert_eq!(table.state.player(THEM).life, 20, "unblocked, and still no damage");
+
+    let mut table = Table::new();
+    let fog = fog_bank(&mut table);
+    let bears = table.board(THEM, BEARS);
+    table.attack(&[(fog, THEM)]).block(&[(bears, fog)]).through_combat();
+    assert_eq!(table.zone(bears), Some(Zone::Battlefield), "the blocker took none");
+    assert_eq!(table.zone(fog), Some(Zone::Battlefield), "and neither did the fog bank");
+}
+
+#[test]
+fn a_combat_only_source_replacement_lets_other_damage_through() {
+    let mut table = Table::new();
+    let fog = fog_bank(&mut table);
+    let strike = table.hand(YOU, STRIKE);
+    table.lands(YOU, MOUNTAIN, 2);
+    table.cast(strike).target(fog).resolve();
+    assert_eq!(table.zone(fog), Some(Zone::Graveyard), "a spell's damage is not combat damage");
+}

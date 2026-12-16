@@ -1257,7 +1257,13 @@ pub(crate) fn damage_object(
     amount: u32,
     source: &DamageSource,
 ) -> u32 {
-    let amount = crate::replacements::would_be_dealt_damage(cards, state, Hit::Object(id), amount);
+    let amount = crate::replacements::would_be_dealt_damage(
+        cards,
+        state,
+        Hit::Object(id),
+        source.object.and_then(|it| state.resolve(it)).map(|it| it.id),
+        amount,
+    );
     if amount == 0 {
         return 0;
     }
@@ -1285,8 +1291,13 @@ pub(crate) fn damage_player(
     amount: u32,
     source: &DamageSource,
 ) -> u32 {
-    let amount =
-        crate::replacements::would_be_dealt_damage(cards, state, Hit::Player(player), amount);
+    let amount = crate::replacements::would_be_dealt_damage(
+        cards,
+        state,
+        Hit::Player(player),
+        source.object.and_then(|it| state.resolve(it)).map(|it| it.id),
+        amount,
+    );
     if amount == 0 {
         return 0;
     }

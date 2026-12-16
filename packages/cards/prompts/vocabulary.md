@@ -728,6 +728,15 @@ Damage about to be dealt to something.
 - `object?`: `ObjectSelector` — What dealt or was dealt the damage, depending on the variant. For `dealsDamage` this is the source, wherever it is: a selector with no `zone` matches it in any zone, so "a source you control" counts the controller's burn spells on the stack too.
 - `toPlayer?`: `PlayerSelector` — When set, only damage dealt to one of these players counts: "deals combat damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent" `{"kind": "opponent"}`.
 
+### `wouldDealDamage`
+
+Damage about to be dealt *by* an object: its `object` is the source, whatever the damage is dealt to ("prevent all combat damage that would be dealt by this creature").
+
+- `combatOnly?`: `boolean` — Whether only combat damage counts.
+- `noncombat?`: `boolean` — Whether only damage that is not combat damage counts.
+- `object?`: `ObjectSelector` — What dealt or was dealt the damage, depending on the variant. For `dealsDamage` this is the source, wherever it is: a selector with no `zone` matches it in any zone, so "a source you control" counts the controller's burn spells on the stack too.
+- `toPlayer?`: `PlayerSelector` — When set, only damage dealt to one of these players counts: "deals combat damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent" `{"kind": "opponent"}`.
+
 ### `wouldDie`
 
 A creature about to be destroyed or take lethal damage.

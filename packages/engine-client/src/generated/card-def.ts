@@ -1675,6 +1675,31 @@ export type ReplacementEvent =
       toPlayer?: PlayerSelector | null;
     }
   | {
+      /**
+       * Whether only combat damage counts.
+       */
+      combatOnly?: boolean;
+      kind: "wouldDealDamage";
+      /**
+       * Whether only damage that is not combat damage counts.
+       */
+      noncombat?: boolean;
+      /**
+       * What dealt or was dealt the damage, depending on the variant.
+       *
+       * For `dealsDamage` this is the source, wherever it is: a selector with no
+       * `zone` matches it in any zone, so "a source you control" counts the
+       * controller's burn spells on the stack too.
+       */
+      object?: ObjectSelector;
+      /**
+       * When set, only damage dealt to one of these players counts: "deals combat
+       * damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent"
+       * `{"kind": "opponent"}`.
+       */
+      toPlayer?: PlayerSelector | null;
+    }
+  | {
       kind: "wouldDie";
       /**
        * What the event has to have happened to; `{}` watches everything.

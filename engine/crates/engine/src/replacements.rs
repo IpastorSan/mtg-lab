@@ -65,8 +65,9 @@ use crate::state::{CardIndex, Continuous, GameState, ObjectId, ObjectRef, Player
 /// What a funnel proposes to do, before anything has been allowed to change it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Proposed {
-    /// Damage is about to be dealt to something.
-    Damage(Hit),
+    /// Damage is about to be dealt to something, by this source if it is
+    /// still an object.
+    Damage(Hit, Option<ObjectId>),
     /// A permanent is about to be destroyed or take lethal damage.
     Die(ObjectId),
     /// A permanent is about to arrive on the battlefield.
@@ -112,6 +113,7 @@ pub(crate) fn would_be_dealt_damage(
     cards: &CardIndex,
     state: &mut GameState,
     hit: Hit,
+    source: Option<ObjectId>,
     amount: u32,
 ) -> u32 {
     if amount == 0 {
@@ -121,7 +123,7 @@ pub(crate) fn would_be_dealt_damage(
     if left == 0 {
         return 0;
     }
-    if applies(cards, state, Proposed::Damage(hit)) {
+    if applies(cards, state, Proposed::Damage(hit, source)) {
         left = 0;
     }
     left
@@ -362,8 +364,8 @@ const fn about(proposed: Proposed) -> Option<ObjectId> {
         Proposed::Die(id)
         | Proposed::Enter(id)
         | Proposed::ToGraveyard(id, _)
-        | Proposed::Damage(Hit::Object(id)) => Some(id),
-        Proposed::Damage(Hit::Player(_)) | Proposed::Draw(_) | Proposed::GainLife(_) => None,
+        | Proposed::Damage(Hit::Object(id), _) => Some(id),
+        Proposed::Damage(Hit::Player(_), _) | Proposed::Draw(_) | Proposed::GainLife(_) => None,
     }
 }
 
@@ -393,7 +395,15 @@ fn watches(
         layers::matches(cards, state, scope, selector, id).unwrap_or(false)
     };
     match (event, proposed) {
-        (ReplacementEvent::WouldBeDealtDamage(it), Proposed::Damage(hit)) => {
+        // CR 615: "damage that would be dealt by this creature" watches the
+        // source, whatever it is dealt to.
+        (ReplacementEvent::WouldDealDamage(it), Proposed::Damage(_, source)) => {
+            if it.combat_only && !is_combat_damage(state) {
+                return false;
+            }
+            source.is_some_and(|id| object_matches(&it.object, id))
+        }
+        (ReplacementEvent::WouldBeDealtDamage(it), Proposed::Damage(hit, _)) => {
             if it.combat_only && !is_combat_damage(state) {
                 return false;
             }
@@ -437,11 +447,11 @@ fn queue(
         Proposed::Die(id)
         | Proposed::Enter(id)
         | Proposed::ToGraveyard(id, _)
-        | Proposed::Damage(Hit::Object(id)) => {
+        | Proposed::Damage(Hit::Object(id), _) => {
             let object = state.object(id).reference();
             env.insert(triggered_key(TRIGGERED_OBJECT), EnvValue::Object { object });
         }
-        Proposed::Damage(Hit::Player(player))
+        Proposed::Damage(Hit::Player(player), _)
         | Proposed::Draw(player)
         | Proposed::GainLife(player) => {
             env.insert(triggered_key(TRIGGERED_PLAYER), EnvValue::Player { player });

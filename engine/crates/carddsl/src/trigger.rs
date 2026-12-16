@@ -274,6 +274,10 @@ pub struct OneOrMoreEvent {
 pub enum ReplacementEvent {
     /// Damage about to be dealt to something.
     WouldBeDealtDamage(DamageEvent),
+    /// Damage about to be dealt *by* an object: its `object` is the source,
+    /// whatever the damage is dealt to ("prevent all combat damage that would
+    /// be dealt by this creature").
+    WouldDealDamage(DamageEvent),
     /// A creature about to be destroyed or take lethal damage.
     WouldDie(ObjectEvent),
     /// A permanent about to enter the battlefield — how "enters tapped" and
@@ -292,7 +296,7 @@ impl ReplacementEvent {
     #[must_use]
     pub const fn captures(&self) -> &'static [&'static str] {
         match self {
-            Self::WouldBeDealtDamage(_) => {
+            Self::WouldBeDealtDamage(_) | Self::WouldDealDamage(_) => {
                 &[TRIGGERED_SOURCE, TRIGGERED_OBJECT, TRIGGERED_PLAYER, TRIGGERED_AMOUNT]
             }
             Self::WouldDie(_) | Self::WouldEnterBattlefield(_) => &[TRIGGERED_OBJECT],

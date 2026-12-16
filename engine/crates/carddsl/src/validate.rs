@@ -725,7 +725,7 @@ impl Walk {
 
     fn replacement(&mut self, path: &str, event: &ReplacementEvent) {
         match event {
-            ReplacementEvent::WouldBeDealtDamage(it) => {
+            ReplacementEvent::WouldBeDealtDamage(it) | ReplacementEvent::WouldDealDamage(it) => {
                 self.selector(&format!("{path}.object"), &it.object);
             }
             ReplacementEvent::WouldDie(it) | ReplacementEvent::WouldEnterBattlefield(it) => {

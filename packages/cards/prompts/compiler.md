@@ -134,6 +134,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     `"target"` naming the creature, `"event": {"kind": "wouldDie", "object": {}}`,
     `"replaceWith": {"kind": "effects", "effects": [{"kind": "exile", "target": {"kind": "triggered", "var": "object"}}]}`
     and `"duration": "thisTurn"`.
+29. **Damage dealt _by_ something is `wouldDealDamage`**, not `wouldBeDealtDamage`: "prevent all
+    combat damage that would be dealt to and dealt by this creature" is two replacement abilities,
+    one of each, both `"combatOnly": true` with `"object": {"this": true}` and
+    `"replaceWith": {"kind": "prevent"}`.
 
 ## Worked examples
 
