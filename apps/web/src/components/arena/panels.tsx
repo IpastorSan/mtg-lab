@@ -14,6 +14,7 @@ import { costText } from '@/lib/replay/describe';
 import { cn } from '@/lib/utils';
 
 import { ArenaPanel, count, pilotHref, RunPicker } from './parts';
+import { stopReasonText } from '@/lib/arena/stop-reason';
 
 /** The rated pilots, best first: rank, name, record over every duel, crest. */
 export function Ladder({ sheets }: { sheets: readonly PilotSheet[] }) {
@@ -96,7 +97,7 @@ export function Quests({ quests }: { quests: readonly Quest[] }) {
                   className="text-muted-foreground line-clamp-2 text-xs"
                   title={quest.stoppedBecause}
                 >
-                  Stopped: {quest.stoppedBecause}
+                  Stopped: {stopReasonText(quest.stoppedBecause)}.
                 </p>
               )}
             </li>
