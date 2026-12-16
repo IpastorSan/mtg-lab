@@ -400,8 +400,19 @@ the whole loop runs in the TUI with no key: start `server.ts`, run `pi` with
 `MTG_SCRIPTED_MODEL_PORT` set, both `-e` extensions the e2e loads and `--model scripted/scripted`,
 ask it to build a deck, then "add 4 Lightning Strike", "compile the missing cards", "simulate 10
 games against 3 starters" and "adjust the deck and re-simulate" (the priciest spell out, cheap
-creatures in, before and after side by side). A model for the TUI can also be a Claude Pro/Max
-login rather than a key: pi's `/login` offers "Anthropic (Claude Pro/Max)", and
+creatures in, before and after side by side). The model for real runs is **GPT-5 nano through OpenRouter**
+(`OPENROUTER_API_KEY` in the repo's `.env`): on 2026-12-16 it built, simulated and exported a legal
+deck for about $0.01, where Grok 4.3 and DeepSeek V4 Flash did the same for $0.2–0.3 and Qwen and
+Gemini were excluded by the account's zero-data-retention setting. pi reads the key from the
+environment, not from `.env`, so load it first:
+
+```bash
+set -a; . ./.env; set +a
+mise exec -- pi --model openrouter/openai/gpt-5-nano
+MTG_E2E_MODEL=openrouter/openai/gpt-5-nano mise exec -- pnpm -C packages/deckbuilder e2e
+```
+
+A Claude Pro/Max login is the alternative: pi's `/login` offers "Anthropic (Claude Pro/Max)", and
 takes a `claude setup-token` token as `ANTHROPIC_OAUTH_TOKEN` — but pi warns that third-party
 harness use is billed as extra usage per token, not against the plan's limits.
 
