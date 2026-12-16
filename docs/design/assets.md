@@ -182,3 +182,59 @@ mise exec -- node design/scripts/process.mjs                  # candidates -> de
 
 `FAL_KEY` is read at runtime from `~/Work/moveseventyeight/prototypes/video-generation/.env`.
 It is never copied into this repo, never written to the ledger, and never committed.
+
+---
+
+# MTG-59 — the Planar Codex art set (2026-12-16)
+
+The game-UI art under `apps/web/public/art/codex/`, made by `design/scripts/codex-assets.mjs`
+from the golden frames approved for the Planar Codex direction. `docs/design/art-bible.md` has the
+prompts, the materials per land and the review checklist; `manifest.json` beside the assets lists
+every shipped file with its size, slice widths, ledger label and alt text.
+
+## Spend
+
+| | |
+| --- | --- |
+| **Budget cap** | **$30.00** (`MAX_SPEND_USD`, raised for the build) |
+| Ledger total before MTG-59 | $3.83 (MTG-38 art $1.10, concept frames $2.73) |
+| **Spent by MTG-59** | **$0.00** |
+| **Ledger total** | **$3.83** |
+
+The fal account's balance ran out before the first MTG-59 call: the upload of the first reference
+came back `403 User is locked. Reason: Exhausted balance`. Nothing was billed and nothing reached
+the ledger (an upload is not a `call()`). The sets that need generation wait on a top-up; the
+estimate for them is about $6 at one variant each, $10–12 with rerolls.
+
+## What shipped, and how
+
+| Set | Files | Source | Cost |
+| --- | --- | --- | --- |
+| Backdrops | `backdrop-<land>-{2560,1280}.{webp,avif}` × 5 | golden `codex-<land>-backdrop.png`, cropped | $0 |
+| Sigils | `sigil-<w\|u\|b\|r\|g>.webp` | golden `codex-sigils.png`, cut out locally | $0 |
+| Intent icons | `intent-<attack\|block\|cast\|pass\|mulligan\|activate>.svg` | hand-drawn, `design/art/codex-intent/` | $0 |
+| Frames, portraits, emblems, crests, seal | — | Nano Banana Pro edit with golden references | waiting on the fal top-up |
+
+The 1280 backdrops weigh 70–112 KB as WebP and 56–78 KB as AVIF, well inside the 250 KB route
+budget; the script refuses to write a manifest with a 1280 backdrop over it.
+
+## Rejects
+
+| What | Why | Cost |
+| --- | --- | --- |
+| Backdrop crop `{left: 112, top: 57, width: 2528, height: 1422}` | The right edge stopped at x = 2640, past where the painted signatures start; their tails were still in the lower-right corner of four of the five at full size. Replaced by a crop that stops above them (y < 1404) and keeps the whole dome. | $0 |
+| First mulligan icon | The two back cards were almost hidden behind the front one and the arrow touched them; refanned at ±24° with the arrow clear. | $0 |
+| Recraft background removal for the sigils | Not needed: the sheet's ground is flat and every gem has a silver rim, so a flood fill cuts them cleanly. | $0 |
+
+Every shipped image was reviewed against `brief.md` § 0: no circular coloured icon, none of the
+five mana motifs, no logo or Wizards mark, no signature or watermark (the backdrops checked at full
+size in the corner where the model signs), no lettering, no franchise character.
+
+## Reproducing
+
+```bash
+ln -s /tmp/falgen/node_modules design/scripts/node_modules        # @fal-ai/client + sharp, gitignored
+mise exec -- node design/scripts/codex-assets.mjs generate [id|set ...]   # spends, capped at $30
+mise exec -- node design/scripts/codex-assets.mjs process                 # picks -> public/art/codex
+mise exec -- node design/scripts/codex-assets.mjs sheets                  # screenshots/v2/art-*.jpg
+```

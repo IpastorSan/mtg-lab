@@ -1,0 +1,154 @@
+# Planar Codex — art bible
+
+The house style of the game UI (direction approved 2026-12-16, `game-ui-plan.md`), and the rules
+that make a new asset look like it belongs. `design/scripts/codex-assets.mjs` is this document as
+code: every prompt fragment below is a constant there, and the two are kept in step.
+
+## The world
+
+One building, five lands. Every theme is the same **ruined circular observatory** with a great
+brass orrery at its centre, open arches and a broken glass dome, set in the land of its colour:
+
+| Land | Colour | Setting | Panel materials | Light | Sigil |
+| --- | --- | --- | --- | --- | --- |
+| plains | White | a high plateau of golden grass, towering sunlit clouds, white standing stones | ivory marble, gold filigree | bright warm morning | pearl hexagon |
+| island | Blue | a sea cliff at night above a calm ocean, sea spray, small rocky islets | dark slate, silver filigree | moonlight, cool blue | sapphire oval |
+| swamp | Black | half-drowned in a midnight swamp, dead twisted trees, bone-white roots | obsidian, carved bone | a sickly violet moon, green-violet mist | onyx shield |
+| mountain | Red | among volcanic peaks at dusk, lava rivers below, ash lit from beneath | black basalt, hammered bronze | ember orange from below | ruby trillion |
+| forest | Green | swallowed by colossal trees, roots and vines over the arches, ferns | mossy stone, dark wood, bronze vines | emerald and gold shafts at twilight | emerald step-cut |
+
+## The golden references
+
+Approved by Ignacio on 2026-12-16 ("Spectacular, let's go with this"). They are gitignored
+(`design/candidates/` is ~40 MB of PNG) and are regenerated with
+`node design/scripts/concepts-lands.mjs` ($0.15 each, Nano Banana Pro):
+
+- `design/candidates/concepts/codex-<land>-backdrop.png` — the observatory per land. These **are**
+  the shipped backdrops, cropped.
+- `design/candidates/concepts/codex-<land>-arena.png` — the Arena mock per land: the panel
+  materials, the portrait style, the corner theme picker. Their names, levels and numbers are
+  invented; never read anything off them but materials and finish.
+- `design/candidates/concepts/codex-sigils.png` — the five sigils. These **are** the shipped
+  sigils, cut out.
+
+Every other painted asset is a Nano Banana Pro **edit** call fed two or three of these as
+references, with the instruction to take only style, palette, materials and finish from them
+(`REFS_ONLY`). Which references each set gets is in `assets()` in the script: frames get their
+land's Arena mock and backdrop; portraits get two Arena mocks (they hold painted busts) and the
+island backdrop; emblems get two backdrops and a mock; crests and the seal get the sigil sheet and
+a mock.
+
+## The prompt
+
+Every painted prompt is built from the same pieces, in this order: `REFS_ONLY`, the subject, the
+composition, `STYLE`, `LEGAL`.
+
+**`STYLE`** — "Classic fantasy card-game illustration, oil and gouache on board, visible confident
+brushwork, thin glazed layers, soft lost-and-found edges, atmospheric depth, rich jewel tones
+against deep cool shadow, painted in the same hand, palette and finish as the reference images".
+
+Materials and technique only: no artist, no franchise, no set, plane or character name. "Card-game
+illustration" names a genre, not a product.
+
+**`LEGAL`** — "No logos, no trademarks, no circular coloured cost icons, no sun, water-drop,
+skull, flame or tree icons, no playing-card frames, no heraldic coats of arms, no watermark, no
+signature, no text, letters or numbers anywhere in the image."
+
+Prompts are not enough on their own: the models paint signatures and invent lettering anyway
+(every golden backdrop has a fake signature in its lower-right corner). **Every image is looked
+at before it ships**, against `brief.md` § 0, and the reviewer checks for:
+
+1. anything that could read as a mana symbol: a circular coloured icon, or a sun, water drop,
+   skull, flame or tree standing alone as a sign for a colour;
+2. a logo, a Wizards mark (the planeswalker symbol in particular), a set symbol;
+3. a signature, monogram or watermark, in the corners above all;
+4. any lettering;
+5. a named or recognisable franchise character, or a card frame.
+
+A failure is rerolled (`generate <id>` makes the next variant) and logged in `assets.md` with
+its reason.
+
+## Per set
+
+**Backdrops** — the golden backdrops, cropped to 16:9 from 2752×1536 at `{left: 128, top: 0,
+width: 2496, height: 1404}`. The crop keeps the whole dome, stays centred on the orrery and stops
+above every painted signature (they start at y ≈ 1426 in all five, in the lower-right corner), so
+the signature goes with no repainting and the approved image is otherwise untouched. A first crop
+that stopped the right edge at x = 2640 left the signature's tail in four of the five; checked at
+full size since. Shipped at 2560 and 1280 wide, WebP and
+AVIF; the 1280 WebP must stay under 250 KB (the script fails if it does not). Darkening and the
+vignette are CSS, not baked in, so one file serves the shell and the screens.
+
+**Sigils** — cut from the golden sheet: a fixed box per gem (`SIGILS`), then a flood fill from the
+box border takes the flat slate ground and stops at each gem's silver rim. 128 px, transparent.
+The cuts are deliberately the five shapes no mana symbol has: hexagon, oval, shield, trillion,
+step-cut rectangle. Never a circle.
+
+**Frames** — symmetric, flat-lit, empty-centred, for CSS `border-image`. Generated on a flat
+chroma ground (green, magenta for the forest, whose moss would key out with green) and keyed out
+locally, which takes the inside and the outside in one pass. Then trimmed, resized to 512×512 and
+**mirrored four ways from the top-left quadrant**, so the symmetry nine-slicing needs is exact by
+construction rather than hoped for. The prompt asks for ornament only in the corners and plain
+mouldings of constant width between them; the slice widths in the manifest are measured, not
+guessed: the corner piece reaches the point where the edge's coverage profile settles to its
+mid-edge value. `hero` is the heavy weight with a land gem in each corner; `panel` is slim, no gems.
+
+**Portraits** — 3:4 busts, the head in the upper third so an arched or circular mask works, cool
+moonlight from the upper left and a warm rim light, on flat dark charcoal, background removed
+(Recraft, $0.01). 512×683 transparent WebP. Mixed ancestries on purpose, all original:
+
+| Pilot | Title | Who |
+| --- | --- | --- |
+| greedy | Greedy the Quartermaster | a portly grinning goblin with a ledger and coin pouches |
+| random | Random the Fool | a halfling trickster in a motley hood, juggling dice |
+| clef | Clef the Oracle | an elven seer in a moonlight blindfold with a tuning-fork staff |
+| policy | the Apprentice (`greedy-v1`) | a young gnome scholar with brass spectacles and a clockwork notebook |
+| selfplay | the Veteran (`selfplay-v1`) | a scarred dwarven duellist whose buckler reflects his own face |
+| llm | the Scholar | an elderly archivist with a lantern of swirling motes |
+| advisor | the Deckwright | a half-orc artisan with calipers, fanning blank parchment cards |
+
+**Emblems** — one per Standard-tier starter (`data/decks/starters/README.md`), the deck's theme as
+a painted vignette that dissolves into flat dark charcoal: no border, ring, medallion, banner or
+coat of arms, and no Wizards card art or character. 512×512 on the dark ground (it sits on a dark
+boss card, so no cut-out). Subjects are in `STARTERS`; the two traps are Black and Green themes,
+which must not fall back on a skull or a lone tree.
+
+**Crests and seal** — rank crests built around a tall kite-cut gem (a cut no sigil uses) with
+swept wings and a laurel: bronze with smoky quartz, silver with a diamond, gold with citrine,
+mythic in blackened silver with a violet-teal opal. Mythic is deliberately **not** orange-red, the
+colour of a mythic rarity symbol. The seal is a dripped bronze-gold wax seal with crossed swords in
+a laurel, and ribbon tails. All 256 px, background removed.
+
+**Intent icons** — drawn by hand as 24×24 SVG in `design/art/codex-intent/`, one solid
+silhouette each in `currentColor`, so an icon takes the theme's text colour: attack, a longsword;
+block, a kite shield; cast, an open spellbook with sparkles; pass, an hourglass; mulligan, three
+blank cards fanned beside a straight arrow; activate, an old key. They are checked at 16, 24 and
+96 px. The plan had Recraft vectors here; six glyphs read better at 16 px from hand-placed paths,
+and drawing them is how a curved arrow stays out (a curved arrow is the tap symbol's look). Painted
+ornament belongs on frames, not on 16 px glyphs.
+
+## Models, and why
+
+| Model | Used for | Why |
+| --- | --- | --- |
+| `fal-ai/nano-banana-pro/edit` ($0.15) | frames, portraits, emblems, crests, seal | Takes up to 14 reference images and follows a long materials prompt; the golden set came from it, so it matches without a LoRA. |
+| `recraft/remove-background` ($0.01) | portraits, crests, seal | Clean hair and wing edges, where a colour key would fringe. |
+| none (sharp) | backdrops, sigils, frame keying | They are the approved images; cropping and keying cost nothing and change nothing. |
+| none (hand-drawn SVG) | intent icons | See above. |
+
+**No LoRA.** The plan budgeted a FLUX style LoRA (~$2) in case references did not hold the style.
+References are tried first; a LoRA is trained only if a set drifts and rerolls do not fix it.
+
+## Reproducing
+
+```bash
+ln -s <scratch install with @fal-ai/client and sharp>/node_modules design/scripts/node_modules
+mise exec -- node design/scripts/codex-assets.mjs generate          # every asset with no candidate
+mise exec -- node design/scripts/codex-assets.mjs generate portraits  # one new variant of a set
+mise exec -- node design/scripts/codex-assets.mjs process           # picks -> apps/web/public/art/codex
+mise exec -- node design/scripts/codex-assets.mjs sheets            # docs/design/screenshots/v2/art-*.jpg
+```
+
+`generate` spends money through `fal-lib.mjs` (the ledger, the $30 cap). `process` and `sheets`
+are free and deterministic: they read only the variants named in `PICKS`. An asset with no pick
+yet is left out of the manifest, and the UI falls back to the concept image or a pure-CSS frame.
