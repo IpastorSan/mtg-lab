@@ -59,13 +59,18 @@ for (const land of LANDS) {
       const tile = page.getByTestId('card-tile').first();
       await expect(tile).toBeVisible();
 
-      // The shell's hero frame steps back: no fill, so the land shows between
-      // the route's own panels — the rail, the grid and the loadout.
-      const hero = page.locator('.frame-hero:has(> .codex-open)');
+      // The shell's hero frame steps back: no fill and no painted border, so
+      // the land shows between the route's own panels — the rail, the grid and
+      // the loadout. (The border is the art's: with the manifest's frames in,
+      // a shorthand `border-image: none` compiled to nothing and the frame stayed.)
+      const hero = page.locator('.frame-hero:has(> [data-shell="open"])');
       await expect(hero).toHaveCount(1);
-      expect(await hero.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-        'rgba(0, 0, 0, 0)',
-      );
+      expect(
+        await hero.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [style.backgroundColor, style.borderImageSource];
+        }),
+      ).toEqual(['rgba(0, 0, 0, 0)', 'none']);
       const panels = page.locator('.codex-open > .codex-panel');
       await expect(panels).toHaveCount(3);
       await expect(page.locator('.codex-panel-title')).toHaveText(['Index', 'Codex', 'Loadout']);
