@@ -246,8 +246,8 @@ attacker's blocks and targets, and leaves the arithmetic requests to greedy's an
 PyTorch) fits it by imitation and exports plain JSON weights, and `--pilot policy --policy
 <weights>` flies it in `run-match`, `fuzz` and `record`. The teacher is greedy, not Clef: greedy
 beats Clef 77%, so imitating Clef would start the flywheel below the free opponent. First weights
-`data/policies/greedy-v1.json`: 88.9% held-out agreement with greedy (97.7% up to options no
-feature tells apart), 70.7% against random and 49.4% against greedy over the ten Standard
+`data/policies/greedy-v1.json`: 89.0% held-out agreement with greedy (97.7% up to options no
+feature tells apart), 70.5% against random and 49.6% against greedy over the ten Standard
 starters. Clef's game logs are not converted into records yet, and the policy is not reachable
 from the TS arena (the bridge has no method that runs a native pilot), so there is no policy vs
 Clef number. Feature layout, record and weight formats: `docs/engine-design.md` § Policy pilot.

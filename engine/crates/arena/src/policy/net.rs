@@ -107,8 +107,17 @@ pub struct Network {
     option_mean: Vec<f32>,
     option_scale: Vec<f32>,
     state_layers: Vec<Layer>,
-    option_layers: Vec<Layer>,
+    /// The option tower's first layer, which reads `[h, option]`; apart from
+    /// the rest because its `h` half is multiplied once per question.
+    option_first: Layer,
+    option_rest: Vec<Layer>,
 }
+
+/// A question's state, run through the state tower and the `h` half of the
+/// option tower's first layer: everything about a question that its options
+/// share. [`Network::context`] makes one, [`Network::score`] reads it.
+#[derive(Debug, Clone)]
+pub struct Context(Vec<f32>);
 
 impl Network {
     /// Read and check a weights file.
@@ -142,23 +151,12 @@ impl Network {
             return mismatch("a normalisation vector has the wrong length".to_owned());
         }
 
-        let mut inputs = STATE_DIM;
-        let mut state_layers = Vec::new();
-        for (index, layer) in file.state_layers.into_iter().enumerate() {
-            let layer = Layer::of(layer, inputs, &format!("state.{index}"))?;
-            inputs = layer.outputs();
-            state_layers.push(layer);
-        }
-        inputs += OPTION_DIM;
-        let mut option_layers = Vec::new();
-        for (index, layer) in file.option_layers.into_iter().enumerate() {
-            let layer = Layer::of(layer, inputs, &format!("option.{index}"))?;
-            inputs = layer.outputs();
-            option_layers.push(layer);
-        }
-        if option_layers.is_empty() || inputs != 1 {
+        let (state_layers, width) = chain(file.state_layers, STATE_DIM, "state")?;
+        let (mut option_layers, outputs) = chain(file.option_layers, width + OPTION_DIM, "option")?;
+        if option_layers.is_empty() || outputs != 1 {
             return mismatch("the option tower must end in a single score".to_owned());
         }
+        let option_first = option_layers.remove(0);
 
         Ok(Self {
             state_mean: file.state_mean,
@@ -166,35 +164,47 @@ impl Network {
             option_mean: file.option_mean,
             option_scale: file.option_std.iter().map(|it| 1.0 / it.max(1e-6)).collect(),
             state_layers,
-            option_layers,
+            option_first,
+            option_rest: option_layers,
         })
     }
 
     /// Score every option of one question; higher is better.
     #[must_use]
     pub fn scores(&self, state: &[f32], options: &[Vec<f32>]) -> Vec<f32> {
+        self.score(&self.context(state), options)
+    }
+
+    /// Run a question's state through everything its options share.
+    ///
+    /// The state tower, then the `h` half of the first option layer: the same
+    /// for every option, so a question pays for it once — and a request that
+    /// asks one question per attacker pays for it once per request.
+    #[must_use]
+    pub fn context(&self, state: &[f32]) -> Context {
         let (mut here, mut next) =
             (normalise(state, &self.state_mean, &self.state_scale), Vec::new());
         for layer in &self.state_layers {
             layer.apply(&here, &mut next, true);
             std::mem::swap(&mut here, &mut next);
         }
-        let context = here;
+        let first = &self.option_first;
+        let shared = first
+            .weight
+            .chunks_exact(first.inputs)
+            .zip(&first.bias)
+            .map(|(row, bias)| dot(&row[..here.len()], &here) + bias)
+            .collect();
+        Context(shared)
+    }
 
-        // The first option layer reads `[h, option]`. The `h` half is the same
-        // for every option, so it is multiplied once here and only the option
-        // half is multiplied per row — most of the work of a wide question.
-        let Some((first, rest)) = self.option_layers.split_first() else {
-            // Refused at load; an empty tower would have nothing to say.
-            return vec![0.0; options.len()];
-        };
-        let width = context.len();
-        let mut shared = Vec::with_capacity(first.outputs());
-        for (row, bias) in first.weight.chunks_exact(first.inputs).zip(&first.bias) {
-            shared.push(dot(&row[..width], &context) + bias);
-        }
-
-        let last = rest.len();
+    /// Score options against a context; higher is better.
+    #[must_use]
+    pub fn score(&self, context: &Context, options: &[Vec<f32>]) -> Vec<f32> {
+        let first = &self.option_first;
+        let width = first.inputs - OPTION_DIM;
+        let last = self.option_rest.len();
+        let mut next = Vec::new();
         options
             .iter()
             .map(|option| {
@@ -202,13 +212,13 @@ impl Network {
                 let mut here: Vec<f32> = first
                     .weight
                     .chunks_exact(first.inputs)
-                    .zip(&shared)
+                    .zip(&context.0)
                     .map(|(row, base)| {
                         let sum = dot(&row[width..], &option) + base;
                         if last == 0 { sum } else { sum.max(0.0) }
                     })
                     .collect();
-                for (index, layer) in rest.iter().enumerate() {
+                for (index, layer) in self.option_rest.iter().enumerate() {
                     layer.apply(&here, &mut next, index + 1 != last);
                     std::mem::swap(&mut here, &mut next);
                 }
@@ -216,6 +226,22 @@ impl Network {
             })
             .collect()
     }
+}
+
+/// Check and flatten one tower, starting from `inputs` numbers; hands back the
+/// layers and how many numbers the last one produces.
+fn chain(
+    files: Vec<LayerFile>,
+    mut inputs: usize,
+    tower: &str,
+) -> Result<(Vec<Layer>, usize), WeightsError> {
+    let mut layers = Vec::with_capacity(files.len());
+    for (index, file) in files.into_iter().enumerate() {
+        let layer = Layer::of(file, inputs, &format!("{tower}.{index}"))?;
+        inputs = layer.outputs();
+        layers.push(layer);
+    }
+    Ok((layers, inputs))
 }
 
 /// The dot product of two equally long slices.

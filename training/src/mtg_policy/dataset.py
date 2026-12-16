@@ -16,7 +16,6 @@ from pathlib import Path
 import numpy as np
 
 HEADER = struct.Struct("<IBBbxHH")
-KINDS = ["priority", "mulligan", "attack", "block", "target"]
 
 
 @dataclass
@@ -35,6 +34,11 @@ class Dataset:
     def __len__(self) -> int:
         return len(self.game)
 
+    @property
+    def kinds(self) -> list[str]:
+        """Question kind names by the `kind` byte, as the recorder wrote them."""
+        return self.meta["kinds"]
+
 
 def load(directory: Path) -> Dataset:
     meta = json.loads((directory / "dataset.json").read_text())
@@ -42,17 +46,19 @@ def load(directory: Path) -> Dataset:
     raw = (directory / "records.bin").read_bytes()
 
     # One pass for the headers, so the arrays can be sized before copying.
-    headers = []
+    starts, fields = [], []
     at = 0
     while at < len(raw):
-        game, kind, _seat, outcome, options, chosen = HEADER.unpack_from(raw, at)
-        headers.append((at, game, kind, outcome, options, chosen))
-        at += HEADER.size + 4 * (state_dim + options * option_dim)
+        header = HEADER.unpack_from(raw, at)  # game, kind, seat, outcome, options, chosen
+        starts.append(at)
+        fields.append(header)
+        at += HEADER.size + 4 * (state_dim + header[4] * option_dim)
     if at != len(raw):
         raise ValueError(f"records.bin does not end on a record boundary ({at} != {len(raw)})")
+    game, kind, _seat, outcome, counts, chosen = (np.array(column) for column in zip(*fields))
 
-    count = len(headers)
-    counts = np.array([h[4] for h in headers], dtype=np.int64)
+    count = len(starts)
+    counts = counts.astype(np.int64)
     offsets = np.zeros(count + 1, dtype=np.int64)
     np.cumsum(counts, out=offsets[1:])
     states = np.empty((count, state_dim), dtype=np.float32)
@@ -60,7 +66,7 @@ def load(directory: Path) -> Dataset:
     # The header is twelve bytes, so every float in the file is 4-aligned and
     # one view of the whole buffer serves every record.
     floats = np.frombuffer(raw, dtype="<f4")
-    for index, (start, _game, _kind, _outcome, n, _chosen) in enumerate(headers):
+    for index, (start, n) in enumerate(zip(starts, counts)):
         body = (start + HEADER.size) // 4
         states[index] = floats[body : body + state_dim]
         rows = floats[body + state_dim : body + state_dim + n * option_dim]
@@ -68,10 +74,10 @@ def load(directory: Path) -> Dataset:
 
     return Dataset(
         meta=meta,
-        game=np.array([h[1] for h in headers], dtype=np.uint32),
-        kind=np.array([h[2] for h in headers], dtype=np.uint8),
-        outcome=np.array([h[3] for h in headers], dtype=np.int8),
-        chosen=np.array([h[5] for h in headers], dtype=np.int64),
+        game=game.astype(np.uint32),
+        kind=kind.astype(np.uint8),
+        outcome=outcome.astype(np.int8),
+        chosen=chosen.astype(np.int64),
         states=states,
         options=options,
         offsets=offsets,

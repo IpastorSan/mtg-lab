@@ -391,12 +391,15 @@ impl PilotKind {
 
     /// What it is called in a result file and on the command line.
     ///
-    /// Asked of the pilot itself rather than spelled again here, so that
-    /// `agents[].name` in a game file and `pilot` in the summary cannot come to
-    /// disagree with `Pilot::name`.
+    /// The same strings `Pilot::name` returns; a test holds the two together,
+    /// so `agents[].name` in a game file and `pilot` in the summary agree.
     #[must_use]
-    pub fn name(&self) -> &'static str {
-        self.build().name()
+    pub const fn name(&self) -> &'static str {
+        match self {
+            Self::Random => "random",
+            Self::Greedy => "greedy",
+            Self::Policy { .. } => "policy",
+        }
     }
 }
 
@@ -684,8 +687,7 @@ fn play_and_write(
     cards_hash: &str,
 ) -> Result<GameOutline, MatchError> {
     let seat_a = seat_of(index);
-    let seed =
-        format!("{:016x}", crate::game_seed(engine::rng::hash_seed(options.seed), index as u64));
+    let seed = crate::game_seed_hex(options.seed, index);
     // Seat order, once: who sits where decides which deck is played *and* which
     // pilot flies it, and two separate `if`s could disagree about that.
     let mut sides = [(options.deck_a, options.pilot_a), (options.deck_b, options.pilot_b)];
@@ -825,7 +827,7 @@ fn ratio(part: usize, whole: usize) -> f64 {
 ///
 /// The same bytes `packages/arena`'s `writeJson` produces, trailing newline
 /// included, so a directory written by either runner diffs against the other.
-fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), MatchError> {
+pub(crate) fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), MatchError> {
     let problem = |reason: String| MatchError::Write { path: path.display().to_string(), reason };
     // Straight out through a buffer: a game file with its whole event log in it
     // is hundreds of kilobytes, and every worker would otherwise hold one as a
@@ -890,6 +892,13 @@ mod tests {
             },
         )
         .expect("a match of whole fixture decks runs")
+    }
+
+    #[test]
+    fn a_pilot_kind_is_called_what_its_pilot_calls_itself() {
+        for kind in [PilotKind::Random, PilotKind::Greedy] {
+            assert_eq!(kind.name(), kind.build().name());
+        }
     }
 
     #[test]

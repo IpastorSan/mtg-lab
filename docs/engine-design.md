@@ -218,7 +218,7 @@ teacher's answers as records), `training/` (PyTorch, the only Python in the repo
 ```bash
 mise exec -- cargo build --release --bin mtg-engine
 ./target/release/mtg-engine record --cards data/cards/compiled --pilot greedy \
-  --opponent-pilot greedy --games 3000 --seed greedy-v1 --out data/policies/datasets/greedy-v1
+  --games 3000 --seed greedy-v1 --out data/policies/datasets/greedy-v1
 uv run --project training train --data data/policies/datasets/greedy-v1 \
   --out data/policies/greedy-v1.json
 uv run --project training evaluate --policy data/policies/greedy-v1.json \
@@ -234,7 +234,7 @@ out of the legal options, so the pilot is legal by construction:
 | `priority` | one | every option, `pass` among them (activations stop after 3 in one step) |
 | `mulligan` | one | `keep`, `mulligan` |
 | `declareAttackers` | one per candidate that need not attack | hold, attack |
-| `declareBlockers` | one per attacker, in request order, over the blockers still free | no block, then each free blocker; menace takes the next best by score |
+| `declareBlockers` | one per attacker, in request order, while enough blockers are free (`min_blockers`) | no block, then each free blocker; menace takes the next best by score |
 | `chooseTargets` | one | every legal target; the best `max(min, 1)` are taken |
 
 Everything else (`payMana`, damage assignment, `{X}`, modes, costs, card choices, arranging,
@@ -269,13 +269,16 @@ many of their untapped creatures kill this attacker and live, how many untapped 
 have, the blocker kills the attacker, the blocker survives it, the attack is lethal unblocked.
 `features.rs` pins both lengths in a test; a change to either bumps `FEATURE_VERSION`.
 
-**Records** (`record.rs`). `dataset.json` names the layout, dimensions, teacher, opponent, seed,
-`cardsHash` and counts; `records.bin` is the records end to end, little-endian: `u32` game index,
+**Records** (`record.rs`). `dataset.json` names the layout, dimensions, the question
+kinds in `kind`-byte order, teacher, opponent (`null` when the teacher played itself and both
+seats were recorded; otherwise only the teacher's seat is), seed, `cardsHash` and counts; `records.bin` is the records end to end, little-endian: `u32` game index,
 `u8` question kind, `u8` seat, `i8` outcome for that seat (1, 0, −1), `u8` padding, `u16` option
 count `n`, `u16` the teacher's option, then 311 `f32` of state and `n × 98` `f32` of rows. Every
 ordered pair of the decks is played in turn on per-game seeds, so the file is the same bytes
 whatever the thread count. Datasets live under `data/policies/datasets/` and are gitignored (a
-3,000-game greedy dataset is 251,139 records, 593 MB).
+3,000-game greedy dataset is 251,086 records, 593 MB). The splitting into questions lives once,
+in `features.rs` (`asks_attack`, `free_blockers`), for the pilot that asks and the recorder that
+writes down.
 
 **Network and weights.** A state tower `311 → 128 → 64` (Linear + ReLU each) whose output is
 concatenated to each row, and an option tower `64 + 98 → 96 → 48 → 1` (ReLU between, the last
@@ -298,12 +301,12 @@ reader. Rust multiplies the first option layer's state half once per question an
 half per option.
 
 `data/policies/greedy-v1.json` (720 KB) is the first: greedy as the teacher, held-out agreement
-88.9% (97.7% counting a pick whose row is identical to the teacher's — two copies of a land in
-hand — which no feature can separate), 100% on attacks and mulligans, 98.1% on priority and 95.7%
+89.0% (97.7% counting a pick whose row is identical to the teacher's — two copies of a land in
+hand — which no feature can separate), 100% on attacks and mulligans, 98.0% on priority and 96.8%
 on blocks by that measure, 70% on targets (greedy breaks ties between opposing cards by object
-id). Over the ten Standard starters, 50 games per ordered pair, it wins 70.7% against random
-(greedy: 70.5%) and 49.4% against greedy. It costs about 1 ms per game over greedy's 11.8 ms on
-one thread; with 16 threads the starters run at ~650 games/s against greedy's ~730, both bound
+id). Over the ten Standard starters, 50 games per ordered pair, it wins 70.5% against random
+(greedy: 70.5%) and 49.6% against greedy. It costs about 1 ms per game over greedy's 11.8 ms on
+one thread; with 16 threads the starters run at ~670 games/s against greedy's ~730, both bound
 by the engine's own `advance`.
 
 ---

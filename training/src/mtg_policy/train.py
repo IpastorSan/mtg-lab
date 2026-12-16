@@ -23,7 +23,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from mtg_policy.dataset import KINDS, Dataset, load
+from mtg_policy.dataset import Dataset, load
 
 FORMAT = "mtg-lab-policy"
 
@@ -51,21 +51,33 @@ class Scorer(nn.Module):
         return self.option(torch.cat([context, options], dim=1)).squeeze(1)
 
 
+def segment_max(scores: torch.Tensor, segment: torch.Tensor, count: int) -> torch.Tensor:
+    """The best score of each record's own options."""
+    top = torch.full((count,), -torch.inf, device=scores.device)
+    return top.scatter_reduce(0, segment, scores, reduce="amax", include_self=True)
+
+
 def segment_log_softmax(scores: torch.Tensor, segment: torch.Tensor, count: int) -> torch.Tensor:
     """log_softmax over each record's own options, records laid end to end."""
-    top = torch.full((count,), -torch.inf, device=scores.device)
-    top = top.scatter_reduce(0, segment, scores, reduce="amax", include_self=True)
+    top = segment_max(scores, segment, count)
     shifted = scores - top[segment]
     total = torch.zeros(count, device=scores.device).index_add_(0, segment, shifted.exp())
     return shifted - total.log()[segment]
 
 
+def rows_of(offsets: np.ndarray, records: np.ndarray) -> np.ndarray:
+    """The option-row indices of these records, end to end, without a Python loop."""
+    starts = offsets[records]
+    counts = offsets[records + 1] - starts
+    within = np.arange(counts.sum()) - np.repeat(np.cumsum(counts) - counts, counts)
+    return np.repeat(starts, counts) + within
+
+
 def batch(data: dict, records: np.ndarray, device: torch.device):
     """The tensors for a set of record indices: states, options, segments, labels."""
     offsets = data["offsets"]
-    starts, ends = offsets[records], offsets[records + 1]
-    counts = ends - starts
-    rows = np.concatenate([np.arange(s, e) for s, e in zip(starts, ends)])
+    rows = rows_of(offsets, records)
+    counts = offsets[records + 1] - offsets[records]
     segment = np.repeat(np.arange(len(records)), counts)
     chosen_row = np.concatenate([[0], np.cumsum(counts)[:-1]]) + data["chosen"][records]
     return (
@@ -76,7 +88,9 @@ def batch(data: dict, records: np.ndarray, device: torch.device):
     )
 
 
-def evaluate(model: Scorer, data: dict, records: np.ndarray, kinds: np.ndarray, device: torch.device) -> dict:
+def evaluate(
+    model: Scorer, data: dict, records: np.ndarray, kinds: np.ndarray, names: list[str], device: torch.device
+) -> dict:
     """Held-out loss and agreement, overall and per question kind.
 
     `agreement` is the argmax being the teacher's option. `sameAnswer` also
@@ -95,8 +109,7 @@ def evaluate(model: Scorer, data: dict, records: np.ndarray, kinds: np.ndarray, 
             scores = model(states, options, segment)
             logp = segment_log_softmax(scores, segment, len(part))
             loss += -logp[chosen].sum().item()
-            top = torch.full((len(part),), -torch.inf, device=device)
-            top = top.scatter_reduce(0, segment, scores, reduce="amax", include_self=True)
+            top = segment_max(scores, segment, len(part))
             # Ties go to the first option, as `argmax` does in Rust.
             first_best = torch.full((len(part),), torch.iinfo(torch.long).max, device=device)
             index = torch.arange(len(segment), device=device)
@@ -113,7 +126,7 @@ def evaluate(model: Scorer, data: dict, records: np.ndarray, kinds: np.ndarray, 
         "sameAnswer": float(same.mean()),
     }
     result["byKind"] = {
-        KINDS[k]: {
+        names[k]: {
             "records": int((kinds == k).sum()),
             "agreement": float(hits[kinds == k].mean()),
             "sameAnswer": float(same[kinds == k].mean()),
@@ -172,9 +185,7 @@ def main() -> None:
     held_out = dataset.game % 10 == 0
     train_records = np.flatnonzero(~held_out)
     test_records = np.flatnonzero(held_out)
-    train_rows = np.concatenate(
-        [np.arange(dataset.offsets[i], dataset.offsets[i + 1]) for i in train_records]
-    )
+    train_rows = rows_of(dataset.offsets, train_records)
     norms = {
         "stateMean": dataset.states[train_records].mean(axis=0),
         "stateStd": dataset.states[train_records].std(axis=0),
@@ -211,15 +222,15 @@ def main() -> None:
             optimiser.step()
             schedule.step()
             total += loss.item() * len(part)
-        held = evaluate(model, data, test_records, dataset.kind[test_records], device)
+        held = evaluate(model, data, test_records, dataset.kind[test_records], dataset.kinds, device)
         print(
             f"epoch {epoch + 1:2d}  train loss {total / len(order):.4f}  "
             f"held-out loss {held['loss']:.4f}  agreement {held['agreement']:.4f}  "
             f"same answer {held['sameAnswer']:.4f}"
         )
 
-    held = evaluate(model, data, test_records, dataset.kind[test_records], device)
-    trained = evaluate(model, data, train_records, dataset.kind[train_records], device)
+    held = evaluate(model, data, test_records, dataset.kind[test_records], dataset.kinds, device)
+    trained = evaluate(model, data, train_records, dataset.kind[train_records], dataset.kinds, device)
     for kind, it in held["byKind"].items():
         print(
             f"  {kind:9s} {it['agreement']:.4f} (same answer {it['sameAnswer']:.4f}) "
@@ -231,9 +242,9 @@ def main() -> None:
         "teacher": meta.get("teacher"),
         "cardsHash": meta.get("cardsHash"),
         "record": (
-            f"mtg-engine record --cards data/cards/compiled --pilot {meta.get('teacher')} "
-            f"--opponent-pilot {meta.get('opponent')} --games {meta['games'] + meta['failed']} "
-            f"--seed {meta.get('seed')} --out {args.data}"
+            f"mtg-engine record --cards data/cards/compiled --pilot {meta['teacher']} "
+            + (f"--opponent-pilot {meta['opponent']} " if meta.get("opponent") else "")
+            + f"--games {meta['games'] + meta['failed']} --seed {meta['seed']} --out {args.data}"
         ),
         "command": "uv run --project training train " + " ".join(
             f"--{k.replace('_', '-')} {' '.join(map(str, v)) if isinstance(v, list) else v}"

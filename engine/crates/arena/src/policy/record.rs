@@ -56,10 +56,11 @@ use serde::Serialize;
 use crate::fuzz::deck_pairs;
 use crate::pilot::Pilot;
 use crate::policy::features::{
-    Board, CardTable, FEATURE_VERSION, OPTION_DIM, QuestionKind, STATE_DIM, attack_rows,
-    block_rows, facing_lethal, mulligan_rows, priority_rows, target_rows,
+    Board, CardTable, FEATURE_VERSION, OPTION_DIM, QuestionKind, STATE_DIM, asks_attack,
+    attack_rows, block_rows, facing_lethal, free_blockers, mulligan_rows, priority_rows,
+    target_rows,
 };
-use crate::run::{MatchError, PilotKind, arena_rules, run_game, seat_of};
+use crate::run::{MatchError, PilotKind, arena_rules, run_game, seat_of, write_json};
 
 /// One question, encoded, and the option the teacher took.
 #[derive(Debug, Clone, PartialEq)]
@@ -86,6 +87,11 @@ pub fn samples(
     view: &PlayerView,
     answer: &Decision,
 ) -> Vec<Sample> {
+    if !asks(request) {
+        // Most requests are a lone `pass` or one the policy leaves to greedy;
+        // indexing the board for them would be most of the recorder's work.
+        return Vec::new();
+    }
     let board = Board::new(table, view);
     let mut out = Vec::new();
     let mut push = |kind: QuestionKind, options: Vec<Vec<f32>>, chosen: Option<usize>| {
@@ -96,14 +102,15 @@ pub fn samples(
     match (request, answer) {
         (DecisionRequest::Priority(PriorityRequest { options, .. }), Decision::Priority(it)) => {
             let chosen = options.iter().position(|option| option.id == it.option);
-            push(QuestionKind::Priority, priority_rows(&board, options), chosen);
+            let options: Vec<_> = options.iter().collect();
+            push(QuestionKind::Priority, priority_rows(&board, &options), chosen);
         }
         (DecisionRequest::Mulligan(MulliganRequest { options, .. }), Decision::Mulligan(it)) => {
             let chosen = options.iter().position(|option| option.id == it.option);
             push(QuestionKind::Mulligan, mulligan_rows(options), chosen);
         }
         (DecisionRequest::DeclareAttackers(request), Decision::DeclareAttackers(it)) => {
-            for candidate in request.candidates.iter().filter(|it| !it.must_attack) {
+            for candidate in request.candidates.iter().filter(|it| asks_attack(it)) {
                 let attacks = it.attackers.iter().any(|it| it.attacker == candidate.attacker.id);
                 push(
                     QuestionKind::Attack,
@@ -118,12 +125,6 @@ pub fn samples(
             let lethal = facing_lethal(&board, &attackers);
             let mut taken: Vec<&str> = Vec::new();
             for option in &request.attackers {
-                let free: Vec<&str> = option
-                    .blockers
-                    .iter()
-                    .map(|it| it.id.as_str())
-                    .filter(|it| !taken.contains(it))
-                    .collect();
                 let ours: Vec<&str> = it
                     .blocks
                     .iter()
@@ -132,16 +133,13 @@ pub fn samples(
                     .collect();
                 // No block is row 0; the teacher's first blocker is the row it
                 // took, and the rest of a menace group follow from the scores.
-                let chosen = match ours.first() {
-                    None => Some(0),
-                    Some(first) => free.iter().position(|it| it == first).map(|it| it + 1),
-                };
-                if !free.is_empty() {
-                    push(
-                        QuestionKind::Block,
-                        block_rows(&board, &option.attacker.id, &free, lethal),
-                        chosen,
-                    );
+                if let Some(free) = free_blockers(option, &taken) {
+                    let chosen = match ours.first() {
+                        None => Some(0),
+                        Some(first) => free.iter().position(|it| it == first).map(|it| it + 1),
+                    };
+                    let rows = block_rows(&board, &option.attacker.id, &free, lethal);
+                    push(QuestionKind::Block, rows, chosen);
                 }
                 taken.extend(ours);
             }
@@ -156,6 +154,18 @@ pub fn samples(
         _ => {}
     }
     out
+}
+
+/// Whether a request asks the policy anything with more than one answer.
+fn asks(request: &DecisionRequest) -> bool {
+    match request {
+        DecisionRequest::Priority(it) => it.options.len() > 1,
+        DecisionRequest::Mulligan(it) => it.options.len() > 1,
+        DecisionRequest::DeclareAttackers(it) => it.candidates.iter().any(asks_attack),
+        DecisionRequest::DeclareBlockers(it) => !it.attackers.is_empty(),
+        DecisionRequest::ChooseTargets(it) => it.legal.len() > 1,
+        _ => false,
+    }
 }
 
 /// A pilot that answers through another and writes the answers down.
@@ -191,9 +201,9 @@ pub struct RecordOptions<'a> {
     pub decks: &'a [DeckConfig],
     /// The pilot whose answers are recorded.
     pub teacher: &'a PilotKind,
-    /// The pilot across the table. When it is the teacher's kind, both seats
-    /// are recorded; otherwise only the teacher's.
-    pub opponent: &'a PilotKind,
+    /// The pilot across the table, recorded only in the teacher's seat; `None`
+    /// for the teacher in both seats, both recorded.
+    pub opponent: Option<&'a PilotKind>,
     /// How many games to play.
     pub games: usize,
     /// The run seed; game `i` is played on [`crate::game_seed`] of it.
@@ -221,8 +231,9 @@ pub struct DatasetSummary {
     pub cards_hash: String,
     /// Who was taught from.
     pub teacher: String,
-    /// Who sat across.
-    pub opponent: String,
+    /// Who sat across, in the seat that was not recorded; `None` when the
+    /// teacher played itself and both seats were recorded.
+    pub opponent: Option<String>,
     /// The run seed.
     pub seed: String,
     /// The decks, by name.
@@ -233,8 +244,10 @@ pub struct DatasetSummary {
     pub failed: usize,
     /// How many records, in total.
     pub records: usize,
+    /// The question kinds, in the order the `kind` byte numbers them.
+    pub kinds: Vec<&'static str>,
     /// How many records of each question kind.
-    pub by_kind: BTreeMap<String, usize>,
+    pub by_kind: BTreeMap<&'static str, usize>,
     /// The teacher seat's wins, over the finished games it played.
     pub teacher_wins: usize,
     /// Wall-clock seconds, and games per second over them.
@@ -243,12 +256,12 @@ pub struct DatasetSummary {
     pub games_per_second: f64,
 }
 
-/// What one game left behind: its records, already encoded, and its outcome.
+/// What one finished game left behind: its records, encoded, and its outcome.
 struct Played {
     bytes: Vec<u8>,
-    counts: BTreeMap<String, usize>,
+    /// Records per question kind, by [`QuestionKind::index`].
+    counts: [usize; QuestionKind::ALL.len()],
     teacher_won: bool,
-    failed: bool,
 }
 
 /// How many games are played before their records are written out.
@@ -292,25 +305,25 @@ pub fn record(
         .map_err(|error| MatchError::Threads(error.to_string()))?;
     let started = Instant::now();
     let (mut games, mut failed, mut wins) = (0, 0, 0);
-    let mut by_kind: BTreeMap<String, usize> = BTreeMap::new();
+    let mut counts = [0; QuestionKind::ALL.len()];
     for start in (0..options.games).step_by(CHUNK) {
         let end = (start + CHUNK).min(options.games);
-        let played: Vec<Played> = pool.install(|| {
+        let played: Vec<Option<Played>> = pool.install(|| {
             (start..end)
                 .into_par_iter()
                 .map(|index| play(cards, &table, &pairs, options, index))
                 .collect()
         });
         for game in played {
-            out.write_all(&game.bytes).map_err(|error| write_error(&records_path, &error))?;
-            if game.failed {
+            let Some(game) = game else {
                 failed += 1;
                 continue;
-            }
+            };
+            out.write_all(&game.bytes).map_err(|error| write_error(&records_path, &error))?;
             games += 1;
             wins += usize::from(game.teacher_won);
-            for (kind, count) in game.counts {
-                *by_kind.entry(kind).or_default() += count;
+            for (total, count) in counts.iter_mut().zip(game.counts) {
+                *total += count;
             }
         }
     }
@@ -323,21 +336,19 @@ pub fn record(
         option_dim: OPTION_DIM,
         cards_hash: crate::cards::cards_hash(cards),
         teacher: options.teacher.name().to_owned(),
-        opponent: options.opponent.name().to_owned(),
+        opponent: options.opponent.map(|it| it.name().to_owned()),
         seed: options.seed.to_owned(),
         decks: options.decks.iter().map(|it| it.name.clone()).collect(),
         games,
         failed,
-        records: by_kind.values().sum(),
-        by_kind,
+        records: counts.iter().sum(),
+        kinds: QuestionKind::ALL.iter().map(|it| it.name()).collect(),
+        by_kind: QuestionKind::ALL.iter().map(|it| it.name()).zip(counts).collect(),
         teacher_wins: wins,
         seconds,
         games_per_second: per_second(games + failed, seconds),
     };
-    let path = options.out_dir.join("dataset.json");
-    let json =
-        serde_json::to_string_pretty(&summary).map_err(|error| write_error(&path, &error))?;
-    fs::write(&path, json + "\n").map_err(|error| write_error(&path, &error))?;
+    write_json(&options.out_dir.join("dataset.json"), &summary)?;
     Ok(summary)
 }
 
@@ -348,17 +359,15 @@ fn play(
     pairs: &[(DeckConfig, DeckConfig)],
     options: &RecordOptions<'_>,
     index: usize,
-) -> Played {
+) -> Option<Played> {
     let (left, right) = &pairs[index % pairs.len()];
-    let seed =
-        format!("{:016x}", crate::game_seed(engine::rng::hash_seed(options.seed), index as u64));
-    let both = options.teacher.name() == options.opponent.name();
+    let seed = crate::game_seed_hex(options.seed, index);
     let teacher_seat = seat_of(index);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let mut pilots: Vec<Box<dyn Pilot>> = [PlayerId(0), PlayerId(1)]
         .into_iter()
         .map(|seat| {
-            if both || seat == teacher_seat {
+            if options.opponent.is_none() || seat == teacher_seat {
                 Box::new(Recorder {
                     teacher: options.teacher.build(),
                     table: Arc::clone(table),
@@ -366,24 +375,19 @@ fn play(
                     samples: Rc::clone(&samples),
                 }) as Box<dyn Pilot>
             } else {
-                options.opponent.build()
+                options.opponent.map_or_else(|| options.teacher.build(), PilotKind::build)
             }
         })
         .collect();
     let decks = vec![left.clone(), right.clone()];
-    let Ok(record) = run_game(cards, decks, &seed, &mut pilots, arena_rules(options.turn_limit))
-    else {
-        return Played {
-            bytes: Vec::new(),
-            counts: BTreeMap::new(),
-            teacher_won: false,
-            failed: true,
-        };
-    };
+    // A game the engine refused leaves no records: its answers may have led
+    // into the very position that broke it.
+    let record =
+        run_game(cards, decks, &seed, &mut pilots, arena_rules(options.turn_limit)).ok()?;
 
     let winner = record.result.winner;
     let mut bytes = Vec::new();
-    let mut counts = BTreeMap::new();
+    let mut counts = [0; QuestionKind::ALL.len()];
     let game = u32::try_from(index).unwrap_or(u32::MAX);
     for (seat, sample) in samples.take() {
         let outcome: i8 = match winner {
@@ -392,9 +396,9 @@ fn play(
             None => 0,
         };
         encode(&mut bytes, game, seat, outcome, &sample);
-        *counts.entry(format!("{:?}", sample.kind).to_lowercase()).or_default() += 1;
+        counts[usize::from(sample.kind.index())] += 1;
     }
-    Played { bytes, counts, teacher_won: winner == Some(teacher_seat), failed: false }
+    Some(Played { bytes, counts, teacher_won: winner == Some(teacher_seat) })
 }
 
 /// Append one record in the layout of the module table.

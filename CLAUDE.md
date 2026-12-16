@@ -225,7 +225,8 @@ rather than being drawn, so `--threads 1` writes the same bytes as sixteen do, `
 
 `--pilot policy --policy data/policies/<weights>.json` flies the trained network of
 `arena/src/policy/` instead, in `run-match`, `fuzz` (where `--pilot` defaults to `random`) and
-`record`; `--temperature` above zero samples instead of taking the best score. `record` is how a
+`record`; `--temperature` above zero samples instead of taking the best score. `--cards`,
+`--decks-dir` and `--threads` are spelled the same in all three. `record` is how a
 policy learns: it plays a teacher (greedy by default) over every ordered pair of the starters and
 writes each question it answered to `dataset.json` + `records.bin` under
 `data/policies/datasets/` (gitignored). `training/` is the one Python project, run with uv:

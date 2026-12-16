@@ -169,7 +169,7 @@ fn spell_rank(option: &ActionOption, hand: &BTreeMap<ObjectId, &CardView>) -> (u
 /// stack (CR 202.3b), which is what `mana_value(0)` says. A cost the engine
 /// could not parse would never have been offered, so an unreadable one here is a
 /// card with no cost at all: zero.
-fn mana_value(cost: Option<&str>) -> u32 {
+pub(crate) fn mana_value(cost: Option<&str>) -> u32 {
     cost.and_then(|it| engine::ManaCost::parse(it).ok()).map_or(0, |it| it.mana_value(0))
 }
 
@@ -414,16 +414,16 @@ fn arrange_cards(request: &ArrangeCardsRequest) -> Decision {
 /// position and `0 - 1` must not wrap; the comparisons that use it are all
 /// "would this kill that", which is only sound with signed arithmetic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-struct Body {
+pub(crate) struct Body {
     /// Printed power.
-    power: i32,
+    pub(crate) power: i32,
     /// Printed toughness, less the damage already marked on it.
-    toughness: i32,
+    pub(crate) toughness: i32,
 }
 
 impl Body {
     /// Read one off a card view; a card with no printed box is a 0/0.
-    fn of(card: &CardView) -> Self {
+    pub(crate) fn of(card: &CardView) -> Self {
         let damage = i32::try_from(card.damage).unwrap_or(i32::MAX);
         Self {
             power: number(card.power.as_deref()),
@@ -432,13 +432,13 @@ impl Body {
     }
 
     /// Whether this creature kills `other` in combat and lives through it.
-    fn beats(self, other: Self) -> bool {
+    pub(crate) fn beats(self, other: Self) -> bool {
         self.power >= other.toughness && other.power < self.toughness
     }
 }
 
 /// A printed power or toughness, or zero for `*` and anything else unreadable.
-fn number(printed: Option<&str>) -> i32 {
+pub(crate) fn number(printed: Option<&str>) -> i32 {
     printed.and_then(|it| it.parse::<i32>().ok()).unwrap_or(0)
 }
 
@@ -448,7 +448,7 @@ fn body_in(board: &BTreeMap<ObjectId, &CardView>, id: ObjectId) -> Body {
 }
 
 /// Whether a card view is a creature.
-fn is_creature(card: &CardView) -> bool {
+pub(crate) fn is_creature(card: &CardView) -> bool {
     card.types.contains(&CardType::Creature)
 }
 
@@ -459,17 +459,20 @@ fn battlefield(view: &PlayerView) -> BTreeMap<ObjectId, &CardView> {
 
 /// The viewer's own hand by object id; empty when it is somebody else's view.
 fn hand_of(view: &PlayerView) -> BTreeMap<ObjectId, &CardView> {
-    let Some(player) = view.players.iter().find(|it| it.id == view.viewer) else {
-        return BTreeMap::new();
-    };
-    match &player.hand {
-        HandView::Cards { cards } => cards.iter().map(|card| (card.object.id, card)).collect(),
-        HandView::Hidden { .. } => BTreeMap::new(),
+    own_hand(view).iter().map(|card| (card.object.id, card)).collect()
+}
+
+/// The cards in the viewer's own hand; none when the view hides them.
+pub(crate) fn own_hand(view: &PlayerView) -> &[CardView] {
+    let player = view.players.iter().find(|it| it.id == view.viewer);
+    match player.map(|it| &it.hand) {
+        Some(HandView::Cards { cards }) => cards,
+        Some(HandView::Hidden { .. }) | None => &[],
     }
 }
 
 /// The viewer's life total; a seat that is not in the view cannot be at risk.
-fn life_of(view: &PlayerView) -> i32 {
+pub(crate) fn life_of(view: &PlayerView) -> i32 {
     view.players.iter().find(|it| it.id == view.viewer).map_or(i32::MAX, |it| it.life)
 }
 

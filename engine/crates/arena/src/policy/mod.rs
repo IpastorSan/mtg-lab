@@ -104,23 +104,20 @@ pub(crate) mod tests {
         let decks = fixture_decks(&cards);
         let dir = std::env::temp_dir().join(format!("mtg-lab-{}-record", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let summary = record(
-            &cards,
-            &RecordOptions {
-                decks: &decks,
-                teacher: &PilotKind::Greedy,
-                opponent: &PilotKind::Greedy,
-                games: 6,
-                seed: "record-test",
-                threads: 2,
-                turn_limit: 30,
-                out_dir: &dir,
-            },
-        )
-        .expect("a recording runs");
+        let options = RecordOptions {
+            decks: &decks,
+            teacher: &PilotKind::Greedy,
+            opponent: None,
+            games: 6,
+            seed: "record-test",
+            threads: 2,
+            turn_limit: 30,
+            out_dir: &dir,
+        };
+        let summary = record(&cards, &options).expect("a recording runs");
         assert_eq!(summary.games + summary.failed, 6);
         assert!(summary.records > 0);
-        assert!(summary.by_kind.contains_key("priority"), "{:?}", summary.by_kind);
+        assert!(summary.by_kind["priority"] > 0, "{:?}", summary.by_kind);
 
         // Walk the file record by record with the layout of `record`'s table:
         // if a single length is off, the walk does not land on the end.
@@ -138,20 +135,8 @@ pub(crate) mod tests {
 
         // Same seed, one thread: the same bytes.
         let again = dir.join("again");
-        record(
-            &cards,
-            &RecordOptions {
-                decks: &decks,
-                teacher: &PilotKind::Greedy,
-                opponent: &PilotKind::Greedy,
-                games: 6,
-                seed: "record-test",
-                threads: 1,
-                turn_limit: 30,
-                out_dir: &again,
-            },
-        )
-        .expect("a recording runs");
+        record(&cards, &RecordOptions { threads: 1, out_dir: &again, ..options })
+            .expect("a recording runs");
         assert_eq!(std::fs::read(again.join("records.bin")).expect("written"), bytes);
     }
 }

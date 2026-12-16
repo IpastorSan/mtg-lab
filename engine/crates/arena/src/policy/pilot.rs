@@ -26,8 +26,8 @@
 use std::sync::Arc;
 
 use engine::decision::{
-    ActionKind, CARD, Decision, DecisionRequest, DeclareAttackersRequest, DeclareBlockersRequest,
-    object_in_id, player_in_id,
+    ActionKind, ActionOption, CARD, Decision, DecisionRequest, DeclareAttackersRequest,
+    DeclareBlockersRequest, PASS, object_in_id, player_in_id,
 };
 use engine::rng::RngState;
 use engine::state::{CardIndex, ObjectId, Step};
@@ -36,8 +36,8 @@ use engine::view::PlayerView;
 use crate::greedy::GreedyPilot;
 use crate::pilot::Pilot;
 use crate::policy::features::{
-    Board, CardTable, QuestionKind, attack_rows, block_rows, facing_lethal, mulligan_rows,
-    priority_rows, target_rows,
+    Board, CardTable, QuestionKind, asks_attack, attack_rows, block_rows, facing_lethal,
+    free_blockers, mulligan_rows, priority_rows, target_rows,
 };
 use crate::policy::net::{Network, WeightsError};
 
@@ -67,12 +67,6 @@ impl Policy {
     pub fn new(network: Network, cards: &CardIndex) -> Self {
         Self { network, table: CardTable::new(cards) }
     }
-
-    /// The card facts the features read, for the dataset writer.
-    #[must_use]
-    pub fn table(&self) -> &CardTable {
-        &self.table
-    }
 }
 
 /// Answers with the network; see the module docs for which questions.
@@ -81,15 +75,23 @@ pub struct PolicyPilot {
     policy: Arc<Policy>,
     /// Zero for argmax; above zero, a softmax draw at this temperature.
     temperature: f32,
-    /// The step activations are being counted in, and how many so far.
-    activations: (u32, Step, u32),
+    /// How many abilities it has activated in the step it last acted in.
+    activations: Activations,
+}
+
+/// The activation budget's bookkeeping: which step, and how many so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Activations {
+    step: (u32, Step),
+    count: u32,
 }
 
 impl PolicyPilot {
     /// A pilot over a shared policy.
     #[must_use]
     pub fn new(policy: Arc<Policy>, temperature: f32) -> Self {
-        Self { policy, temperature, activations: (0, Step::Untap, 0) }
+        let activations = Activations { step: (0, Step::Untap), count: 0 };
+        Self { policy, temperature, activations }
     }
 
     /// The index of the option to take: the best score, or a draw from them.
@@ -133,26 +135,24 @@ impl PolicyPilot {
         rng: &mut RngState,
     ) -> Decision {
         let step = (view.turn.number, view.turn.step);
-        if (self.activations.0, self.activations.1) != step {
-            self.activations = (step.0, step.1, 0);
+        if self.activations.step != step {
+            self.activations = Activations { step, count: 0 };
         }
-        let options: Vec<_> = request
+        let spent = self.activations.count >= ACTIVATIONS_PER_STEP;
+        let options: Vec<&ActionOption> = request
             .options
             .iter()
-            .filter(|it| {
-                it.kind != ActionKind::Activate || self.activations.2 < ACTIVATIONS_PER_STEP
-            })
-            .cloned()
+            .filter(|it| !(spent && it.kind == ActionKind::Activate))
             .collect();
         // Most priority requests in a game are `pass` and nothing else.
         if options.len() <= 1 {
-            return Decision::priority(options.first().map_or(engine::decision::PASS, |it| &it.id));
+            return Decision::priority(options.first().map_or(PASS, |it| &it.id));
         }
         let board = Board::new(&self.policy.table, view);
-        let chosen = &options
-            [self.ask(&board, QuestionKind::Priority, &priority_rows(&board, &options), rng)];
+        let rows = priority_rows(&board, &options);
+        let chosen = options[self.ask(&board, QuestionKind::Priority, &rows, rng)];
         if chosen.kind == ActionKind::Activate {
-            self.activations.2 += 1;
+            self.activations.count += 1;
         }
         Decision::priority(&chosen.id)
     }
@@ -164,6 +164,8 @@ impl PolicyPilot {
         rng: &mut RngState,
     ) -> Decision {
         let board = Board::new(&self.policy.table, view);
+        // One context for every candidate: the state is the same for all.
+        let context = self.policy.network.context(&board.state_for(QuestionKind::Attack));
         let mut attacks = Vec::new();
         for candidate in &request.candidates {
             let (Some(attacker), Some(defender)) = (
@@ -172,8 +174,11 @@ impl PolicyPilot {
             ) else {
                 continue;
             };
-            let rows = attack_rows(&board, &candidate.attacker.id);
-            if candidate.must_attack || self.ask(&board, QuestionKind::Attack, &rows, rng) == 1 {
+            let attacks_it = !asks_attack(candidate) || {
+                let rows = attack_rows(&board, &candidate.attacker.id);
+                self.pick(&self.policy.network.score(&context, &rows), rng) == 1
+            };
+            if attacks_it {
                 attacks.push((attacker, defender));
             }
         }
@@ -190,37 +195,25 @@ impl PolicyPilot {
         let attackers: Vec<&str> =
             request.attackers.iter().map(|it| it.attacker.id.as_str()).collect();
         let lethal = facing_lethal(&board, &attackers);
-        let state = board.state_for(QuestionKind::Block);
+        let context = self.policy.network.context(&board.state_for(QuestionKind::Block));
 
         let mut taken: Vec<&str> = Vec::new();
         let mut blocks: Vec<(ObjectId, ObjectId)> = Vec::new();
         for option in &request.attackers {
             let Some(attacker) = object_in_id(&option.attacker.id, CARD) else { continue };
-            let free: Vec<&str> = option
-                .blockers
-                .iter()
-                .map(|it| it.id.as_str())
-                .filter(|it| !taken.contains(it))
-                .collect();
-            let needed = option.min_blockers.max(1) as usize;
-            if free.len() < needed {
-                continue;
-            }
+            let Some(free) = free_blockers(option, &taken) else { continue };
             let rows = block_rows(&board, &option.attacker.id, &free, lethal);
-            let scores = self.policy.network.scores(&state, &rows);
+            let scores = self.policy.network.score(&context, &rows);
             let chosen = self.pick(&scores, rng);
             if chosen == 0 {
                 continue;
             }
-            // Row `i` is blocker `i - 1`. Menace wants `needed` of them: the
-            // one chosen, then the best of the rest by the same scores.
-            let mut group = vec![chosen - 1];
-            let mut rest: Vec<usize> = (0..free.len()).filter(|it| *it != chosen - 1).collect();
-            rest.sort_by(|left, right| scores[right + 1].total_cmp(&scores[left + 1]));
-            group.extend(rest.into_iter().take(needed - 1));
-            for index in group {
-                let Some(blocker) = object_in_id(free[index], CARD) else { continue };
-                taken.push(free[index]);
+            // Row `i` is blocker `i - 1`. Menace wants `min_blockers` of them:
+            // the one chosen, then the best of the rest by the same scores.
+            let needed = option.min_blockers.max(1) as usize;
+            for row in ranked_from(chosen, &scores[1..], 1, needed) {
+                let Some(blocker) = object_in_id(free[row], CARD) else { continue };
+                taken.push(free[row]);
                 blocks.push((blocker, attacker));
             }
         }
@@ -235,15 +228,11 @@ impl PolicyPilot {
     ) -> Decision {
         let board = Board::new(&self.policy.table, view);
         let rows = target_rows(&board, request);
-        let state = board.state_for(QuestionKind::Target);
-        let scores = self.policy.network.scores(&state, &rows);
+        let scores = self.policy.network.scores(&board.state_for(QuestionKind::Target), &rows);
         let first = self.pick(&scores, rng);
         let wanted = request.min.max(1).min(request.max) as usize;
-        let mut order: Vec<usize> = (0..scores.len()).filter(|it| *it != first).collect();
-        order.sort_by(|left, right| scores[*right].total_cmp(&scores[*left]));
-        let ids: Vec<String> = std::iter::once(first)
-            .chain(order)
-            .take(wanted)
+        let ids: Vec<String> = ranked_from(first, &scores, 0, wanted)
+            .into_iter()
             .filter_map(|index| request.legal.get(index).map(|it| it.id.clone()))
             .collect();
         Decision::choose_targets(&ids)
@@ -277,6 +266,18 @@ impl Pilot for PolicyPilot {
     fn name(&self) -> &'static str {
         "policy"
     }
+}
+
+/// `count` indices into `scores`: `first` (an index offset by `skip` rows),
+/// then the rest from the best score down.
+///
+/// How a question that picks one row becomes an answer that needs several —
+/// a menace block, a spell with two targets — without a second network.
+fn ranked_from(first: usize, scores: &[f32], skip: usize, count: usize) -> Vec<usize> {
+    let first = first - skip;
+    let mut rest: Vec<usize> = (0..scores.len()).filter(|it| *it != first).collect();
+    rest.sort_by(|left, right| scores[*right].total_cmp(&scores[*left]));
+    std::iter::once(first).chain(rest).take(count).collect()
 }
 
 /// The index of the highest score; the first one on a tie, so it is stable.

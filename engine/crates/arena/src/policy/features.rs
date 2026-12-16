@@ -41,11 +41,13 @@ use carddsl::ability::Ability;
 use carddsl::card::{CardType, Color};
 use carddsl::keyword::Keyword;
 use engine::decision::{
-    ActionKind, ActionOption, CARD, CHOOSE_MANUALLY, Choice, ChooseTargetsRequest, MULLIGAN,
-    object_in_id, player_in_id,
+    ActionKind, ActionOption, AttackerOption, BlockerOption, CARD, CHOOSE_MANUALLY, Choice,
+    ChooseTargetsRequest, MULLIGAN, object_in_id, player_in_id,
 };
 use engine::state::{CardIndex, ObjectId, Step};
 use engine::view::{CardView, HandView, PlayerView};
+
+use crate::greedy::{Body, is_creature, life_of, mana_value, number, own_hand};
 
 /// The version of the layout below. Weights carry it, and refuse to load into
 /// a pilot that encodes differently.
@@ -91,15 +93,25 @@ pub enum QuestionKind {
 const QUESTION_KINDS: usize = 5;
 
 impl QuestionKind {
-    /// Its number, as the dataset writes it.
+    /// Every kind, in index order.
+    pub const ALL: [Self; QUESTION_KINDS] =
+        [Self::Priority, Self::Mulligan, Self::Attack, Self::Block, Self::Target];
+
+    /// Its number, as the dataset writes it: the declaration order.
     #[must_use]
     pub const fn index(self) -> u8 {
+        self as u8
+    }
+
+    /// Its name, as `dataset.json` spells it.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
         match self {
-            Self::Priority => 0,
-            Self::Mulligan => 1,
-            Self::Attack => 2,
-            Self::Block => 3,
-            Self::Target => 4,
+            Self::Priority => "priority",
+            Self::Mulligan => "mulligan",
+            Self::Attack => "attack",
+            Self::Block => "block",
+            Self::Target => "target",
         }
     }
 }
@@ -259,8 +271,8 @@ fn card_features(out: &mut Vec<f32>, card: &CardView, board: &Board<'_>) {
     ] {
         out.push(flag(card.types.contains(&kind)));
     }
-    out.push(signed(printed(card.power.as_deref())));
-    out.push(signed(printed(card.toughness.as_deref())));
+    out.push(signed(number(card.power.as_deref())));
+    out.push(signed(number(card.toughness.as_deref())));
     out.push(count(card.damage as usize));
     out.push(flag(card.tapped));
     out.push(flag(card.summoning_sick));
@@ -313,16 +325,9 @@ impl<'a> Board<'a> {
     #[must_use]
     pub fn new(table: &'a CardTable, view: &'a PlayerView) -> Self {
         let mut cards = BTreeMap::new();
-        let zones = view
-            .players
+        let zones = own_hand(view)
             .iter()
-            .flat_map(|player| {
-                let hand = match &player.hand {
-                    HandView::Cards { cards } => cards.as_slice(),
-                    HandView::Hidden { .. } => &[],
-                };
-                hand.iter().chain(&player.graveyard)
-            })
+            .chain(view.players.iter().flat_map(|player| &player.graveyard))
             .chain(&view.battlefield)
             .chain(&view.stack)
             .chain(&view.exile);
@@ -412,18 +417,13 @@ fn encode_state(board: &Board<'_>) -> Vec<f32> {
 
     let theirs = |card: &&CardView| card.controller != me;
     let mine = |card: &&CardView| card.controller == me;
-    let hand: &[CardView] =
-        view.players.iter().find(|it| it.id == me).map_or(&[], |player| match &player.hand {
-            HandView::Cards { cards } => cards.as_slice(),
-            HandView::Hidden { .. } => &[],
-        });
     let graveyard = |want_mine: bool| {
         view.players
             .iter()
             .filter(move |it| (it.id == me) == want_mine)
             .flat_map(|it| &it.graveyard)
     };
-    pool(&mut out, board, hand.iter());
+    pool(&mut out, board, own_hand(view).iter());
     pool(&mut out, board, view.battlefield.iter().filter(mine));
     pool(&mut out, board, view.battlefield.iter().filter(theirs));
     pool(&mut out, board, graveyard(true));
@@ -454,8 +454,8 @@ fn player_scalars(out: &mut Vec<f32>, board: &Board<'_>, player: &engine::view::
     out.push(count(lands.clone().count()));
     out.push(count(lands.filter(|card| !card.tapped).count()));
     out.push(count(creatures.len()));
-    out.push(signed(creatures.iter().map(|card| printed(card.power.as_deref())).sum()));
-    out.push(signed(creatures.iter().map(|card| printed(card.toughness.as_deref())).sum()));
+    out.push(signed(creatures.iter().map(|card| number(card.power.as_deref())).sum()));
+    out.push(signed(creatures.iter().map(|card| number(card.toughness.as_deref())).sum()));
 }
 
 /// Sum the card features of a zone into [`CARD_DIM`] numbers.
@@ -556,7 +556,7 @@ impl Relations {
 
 /// One row per option of a priority request.
 #[must_use]
-pub fn priority_rows(board: &Board<'_>, options: &[ActionOption]) -> Vec<Vec<f32>> {
+pub fn priority_rows(board: &Board<'_>, options: &[&ActionOption]) -> Vec<Vec<f32>> {
     options
         .iter()
         .map(|option| {
@@ -687,57 +687,34 @@ pub fn target_rows(board: &Board<'_>, request: &ChooseTargetsRequest) -> Vec<Vec
         .collect()
 }
 
+/// Whether a candidate is asked about at all: one that must attack does
+/// (CR 508.1d), so there is nothing to decide and nothing to learn.
+#[must_use]
+pub const fn asks_attack(candidate: &AttackerOption) -> bool {
+    !candidate.must_attack
+}
+
+/// The blockers still free for one attacker, or `None` when there are too few
+/// to block it at all — fewer than menace's `min_blockers`, or none.
+///
+/// The one rule for which block questions exist, shared by the pilot that asks
+/// them and the recorder that writes them down, so the two cannot disagree.
+#[must_use]
+pub fn free_blockers<'a>(option: &'a BlockerOption, taken: &[&str]) -> Option<Vec<&'a str>> {
+    let free: Vec<&str> =
+        option.blockers.iter().map(|it| it.id.as_str()).filter(|it| !taken.contains(it)).collect();
+    (free.len() >= option.min_blockers.max(1) as usize).then_some(free)
+}
+
 /// Whether the attackers' printed power adds up to the viewer's life or more.
 #[must_use]
 pub fn facing_lethal(board: &Board<'_>, attackers: &[&str]) -> bool {
     let incoming: i32 =
         attackers.iter().filter_map(|it| board.card_in(it)).map(|it| Body::of(it).power).sum();
-    let life = board
-        .view
-        .players
-        .iter()
-        .find(|it| it.id == board.view.viewer)
-        .map_or(i32::MAX, |it| it.life);
-    incoming >= life
+    incoming >= life_of(board.view)
 }
 
 // --- small readers ------------------------------------------------------------
-
-/// A creature's printed body, less the damage it has taken.
-#[derive(Debug, Clone, Copy, Default)]
-struct Body {
-    power: i32,
-    toughness: i32,
-}
-
-impl Body {
-    fn of(card: &CardView) -> Self {
-        let damage = i32::try_from(card.damage).unwrap_or(i32::MAX);
-        Self {
-            power: printed(card.power.as_deref()),
-            toughness: printed(card.toughness.as_deref()).saturating_sub(damage),
-        }
-    }
-
-    /// Whether this creature kills `other` in combat and lives.
-    const fn beats(self, other: Self) -> bool {
-        self.power >= other.toughness && other.power < self.toughness
-    }
-}
-
-/// A printed number, or zero for `*` and anything else unreadable.
-fn printed(value: Option<&str>) -> i32 {
-    value.and_then(|it| it.parse().ok()).unwrap_or(0)
-}
-
-/// The mana value of a printed cost; zero for none.
-fn mana_value(cost: Option<&str>) -> u32 {
-    cost.and_then(|it| engine::ManaCost::parse(it).ok()).map_or(0, |it| it.mana_value(0))
-}
-
-fn is_creature(card: &CardView) -> bool {
-    card.types.contains(&CardType::Creature)
-}
 
 /// A yes as 1.0, a no as 0.0.
 fn flag(value: bool) -> f32 {

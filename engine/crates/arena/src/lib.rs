@@ -59,6 +59,16 @@ pub const fn game_seed(match_seed: u64, index: u64) -> u64 {
     z ^ (z >> 31)
 }
 
+/// The seed string of game `index` of a run seeded `seed`, as game files hold it.
+///
+/// One spelling for every runner that derives game seeds — matches and
+/// recordings — so game `i` of a recording is game `i` of a match on the same
+/// seed, and a recorded game can be looked at with the match tools.
+#[must_use]
+pub fn game_seed_hex(seed: &str, index: usize) -> String {
+    format!("{:016x}", game_seed(engine::rng::hash_seed(seed), index as u64))
+}
+
 /// Whether a match between these two decks may start.
 ///
 /// Both decks must be fully supported; a partially supported deck would produce
