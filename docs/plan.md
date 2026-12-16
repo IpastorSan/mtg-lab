@@ -286,6 +286,11 @@ As built (MTG-26), and the four decisions worth knowing before reading the code:
   game, 667 ms a call, zero fallbacks. So the TS greedy stays the opponent, and Clef is a real but
   weaker player than greedy's attack-everything line.
 
+## App: web (`apps/web`)
+
+Replay viewer (MTG-56): `/replays` lists `game-<i>.json` under `data/decks/simulations/` and `data/benchmarks/` (or opens an uploaded file), and `/replays/<path>` steps through one decision at a time — both boards, life, turn and phase, the stack, the request and answer, the pilot log entry.
+The table is folded client-side from the file's `events` (`src/lib/replay/board.ts`), each decision anchored on the first event it caused (`timeline.ts`), because the engine's `replay` returns only the final hash and a stepped re-run would tie every file to the cards on disk.
+
 ---
 
 ## Engine design (Rust: `carddsl`, `engine`)
