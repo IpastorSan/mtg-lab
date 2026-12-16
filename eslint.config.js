@@ -43,6 +43,10 @@ export default tseslint.config(
       '**/.next/**',
       // Written by `next typegen`, and not to our rules.
       'apps/web/next-env.d.ts',
+      // Playwright's report and results: a failed run leaves the trace viewer's
+      // own bundled JavaScript in there.
+      'apps/web/playwright-report/**',
+      'apps/web/test-results/**',
       'target/**',
       'data/**',
       'docs/**',
