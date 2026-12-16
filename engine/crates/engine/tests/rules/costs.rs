@@ -328,3 +328,44 @@ fn affinity_counts_the_casters_matching_permanents() {
     table.cast(spell).resolve();
     assert_eq!(table.zone(spell), Some(Zone::Battlefield), "two Bears leave two to pay");
 }
+
+/// "You may pay {1}. If you do, you gain 3 life."
+fn offer(table: &mut Table) -> ObjectId {
+    let card = test_instant(
+        "test:offer",
+        Vec::new(),
+        vec![Effect::MayPay(UnlessPays {
+            player: Ref::Controller,
+            cost: vec![Cost::Mana(ManaCost { mana: "{1}".to_owned() })],
+            effects: vec![Effect::GainLife(PlayerAmount {
+                player: Ref::Controller,
+                amount: amount(3),
+            })],
+        })],
+    );
+    let key = table.define(card);
+    table.hand(YOU, &key)
+}
+
+#[test]
+fn a_cost_the_player_may_pay_does_its_effects_only_if_paid() {
+    let mut table = Table::new();
+    let first = offer(&mut table);
+    let second = offer(&mut table);
+    table.lands(YOU, FOREST, 1);
+
+    table.cast(first);
+    while !matches!(table.request(), DecisionRequest::YesNo(_)) {
+        table.pass();
+    }
+    table.answer(&Decision::YesNo(YesNoDecision { yes: false })).resolve();
+    assert_eq!(table.state.player(YOU).life, 20, "declined");
+
+    table.cast(second);
+    while !matches!(table.request(), DecisionRequest::YesNo(_)) {
+        table.pass();
+    }
+    table.answer(&Decision::YesNo(YesNoDecision { yes: true })).resolve();
+    assert_eq!(table.state.player(YOU).life, 23, "paid");
+    assert_eq!(tapped(&table), 1);
+}

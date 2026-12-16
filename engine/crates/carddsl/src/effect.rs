@@ -33,7 +33,7 @@ use crate::condition::Condition;
 use crate::cost::Cost;
 use crate::duration::Duration;
 use crate::keyword::Keyword;
-use crate::selector::{ObjectSelector, Ref, Zone};
+use crate::selector::{ObjectSelector, Ref, TargetSpec, Zone};
 
 /// One thing that happens when an ability resolves.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -134,6 +134,12 @@ pub enum Effect {
     DelayedTrigger(DelayedTrigger),
     /// Do this unless a player pays a cost.
     UnlessPays(UnlessPays),
+    /// A player may pay a cost; if they do, this happens ("you may pay {R}.
+    /// If you do, …"). Same shape as `unlessPays`, the other way round.
+    MayPay(UnlessPays),
+    /// "When you do, …": a trigger that goes on the stack after this
+    /// resolution, with targets of its own chosen then (CR 603.12).
+    ReflexiveTrigger(ReflexiveTrigger),
 }
 
 impl Effect {
@@ -188,6 +194,8 @@ impl Effect {
             Self::Repeat(_) => "repeat",
             Self::DelayedTrigger(_) => "delayedTrigger",
             Self::UnlessPays(_) => "unlessPays",
+            Self::MayPay(_) => "mayPay",
+            Self::ReflexiveTrigger(_) => "reflexiveTrigger",
         }
     }
 }
@@ -652,6 +660,21 @@ pub enum Delay {
     /// When the source leaves the battlefield — the "oblivion ring" wording,
     /// when it is what brings an exiled card back.
     SourceLeaves,
+}
+
+/// A trigger an effect sets off as it resolves (CR 603.12).
+///
+/// Its `target` references count in its own `targets`, which are chosen as it
+/// goes on the stack, the way any trigger's are; what the resolution bound is
+/// still readable.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ReflexiveTrigger {
+    /// What it targets.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<TargetSpec>,
+    /// What happens when it resolves.
+    pub effects: Vec<Effect>,
 }
 
 /// Do this unless a player pays a cost.

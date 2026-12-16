@@ -107,6 +107,7 @@ pub(crate) fn scan(
             controller: controller_of(state, source),
             ability_index: index,
             program: None,
+            targets: Vec::new(),
             env,
             ordered: false,
         });
@@ -529,6 +530,7 @@ fn fire_delayed(state: &mut GameState, event: &GameEvent) {
             controller: delayed.controller,
             ability_index: 0,
             program: Some(delayed.program.clone()),
+            targets: Vec::new(),
             env: delayed.env.clone(),
             ordered: false,
         });

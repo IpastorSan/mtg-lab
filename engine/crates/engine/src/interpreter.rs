@@ -167,6 +167,8 @@ impl Run<'_> {
             Effect::Repeat(it) => self.repeat(it),
             Effect::DelayedTrigger(it) => Ok(self.delayed_trigger(it)),
             Effect::UnlessPays(it) => self.unless_pays(it),
+            Effect::MayPay(it) => self.may_pay(it),
+            Effect::ReflexiveTrigger(it) => Ok(self.reflexive_trigger(it)),
         }
     }
 
@@ -805,6 +807,41 @@ impl Run<'_> {
                 Ok(Flow::Next)
             }
         }
+    }
+
+    /// "You may pay …. If you do, …": offer the cost, and run the program if
+    /// they take it.
+    fn may_pay(&mut self, it: &carddsl::effect::UnlessPays) -> Result<Flow, EngineError> {
+        let Some(player) = self.players(&it.player)?.first().copied() else {
+            return Ok(Flow::Next);
+        };
+        match self.offer_to_pay("", player, &it.cost)? {
+            None => Ok(Flow::Parked),
+            Some(false) => Ok(Flow::Next),
+            Some(true) => {
+                self.push_frame(it.effects.clone(), child_env(self.env));
+                Ok(Flow::Next)
+            }
+        }
+    }
+
+    /// "When you do, …" (CR 603.12): a trigger with its own targets, queued to
+    /// go on the stack the next time a player would receive priority.
+    fn reflexive_trigger(&mut self, it: &carddsl::effect::ReflexiveTrigger) -> Flow {
+        let source =
+            self.scope.source.map_or(ObjectRef { id: ObjectId(u32::MAX), zcc: u32::MAX }, |id| {
+                self.state.object(id).reference()
+            });
+        self.state.trigger_queue.push(crate::state::QueuedTrigger {
+            source,
+            controller: self.scope.controller,
+            ability_index: 0,
+            program: Some(it.effects.clone()),
+            targets: it.targets.clone(),
+            env: child_env(self.env),
+            ordered: false,
+        });
+        Flow::Next
     }
 
     // --- the shared machinery -----------------------------------------------------

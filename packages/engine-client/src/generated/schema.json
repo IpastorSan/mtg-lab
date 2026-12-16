@@ -3177,6 +3177,74 @@
               "effects"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A player may pay a cost; if they do, this happens (\"you may pay {R}.\nIf you do, …\"). Same shape as `unlessPays`, the other way round.",
+            "properties": {
+              "cost": {
+                "description": "What it would cost them.",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "effects": {
+                "description": "What happens if they do not.",
+                "items": {
+                  "$ref": "#/$defs/Effect"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "mayPay",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Who may pay."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "cost",
+              "effects"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "\"When you do, …\": a trigger that goes on the stack after this\nresolution, with targets of its own chosen then (CR 603.12).",
+            "properties": {
+              "effects": {
+                "description": "What happens when it resolves.",
+                "items": {
+                  "$ref": "#/$defs/Effect"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "reflexiveTrigger",
+                "type": "string"
+              },
+              "targets": {
+                "description": "What it targets.",
+                "items": {
+                  "$ref": "#/$defs/TargetSpec"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "effects"
+            ],
+            "type": "object"
           }
         ],
         "title": "Effect"

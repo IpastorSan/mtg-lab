@@ -1206,6 +1206,32 @@ export type Effect =
        * Who may pay.
        */
       player: Ref;
+    }
+  | {
+      /**
+       * What it would cost them.
+       */
+      cost: Cost[];
+      /**
+       * What happens if they do not.
+       */
+      effects: Effect[];
+      kind: "mayPay";
+      /**
+       * Who may pay.
+       */
+      player: Ref;
+    }
+  | {
+      /**
+       * What happens when it resolves.
+       */
+      effects: Effect[];
+      kind: "reflexiveTrigger";
+      /**
+       * What it targets.
+       */
+      targets?: TargetSpec[];
     };
 /**
  * How long a continuous effect created during resolution lasts.

@@ -169,6 +169,10 @@ pub struct GameObject {
     /// any other trigger, and this is what it resolves into.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub program: Option<Vec<carddsl::effect::Effect>>,
+    /// What that program targets, chosen as it goes on the stack: a reflexive
+    /// trigger's or a granted trigger's own targets, never the card's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<carddsl::selector::TargetSpec>,
 }
 
 impl GameObject {
@@ -647,6 +651,9 @@ pub struct QueuedTrigger {
     /// parked. `None` for the ordinary case of an ability that triggered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub program: Option<Vec<carddsl::effect::Effect>>,
+    /// What the program targets, when it is a trigger with targets of its own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<carddsl::selector::TargetSpec>,
     /// The values the trigger captured when it went off.
     pub env: Env,
     /// Whether its controller has already put it in the order they want.
@@ -1015,6 +1022,7 @@ impl GameState {
             token,
             ability: None,
             program: None,
+            targets: Vec::new(),
         });
         self.zone_list_mut(controller, zone).push(id);
         id

@@ -148,6 +148,7 @@ pub fn new_game(cards: &CardIndex, config: GameConfig) -> GameState {
                 token: false,
                 ability: None,
                 program: None,
+                targets: Vec::new(),
             });
             library.push(object);
         }

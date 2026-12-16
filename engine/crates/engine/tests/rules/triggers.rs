@@ -403,3 +403,37 @@ fn a_trigger_with_something_to_target_still_asks() {
     table.target(theirs).resolve();
     assert_eq!(table.zone(theirs), Some(EngineZone::Hand));
 }
+
+#[test]
+fn a_reflexive_trigger_chooses_its_own_targets_after_the_spell() {
+    // CR 603.12: "You gain 1 life. When you do, tap target creature an opponent
+    // controls." The spell has no targets; the trigger has one.
+    let mut table = Table::new();
+    let card = crate::support::test_instant(
+        "test:trick",
+        Vec::new(),
+        vec![
+            carddsl::effect::Effect::GainLife(carddsl::effect::PlayerAmount {
+                player: carddsl::selector::Ref::Controller,
+                amount: crate::support::amount(1),
+            }),
+            carddsl::effect::Effect::ReflexiveTrigger(carddsl::effect::ReflexiveTrigger {
+                targets: vec![crate::support::target_creature()],
+                effects: vec![carddsl::effect::Effect::Tap(carddsl::effect::Tap {
+                    target: crate::support::target(0),
+                })],
+            }),
+        ],
+    );
+    let key = table.define(card);
+    let trick = table.hand(crate::support::YOU, &key);
+    let bears = table.board(crate::support::THEM, "fixture:grizzly-bears");
+
+    table.cast(trick);
+    while !matches!(table.request(), engine::decision::DecisionRequest::ChooseTargets(_)) {
+        table.pass();
+    }
+    assert_eq!(table.state.player(crate::support::YOU).life, 21, "the spell resolved first");
+    table.target(bears).resolve();
+    assert!(table.state.object(bears).tapped);
+}

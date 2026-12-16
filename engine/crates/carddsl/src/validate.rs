@@ -84,7 +84,27 @@ pub fn validate(def: &CardDef) -> Vec<Violation> {
         let path = format!("abilities[{index}]");
         let mut walk = Walk::default();
         walk.ability(&path, ability);
+        let mut nested = std::mem::take(&mut walk.nested);
         check(def, ability, walk, ability.targets().len(), &mut violations);
+        // A granted ability and a reflexive trigger are scopes of their own:
+        // their targets are their own, and a granted trigger captures what its
+        // own event does.
+        while let Some((path, scope)) = nested.pop() {
+            let mut walk = Walk::default();
+            let (owner, declared) = match &scope {
+                Nested::Granted(granted) => {
+                    walk.ability(&path, granted);
+                    (granted.as_ref(), granted.targets().len())
+                }
+                Nested::Reflexive(it) => {
+                    walk.targets(&path, &it.targets);
+                    walk.effects(&format!("{path}.effects"), &it.effects);
+                    (ability, it.targets.len())
+                }
+            };
+            nested.append(&mut walk.nested);
+            check(def, owner, walk, declared, &mut violations);
+        }
 
         // A mode is its own little ability: its `target` references count in
         // its own `targets`, and what it binds is its own.
@@ -167,7 +187,7 @@ fn check(
     // reference reads, and each event captures its own fixed set of names,
     // so one anywhere else has nothing to resolve against.
     let captured = captured_names(ability);
-    let Walk { found, bound } = walk;
+    let Walk { found, bound, .. } = walk;
     for (path, found) in found {
         match found {
             Found::TargetIndex(index) if index >= declared => violations.push(Violation::new(
@@ -301,6 +321,17 @@ struct Walk {
     found: Vec<(String, Found)>,
     /// Every name a binding effect introduces.
     bound: BTreeSet<String>,
+    /// The scopes found inside this one, checked on their own afterwards.
+    nested: Vec<(String, Nested)>,
+}
+
+/// A scope inside an ability, whose `target` references count in its own list.
+#[derive(Debug)]
+enum Nested {
+    /// An ability granted to something else, which is its own ability.
+    Granted(Box<Ability>),
+    /// A reflexive trigger, with its own targets.
+    Reflexive(crate::effect::ReflexiveTrigger),
 }
 
 impl Walk {
@@ -513,7 +544,7 @@ impl Walk {
             }
             Effect::GrantAbility(it) => {
                 self.reference(&format!("{path}.target"), &it.target);
-                self.ability(&format!("{path}.ability"), &it.ability);
+                self.nested.push((format!("{path}.ability"), Nested::Granted(it.ability.clone())));
             }
             Effect::LoseAllAbilities(it) => self.reference(&format!("{path}.target"), &it.target),
             Effect::AddType(it) => self.reference(&format!("{path}.target"), &it.target),
@@ -565,10 +596,13 @@ impl Walk {
                 self.effects(&format!("{path}.effects"), &it.effects);
             }
             Effect::DelayedTrigger(it) => self.effects(&format!("{path}.effects"), &it.effects),
-            Effect::UnlessPays(it) => {
+            Effect::UnlessPays(it) | Effect::MayPay(it) => {
                 self.reference(&format!("{path}.player"), &it.player);
                 self.costs(&format!("{path}.cost"), &it.cost);
                 self.effects(&format!("{path}.effects"), &it.effects);
+            }
+            Effect::ReflexiveTrigger(it) => {
+                self.nested.push((path.to_owned(), Nested::Reflexive(it.clone())));
             }
         }
     }
@@ -597,7 +631,7 @@ impl Walk {
             }
             StaticEffect::GrantAbility(it) => {
                 self.affected(&format!("{path}.affects"), &it.affects);
-                self.ability(&format!("{path}.ability"), &it.ability);
+                self.nested.push((format!("{path}.ability"), Nested::Granted(it.ability.clone())));
             }
             StaticEffect::AddTypes(it) => self.affected(&format!("{path}.affects"), &it.affects),
             StaticEffect::Cda(it) => {

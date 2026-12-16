@@ -85,7 +85,12 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   ability is offered for the cards in its owner's graveyard.
 - Flashback (CR 702.34) is a keyword with a cost: the priority options offer the card from its
   owner's graveyard for that cost instead of its mana cost, the cast carries `flashback`, and the
-  stack object's `flashback` memory sends it to exile wherever else it would go. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  stack object's `flashback` memory sends it to exile wherever else it would go.
+- `mayPay{player, cost, effects}` is `unlessPays` the other way round. `reflexiveTrigger{targets,
+  effects}` (CR 603.12) queues a program trigger whose stack object carries its own `targets`, so
+  a program never borrows its card's targets or modes. Validation checks a reflexive trigger and
+  a granted ability as scopes of their own: their `target` indexes count in their own lists, and
+  a granted trigger's `triggered` values are its own event's. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,

@@ -122,6 +122,9 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     and `putOntoBattlefield` of `self` with `"tapped": true`.
 25. **Flashback is a keyword with a cost**: "Flashback {4}{R}{R}" is
     `{"kind": "flashback", "cost": [{"kind": "mana", "mana": "{4}{R}{R}"}]}`.
+26. **"You may pay X. If you do, …" is `mayPay`; "When you do, …" is `reflexiveTrigger`.**
+    `mayPay` has `player`, `cost` and `effects`, like `unlessPays`. A reflexive trigger declares
+    its own `targets`, and its `target` indexes count from 0 in that list, not the spell's.
 
 ## Worked examples
 

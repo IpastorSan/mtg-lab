@@ -336,6 +336,21 @@ pub fn chosen_specs(card: &CardDef, ability: Option<usize>, memory: &Env) -> Vec
         .collect()
 }
 
+/// What a stack object targets: a program's own targets, or what its card's
+/// spell or ability (and its chosen modes) ask for.
+fn specs_of(
+    state: &GameState,
+    card: &CardDef,
+    id: ObjectId,
+    ability: Option<usize>,
+) -> Vec<TargetSpec> {
+    let object = state.object(id);
+    if object.program.is_some() {
+        return object.targets.clone();
+    }
+    chosen_specs(card, ability, &object.memory)
+}
+
 /// The modes that could be chosen right now: each one whose every target slot
 /// has a legal choice (CR 700.2a).
 fn available_modes(
@@ -898,6 +913,7 @@ pub(crate) fn begin_trigger(
         let object = state.object_mut(id);
         object.ability = queued.program.is_none().then_some(queued.ability_index);
         object.program.clone_from(&queued.program);
+        object.targets.clone_from(&queued.targets);
         object.memory = queued.env.clone();
         object.memory.insert(SOURCE_KEY.to_owned(), EnvValue::Object { object: source });
     }
@@ -934,7 +950,9 @@ pub fn advance_casting(
         let card = state.card_of(cards, casting.object)?.clone();
         let cost = if casting.trigger { ManaCost::default() } else { total_cost(&card, &casting)? };
         match casting.stage {
-            CastStage::Modes => match modal_of(&card, casting.ability) {
+            CastStage::Modes => match modal_of(&card, casting.ability)
+                .filter(|_| state.object(casting.object).program.is_none())
+            {
                 None => set_stage(state, after_modes(&casting)),
                 Some(modal) => match ask_for_modes(cards, state, &casting, modal)? {
                     Modes::Asked => return Ok(()),
@@ -962,8 +980,7 @@ pub fn advance_casting(
                 set_stage(state, CastStage::Targets { index: 0 });
             }
             CastStage::Targets { index } => {
-                let memory = &state.object(casting.object).memory;
-                let specs = chosen_specs(&card, casting.ability, memory);
+                let specs = specs_of(state, &card, casting.object, casting.ability);
                 match specs.get(index as usize) {
                     Some(spec) => match ask_for_targets(cards, state, &casting, index, spec)? {
                         Slot::Asked => return Ok(()),
@@ -1658,7 +1675,7 @@ pub fn resolve_top(
     let ability = state.object(id).ability;
     let controller = state.object(id).controller;
     let env = memory_env(state, id);
-    let specs = chosen_specs(&card, ability, &env);
+    let specs = specs_of(state, &card, id, ability);
 
     // CR 608.2b: a spell or ability with targets, none of which is still legal,
     // is removed from the stack without doing anything at all.

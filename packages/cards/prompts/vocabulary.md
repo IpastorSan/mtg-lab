@@ -398,6 +398,21 @@ Do this unless a player pays a cost.
 - `effects`: list of `Effect` — What happens if they do not.
 - `player`: `Ref` — Who may pay.
 
+### `mayPay`
+
+A player may pay a cost; if they do, this happens ("you may pay {R}. If you do, …"). Same shape as `unlessPays`, the other way round.
+
+- `cost`: list of `Cost` — What it would cost them.
+- `effects`: list of `Effect` — What happens if they do not.
+- `player`: `Ref` — Who may pay.
+
+### `reflexiveTrigger`
+
+"When you do, …": a trigger that goes on the stack after this resolution, with targets of its own chosen then (CR 603.12).
+
+- `effects`: list of `Effect` — What happens when it resolves.
+- `targets?`: list of `TargetSpec` — What it targets.
+
 ## StaticEffect
 
 A rule a static ability imposes while it applies.
