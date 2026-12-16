@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { CACHE_MINIMUM_TOKENS } from './pricing.js';
 
 /** Bump this when the prompt changes in a way a reader should be told about. */
-export const PROMPT_REVISION = 1;
+export const PROMPT_REVISION = 2;
 
 /** How much of the hash the version carries; enough to tell revisions apart. */
 const HASH_LENGTH = 8;

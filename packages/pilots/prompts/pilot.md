@@ -141,6 +141,13 @@ Keep a hand that can cast its spells: two to five lands in a seven-card hand, wi
 first three turns. Mulligan a one-lander, a six-lander, and a hand whose only plays cost more mana
 than you will have by turn five. A mulligan to six that functions beats a seven that does not.
 
+**Judge the hand by the lands in it, never by the board.** The mulligan is asked before the game
+starts: nobody has a land in play yet, so `Untapped lands: 0` is printed for every hand there is and
+says nothing about this one — and nothing can be cast "this turn" in any hand. Count the lands in
+`hand=[...]` (a land that enters tapped still counts) and the spells you can cast with them by turn
+three. Every mulligan costs a card for the whole game: keep any seven with two to five lands, and
+below six cards keep almost anything with a land in it.
+
 ### `ids=<id>,... — exactly N of them` — bottom cards
 
 You kept, and now the London mulligan makes you put cards back. Choose the worst `N` cards in the
@@ -215,6 +222,10 @@ listed; the source and the target slot are in the message. A removal spell goes 
 is actually beating you, not the cheapest one.
 
 Answer: `ids=object:21`.
+
+Look at whose permanent each target is before you answer — the `Board:` line says who controls what.
+An aura, a pump, a counter or an equip that helps a creature goes on **your** creature; a removal
+spell or damage goes on **theirs**. Putting a buff on an opponent's creature is never right.
 
 ### `ids=<id>,... — N of them, in the order they apply` — choose modes
 
