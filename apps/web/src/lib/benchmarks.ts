@@ -1,0 +1,25 @@
+import 'server-only';
+
+/**
+ * The app's door to benchmark runs: `data/benchmarks/` (or
+ * `MTG_LAB_BENCHMARKS_DIR`) and the deck builder's simulations, the same two
+ * places the replay viewer reads games from, so every game a run lists opens
+ * in it. The reading itself is `lib/benchmarks/read.ts`.
+ */
+
+import { listRuns as list, readBenchmark as read, type RunRoots } from './benchmarks/read';
+import { sourceDir } from './replays';
+
+function roots(): RunRoots {
+  return { benchmarks: sourceDir('benchmarks'), simulations: sourceDir('simulations') };
+}
+
+/** Every run on disk, newest first. */
+export function listRuns(): ReturnType<typeof list> {
+  return list(roots());
+}
+
+/** What `/benchmarks/<segments>` shows. */
+export function readBenchmark(segments: readonly string[]): ReturnType<typeof read> {
+  return read(roots(), segments);
+}

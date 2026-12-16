@@ -1,0 +1,63 @@
+{
+  "games": 4,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Cat Attack",
+      "path": "data/decks/starters/cat-attack.json",
+      "cards": 55,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 4,
+          "name": "Claws Out",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 1,
+          "name": "Angelic Destiny",
+          "reason": "notPlayable"
+        }
+      ]
+    },
+    {
+      "deck": "Morbid Machinations",
+      "path": "data/decks/starters/morbid-machinations.json",
+      "cards": 50,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 1,
+          "name": "Spinner of Souls",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 1,
+          "name": "Quilled Greatwurm",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 2,
+          "name": "Reassembling Skeleton",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 2,
+          "name": "Undying Malice",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 2,
+          "name": "Eaten Alive",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 2,
+          "name": "Vampiric Rites",
+          "reason": "notPlayable"
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,8 @@ import 'server-only';
  *
  * - `data/decks/simulations/<deck>/` — what the deck builder's `simulate_deck`
  *   wrote last, under `MTG_LAB_DECKS_ROOT` when that is set, as decks are;
- * - `data/benchmarks/**` — benchmark runs, in the repository.
+ * - `data/benchmarks/**` — benchmark runs, in the repository, or wherever
+ *   `MTG_LAB_BENCHMARKS_DIR` says (the e2e suite points it at its fixtures).
  *
  * A game is addressed by its path under one of those, so `/replays/benchmarks/
  * <run>/<opponent>/game-3` is the file `data/benchmarks/<run>/<opponent>/
@@ -16,11 +17,12 @@ import 'server-only';
  * the file has to be one the listing would have shown.
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { parseGameFile, summarize, type GameFile, type GameSummary } from './replay/game-file';
+import { parseGameFile, type GameFile, type GameSummary } from './replay/game-file';
 import { fallbackName, type CardInfo, type CardLookup } from './replay/describe';
+import { gameSummaryOf } from './replay/read-summary';
 import { repoRoot, storeOptions } from './decks';
 import { queryCard } from './pool';
 
@@ -35,11 +37,19 @@ const SOURCES = {
   },
   benchmarks: {
     label: 'Benchmarks',
-    dir: () => join(repoRoot(), BENCHMARKS_DIR),
+    dir: () => {
+      const dir = process.env['MTG_LAB_BENCHMARKS_DIR'];
+      return dir === undefined || dir === '' ? join(repoRoot(), BENCHMARKS_DIR) : dir;
+    },
   },
 } as const;
 
 export type ReplaySource = keyof typeof SOURCES;
+
+/** The directory a source's games are read from. */
+export function sourceDir(source: ReplaySource): string {
+  return SOURCES[source].dir();
+}
 
 const GAME_FILE = /^game-(\d+)\.json$/;
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -63,32 +73,6 @@ export interface ReplayGroup {
   readonly games: readonly ReplayEntry[];
 }
 
-type CachedSummary = { stamp: string; summary: GameSummary | string };
-
-const handle = globalThis as typeof globalThis & {
-  __mtgLabReplaySummaries?: Map<string, CachedSummary>;
-};
-
-/**
- * One game's summary, kept until its file changes: a benchmark is a thousand
- * files nobody rewrites, and the list should not parse them all on every visit.
- */
-function summaryOf(file: string): GameSummary | string {
-  const cache = (handle.__mtgLabReplaySummaries ??= new Map<string, CachedSummary>());
-  const stats = statSync(file);
-  const stamp = `${String(stats.mtimeMs)}:${String(stats.size)}`;
-  const cached = cache.get(file);
-  if (cached?.stamp === stamp) return cached.summary;
-  let summary: GameSummary | string;
-  try {
-    summary = summarize(parseGameFile(JSON.parse(readFileSync(file, 'utf8'))));
-  } catch (error) {
-    summary = error instanceof Error ? error.message : String(error);
-  }
-  cache.set(file, { stamp, summary });
-  return summary;
-}
-
 function walk(source: ReplaySource, root: string, relative: string[], groups: ReplayGroup[]): void {
   let entries;
   try {
@@ -100,7 +84,7 @@ function walk(source: ReplaySource, root: string, relative: string[], groups: Re
   for (const entry of entries) {
     const match = GAME_FILE.exec(entry.name);
     if (entry.isFile() && match !== null) {
-      const summary = summaryOf(join(root, ...relative, entry.name));
+      const summary = gameSummaryOf(join(root, ...relative, entry.name));
       games.push({
         path: [source, ...relative, entry.name.replace(/\.json$/, '')].join('/'),
         game: Number(match[1]),

@@ -1,0 +1,53 @@
+{
+  "games": 1,
+  "allowPartial": true,
+  "runnable": false,
+  "decks": [
+    {
+      "deck": "Cat Attack",
+      "path": "data/decks/starters/cat-attack.json",
+      "cards": 55,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 4,
+          "name": "Claws Out",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 1,
+          "name": "Angelic Destiny",
+          "reason": "notPlayable"
+        }
+      ]
+    },
+    {
+      "deck": "Reckless Raid",
+      "path": "data/decks/starters/reckless-raid.json",
+      "cards": 50,
+      "runnable": false,
+      "stripped": [
+        {
+          "count": 3,
+          "name": "Slumbering Cerberus",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 3,
+          "name": "Perforating Artist",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 2,
+          "name": "Strongbox Raider",
+          "reason": "notPlayable"
+        },
+        {
+          "count": 2,
+          "name": "Fake Your Own Death",
+          "reason": "notPlayable"
+        }
+      ]
+    }
+  ]
+}
