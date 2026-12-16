@@ -202,8 +202,9 @@ Engine-side `DecisionRequest` kinds (Rust, serialised): `priority{options[{id:"c
 TS `PlayerAgent { decide(req, view, ctx) → Decision }` with `LlmAgent` and `ScriptedAgent`
 (random/greedy live in Rust for speed), wrapped by `withAutopilot`: auto mana plan, auto-pass when
 only `pass` is legal or in opponent steps without instant-speed plays, `yieldUntil` step yields that
-always break for combat, auto-answer single-option requests, default damage assignment,
-30-decisions-per-step loop guard, full decision log (request, decision, latency, tokens, cost).
+always break for combat and for a sorcery-speed action in the seat's own main phase, auto-answer
+single-option requests, default damage assignment, a loop guard of 30 pilot decisions per step
+(auto-answers do not count), full decision log (request, decision, latency, tokens, cost).
 
 Renderer (TS, shared by pilots, blunder analysis and golden snapshots), mage-bench format: one line
 per player `20hp hand=[...]|hand=<n> lib=N bf=[Name P/T (tapped, sick, +1/+1=2, token)]`, then
@@ -274,10 +275,16 @@ As built (MTG-26), and the four decisions worth knowing before reading the code:
   opponent until those cards are compiled; `--allow-partial` runs anyway, drops what the engine
   cannot play, and writes `runnable: false` into the support report and a warning under the table.
   `data/benchmarks/` holds the runs: the summary is committed, the game files are ignored.
-- **No standing yield (MTG-46).** Seats used to fly with `yieldUntil: 'endStep'`, which passes
-  every main-phase priority, so no TS-arena pilot ever played a land or a sorcery and every game was
-  a 30-turn draw. The autopilot now only passes what it can (only-pass, opponent steps without an
-  instant-speed play, forced answers); a yield is an opt-in `SeatOptions.yieldUntil`.
+- **A yield never passes the seat's own turn (MTG-46, MTG-55).** Seats flew with
+  `yieldUntil: 'endStep'`, which passed every main-phase priority, so no TS-arena pilot ever played
+  a land or a sorcery and every game was a 30-turn draw; MTG-46 turned the yield off. MTG-55 fixed
+  the autopilot instead: a yield gives up instant-speed windows before the end step (combat aside)
+  but never a land drop, castable spell or activatable ability at sorcery speed in the seat's own
+  main phase. `SeatOptions.yieldUntil` is `endStep` again by default, `null` for none. The loop guard
+  counts only the decisions that reach the pilot: the greedy-vs-random games MTG-47 counted as
+  failed were long but finite steps (rerun on today's cards, ten of them: a reanimation's cascade of
+  trigger passes the autopilot answered itself, greedy sinking every land into re-equipping one
+  creature), not loops, and none fail now.
 - **Pilot comparison (MTG-47).** `arena compare --pilots greedy,random,clef` plays every pilot pair
   over every ordered pair of the ten starters on the same seeds (`data/benchmarks/2026-12-15-pilots/`,
   partial decks, cards `7c7b2ceba2c8f013`): greedy beats random 77.0% and Clef 77.2%; Clef beats
