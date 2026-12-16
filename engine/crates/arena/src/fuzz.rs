@@ -20,7 +20,7 @@
 //! | 5 | mana pools are empty across a step boundary | CR 500.4 not running, i.e. free mana |
 //! | 6 | `frames` is empty whenever `pending` is `None` | a resolution parked with nobody to resume it |
 //! | 7 | `version` never goes backwards, and moves whenever an event does | a mutation that skipped `events::emit` |
-//! | 8 | `view_for(P1)` names nothing in a hidden zone, past what its own scry or search shows it and the library top a static lets it see | the redaction leaking a hand or a library |
+//! | 8 | `view_for(P1)` names nothing in a hidden zone, past what its own scry, search or pile separation shows it and the library top a static lets it see | the redaction leaking a hand or a library |
 //! | 9 | `advance(round-trip(state)) == advance(state)` | state that lives outside serde, so replays drift |
 //! | 10 | the game ends, and within the turn limit | a loop with no exit |
 //! | 11 | nothing panics | all of Rust's own |
@@ -476,10 +476,11 @@ fn version_moves_forward(step: &Transition<'_>) -> Result<(), String> {
 ///
 /// Hidden is every library, including the viewer's own — a player does not know
 /// the order of their own deck — and every hand but the viewer's. The one way
-/// in is the viewer's own question: a scry, a surveil or a search *is* the rules
-/// letting that player look at library cards (CR 701.18, 701.44, 701.19), so
-/// the cards [`shown_by`] it reads are not a leak. Anything else the same
-/// request names — a source, a target — still is.
+/// in is the viewer's own question: a scry, a surveil, a search or piles to
+/// separate *is* the rules letting that player look at library cards (CR
+/// 701.18, 701.44, 701.19), so the cards [`shown_by`] it reads are not a leak.
+/// Anything else the same request names — a source, a target — still is. So
+/// is a static that lets a player look at the top of their own library.
 ///
 /// The public halves of a [`PlayerView`] are walked field by field rather than
 /// through `serde_json`: this runs on every transition of every fuzz game, and
@@ -592,7 +593,11 @@ fn hidden_from(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> BTreeS
 fn shown_by(request: &DecisionRequest) -> Vec<ObjectId> {
     let choices = match request {
         DecisionRequest::ArrangeCards(it) => &it.cards,
-        DecisionRequest::ChooseCards(it) if it.purpose == ChoosePurpose::Search => &it.choices,
+        DecisionRequest::ChooseCards(it)
+            if matches!(it.purpose, ChoosePurpose::Search | ChoosePurpose::Pile) =>
+        {
+            &it.choices
+        }
         _ => return Vec::new(),
     };
     choices.iter().filter_map(|it| object_in_any_id(&it.id)).collect()

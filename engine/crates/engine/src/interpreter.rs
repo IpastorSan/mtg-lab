@@ -125,6 +125,7 @@ impl Run<'_> {
             Effect::RevealUntil(it) => self.reveal_until(it),
             Effect::ExileTopMayPlay(it) => self.exile_top_may_play(it),
             Effect::LookAtTop(it) => self.look_at_top_take(it),
+            Effect::SeparatePiles(it) => self.separate_piles(it),
             Effect::CreateToken(it) => self.create_tokens(it),
             Effect::CreateTokenCopy(it) => self.create_token_copy(it),
 
@@ -562,6 +563,99 @@ impl Run<'_> {
             }
             let rest: Vec<ObjectId> = top.into_iter().filter(|id| !taken.contains(id)).collect();
             self.bottom_at_random(player, &rest);
+        }
+        Ok(Flow::Next)
+    }
+
+    /// Split the top of a library into two piles and let a player pick one.
+    ///
+    /// Two questions under the same effect: the separator's, a private look
+    /// like a search, and the chooser's, which names the face-up cards and only
+    /// counts the face-down ones. The piles are options of a `chooseMode`
+    /// request: picking one of two labelled options is that question's shape,
+    /// and every pilot already answers it.
+    fn separate_piles(&mut self, it: &carddsl::effect::SeparatePiles) -> Result<Flow, EngineError> {
+        use crate::cast::mode_id;
+        let count = self.count(&it.count)? as usize;
+        let Some(separator) = self.players(&it.player)?.first().copied() else {
+            return Ok(Flow::Next);
+        };
+        let Some(chooser) = self.players(&it.chooser)?.first().copied() else {
+            return Ok(Flow::Next);
+        };
+        let looked: Vec<ObjectId> =
+            self.state.player(separator).library.iter().take(count).copied().collect();
+        if looked.is_empty() {
+            return Ok(Flow::Next);
+        }
+        let Some(source) = self.scope.source.map(|id| self.state.object(id).reference()) else {
+            return Err(EngineError::NotImplemented {
+                what: "separatePiles with no source".into(),
+            });
+        };
+        let choices: Vec<Choice> =
+            looked.iter().map(|id| choice_for(self.cards, self.state, *id)).collect();
+        let most = u32::try_from(choices.len()).unwrap_or(u32::MAX);
+        let request = DecisionRequest::ChooseCards(ChooseCardsRequest {
+            player: separator,
+            purpose: ChoosePurpose::Pile,
+            choices: choices.clone(),
+            min: 0,
+            max: most,
+        });
+        let Some(answer) = self.ask("piles", request) else { return Ok(Flow::Parked) };
+        let first = chosen_objects(&answer, &choices, 0, most)?;
+        let second: Vec<ObjectId> =
+            looked.iter().copied().filter(|id| !first.contains(id)).collect();
+
+        let describe = |pile: &[ObjectId], hidden: bool, label: &str| -> String {
+            if hidden {
+                return format!("The {label} pile ({} card(s))", pile.len());
+            }
+            let names: Vec<String> = pile
+                .iter()
+                .map(|id| {
+                    let key = &self.state.object(*id).card;
+                    self.cards.get(key).map_or_else(|| key.clone(), |card| card.name.clone())
+                })
+                .collect();
+            if names.is_empty() {
+                format!("The {label} pile (empty)")
+            } else {
+                format!("The {label} pile: {}", names.join(", "))
+            }
+        };
+        let (first_label, second_label) =
+            if it.face_down { ("face-down", "face-up") } else { ("first", "second") };
+        // Mode ids, as every `chooseMode` has: `mode:0` is the first pile.
+        let options = vec![
+            Choice { id: mode_id(0), text: describe(&first, it.face_down, first_label) },
+            Choice { id: mode_id(1), text: describe(&second, false, second_label) },
+        ];
+        let request = DecisionRequest::ChooseMode(crate::decision::ChooseModeRequest {
+            player: chooser,
+            source,
+            options,
+            min: 1,
+            max: 1,
+        });
+        let Some(answer) = self.ask("choice", request) else { return Ok(Flow::Parked) };
+        let (chosen, other) = match &answer {
+            Decision::ChooseMode(it) if it.ids == [mode_id(0)] => (first, second),
+            Decision::ChooseMode(it) if it.ids == [mode_id(1)] => (second, first),
+            Decision::ChooseMode(it) => {
+                return Err(EngineError::IllegalDecision {
+                    id: it.ids.join(","),
+                    reason: "choose one of the two piles".to_owned(),
+                });
+            }
+            other => return Err(EngineError::UnexpectedDecision { got: other.kind().to_owned() }),
+        };
+        for id in chosen {
+            events::move_zone(self.cards, self.state, self.events, id, it.chosen_to);
+        }
+        for id in other {
+            events::move_zone(self.cards, self.state, self.events, id, it.other_to);
         }
         Ok(Flow::Next)
     }

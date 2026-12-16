@@ -551,6 +551,11 @@ impl Walk {
                 }
                 self.effects(&format!("{path}.effects"), &it.effects);
             }
+            Effect::SeparatePiles(it) => {
+                self.reference(&format!("{path}.player"), &it.player);
+                self.amount(&format!("{path}.count"), &it.count);
+                self.reference(&format!("{path}.chooser"), &it.chooser);
+            }
             Effect::CreateTokenCopy(it) => {
                 self.reference(&format!("{path}.of"), &it.of);
                 self.reference(&format!("{path}.controller"), &it.controller);

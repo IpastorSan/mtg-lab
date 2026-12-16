@@ -209,6 +209,17 @@ Look at the top cards of a library, take up to some that match to a zone, and pu
 - `to`: `Zone` — Where what is taken goes.
 - `upTo`: `Amount` — How many may be taken, at most; the player may take fewer.
 
+### `separatePiles`
+
+Look at the top cards of a library, split them into two piles, and let a player pick one; each pile goes to its own zone.
+
+- `chooser`: `Ref` — Who chooses a pile.
+- `chosenTo`: `Zone` — Where the chosen pile goes.
+- `count`: `Amount` — How many cards are looked at.
+- `faceDown?`: `boolean` — Whether one of the piles is face down, so the chooser does not see it.
+- `otherTo`: `Zone` — Where the other pile goes.
+- `player`: `Ref` — Whose library, and who separates its top cards.
+
 ### `createToken`
 
 Create token copies of a token definition.

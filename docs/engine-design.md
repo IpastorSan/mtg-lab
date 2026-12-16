@@ -160,6 +160,13 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   name as a list, and `effects` run with them in scope, the way `choose` binds its choice. The
   amount `manaValueOf{object}` reads the card's mana value from wherever the object is, adding the X
   chosen for it while it is a spell on the stack (CR 202.3e).
+- `separatePiles{player, count, chooser, faceDown, chosenTo, otherTo}` asks two questions under one
+  effect. `player` separates their top cards with a `chooseCards` of purpose `pile` (the cards for
+  the first pile — the face-down one when `faceDown` — and any number of them, since a pile may be
+  empty); it is a private look, which the fuzzer's redaction invariant allows as it does a search.
+  `chooser` then picks a pile with a `chooseMode` whose two options are `mode:0` and `mode:1`, the
+  face-up pile named card by card and the face-down one only counted. No new request kind: picking
+  one of two labelled options is what `chooseMode` is, and every pilot already answers it.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

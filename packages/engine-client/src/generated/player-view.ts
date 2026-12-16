@@ -81,7 +81,8 @@ export type Timing = "sorcery" | "instant";
 /**
  * Why a player is being asked to pick cards.
  */
-export type ChoosePurpose = "discard" | "sacrifice" | "search" | "reveal" | "return" | "exile" | "removeCounters";
+export type ChoosePurpose =
+  "discard" | "sacrifice" | "search" | "reveal" | "return" | "exile" | "removeCounters" | "pile";
 /**
  * What an arrangement is for.
  */

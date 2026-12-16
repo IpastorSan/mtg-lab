@@ -27,6 +27,7 @@ mod library_top;
 mod made_tokens;
 mod mana;
 mod modes;
+mod piles;
 mod replacements;
 mod selectors;
 mod state_based;

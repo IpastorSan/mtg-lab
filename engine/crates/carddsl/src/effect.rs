@@ -77,6 +77,9 @@ pub enum Effect {
     /// Look at the top cards of a library, take up to some that match to a
     /// zone, and put the rest on the bottom in a random order.
     LookAtTop(LookAtTop),
+    /// Look at the top cards of a library, split them into two piles, and let
+    /// a player pick one; each pile goes to its own zone.
+    SeparatePiles(SeparatePiles),
     /// Create token copies of a token definition.
     CreateToken(CreateToken),
     /// Create a token that is a copy of an object (CR 707.2), with exceptions.
@@ -187,6 +190,7 @@ impl Effect {
             Self::ExileTopMayPlay(_) => "exileTopMayPlay",
             Self::RevealUntil(_) => "revealUntil",
             Self::LookAtTop(_) => "lookAtTop",
+            Self::SeparatePiles(_) => "separatePiles",
             Self::CreateToken(_) => "createToken",
             Self::CreateTokenCopy(_) => "createTokenCopy",
             Self::Draw(_) => "draw",
@@ -397,6 +401,30 @@ pub struct LookAtTop {
     pub up_to: Amount,
     /// Where what is taken goes.
     pub to: Zone,
+}
+
+/// "Look at the top five cards of your library and separate them into a
+/// face-down pile and a face-up pile. An opponent chooses one of those piles.
+/// Put that pile into your hand and the other into your graveyard."
+///
+/// `player` both owns the library and separates the cards; either pile may be
+/// empty.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SeparatePiles {
+    /// Whose library, and who separates its top cards.
+    pub player: Ref,
+    /// How many cards are looked at.
+    pub count: Amount,
+    /// Who chooses a pile.
+    pub chooser: Ref,
+    /// Whether one of the piles is face down, so the chooser does not see it.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    pub face_down: bool,
+    /// Where the chosen pile goes.
+    pub chosen_to: Zone,
+    /// Where the other pile goes.
+    pub other_to: Zone,
 }
 
 /// "Exile the top two cards of your library. Choose one of them. Until the

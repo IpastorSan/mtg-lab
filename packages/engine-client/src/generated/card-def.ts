@@ -892,6 +892,33 @@ export type Effect =
     }
   | {
       /**
+       * Who chooses a pile.
+       */
+      chooser: Ref;
+      /**
+       * Where the chosen pile goes.
+       */
+      chosenTo: Zone;
+      /**
+       * How many cards are looked at.
+       */
+      count: Amount;
+      /**
+       * Whether one of the piles is face down, so the chooser does not see it.
+       */
+      faceDown?: boolean;
+      kind: "separatePiles";
+      /**
+       * Where the other pile goes.
+       */
+      otherTo: Zone;
+      /**
+       * Whose library, and who separates its top cards.
+       */
+      player: Ref;
+    }
+  | {
+      /**
        * The name the tokens just made are bound to inside `effects`, read as
        * [`crate::selector::Ref::Var`]: the "they" in "They gain haste until end
        * of turn".

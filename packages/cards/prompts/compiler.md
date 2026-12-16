@@ -180,6 +180,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     turn" puts `"bind": "made"` on the `createToken` and the haste in its own `effects`, aimed at
     `{"kind": "var", "name": "made"}`. "The mana value of that spell" is
     `{"kind": "manaValueOf", "object": {"kind": "triggered", "var": "object"}}`.
+40. **Piles are `separatePiles`.** "Look at the top five cards of your library and separate them
+    into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put that pile
+    into your hand and the other into your graveyard" is
+    `{"kind": "separatePiles", "player": {"kind": "controller"}, "count": {"kind": "const", "value": 5}, "chooser": {"kind": "opponent"}, "faceDown": true, "chosenTo": "hand", "otherTo": "graveyard"}`.
 
 ## Worked examples
 

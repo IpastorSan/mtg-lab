@@ -2361,6 +2361,69 @@
           },
           {
             "additionalProperties": false,
+            "description": "Look at the top cards of a library, split them into two piles, and let\na player pick one; each pile goes to its own zone.",
+            "properties": {
+              "chooser": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Who chooses a pile."
+              },
+              "chosenTo": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Zone"
+                  }
+                ],
+                "description": "Where the chosen pile goes."
+              },
+              "count": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How many cards are looked at."
+              },
+              "faceDown": {
+                "description": "Whether one of the piles is face down, so the chooser does not see it.",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "separatePiles",
+                "type": "string"
+              },
+              "otherTo": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Zone"
+                  }
+                ],
+                "description": "Where the other pile goes."
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Whose library, and who separates its top cards."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "count",
+              "chooser",
+              "chosenTo",
+              "otherTo"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Create token copies of a token definition.",
             "properties": {
               "bind": {
@@ -7574,6 +7637,11 @@
             "const": "removeCounters",
             "description": "Take these counters off the permanents they are on, one choice per\ncounter, to pay a cost.",
             "type": "string"
+          },
+          {
+            "const": "pile",
+            "description": "Put them in a pile of their own, apart from the rest of the cards\nlooked at: the face-down pile, when one of the two is face down.",
+            "type": "string"
           }
         ],
         "title": "ChoosePurpose"
@@ -10568,6 +10636,11 @@
           {
             "const": "removeCounters",
             "description": "Take these counters off the permanents they are on, one choice per\ncounter, to pay a cost.",
+            "type": "string"
+          },
+          {
+            "const": "pile",
+            "description": "Put them in a pile of their own, apart from the rest of the cards\nlooked at: the face-down pile, when one of the two is face down.",
             "type": "string"
           }
         ],

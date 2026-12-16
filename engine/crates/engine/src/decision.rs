@@ -390,6 +390,9 @@ pub enum ChoosePurpose {
     /// Take these counters off the permanents they are on, one choice per
     /// counter, to pay a cost.
     RemoveCounters,
+    /// Put them in a pile of their own, apart from the rest of the cards
+    /// looked at: the face-down pile, when one of the two is face down.
+    Pile,
 }
 
 /// Choose cards from a set (MTG-16/M2).
