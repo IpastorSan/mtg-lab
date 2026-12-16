@@ -7,6 +7,7 @@ import 'server-only';
  * in it. The reading itself is `lib/benchmarks/read.ts`.
  */
 
+import { readArena as arena } from './arena/read';
 import { listRuns as list, readBenchmark as read, type RunRoots } from './benchmarks/read';
 import { sourceDir } from './replays';
 
@@ -17,6 +18,11 @@ function roots(): RunRoots {
 /** Every run on disk, newest first. */
 export function listRuns(): ReturnType<typeof list> {
   return list(roots());
+}
+
+/** Everything the Arena adds up: the runs, blunder indexes and self-play results. */
+export function readArena(): ReturnType<typeof arena> {
+  return arena(roots());
 }
 
 /** What `/benchmarks/<segments>` shows. */
