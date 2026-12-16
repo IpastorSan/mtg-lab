@@ -39,34 +39,32 @@ export async function GET(): Promise<Response> {
   });
 }
 
-function reply(frames: readonly ChatFrame[]): Response {
+/** A message that cannot be sent, answered as the one error the panel draws. */
+function fail(text: string): Response {
+  const frames: ChatFrame[] = [{ type: 'error', text }, { type: 'done' }];
   return new Response(frames.map((frame) => encodeFrame(frame)).join(''), { headers: NDJSON });
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 export async function POST(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => null)) as { message?: unknown } | null;
   const message = typeof body?.message === 'string' ? body.message.trim() : '';
-  if (message === '') return reply([{ type: 'error', text: 'Nothing to send.' }, { type: 'done' }]);
+  if (message === '') return fail('Nothing to send.');
 
   const jar = await cookies();
   let chat: Chat;
   try {
     chat = await chatFor(jar.get(CHAT_COOKIE)?.value);
   } catch (error) {
-    const text = error instanceof Error ? error.message : String(error);
-    return reply([{ type: 'error', text: `The chat could not start: ${text}` }, { type: 'done' }]);
+    return fail(`The chat could not start: ${errorText(error)}`);
   }
   jar.set(CHAT_COOKIE, chat.id, { path: '/', sameSite: 'lax', httpOnly: true, maxAge: YEAR });
 
-  if (chat.unavailable !== null) {
-    return reply([{ type: 'error', text: chat.unavailable }, { type: 'done' }]);
-  }
-  if (chat.busy) {
-    return reply([
-      { type: 'error', text: 'Still answering the last message: wait for it to finish.' },
-      { type: 'done' },
-    ]);
-  }
+  if (chat.unavailable !== null) return fail(chat.unavailable);
+  if (chat.busy) return fail('Still answering the last message: wait for it to finish.');
   chat.busy = true;
   const panelDeck = parseDeckId(jar.get(CURRENT_DECK_COOKIE)?.value);
 
@@ -88,20 +86,21 @@ export async function POST(request: Request): Promise<Response> {
           const id = pushChatDeck(chat);
           if (id !== null) send({ type: 'deck', id });
         } catch (error) {
-          send({ type: 'error', text: `Could not save the deck: ${String(error)}` });
+          send({ type: 'error', text: `Could not save the deck: ${errorText(error)}` });
         }
       };
       const framer = new Framer();
       const unsubscribe = chat.session.subscribe((event) => {
         for (const frame of framer.push(event)) send(frame);
-        if (event.type === 'tool_execution_end' || event.type === 'message_end') syncDeck();
+        // Tools are what edit the deck; a /deck command is caught by the sync in `finally`.
+        if (event.type === 'tool_execution_end') syncDeck();
       });
       try {
         // `/deck new` and `/deck load` choose the deck themselves.
         if (!/^\/deck\s+(new|load)\b/.test(message)) await pullPanelDeck(chat, panelDeck);
         await chat.session.prompt(message);
       } catch (error) {
-        send({ type: 'error', text: error instanceof Error ? error.message : String(error) });
+        send({ type: 'error', text: errorText(error) });
       } finally {
         unsubscribe();
         syncDeck();

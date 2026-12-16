@@ -188,6 +188,23 @@ function failure(message: MessageLike): ChatFrame | null {
 }
 
 /**
+ * What a finished message shows: an assistant's text and how it ended, or a
+ * `/deck` answer. The live stream and a reload both draw messages through it.
+ */
+function messageFrames(message: MessageLike): ChatFrame[] {
+  if (message.role === 'custom' && message.display === true) {
+    return [{ type: 'notice', text: textOf(message.content) }];
+  }
+  if (message.role !== 'assistant') return [];
+  const text = textOf(message.content);
+  const end = failure(message);
+  return [
+    ...(text === '' ? [] : [{ type: 'assistant', key: assistantKey(message), text } as const]),
+    ...(end === null ? [] : [end]),
+  ];
+}
+
+/**
  * Turns one session's events into frames. Stateful only for tool calls, whose
  * name and summary are known at their start and repeated on every later frame
  * so the browser can draw any one of them alone.
@@ -203,22 +220,8 @@ export class Framer {
         if (message?.role !== 'assistant' || update?.type !== 'text_delta') return [];
         return [{ type: 'delta', key: assistantKey(message), delta: update.delta ?? '' }];
       }
-      case 'message_end': {
-        if (message?.role === 'assistant') {
-          const text = textOf(message.content);
-          const end = failure(message);
-          return [
-            ...(text === ''
-              ? []
-              : [{ type: 'assistant', key: assistantKey(message), text } as const]),
-            ...(end === null ? [] : [end]),
-          ];
-        }
-        if (message?.role === 'custom' && message.display === true) {
-          return [{ type: 'notice', text: textOf(message.content) }];
-        }
-        return [];
-      }
+      case 'message_end':
+        return message === undefined ? [] : messageFrames(message);
       case 'tool_execution_start':
       case 'tool_execution_update':
       case 'tool_execution_end': {
@@ -266,28 +269,24 @@ export function historyFrames(messages: readonly MessageLike[]): ChatFrame[] {
   );
   const frames: ChatFrame[] = [];
   for (const message of messages) {
-    if (message.role === 'user') {
-      frames.push({ type: 'user', text: textOf(message.content) });
-    } else if (message.role === 'custom' && message.display === true) {
-      frames.push({ type: 'notice', text: textOf(message.content) });
-    } else if (message.role === 'assistant') {
-      const text = textOf(message.content);
-      if (text !== '') frames.push({ type: 'assistant', key: assistantKey(message), text });
-      for (const part of typeof message.content === 'string' ? [] : (message.content ?? [])) {
-        if (part.type !== 'toolCall') continue;
-        const result = results.get(part.id ?? '');
-        const name = part.name ?? 'tool';
-        frames.push({
-          type: 'tool',
-          key: part.id ?? '',
-          name,
-          summary: toolSummary(name, part.arguments),
-          status: result === undefined ? 'error' : result.isError === true ? 'error' : 'done',
-          output: result === undefined ? '(no result recorded)' : outputOf(result),
-        });
-      }
-      const end = failure(message);
-      if (end !== null) frames.push(end);
+    if (message.role === 'user') frames.push({ type: 'user', text: textOf(message.content) });
+    // In the order the stream sent them: the message, then the calls it made.
+    frames.push(...messageFrames(message));
+    const calls =
+      message.role === 'assistant' && typeof message.content !== 'string'
+        ? (message.content ?? []).filter((part) => part.type === 'toolCall')
+        : [];
+    for (const call of calls) {
+      const result = results.get(call.id ?? '');
+      const name = call.name ?? 'tool';
+      frames.push({
+        type: 'tool',
+        key: call.id ?? '',
+        name,
+        summary: toolSummary(name, call.arguments),
+        status: result === undefined || result.isError === true ? 'error' : 'done',
+        output: result === undefined ? '(no result recorded)' : outputOf(result),
+      });
     }
   }
   return frames;
@@ -309,8 +308,9 @@ export type ChatItem =
   | { readonly kind: 'notice'; readonly key: string; readonly text: string }
   | { readonly kind: 'error'; readonly key: string; readonly text: string };
 
+/** The item under this key replaced, or appended; searched from the end, where a stream writes. */
 function upsert(items: readonly ChatItem[], item: ChatItem): ChatItem[] {
-  const at = items.findIndex((found) => found.key === item.key);
+  const at = items.findLastIndex((found) => found.key === item.key);
   return at < 0 ? [...items, item] : items.map((found, index) => (index === at ? item : found));
 }
 
@@ -322,12 +322,11 @@ export function applyFrame(items: readonly ChatItem[], frame: ChatFrame): readon
   const next = `${frame.type}-${String(items.length)}`;
   switch (frame.type) {
     case 'user':
-      return [...items, { kind: 'user', key: next, text: frame.text }];
     case 'notice':
     case 'error':
       return [...items, { kind: frame.type, key: next, text: frame.text }];
     case 'delta': {
-      const found = items.find((item) => item.key === frame.key);
+      const found = items.findLast((item) => item.key === frame.key);
       const text = (found?.kind === 'assistant' ? found.text : '') + frame.delta;
       return upsert(items, { kind: 'assistant', key: frame.key, text });
     }

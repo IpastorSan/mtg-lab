@@ -1,7 +1,7 @@
 'use client';
 
 import { CircleAlertIcon } from 'lucide-react';
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
 import { followChatDeck } from '@/app/actions/deck';
 import { Button } from '@/components/ui/button';
@@ -139,7 +139,7 @@ export function ChatPanel({ model }: { model: string }) {
       <div ref={end} />
 
       <form
-        className="bg-background sticky bottom-0 flex max-w-prose gap-2 py-2"
+        className="bg-background papered sticky bottom-0 flex max-w-prose gap-2 py-2"
         onSubmit={(event) => {
           event.preventDefault();
           const message = draft.trim();
@@ -169,20 +169,17 @@ export function ChatPanel({ model }: { model: string }) {
   );
 }
 
-function Item({ item }: { item: ChatItem }) {
+/** One transcript entry; memoised, since a streamed token redraws only the last one. */
+const Item = memo(function Item({ item }: { item: ChatItem }) {
   switch (item.kind) {
     case 'user':
-      return (
-        <div data-testid="chat-message" data-role="user" className="space-y-0.5">
-          <p className="eyebrow">You</p>
-          <p className="text-foreground whitespace-pre-wrap">{item.text}</p>
-        </div>
-      );
     case 'assistant':
       return (
-        <div data-testid="chat-message" data-role="assistant" className="space-y-0.5">
-          <p className="eyebrow">Deck builder</p>
-          <p className="whitespace-pre-wrap">{item.text}</p>
+        <div data-testid="chat-message" data-role={item.kind} className="space-y-0.5">
+          <p className="eyebrow">{item.kind === 'user' ? 'You' : 'Deck builder'}</p>
+          <p className={cn('whitespace-pre-wrap', item.kind === 'user' && 'text-foreground')}>
+            {item.text}
+          </p>
         </div>
       );
     case 'notice':
@@ -228,4 +225,4 @@ function Item({ item }: { item: ChatItem }) {
         </details>
       );
   }
-}
+});

@@ -284,8 +284,11 @@ export function clefFromEnv(
   return new ClefClient({ ...rest, accountId, apiToken });
 }
 
-/** The nearest `.env` at or above `dir`, parsed; empty when there is none. */
-function readDotEnv(dir: string): Record<string, string | undefined> {
+/**
+ * The nearest `.env` at or above `dir`, parsed; empty when there is none. The
+ * web chat reads its model key through it too, so both look in one place.
+ */
+export function readDotEnv(dir: string): Record<string, string | undefined> {
   for (let at = dir; ; at = dirname(at)) {
     const path = join(at, '.env');
     if (existsSync(path)) return parseEnv(readFileSync(path, 'utf8'));

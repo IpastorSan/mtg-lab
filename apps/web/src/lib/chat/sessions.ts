@@ -31,21 +31,22 @@ import 'server-only';
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-import {
-  createAgentSession,
-  DefaultResourceLoader,
-  ModelRuntime,
-  SessionManager,
-  SettingsManager,
-  type AgentSession,
-  type ExtensionAPI,
-} from '@earendil-works/pi-coding-agent';
-import { latestDeck, loadDeck, saveDeck, unusedName, type Deck } from '@mtg-lab/deckbuilder';
+import type { AgentSession, ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import { latestDeck, saveDeck, unusedName, type Deck } from '@mtg-lab/deckbuilder';
 
 import { UNTITLED_DECK } from '@/lib/deck-view';
 import { formatDeckId, readDeck, repoRoot, storeOptions, type DeckId } from '@/lib/decks';
 
 import { chatModel, formatModel, isChatId, keyVariable, providerKey } from './config';
+
+/**
+ * The pi SDK, loaded at run time from `node_modules` and never seen by the
+ * bundler: tracing it for the production build follows `quickjs-wasi`'s
+ * `.wasm` (codemode, which the chat does not load) and panics Turbopack.
+ */
+function piSdk(): Promise<typeof import('@earendil-works/pi-coding-agent')> {
+  return import(/* turbopackIgnore: true */ '@earendil-works/pi-coding-agent');
+}
 
 /** The cookie a browser's chat rides in: the pi session id. */
 export const CHAT_COOKIE = 'mtg-lab.chat';
@@ -73,15 +74,20 @@ const handle = globalThis as typeof globalThis & {
 };
 const chats = (handle.__mtgLabChats ??= new Map<string, Promise<Chat>>());
 
-function chatDir(): string {
-  return join(storeOptions().root ?? repoRoot(), 'data', 'chat');
+/** Where the chat keeps its files: pi's own (`agent/`) and the sessions. */
+function chatDirs(): { agent: string; sessions: string } {
+  const dir = join(storeOptions().root ?? repoRoot(), 'data', 'chat');
+  return { agent: join(dir, 'agent'), sessions: join(dir, 'sessions') };
 }
 
 /** The saved session file for this id, if there is one. */
 function sessionFile(id: string): string | null {
-  const dir = join(chatDir(), 'sessions');
+  const dir = chatDirs().sessions;
   try {
-    const file = readdirSync(dir).find((name) => name.endsWith(`_${id}.jsonl`));
+    // Read at request time from the checkout; the bundler need not trace it (see `repo.ts`).
+    const file = readdirSync(/* turbopackIgnore: true */ dir).find((name) =>
+      name.endsWith(`_${id}.jsonl`),
+    );
     return file === undefined ? null : join(dir, file);
   } catch {
     return null;
@@ -102,14 +108,22 @@ function readOnlySkills(skills: string) {
   };
 }
 
-async function openChat(id: string | null): Promise<Chat> {
+/** A session over the saved `file`, or a new one when it is `null`. */
+async function openChat(file: string | null): Promise<Chat> {
+  const {
+    createAgentSession,
+    DefaultResourceLoader,
+    ModelRuntime,
+    SessionManager,
+    SettingsManager,
+  } = await piSdk();
   const root = repoRoot();
-  const dir = chatDir();
+  const dirs = chatDirs();
   const spec = chatModel();
   const settingsManager = SettingsManager.inMemory({ compaction: { enabled: false } });
   const resourceLoader = new DefaultResourceLoader({
     cwd: root,
-    agentDir: join(dir, 'agent'),
+    agentDir: dirs.agent,
     settingsManager,
     noExtensions: true,
     noSkills: true,
@@ -122,28 +136,27 @@ async function openChat(id: string | null): Promise<Chat> {
     ],
     extensionFactories: [readOnlySkills(join(root, SKILLS))],
   });
-  await resourceLoader.reload();
-
-  const modelRuntime = await ModelRuntime.create({
-    authPath: join(dir, 'agent', 'auth.json'),
-    modelsPath: join(dir, 'agent', 'models.json'),
-  });
+  const [, modelRuntime] = await Promise.all([
+    resourceLoader.reload(),
+    ModelRuntime.create({
+      authPath: join(dirs.agent, 'auth.json'),
+      modelsPath: join(dirs.agent, 'models.json'),
+    }),
+  ]);
   const key = providerKey(spec.provider, process.env, root);
   if (key !== null) await modelRuntime.setRuntimeApiKey(spec.provider, key);
 
-  const file = id === null ? null : sessionFile(id);
-  const sessionDir = join(dir, 'sessions');
   const { session } = await createAgentSession({
     cwd: root,
-    agentDir: join(dir, 'agent'),
+    agentDir: dirs.agent,
     modelRuntime,
     settingsManager,
     resourceLoader,
     excludeTools: ['bash', 'edit', 'write'],
     sessionManager:
       file === null
-        ? SessionManager.create(root, sessionDir)
-        : SessionManager.open(file, sessionDir),
+        ? SessionManager.create(root, dirs.sessions)
+        : SessionManager.open(file, dirs.sessions),
   });
   // session_start: the extension restores the session's deck from its branch.
   await session.bindExtensions({});
@@ -159,7 +172,7 @@ async function openChat(id: string | null): Promise<Chat> {
     await session.setModel(model);
   }
 
-  const deck = latestDeck(session.sessionManager.getBranch());
+  const deck = sessionDeck(session);
   return {
     id: session.sessionId,
     session,
@@ -175,20 +188,9 @@ export async function findChat(id: string | undefined): Promise<Chat | null> {
   if (!isChatId(id)) return null;
   const open = chats.get(id);
   if (open !== undefined) return open;
-  if (sessionFile(id) === null) return null;
-  return remember(id, openChat(id));
-}
-
-/** The chat under this cookie, or a new one when it has none. */
-export async function chatFor(id: string | undefined): Promise<Chat> {
-  const found = await findChat(id);
-  if (found !== null) return found;
-  const created = openChat(null);
-  const chat = await created;
-  return remember(chat.id, created);
-}
-
-async function remember(id: string, opening: Promise<Chat>): Promise<Chat> {
+  const file = sessionFile(id);
+  if (file === null) return null;
+  const opening = openChat(file);
   chats.set(id, opening);
   try {
     return await opening;
@@ -198,14 +200,23 @@ async function remember(id: string, opening: Promise<Chat>): Promise<Chat> {
   }
 }
 
+/** The chat under this cookie, or a new one when it has none. */
+export async function chatFor(id: string | undefined): Promise<Chat> {
+  const found = await findChat(id);
+  if (found !== null) return found;
+  const chat = await openChat(null);
+  chats.set(chat.id, Promise.resolve(chat));
+  return chat;
+}
+
 /** A deck's content, without the save time that changes on every write. */
 function fingerprint(deck: Deck): string {
   return JSON.stringify({ ...deck, updatedAt: undefined });
 }
 
-/** The deck the chat's session holds now. */
-function sessionDeck(chat: Chat): Deck | null {
-  return latestDeck(chat.session.sessionManager.getBranch());
+/** The deck a session holds now. */
+function sessionDeck(session: AgentSession): Deck | null {
+  return latestDeck(session.sessionManager.getBranch());
 }
 
 /**
@@ -221,7 +232,7 @@ function sessionDeck(chat: Chat): Deck | null {
  */
 export async function pullPanelDeck(chat: Chat, open: DeckId | null): Promise<void> {
   const file = open?.kind === 'built' ? readDeck(open) : null;
-  const held = sessionDeck(chat);
+  const held = sessionDeck(chat.session);
   if (file === null) {
     if (held === null) {
       await chat.session.prompt(`/deck new ${unusedName(UNTITLED_DECK, storeOptions())}`);
@@ -239,17 +250,11 @@ export async function pullPanelDeck(chat: Chat, open: DeckId | null): Promise<vo
  * when nothing changed.
  */
 export function pushChatDeck(chat: Chat): string | null {
-  const deck = sessionDeck(chat);
+  const deck = sessionDeck(chat.session);
   if (deck === null) return null;
   const print = fingerprint(deck);
   if (print === chat.synced) return null;
-  let onDisk: Deck | null = null;
-  try {
-    onDisk = loadDeck(deck.slug, storeOptions());
-  } catch {
-    // No file yet: the chat started this deck.
-  }
-  if (onDisk === null || fingerprint(onDisk) !== print) saveDeck(deck, storeOptions());
+  saveDeck(deck, storeOptions());
   chat.synced = print;
   return formatDeckId({ kind: 'built', slug: deck.slug });
 }
