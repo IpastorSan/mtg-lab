@@ -298,6 +298,9 @@ As built (MTG-26), and the four decisions worth knowing before reading the code:
 Replay viewer (MTG-56): `/replays` lists `game-<i>.json` under `data/decks/simulations/` and `data/benchmarks/` (or opens an uploaded file), and `/replays/<path>` steps through one decision at a time — both boards, life, turn and phase, the stack, the request and answer, the pilot log entry.
 The table is folded client-side from the file's `events` (`src/lib/replay/board.ts`), each decision anchored on the first event it caused (`timeline.ts`), because the engine's `replay` returns only the final hash and a stepped re-run would tie every file to the cards on disk.
 
+Benchmark dashboard (MTG-57): `/benchmarks` lists every run under `data/benchmarks/` (`MTG_LAB_BENCHMARKS_DIR` moves it) and `data/decks/simulations/`; a pilot comparison shows its win-rate matrix as a heat-table (lapis above even, cinnabar below, the constant pigments mixed into `--card`) with the pair and pilot tables, a deck run its record and a W-L-D bar per opponent, and each matchup page lists its games, each opening `/replays/...`; partial-deck runs are marked smoke tests.
+One reader (`src/lib/benchmarks/read.ts`) tells the kinds apart by shape — `summary.json` with `pairs` is a comparison, opponent directories holding match summaries are a deck run — and parses files once per mtime; game files are gitignored, so anything counted from them (turn-limit draws, the game lists) says "not on disk" rather than zero.
+
 ---
 
 ## Engine design (Rust: `carddsl`, `engine`)
