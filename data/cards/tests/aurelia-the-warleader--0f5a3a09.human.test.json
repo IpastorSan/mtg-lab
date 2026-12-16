@@ -1,0 +1,75 @@
+{
+  "name": "Aurelia, the Warleader untaps the team and gives it a second combat, once",
+  "card": "0f5a3a09-2f07-4774-9e0f-e99d9a444166",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "0f5a3a09-2f07-4774-9e0f-e99d9a444166",
+            "label": "aurelia"
+          },
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "lions"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "attack",
+      "attackers": [
+        {
+          "attacker": "aurelia",
+          "defender": 1
+        },
+        {
+          "attacker": "lions",
+          "defender": 1
+        }
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    },
+    {
+      "kind": "passUntil",
+      "phase": "declareAttackers"
+    },
+    {
+      "kind": "attack",
+      "attackers": [
+        {
+          "attacker": "aurelia",
+          "defender": 1
+        },
+        {
+          "attacker": "lions",
+          "defender": 1
+        }
+      ]
+    },
+    {
+      "kind": "passUntil",
+      "phase": "postcombatMain"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "life",
+      "player": 1,
+      "value": 10
+    },
+    {
+      "kind": "tapped",
+      "card": "lions",
+      "tapped": true
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

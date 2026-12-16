@@ -45,61 +45,48 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.",
-      "reason": "No additional-combat-phase effect, and no 'first time each turn' trigger limit.",
-      "proposal": {
-        "name": "additionalCombatPhase",
-        "description": "Add an extra combat phase after the current one; plus a trigger flag `firstTimeEachTurn`.",
-        "exampleParams": {
-          "trigger": {
-            "on": {
-              "kind": "attacks",
-              "object": {
-                "self": true
-              }
+      "on": {
+        "kind": "attacks",
+        "object": {
+          "self": true
+        }
+      },
+      "firstTimeEachTurn": true,
+      "effects": [
+        {
+          "kind": "forEach",
+          "selector": {
+            "controller": {
+              "kind": "you"
             },
-            "firstTimeEachTurn": true
+            "types": [
+              "creature"
+            ]
           },
+          "bind": "c",
           "effects": [
             {
-              "kind": "forEach",
-              "selector": {
-                "controller": {
-                  "kind": "you"
-                },
-                "types": [
-                  "creature"
-                ]
-              },
-              "bind": "c",
-              "effects": [
-                {
-                  "kind": "untap",
-                  "target": {
-                    "kind": "var",
-                    "name": "c"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "additionalCombatPhase",
-              "after": "thisPhase"
+              "kind": "untap",
+              "target": {
+                "kind": "var",
+                "name": "c"
+              }
             }
           ]
+        },
+        {
+          "kind": "additionalCombatPhase"
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.: No additional-combat-phase effect, and no 'first time each turn' trigger limit."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-f973b823",
     "schemaVersion": 2,
     "sourceHash": "3696f9bc1f780c2df8486f11098252b22463fbd3c0e74683f1d9f712c776032e"
   }

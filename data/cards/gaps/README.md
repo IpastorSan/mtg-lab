@@ -8,7 +8,6 @@ be played.
 
 | Waiting | Cards | Gap | What it would do |
 | --- | --- | --- | --- |
-| 1 | 1 | `additionalCombatPhase` | Add an extra combat phase after the current one; plus a trigger flag `firstTimeEachTurn`. |
 | 1 | 1 | `addMana.spendOnly` | A restriction on mana an ability adds: it may only be spent on spells matching a selector. |
 | 1 | 1 | `castFromGraveyard` | A static on the card letting its owner cast it from the graveyard with an additional cost; plus a removeCounters cost spread over permanents matching a selector. |
 | 1 | 1 | `castFromZone` | Static: the affected players may cast spells matching a selector from the top of their library (or another zone). |
