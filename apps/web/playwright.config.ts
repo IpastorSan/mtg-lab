@@ -36,7 +36,23 @@ export default defineConfig({
     baseURL: `http://localhost:${String(PORT)}`,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The chat runs last, on its own: its agent works in the dev server's own
+  // process — loading the extension, searching the pool, simulating — and
+  // while it does, the other specs' pages hydrate late enough to miss their
+  // five-second waits.
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: /chat\.spec\.ts$/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'chat',
+      testMatch: /chat\.spec\.ts$/,
+      dependencies: ['chromium'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
   webServer: [
     {
       command: `node ../../packages/deckbuilder/scripts/scripted-model/server.ts ${String(SCRIPTED_MODEL_PORT)}`,
