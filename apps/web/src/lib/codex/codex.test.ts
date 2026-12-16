@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { themeForKey } from '../theme';
 import { MAX_PARTICLES, opacity, spawn, step, type Random } from './embers';
-import { meterPercent, rankBand, sigilVar } from './game';
+import { meterPercent, rankBand } from './game';
 import { artStyleSheet, parseManifest } from './manifest';
 
 /** A deterministic stand-in for Math.random. */
@@ -16,16 +16,15 @@ function seeded(seed = 1): Random {
 
 describe('parseManifest', () => {
   it('reads an array, a files list or a map keyed by file name', () => {
-    const entry = { file: 'sigil-w.webp', bytes: 4000 };
-    expect(parseManifest([entry])).toEqual([entry]);
+    expect(parseManifest([{ file: 'sigil-w.webp', bytes: 4000 }])).toEqual([
+      { file: 'sigil-w.webp' },
+    ]);
     expect(parseManifest({ files: [{ path: 'apps/web/public/art/codex/sigil-w.webp' }] })).toEqual([
       { file: 'sigil-w.webp' },
     ]);
-    expect(parseManifest({ 'sigil-u.webp': { size: 10 } })).toEqual([
-      { file: 'sigil-u.webp', bytes: 10 },
-    ]);
+    expect(parseManifest({ 'sigil-u.webp': { size: 10 } })).toEqual([{ file: 'sigil-u.webp' }]);
     expect(parseManifest({ assets: { 'seal.webp': { alt: 'A wax seal' } } })).toEqual([
-      { file: 'seal.webp', alt: 'A wax seal' },
+      { file: 'seal.webp' },
     ]);
   });
 
@@ -80,7 +79,7 @@ describe('artStyleSheet', () => {
       ]),
     );
     expect(css).toContain(
-      ':root[data-theme=\'swamp\']{--frame-panel-src:url("/art/codex/frame-panel-swamp.webp");--frame-panel-slice:30 30 30 30;--frame-panel-border:var(--frame-panel-width);--frame-panel-ornament:none;}',
+      ':root[data-theme=\'swamp\']{--frame-panel-src:url("/art/codex/frame-panel-swamp.webp");--frame-panel-slice:30 30 30 30;--frame-panel-border:var(--frame-panel-width);--frame-panel-shadow:none;--frame-panel-studs:none;}',
     );
     expect(css).not.toContain("data-theme='forest'");
   });
@@ -106,12 +105,6 @@ describe('rankBand', () => {
     expect(rankBand(1500)).toBe('silver');
     expect(rankBand(1600)).toBe('gold');
     expect(rankBand(1800)).toBe('mythic');
-  });
-});
-
-describe('sigilVar', () => {
-  it('names the manifest variable of a colour', () => {
-    expect(sigilVar('U')).toBe('--art-sigil-u');
   });
 });
 

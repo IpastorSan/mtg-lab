@@ -1,16 +1,6 @@
-import type { ComponentProps, ElementType } from 'react';
+import type { ComponentProps } from 'react';
 
 import { cn } from '@/lib/utils';
-
-export type FrameWeight = 'hero' | 'panel' | 'hairline';
-
-type FrameProps<T extends ElementType> = {
-  /** Hero for the page's main panel and headers, panel for cards, hairline for dense lists. */
-  weight?: FrameWeight;
-  /** Fill with `--card` instead of `--background`, for a frame inside a frame. */
-  card?: boolean;
-  as?: T;
-} & Omit<ComponentProps<T>, 'as'>;
 
 /**
  * A framed panel: the land's painted nine-slice border around a calm, flat
@@ -20,21 +10,13 @@ type FrameProps<T extends ElementType> = {
  * a client tree and never asks for a file the manifest does not list.
  *
  * Ornament stops at the border: whatever is put inside sits on a solid panel
- * colour, which is what keeps every text pair at 4.5:1.
+ * colour, which is what keeps every text pair at 4.5:1. `hero` is for the
+ * page's main panel and headers, `panel` for cards, `hairline` for dense lists.
  */
-export function Frame<T extends ElementType = 'div'>({
+export function Frame({
   weight = 'panel',
-  card = false,
-  as,
   className,
   ...props
-}: FrameProps<T>) {
-  const Component: ElementType = as ?? 'div';
-  return (
-    <Component
-      data-frame={weight}
-      className={cn('frame', `frame-${weight}`, card && 'frame-card', className)}
-      {...props}
-    />
-  );
+}: ComponentProps<'div'> & { weight?: 'hero' | 'panel' | 'hairline' }) {
+  return <div className={cn('frame', `frame-${weight}`, className)} {...props} />;
 }

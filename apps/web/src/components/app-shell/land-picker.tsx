@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { Gem } from '@/components/codex/gem';
 import {
@@ -25,18 +25,12 @@ import {
  * — there is nothing to submit.
  *
  * The theme is resolved before the first paint by the script in `<head>`
- * (`THEME_BOOTSTRAP`), so a returning visitor never sees the wrong land; this
- * component only keeps `<html data-theme>` in step afterwards.
+ * (`THEME_BOOTSTRAP`), so a returning visitor never sees the wrong land, and
+ * `setTheme` writes every later choice onto `<html data-theme>` itself.
  */
 export function LandPicker() {
   const theme = useSyncExternalStore(subscribeToTheme, getTheme, getServerTheme);
   const current = THEMES.find((option) => option.value === theme) ?? THEMES[0];
-
-  // The attribute is the external system this component keeps in step; the
-  // server wrote `plains` into it and the bootstrap script may have replaced it.
-  useEffect(() => {
-    document.documentElement.dataset['theme'] = theme;
-  }, [theme]);
 
   function onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
     const next = themeForKey(theme, event.key);

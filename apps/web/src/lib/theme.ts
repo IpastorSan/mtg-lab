@@ -106,8 +106,14 @@ export function getServerTheme(): Theme {
   return DEFAULT_THEME;
 }
 
+/**
+ * Choose a land: write it onto `<html data-theme>` (which is what the
+ * stylesheet reads), remember it, and tell the subscribers — by the time a
+ * listener runs, the new palette is already the computed one.
+ */
 export function setTheme(theme: Theme): void {
   current = theme;
+  document.documentElement.dataset['theme'] = theme;
   try {
     window.localStorage.setItem(STORAGE_KEY, theme);
   } catch {

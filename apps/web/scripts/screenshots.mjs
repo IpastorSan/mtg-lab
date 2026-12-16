@@ -19,7 +19,8 @@ import { URL } from 'node:url';
 
 import { chromium } from '@playwright/test';
 
-const LANDS = ['plains', 'island', 'swamp', 'mountain', 'forest'];
+import { STORAGE_KEY, THEMES } from '../src/lib/theme.ts';
+
 const OUT = join(import.meta.dirname, '../../../docs/design/screenshots/v2');
 
 const [base = 'http://localhost:3000', ...given] = argv.slice(2);
@@ -28,15 +29,18 @@ const routes = given.length > 0 ? given : ['/catalogue', '/benchmarks'];
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 try {
-  for (const land of LANDS) {
+  for (const { value: land } of THEMES) {
     const page = await browser.newPage({
       viewport: { width: 1440, height: 900 },
       reducedMotion: 'reduce',
     });
     // These two run in the page, where `globalThis` is the window.
-    await page.addInitScript((value) => {
-      globalThis.localStorage.setItem('mtg-lab.theme', value);
-    }, land);
+    await page.addInitScript(
+      ([key, value]) => {
+        globalThis.localStorage.setItem(key, value);
+      },
+      [STORAGE_KEY, land],
+    );
     for (const route of routes) {
       await page.goto(new URL(route, base).href, { waitUntil: 'networkidle' });
       await page.evaluate(() => globalThis.document.fonts.ready);

@@ -61,8 +61,8 @@
    * corner studs when the land's frame art is absent.
    *
    * The weight picks which set of variables it reads; the manifest sets
-   * `--frame-<weight>-src|slice|border` and `-ornament: none` per land, which
-   * swaps the hairline and studs for the painting. The centre is never filled
+   * `--frame-<weight>-src|slice|border` per land, and `-shadow: none` and
+   * `-studs: none` to retire the fallback's rings and corner studs. The centre is never filled
    * from the art (`border-image-slice` without `fill`): the interior is the
    * theme's flat panel colour, which is what the contrast table measures.
    * ------------------------------------------------------------------------- */
@@ -71,7 +71,8 @@
     --f-slice: var(--frame-panel-slice, 0);
     --f-border: var(--frame-panel-border, 1px);
     --f-width: var(--frame-panel-width);
-    --f-ornament: var(--frame-panel-ornament);
+    --f-art-shadow: var(--frame-panel-shadow);
+    --f-studs: var(--frame-panel-studs);
     --f-shadow:
       0 0 0 1px var(--metal-shadow),
       inset 0 0 0 1px color-mix(in oklab, var(--metal-highlight) 28%, transparent),
@@ -88,7 +89,7 @@
     border-image-width: var(--f-width);
     border-image-repeat: round;
     border-radius: var(--radius);
-    box-shadow: var(--f-ornament, var(--f-shadow));
+    box-shadow: var(--f-art-shadow, var(--f-shadow));
   }
 
   .frame-hero {
@@ -96,7 +97,8 @@
     --f-slice: var(--frame-hero-slice, 0);
     --f-border: var(--frame-hero-border, 2px);
     --f-width: var(--frame-hero-width);
-    --f-ornament: var(--frame-hero-ornament);
+    --f-art-shadow: var(--frame-hero-shadow);
+    --f-studs: var(--frame-hero-studs);
     /* An engraved double rule: the metal edge, a gap of panel, a darker line. */
     --f-shadow:
       0 0 0 1px var(--metal-shadow), 0 0 18px color-mix(in oklab, var(--glow), transparent 70%),
@@ -119,11 +121,11 @@
   }
 
   /* Corner studs: four small set stones in the frame's metal, the fallback's
-     ornament. `display` reads the same variable the art turns off. */
+     ornament, which frame art turns off through `--frame-<weight>-studs`. */
   .frame-hero::before,
   .frame-panel::before {
     content: '';
-    display: var(--f-ornament, block);
+    display: var(--f-studs, block);
     position: absolute;
     inset: -7px;
     pointer-events: none;

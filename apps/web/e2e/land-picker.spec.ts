@@ -21,10 +21,22 @@ function remember(page: Page, theme: string) {
   );
 }
 
+/**
+ * Wait until React has hydrated, so a click lands on a handler rather than on
+ * server HTML. The ember canvas is the tell: its effect sizes it to the window
+ * on mount (reduced motion or not), and until then it is a default 300 px wide.
+ */
+function hydrated(page: Page) {
+  return page.waitForFunction(
+    () => document.querySelector<HTMLCanvasElement>('canvas.embers')?.width !== 300,
+  );
+}
+
 const themeOf = (page: Page) => page.evaluate(() => document.documentElement.dataset['theme']);
 
 test('switches the land and names it in the pill', async ({ page }) => {
   await page.goto('/catalogue');
+  await hydrated(page);
   const picker = page.getByRole('group', { name: 'Land' });
   await expect(picker.getByRole('button', { name: 'Plains' })).toHaveAttribute(
     'aria-pressed',
@@ -49,6 +61,7 @@ test('switches the land and names it in the pill', async ({ page }) => {
 
 test('remembers the land across a reload', async ({ page }) => {
   await page.goto('/benchmarks');
+  await hydrated(page);
   await page.getByRole('button', { name: 'Forest' }).click();
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe('forest');
 
@@ -78,6 +91,7 @@ test('paints the remembered land before any script but the head one runs', async
 test('works from the keyboard: one tab stop, arrows, Home and End', async ({ page }) => {
   await remember(page, 'island');
   await page.goto('/catalogue');
+  await hydrated(page);
   const picker = page.getByTestId('land-picker');
   const island = picker.getByRole('button', { name: 'Island' });
 
@@ -119,15 +133,10 @@ test('the ember canvas stays off under reduced motion', async ({ browser }) => {
 // turn, so the budget adds two workers' load to the suite rather than ten.
 for (const path of ['/catalogue', '/benchmarks']) {
   test(`${path} stays under 400 KB of art in every land`, async ({ page }) => {
-    await page.goto(path);
     for (const { value: theme } of THEMES) {
-      await page.evaluate(
-        ([key, value]) => {
-          window.localStorage.setItem(key ?? '', value ?? '');
-        },
-        [STORAGE_KEY, theme],
-      );
-      await page.reload();
+      // Init scripts run in the order they were added, so the latest land wins.
+      await remember(page, theme);
+      await page.goto(path);
       expect(await themeOf(page)).toBe(theme);
       await page.waitForLoadState('networkidle');
       const bytes = await page.evaluate(() =>

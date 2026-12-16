@@ -16,8 +16,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { argv, exit, stdout } from 'node:process';
 
+import { THEMES as LANDS } from '../src/lib/theme.ts';
+
 const SOURCE = join(import.meta.dirname, '../../../docs/design/tokens.css');
-const THEMES = ['plains', 'island', 'swamp', 'mountain', 'forest'];
+const THEMES = LANDS.map((land) => land.value);
 
 /** Pairs as [foreground, background]; each one is a text colour on its ground. */
 const PAIRS = [
@@ -75,7 +77,7 @@ function ratio(a, b) {
 const root = block(':root {');
 const palettes = THEMES.map((theme) => ({
   ...root,
-  ...block(theme === 'plains' ? ":root[data-theme='plains'] {" : `:root[data-theme='${theme}'] {`),
+  ...block(`:root[data-theme='${theme}'] {`),
 }));
 
 let lowest = Infinity;

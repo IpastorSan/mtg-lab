@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 import { opacity, step, type Particle } from '@/lib/codex/embers';
+import { subscribeToTheme } from '@/lib/theme';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -43,8 +44,8 @@ function sprite(rgb: string): HTMLCanvasElement {
  * - it never starts under `prefers-reduced-motion`, and stops the moment the
  *   preference turns on (CSS cannot reach a script's loop, so it listens);
  * - it pauses while the tab is hidden, rather than burning frames nobody sees;
- * - it re-reads the colour when `<html data-theme>` changes, so a land switch
- *   retints it with no re-render and no style read per frame.
+ * - it re-reads the colour when the land changes (`subscribeToTheme`), so a
+ *   switch retints it with no re-render and no style read per frame.
  */
 export function Embers() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -62,7 +63,6 @@ export function Embers() {
     const readColor = () => {
       mote = sprite(getComputedStyle(document.documentElement).getPropertyValue('--ember').trim());
     };
-    const themeWatch = new MutationObserver(readColor);
 
     function resize() {
       if (!canvas) return;
@@ -112,13 +112,13 @@ export function Embers() {
     resize();
     readColor();
     start();
-    themeWatch.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    const unsubscribe = subscribeToTheme(readColor);
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', update);
     motion.addEventListener('change', update);
     return () => {
       stop();
-      themeWatch.disconnect();
+      unsubscribe();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', update);
       motion.removeEventListener('change', update);

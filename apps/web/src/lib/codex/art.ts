@@ -17,6 +17,10 @@ import { artStyleSheet, parseManifest } from './manifest';
  */
 export function codexArtStyle(): string {
   const file = join(process.cwd(), 'public', 'art', 'codex', 'manifest.json');
-  const entries = readCached(file, 'codex-manifest', parseManifest);
-  return Array.isArray(entries) ? artStyleSheet(entries) : '';
+  // The finished stylesheet is what is cached, so a request costs one stat.
+  const style = readCached(file, 'codex-art-style', (value) => ({
+    css: artStyleSheet(parseManifest(value)),
+  }));
+  // A string is the reason the file did not parse; null, that there is none.
+  return typeof style === 'object' && style !== null ? style.css : '';
 }

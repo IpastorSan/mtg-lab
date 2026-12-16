@@ -22,21 +22,20 @@
  * lower-case file names and finite numbers get through.
  */
 
+import { THEMES } from '../theme';
+
 /** One image the manifest lists. */
 export type ArtEntry = {
   /** The file name inside `art/codex/`, e.g. `sigil-w.webp`. */
   file: string;
-  /** Bytes on disk, when the manifest says. */
-  bytes?: number;
   /** Nine-slice insets in image pixels, top right bottom left — frames only. */
   slice?: readonly [number, number, number, number];
-  alt?: string;
 };
 
-export const ART_BASE = '/art/codex/';
+const ART_BASE = '/art/codex/';
 
 const FILE_NAME = /^[a-z0-9][a-z0-9-]*\.(webp|avif|png|jpg|svg)$/;
-const FRAME = /^frame-(hero|panel)-(plains|island|swamp|mountain|forest)$/;
+const FRAME = new RegExp(`^frame-(hero|panel)-(${THEMES.map((theme) => theme.value).join('|')})$`);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -46,23 +45,25 @@ function finite(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
+/** Four sides, or nothing if any is missing. */
+function four(sides: (number | undefined)[]): ArtEntry['slice'] {
+  const [t, r, b, l] = sides;
+  return t === undefined || r === undefined || b === undefined || l === undefined
+    ? undefined
+    : [t, r, b, l];
+}
+
 function sliceOf(value: unknown): ArtEntry['slice'] {
   const one = finite(value);
   if (one !== undefined) return [one, one, one, one];
   if (Array.isArray(value)) {
     const sides = value.map(finite);
     if (sides.some((side) => side === undefined)) return undefined;
-    const [t, r = t, b = t, l = r] = sides as number[];
-    return t === undefined || r === undefined || b === undefined || l === undefined
-      ? undefined
-      : [t, r, b, l];
+    const [t, r = t, b = t, l = r] = sides;
+    return four([t, r, b, l]);
   }
   if (isRecord(value)) {
-    const sides = [value['top'], value['right'], value['bottom'], value['left']].map(finite);
-    const [t, r, b, l] = sides;
-    return t === undefined || r === undefined || b === undefined || l === undefined
-      ? undefined
-      : [t, r, b, l];
+    return four([value['top'], value['right'], value['bottom'], value['left']].map(finite));
   }
   return undefined;
 }
@@ -77,13 +78,10 @@ function entryOf(raw: unknown, key?: string): ArtEntry | undefined {
   if (!FILE_NAME.test(file)) return undefined;
 
   const entry: ArtEntry = { file };
-  const bytes = finite(fields['bytes'] ?? fields['size']);
-  if (bytes !== undefined) entry.bytes = bytes;
   const slice = sliceOf(
     fields['slice'] ?? fields['slices'] ?? fields['sliceWidths'] ?? fields['nineSlice'],
   );
   if (slice !== undefined) entry.slice = slice;
-  if (typeof fields['alt'] === 'string') entry.alt = fields['alt'];
   return entry;
 }
 
@@ -141,7 +139,8 @@ export function artStyleSheet(entries: readonly ArtEntry[]): string {
         `--frame-${weight}-src:${value};`,
         `--frame-${weight}-slice:${slice.join(' ')};`,
         `--frame-${weight}-border:var(--frame-${weight}-width);`,
-        `--frame-${weight}-ornament:none;`,
+        `--frame-${weight}-shadow:none;`,
+        `--frame-${weight}-studs:none;`,
       );
       frames.set(land, rules);
     }
