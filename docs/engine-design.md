@@ -208,5 +208,103 @@ stack_empty|winner|can_attack|legal_targets]`. The runner builds state directly,
 with a scripted agent that answers exactly the steps and fails on any unexpected request. Used by
 the rules corpus, per-card tests, and golden replays.
 
+### Policy pilot (`arena::policy`, MTG-48)
+
+A pilot that is a trained network, answering inside the native arena at engine speed. The
+pipeline is four pieces: `features` (a view and a question as numbers), `mtg-engine record` (a
+teacher's answers as records), `training/` (PyTorch, the only Python in the repo) and `net` +
+`PolicyPilot` (the weights, run with a hand-rolled multiply — no ML crate).
+
+```bash
+mise exec -- cargo build --release --bin mtg-engine
+./target/release/mtg-engine record --cards data/cards/compiled --pilot greedy \
+  --opponent-pilot greedy --games 3000 --seed greedy-v1 --out data/policies/datasets/greedy-v1
+uv run --project training train --data data/policies/datasets/greedy-v1 \
+  --out data/policies/greedy-v1.json
+uv run --project training evaluate --policy data/policies/greedy-v1.json \
+  --pilot policy --opponent random --games 50
+./target/release/mtg-engine fuzz --seeds 200 --pilot policy --policy data/policies/greedy-v1.json
+```
+
+**Questions.** A request is split into the questions the network answers, each a pick of one row
+out of the legal options, so the pilot is legal by construction:
+
+| Request | Questions | Rows |
+|---|---|---|
+| `priority` | one | every option, `pass` among them (activations stop after 3 in one step) |
+| `mulligan` | one | `keep`, `mulligan` |
+| `declareAttackers` | one per candidate that need not attack | hold, attack |
+| `declareBlockers` | one per attacker, in request order, over the blockers still free | no block, then each free blocker; menace takes the next best by score |
+| `chooseTargets` | one | every legal target; the best `max(min, 1)` are taken |
+
+Everything else (`payMana`, damage assignment, `{X}`, modes, costs, card choices, arranging,
+yes/no, trigger order) is answered as `GreedyPilot` answers it. A question with one row is
+never recorded and never asks the network.
+
+**Features** (`FEATURE_VERSION` 1). A card is 38 numbers: mana value; colours W U B R G;
+colourless; creature, land, instant, sorcery, artifact, enchantment, planeswalker, battle; printed
+power, printed toughness, damage; tapped, summoning sick, token; attacking, blocking; flying,
+reach, trample, deathtouch, lifelink, first/double strike, vigilance, haste, menace,
+hexproof/ward, indestructible, defender, flash; has a non-mana activated ability, has a
+triggered ability. Mana value, colours, keywords and abilities come from the card index by name
+(`CardTable`), because a `CardView` carries none of them; counters and continuous effects are
+invisible, as they are to greedy, because the view is printed characteristics only.
+
+The **state vector** (311) is the same for every question off one view:
+
+| Offset | Size | What |
+|---|---|---|
+| 0 | 11 | me: life, poison, library, hand, graveyard, mulligans, lands, untapped lands, creatures, their power, their toughness |
+| 11 | 11 | the opponent, the same |
+| 22 | 18 | turn number, my turn?, on the play?, step one-hot (13), land drops left, stack size |
+| 40 | 7 × 38 | summed card features of my hand, my battlefield, their battlefield, my graveyard, their graveyard, the stack, exile |
+| 306 | 5 | question kind one-hot: priority, mulligan, attack, block, target |
+
+An **option row** (98) is: the option kind one-hot (13: pass, land, cast, cast-manually,
+activate, keep, mulligan, hold, attack, no-block, block, target-player, target-card), the
+subject card's 38 features (the card played, cast, activated, attacking, blocking or targeted;
+zeros for none), a context card's 38 (the attacker a blocker would block, the spell a target is
+for), and 9 relations: subject is mine, is theirs, the option's mana value, needs targets, how
+many of their untapped creatures kill this attacker and live, how many untapped creatures they
+have, the blocker kills the attacker, the blocker survives it, the attack is lethal unblocked.
+`features.rs` pins both lengths in a test; a change to either bumps `FEATURE_VERSION`.
+
+**Records** (`record.rs`). `dataset.json` names the layout, dimensions, teacher, opponent, seed,
+`cardsHash` and counts; `records.bin` is the records end to end, little-endian: `u32` game index,
+`u8` question kind, `u8` seat, `i8` outcome for that seat (1, 0, −1), `u8` padding, `u16` option
+count `n`, `u16` the teacher's option, then 311 `f32` of state and `n × 98` `f32` of rows. Every
+ordered pair of the decks is played in turn on per-game seeds, so the file is the same bytes
+whatever the thread count. Datasets live under `data/policies/datasets/` and are gitignored (a
+3,000-game greedy dataset is 251,139 records, 593 MB).
+
+**Network and weights.** A state tower `311 → 128 → 64` (Linear + ReLU each) whose output is
+concatenated to each row, and an option tower `64 + 98 → 96 → 48 → 1` (ReLU between, the last
+linear); 68,545 parameters. Training is cross-entropy over each record's rows against the
+teacher's pick; agreement is measured on games held out whole (every tenth game index). The
+weights are one JSON object:
+
+```json
+{ "format": "mtg-lab-policy", "featureVersion": 1, "stateDim": 311, "optionDim": 98,
+  "stateMean": [311], "stateStd": [311], "optionMean": [98], "optionStd": [98],
+  "stateLayers": [{ "weight": [[out][in]], "bias": [out] }, …],
+  "optionLayers": [{ "weight": [[out][in]], "bias": [out] }, …],
+  "training": { "record": "…", "command": "…", "cardsHash": "…", "heldOut": { … } } }
+```
+
+Inputs are normalised as `(x − mean) / std` before the first layer (a `std` of zero is written as
+one). `Network::from_json` refuses a file whose `format`, `featureVersion` or dimensions differ
+from the build, or whose layers do not chain, and ignores `training`, which is there for the
+reader. Rust multiplies the first option layer's state half once per question and only the row
+half per option.
+
+`data/policies/greedy-v1.json` (720 KB) is the first: greedy as the teacher, held-out agreement
+88.9% (97.7% counting a pick whose row is identical to the teacher's — two copies of a land in
+hand — which no feature can separate), 100% on attacks and mulligans, 98.1% on priority and 95.7%
+on blocks by that measure, 70% on targets (greedy breaks ties between opposing cards by object
+id). Over the ten Standard starters, 50 games per ordered pair, it wins 70.7% against random
+(greedy: 70.5%) and 49.4% against greedy. It costs about 1 ms per game over greedy's 11.8 ms on
+one thread; with 16 threads the starters run at ~650 games/s against greedy's ~730, both bound
+by the engine's own `advance`.
+
 ---
 

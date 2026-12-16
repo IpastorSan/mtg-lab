@@ -30,6 +30,7 @@ before bumping it.
 | `engine/crates/carddsl`  | serde types of the card DSL, its JSON Schema, strict validation               |
 | `engine/crates/engine`   | the rules engine: state, `advance`, events, layers, combat, SBAs              |
 | `engine/crates/arena`    | native match runner: scripted pilots, rayon, fuzzing, replay                  |
+| `training/`              | the policy pilot's imitation training (Python, uv, PyTorch)                   |
 | `engine/crates/bridge`   | the `mtg-engine` binary: JSON-RPC over stdio + CLI subcommands                |
 | `packages/engine-client` | typed client for the bridge; types generated from the exported schema         |
 | `packages/cards`         | card pipeline (MTGA DB + Scryfall → `data/cards.sqlite`) and the DSL compiler |
@@ -221,6 +222,24 @@ request. It never activates an ability — a free one would be taken for ever by
 acts — and it never touches the generator, so the same request always gets the same answer. That is
 what makes the output independent of `--threads`: the per-game seed comes from the game's index
 rather than being drawn, so `--threads 1` writes the same bytes as sixteen do, `seconds` aside.
+
+`--pilot policy --policy data/policies/<weights>.json` flies the trained network of
+`arena/src/policy/` instead, in `run-match`, `fuzz` (where `--pilot` defaults to `random`) and
+`record`; `--temperature` above zero samples instead of taking the best score. `record` is how a
+policy learns: it plays a teacher (greedy by default) over every ordered pair of the starters and
+writes each question it answered to `dataset.json` + `records.bin` under
+`data/policies/datasets/` (gitignored). `training/` is the one Python project, run with uv:
+
+```bash
+./target/release/mtg-engine record --cards data/cards/compiled --games 3000 --seed greedy-v1 \
+  --out data/policies/datasets/greedy-v1
+uv run --project training train --data data/policies/datasets/greedy-v1 --out data/policies/greedy-v1.json
+uv run --project training evaluate --policy data/policies/greedy-v1.json --pilot policy --opponent greedy
+```
+
+Each weights file carries the commands that made it (`training.record`, `training.command`);
+`docs/engine-design.md` § Policy pilot has the feature layout and both formats. `run-match
+--summary-only` skips the per-game files, which is what `evaluate` uses.
 
 `--deck-b starters` means the ten Standard-tier decks of `data/decks/starters/README.md`, read out
 of that table exactly as `@mtg-lab/cards/starters` reads it, one match each in its own directory.

@@ -238,6 +238,20 @@ cost. Recovery: a failed or 30 s call → `autoPass`, logged and counted; three 
 First smoke (20 games, Cat Attack vs the ten Standard starters, partial decks): ~29 calls and
 $0.0013 per game, 248 ms mean latency per call, zero fallbacks, zero illegal decisions.
 
+`PolicyPilot` (MTG-48, Rust, `engine/crates/arena/src/policy/`): the flywheel's native pilot, a
+68k-parameter network that scores one feature row per legal option, so it is legal by
+construction and needs no model call. It answers priority, mulligan, each attacker, each
+attacker's blocks and targets, and leaves the arithmetic requests to greedy's answers.
+`mtg-engine record` writes a teacher's answers as (question, option) records, `training/` (uv,
+PyTorch) fits it by imitation and exports plain JSON weights, and `--pilot policy --policy
+<weights>` flies it in `run-match`, `fuzz` and `record`. The teacher is greedy, not Clef: greedy
+beats Clef 77%, so imitating Clef would start the flywheel below the free opponent. First weights
+`data/policies/greedy-v1.json`: 88.9% held-out agreement with greedy (97.7% up to options no
+feature tells apart), 70.7% against random and 49.4% against greedy over the ten Standard
+starters. Clef's game logs are not converted into records yet, and the policy is not reachable
+from the TS arena (the bridge has no method that runs a native pilot), so there is no policy vs
+Clef number. Feature layout, record and weight formats: `docs/engine-design.md` § Policy pilot.
+
 Blunder annotator (`packages/pilots/analysis`): one decision per call, outcome withheld, board from
 two turn cycles back + action log, JSON `null | {severity: questionable|minor|moderate|major,
 description, action_taken, better_line}`. Label source for Phase 5.
@@ -249,7 +263,7 @@ process per worker, per-game seed `hash(seed,i)`, seats alternate, LLM concurren
 semaphore. Output `game-<i>.json` `{seed, decks, agents, result{winner, reason, turns, finalLife},
 decisions (replayable), events, pilotLog[{render, response, model, tokens, costUsd, latencyMs}]}`,
 `summary.json`, `support-report.json` (unsupported cards → refused unless `--allow-partial`). Rust
-`mtg-engine run-match --pilot random|greedy` does the same for non-LLM pilots at thousands of games;
+`mtg-engine run-match --pilot random|greedy|policy` does the same for non-LLM pilots at thousands of games;
 both write the same JSON so the viewer and analysis are shared. Formats stay compatible with
 mage-bench's deck JSON and export shape.
 
