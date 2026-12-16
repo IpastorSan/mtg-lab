@@ -248,7 +248,9 @@ PyTorch) fits it by imitation and exports plain JSON weights, and `--pilot polic
 beats Clef 77%, so imitating Clef would start the flywheel below the free opponent. First weights
 `data/policies/greedy-v1.json`: 89.0% held-out agreement with greedy (97.7% up to options no
 feature tells apart), 70.5% against random and 49.6% against greedy over the ten Standard
-starters. Clef's game logs are not converted into records yet, and the policy is not reachable
+starters. Self-play (MTG-49, `mtg-engine selfplay` + PPO in `training/`) took it to
+`data/policies/selfplay-v1.json`: 66.5% against greedy and 65.8% against `greedy-v1` on held-out
+seeds after 46 generations (73 minutes), the strongest pilot that needs no model call. Clef's game logs are not converted into records yet, and the policy is not reachable
 from the TS arena (the bridge has no method that runs a native pilot), so there is no policy vs
 Clef number. Feature layout, record and weight formats: `docs/engine-design.md` § Policy pilot.
 

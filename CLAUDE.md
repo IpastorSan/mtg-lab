@@ -30,7 +30,7 @@ before bumping it.
 | `engine/crates/carddsl`  | serde types of the card DSL, its JSON Schema, strict validation               |
 | `engine/crates/engine`   | the rules engine: state, `advance`, events, layers, combat, SBAs              |
 | `engine/crates/arena`    | native match runner: scripted pilots, rayon, fuzzing, replay                  |
-| `training/`              | the policy pilot's imitation training (Python, uv, PyTorch)                   |
+| `training/`              | the policy pilot's imitation and self-play training (Python, uv, PyTorch)     |
 | `engine/crates/bridge`   | the `mtg-engine` binary: JSON-RPC over stdio + CLI subcommands                |
 | `packages/engine-client` | typed client for the bridge; types generated from the exported schema         |
 | `packages/cards`         | card pipeline (MTGA DB + Scryfall → `data/cards.sqlite`) and the DSL compiler |
@@ -240,7 +240,20 @@ uv run --project training evaluate --policy data/policies/greedy-v1.json --pilot
 
 Each weights file carries the commands that made it (`training.record`, `training.command`);
 `docs/engine-design.md` § Policy pilot has the feature layout and both formats. `run-match
---summary-only` skips the per-game files, which is what `evaluate` uses.
+--summary-only` skips the per-game files, which is what `evaluate` uses; `--opponent-policy`
+(on `run-match` and `record`) gives the seat across its own weights.
+
+`selfplay` is `record` with a sampling policy as the teacher (`--temperature 1` by default),
+against itself, `--opponent-pilot greedy` or an older checkpoint (`--opponent-policy`); every
+record carries its seat's outcome and final life margin. `uv run --project training selfplay`
+drives the generations — record, PPO, held-out evaluation against greedy and `--init` — writes
+checkpoints to `data/policies/selfplay/` (gitignored) and the curve to `--bench`, and promotes
+the best generation to `data/policies/selfplay-v1.json` with its recipe inside:
+
+```bash
+uv run --project training selfplay --init data/policies/greedy-v1.json --hours 1.5 \
+  --bench data/benchmarks/2026-12-16-selfplay
+```
 
 `--deck-b starters` means the ten Standard-tier decks of `data/decks/starters/README.md`, read out
 of that table exactly as `@mtg-lab/cards/starters` reads it, one match each in its own directory.

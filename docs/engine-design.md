@@ -332,7 +332,8 @@ have, the blocker kills the attacker, the blocker survives it, the attack is let
 **Records** (`record.rs`). `dataset.json` names the layout, dimensions, the question
 kinds in `kind`-byte order, teacher, opponent (`null` when the teacher played itself and both
 seats were recorded; otherwise only the teacher's seat is), seed, `cardsHash` and counts; `records.bin` is the records end to end, little-endian: `u32` game index,
-`u8` question kind, `u8` seat, `i8` outcome for that seat (1, 0, −1), `u8` padding, `u16` option
+`u8` question kind, `u8` seat, `i8` outcome for that seat (1, 0, −1), `i8` its final life minus
+the other seat's, clamped to ±127 (padding, zero, before MTG-49), `u16` option
 count `n`, `u16` the teacher's option, then 311 `f32` of state and `n × 98` `f32` of rows. Every
 ordered pair of the decks is played in turn on per-game seeds, so the file is the same bytes
 whatever the thread count. Datasets live under `data/policies/datasets/` and are gitignored (a
@@ -368,6 +369,30 @@ id). Over the ten Standard starters, 50 games per ordered pair, it wins 70.5% ag
 (greedy: 70.5%) and 49.6% against greedy. It costs about 1 ms per game over greedy's 11.8 ms on
 one thread; with 16 threads the starters run at ~670 games/s against greedy's ~730, both bound
 by the engine's own `advance`.
+
+**Self-play** (MTG-49). `mtg-engine selfplay` is `record` with the policy as the teacher,
+sampling at `--temperature` (1 by default), against itself (both seats recorded), greedy or an
+older checkpoint (`--opponent-policy`, only the learner's seat recorded); it records ~250 games/s.
+`training/src/mtg_policy/selfplay.py` runs generations of record → PPO → held-out evaluation:
+each generation is 4,000 mirror games, 3,000 against greedy and 3,000 against a league opponent
+drawn from `greedy-v1` and every earlier generation. The return is the outcome (±1, a draw 0)
+plus 0.1 × the life margin over 20, clamped; advantages are GAE(λ = 0.95, γ = 1) along each
+seat's decisions, against a value network that exists only in Python (state plus which slot the
+game was in). The loss is the clipped PPO objective at the sampling temperature, plus
+0.02 × KL(generation that played ‖ new) and a 0.003 entropy bonus; Adam at 3e-4, four epochs of
+4,096-record batches. Imitation leaves the scores so far apart that sampling never leaves the
+argmax — attacks and mulligans have no entropy even at temperature 3 — so the init's last
+layer is divided by 5 first (`--soften 5`), which keeps every argmax; without it, two runs
+(temperature 1 and 1.5) stayed within a point of greedy for five generations. Each generation
+plays greedy and `greedy-v1` at argmax on the seed `heldout-eval`, 20 games per ordered pair of
+the ten starters, and the best by the lower of the two is played again on `heldout-final`, 40
+games per pair; training seeds are `selfplay-g<n>-<slot>`, so no evaluated game was trained on.
+`data/policies/selfplay-v1.json` (712 KB) is generation 46 of that recipe, 460,000 training games
+in 73 minutes, with the recipe and both evaluations in `training`; on `heldout-final` it wins
+66.5% against greedy, 65.8% against `greedy-v1` (4,000 games each, draws in the denominator) and
+87.8% against random. It is the first pilot that activates abilities (Krenko, Mob Boss, every
+turn), so a game can end with a thousand tokens and take a minute and a half on one thread.
+`data/benchmarks/2026-12-16-selfplay/` has the curve.
 
 ---
 
