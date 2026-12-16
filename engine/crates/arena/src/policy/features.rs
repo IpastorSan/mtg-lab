@@ -168,11 +168,19 @@ fn keyword_slot(keyword: &Keyword) -> Option<usize> {
         Keyword::Vigilance => 6,
         Keyword::Haste => 7,
         Keyword::Menace => 8,
-        Keyword::Hexproof | Keyword::Ward(_) => 9,
+        Keyword::Hexproof | Keyword::HexproofFrom(_) | Keyword::Ward(_) => 9,
         Keyword::Indestructible => 10,
         Keyword::Defender => 11,
         Keyword::Flash => 12,
-        Keyword::Enchant(_) | Keyword::Equip(_) | Keyword::Kicker(_) => return None,
+        // Cast-time and spell keywords say nothing about a creature on the
+        // table, and a new slot would change the weights' shape (MTG-49 can
+        // add them with the next FEATURE_VERSION).
+        Keyword::Enchant(_)
+        | Keyword::Equip(_)
+        | Keyword::Kicker(_)
+        | Keyword::Flashback(_)
+        | Keyword::Prowess
+        | Keyword::Affinity(_) => return None,
     })
 }
 
