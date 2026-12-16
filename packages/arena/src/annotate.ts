@@ -266,11 +266,8 @@ export async function annotateRun(options: AnnotateRunOptions): Promise<Annotati
   let candidates = 0;
   let stoppedBecause: string | null = null;
 
-  for (const file of files) {
-    if (stoppedBecause !== null) break;
-    const points = await options.points(readGameRecord(file), file);
-    candidates += points.length;
-    const chosen = spread(points, options.sample);
+  /** One game's reviews, written beside it once they are all in. */
+  const reviewGame = async (file: string, chosen: readonly DecisionPoint[]): Promise<void> => {
     const results = await Promise.all(
       chosen.map((point) =>
         limiter.run(async (): Promise<DecisionAnnotation | undefined> => {
@@ -294,7 +291,20 @@ export async function annotateRun(options: AnnotateRunOptions): Promise<Annotati
       annotations,
     });
     options.onGame?.(file, annotations, spent);
+  };
+
+  // The bridge replays one game at a time and the reviewer is the slow part, so
+  // the next game is replayed while this one's reviews are in the air; the
+  // limiter bounds the calls across all of them.
+  const games: Promise<void>[] = [];
+  for (const file of files) {
+    if (stoppedBecause !== null) break;
+    const points = await options.points(readGameRecord(file), file);
+    candidates += points.length;
+    games.push(reviewGame(file, spread(points, options.sample)));
   }
+  await Promise.all(games);
+  all.sort((a, b) => a.game.localeCompare(b.game) || a.decision - b.decision);
 
   const report: AnnotationReport = {
     model: options.model,
