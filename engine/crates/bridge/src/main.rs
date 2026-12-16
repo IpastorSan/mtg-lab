@@ -208,7 +208,7 @@ mod tests {
         let Command::RunMatch(args) = cli.command else { panic!("wrong subcommand") };
         assert_eq!(args.deck_b, "starters");
         assert_eq!(args.pilot, offline::PilotName::Greedy, "the default pilot is the greedy one");
-        assert_eq!(args.opponent_pilot, None, "an absent opponent pilot mirrors --pilot");
+        assert_eq!(args.opponent.opponent_pilot, None, "an absent opponent pilot mirrors --pilot");
     }
 
     #[test]
@@ -222,7 +222,7 @@ mod tests {
             .expect("record parses");
         let Command::Record(args) = cli.command else { panic!("wrong subcommand") };
         assert_eq!(args.pilot, offline::PilotName::Greedy);
-        assert_eq!(args.decks, offline::DeckSource::Starters);
+        assert_eq!(args.run.decks, offline::DeckSource::Starters);
         assert_eq!(args.policy.policy, None);
     }
 
@@ -257,9 +257,12 @@ mod tests {
         .expect("selfplay parses");
         let Command::Selfplay(args) = cli.command else { panic!("wrong subcommand") };
         assert!((args.temperature - 1.0).abs() < f32::EPSILON, "it samples by default");
-        assert_eq!(args.opponent_pilot, None, "the opponent's weights imply its pilot");
-        assert!(args.opponent_policy.is_some());
-        assert_eq!(args.decks, offline::DeckSource::Starters);
+        assert_eq!(
+            args.run.opponent.opponent_pilot, None,
+            "the opponent's weights imply its pilot"
+        );
+        assert!(args.run.opponent.opponent_policy.is_some());
+        assert_eq!(args.run.decks, offline::DeckSource::Starters);
     }
 
     #[test]

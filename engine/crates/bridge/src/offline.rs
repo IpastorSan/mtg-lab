@@ -95,7 +95,7 @@ pub struct FuzzArgs {
 /// Play `seeds` seeded games, checking every invariant, and report.
 pub fn fuzz(args: &FuzzArgs) -> ExitCode {
     let (cards, decks, [pilot]) =
-        match setup(&args.table, args.decks, [args.pilot], &args.policy, None) {
+        match setup(&args.table, args.decks, [(args.pilot, None)], &args.policy) {
             Ok(it) => it,
             Err(message) => return fail(&message),
         };
@@ -146,28 +146,55 @@ pub struct PolicyArgs {
     pub temperature: f32,
 }
 
-/// The arena's pilots for these names, loading each weights file at most once.
+/// Who sits across from the subject, as `run-match`, `record` and `selfplay`
+/// spell it: a pilot, and for a policy in that seat, its own weights.
+#[derive(Debug, Clone, clap::Args)]
+pub struct OpponentArgs {
+    /// Who sits across; the same pilot as `--pilot` when absent (and then, in
+    /// `record` and `selfplay`, both seats are recorded).
+    #[arg(long, value_enum)]
+    pub opponent_pilot: Option<PilotName>,
+    /// Other weights for the seat across: one checkpoint against another.
+    /// Implies `--opponent-pilot policy`; `--policy` is read when absent.
+    #[arg(long)]
+    pub opponent_policy: Option<PathBuf>,
+}
+
+impl OpponentArgs {
+    /// The seat across as a pilot and the weights it reads, given the subject's.
+    fn resolve<'a>(
+        &'a self,
+        subject: PilotName,
+        weights: Option<&'a Path>,
+    ) -> (PilotName, Option<&'a Path>) {
+        let implied = self.opponent_policy.as_ref().map(|_| PilotName::Policy);
+        let pilot = self.opponent_pilot.or(implied).unwrap_or(subject);
+        (pilot, self.opponent_policy.as_deref().or(weights))
+    }
+
+    /// Whether nobody was named across, so the subject plays itself.
+    const fn mirrored(&self) -> bool {
+        self.opponent_pilot.is_none() && self.opponent_policy.is_none()
+    }
+}
+
+/// The arena's pilots for these seats, loading each weights file at most once.
 ///
-/// One load shared by every seat and game that flies the same file: the `Arc`
-/// inside [`PilotKind::Policy`] is what each game's pilot clones. The first
-/// name is the subject's seat and reads `--policy`; the others read
-/// `opponent_weights` when it is given (a self-play league opponent is an
-/// older checkpoint) and `--policy` otherwise.
+/// Each seat is a pilot and, for a policy, the weights it flies. One load is
+/// shared by every seat and game that flies the same file: the `Arc` inside
+/// [`PilotKind::Policy`] is what each game's pilot clones.
 fn pilot_kinds<const N: usize>(
-    names: [PilotName; N],
-    args: &PolicyArgs,
-    opponent_weights: Option<&Path>,
+    seats: [(PilotName, Option<&Path>); N],
+    temperature: f32,
     cards: &CardIndex,
 ) -> Result<[PilotKind; N], String> {
     let mut loaded: Vec<(Option<&Path>, Arc<Policy>)> = Vec::new();
     let mut kinds = Vec::with_capacity(N);
-    for (seat, name) in names.into_iter().enumerate() {
+    for (name, path) in seats {
         kinds.push(match name {
             PilotName::Random => PilotKind::Random,
             PilotName::Greedy => PilotKind::Greedy,
             PilotName::Policy => {
-                let path =
-                    if seat == 0 { None } else { opponent_weights }.or(args.policy.as_deref());
                 let policy = if let Some((_, policy)) = loaded.iter().find(|(it, _)| *it == path) {
                     Arc::clone(policy)
                 } else {
@@ -175,12 +202,12 @@ fn pilot_kinds<const N: usize>(
                     loaded.push((path, Arc::clone(&policy)));
                     policy
                 };
-                PilotKind::Policy { policy, temperature: args.temperature }
+                PilotKind::Policy { policy, temperature }
             }
         });
     }
-    // Exactly `N` were pushed, one per name.
-    kinds.try_into().map_err(|_| "a pilot per name".to_owned())
+    // Exactly `N` were pushed, one per seat.
+    kinds.try_into().map_err(|_| "a pilot per seat".to_owned())
 }
 
 /// Read a weights file; `None` is a policy pilot nobody gave weights to.
@@ -199,13 +226,14 @@ fn load_policy(path: Option<&Path>, cards: &CardIndex) -> Result<Arc<Policy>, St
 fn setup<const N: usize>(
     table: &TableArgs,
     source: DeckSource,
-    names: [PilotName; N],
+    seats: [(PilotName, Option<&Path>); N],
     policy: &PolicyArgs,
-    opponent_weights: Option<&Path>,
 ) -> Result<(CardIndex, Vec<DeckConfig>, [PilotKind; N]), String> {
     let cards = load_cards(table.cards.as_deref()).map_err(|error| error.to_string())?;
     let decks = decks_for(source, &cards, &table.decks_dir)?;
-    let pilots = pilot_kinds(names, policy, opponent_weights, &cards)?;
+    // A seat with no weights of its own reads `--policy`.
+    let seats = seats.map(|(name, path)| (name, path.or(policy.policy.as_deref())));
+    let pilots = pilot_kinds(seats, policy.temperature, &cards)?;
     Ok((cards, decks, pilots))
 }
 
@@ -225,16 +253,12 @@ pub struct MatchArgs {
     /// Who flies `--deck-a`.
     #[arg(long, value_enum, default_value_t = PilotName::Greedy)]
     pub pilot: PilotName,
-    /// Who flies the opponent; the same as `--pilot` when absent.
-    #[arg(long, value_enum)]
-    pub opponent_pilot: Option<PilotName>,
+    /// Who flies the opponent, and with which weights.
+    #[command(flatten)]
+    pub opponent: OpponentArgs,
     /// The policy's weights, for either pilot flag naming `policy`.
     #[command(flatten)]
     pub policy: PolicyArgs,
-    /// Other weights for the opponent's seat, when it is a policy as well:
-    /// one checkpoint against another.
-    #[arg(long)]
-    pub opponent_policy: Option<PathBuf>,
     /// How many games to play against each opponent.
     #[arg(long, default_value_t = 20)]
     pub games: usize,
@@ -279,12 +303,12 @@ pub fn run_match(args: &MatchArgs) -> ExitCode {
     };
     let threads = args.table.threads();
 
-    let names = [args.pilot, args.opponent_pilot.unwrap_or(args.pilot)];
-    let [pilot, opponent_pilot] =
-        match pilot_kinds(names, &args.policy, args.opponent_policy.as_deref(), &cards) {
-            Ok(kinds) => kinds,
-            Err(message) => return fail(&message),
-        };
+    let weights = args.policy.policy.as_deref();
+    let seats = [(args.pilot, weights), args.opponent.resolve(args.pilot, weights)];
+    let [pilot, opponent_pilot] = match pilot_kinds(seats, args.policy.temperature, &cards) {
+        Ok(kinds) => kinds,
+        Err(message) => return fail(&message),
+    };
     println!(
         "{} ({}) as {} vs {} opponent(s) as {}",
         subject.loaded.deck.name,
@@ -402,33 +426,21 @@ fn print_match_table(summaries: &[MatchSummary], args: &MatchArgs, seconds: f64)
     }
 }
 
-/// Every dial `mtg-engine record` takes.
-#[derive(Debug, clap::Args)]
-pub struct RecordArgs {
+/// The dials `record` and `selfplay` share: which games, and where they go.
+#[derive(Debug, Clone, clap::Args)]
+pub struct RecordingArgs {
     /// Which decks to play; every ordered pair of them in turn.
     #[arg(long, value_enum, default_value_t = DeckSource::Starters)]
     pub decks: DeckSource,
     /// Cards, decklists, threads.
     #[command(flatten)]
     pub table: TableArgs,
-    /// The teacher: whose answers are written down.
-    #[arg(long, value_enum, default_value_t = PilotName::Greedy)]
-    pub pilot: PilotName,
-    /// Who sits across; the teacher again (both seats recorded) when absent.
-    #[arg(long, value_enum)]
-    pub opponent_pilot: Option<PilotName>,
-    /// The policy's weights, for either pilot flag naming `policy`.
+    /// Who sits across, and with which weights.
     #[command(flatten)]
-    pub policy: PolicyArgs,
-    /// Other weights for the seat across, when it is a policy as well.
-    #[arg(long)]
-    pub opponent_policy: Option<PathBuf>,
+    pub opponent: OpponentArgs,
     /// How many games to play.
     #[arg(long, default_value_t = 1000)]
     pub games: usize,
-    /// The run seed; every game seed follows from it.
-    #[arg(long, default_value = "record")]
-    pub seed: String,
     /// The turn a game is called a draw on.
     #[arg(long, default_value_t = arena::run::MATCH_TURN_LIMIT)]
     pub turn_limit: u32,
@@ -437,53 +449,66 @@ pub struct RecordArgs {
     pub out: PathBuf,
 }
 
+/// Every dial `mtg-engine record` takes.
+#[derive(Debug, clap::Args)]
+pub struct RecordArgs {
+    /// The teacher: whose answers are written down.
+    #[arg(long, value_enum, default_value_t = PilotName::Greedy)]
+    pub pilot: PilotName,
+    /// The policy's weights, for either pilot flag naming `policy`.
+    #[command(flatten)]
+    pub policy: PolicyArgs,
+    /// The run seed; every game seed follows from it.
+    #[arg(long, default_value = "record")]
+    pub seed: String,
+    /// Decks, cards, the seat across, how many games, where.
+    #[command(flatten)]
+    pub run: RecordingArgs,
+}
+
 /// Play teacher games and write every question it answered as a record.
 ///
 /// Partial decks are played as they are: a dataset is not a benchmark, and the
 /// stripped cards are named above the run like everywhere else.
 pub fn record(args: &RecordArgs) -> ExitCode {
-    let names = [args.pilot, args.opponent_pilot.unwrap_or(args.pilot)];
-    let (cards, decks, [teacher, across]) = match setup(
-        &args.table,
-        args.decks,
-        names,
-        &args.policy,
-        args.opponent_policy.as_deref(),
-    ) {
+    let run = &args.run;
+    let seats = [(args.pilot, None), run.opponent.resolve(args.pilot, None)];
+    let (cards, decks, [teacher, across]) = match setup(&run.table, run.decks, seats, &args.policy)
+    {
         Ok(it) => it,
         Err(message) => return fail(&message),
     };
-    let threads = args.table.threads();
+    let threads = run.table.threads();
     println!(
         "recording {} game(s) of {} against {} over {} deck(s) on {threads} thread(s)",
-        args.games,
+        run.games,
         teacher.name(),
         across.name(),
         decks.len()
     );
-    // No opponent flag is the teacher in both seats, both recorded.
-    let mirrored = args.opponent_pilot.is_none() && args.opponent_policy.is_none();
     let options = RecordOptions {
         decks: &decks,
         teacher: &teacher,
-        opponent: (!mirrored).then_some(&across),
-        games: args.games,
+        // Nobody named across is the teacher in both seats, both recorded.
+        opponent: (!run.opponent.mirrored()).then_some(&across),
+        games: run.games,
         seed: &args.seed,
         threads,
-        turn_limit: args.turn_limit,
-        out_dir: &args.out,
+        turn_limit: run.turn_limit,
+        out_dir: &run.out,
     };
     match arena::policy::record::record(&cards, &options) {
         Ok(summary) => {
             print_dataset(&summary);
-            println!("written to {}", args.out.display());
+            println!("written to {}", run.out.display());
             ExitCode::SUCCESS
         }
         Err(error) => fail(&error.to_string()),
     }
 }
 
-/// Every dial `mtg-engine selfplay` takes.
+/// Every dial `mtg-engine selfplay` takes: `record`'s, with the learner fixed
+/// as the teacher and sampling by default.
 #[derive(Debug, clap::Args)]
 pub struct SelfplayArgs {
     /// The learner's weights: the policy whose sampled answers are recorded.
@@ -492,32 +517,14 @@ pub struct SelfplayArgs {
     /// The softmax temperature both policy seats sample at.
     #[arg(long, default_value_t = 1.0)]
     pub temperature: f32,
-    /// Who sits across: the learner itself (both seats recorded) when absent.
-    #[arg(long, value_enum)]
-    pub opponent_pilot: Option<PilotName>,
-    /// A league opponent: older weights in the seat across (only the learner's
-    /// seat is recorded). Implies `--opponent-pilot policy`.
-    #[arg(long)]
-    pub opponent_policy: Option<PathBuf>,
-    /// Which decks to play; every ordered pair of them in turn.
-    #[arg(long, value_enum, default_value_t = DeckSource::Starters)]
-    pub decks: DeckSource,
-    /// Cards, decklists, threads.
-    #[command(flatten)]
-    pub table: TableArgs,
-    /// How many games to play.
-    #[arg(long, default_value_t = 1000)]
-    pub games: usize,
     /// The run seed; every game seed follows from it. Keep it apart from the
     /// seeds a policy is evaluated on.
     #[arg(long, default_value = "selfplay")]
     pub seed: String,
-    /// The turn a game is called a draw on.
-    #[arg(long, default_value_t = arena::run::MATCH_TURN_LIMIT)]
-    pub turn_limit: u32,
-    /// Where `dataset.json` and `records.bin` go.
-    #[arg(long)]
-    pub out: PathBuf,
+    /// Decks, cards, the seat across (a league opponent is
+    /// `--opponent-policy`), how many games, where.
+    #[command(flatten)]
+    pub run: RecordingArgs,
 }
 
 /// Play a policy, sampling, against itself or a league opponent, and record it.
@@ -526,19 +533,11 @@ pub struct SelfplayArgs {
 /// outcome and final life margin, which is the return a policy-gradient step
 /// needs, and the sampled option, which is the action it is paid for.
 pub fn selfplay(args: &SelfplayArgs) -> ExitCode {
-    let opponent_pilot =
-        args.opponent_pilot.or_else(|| args.opponent_policy.as_ref().map(|_| PilotName::Policy));
     record(&RecordArgs {
-        decks: args.decks,
-        table: args.table.clone(),
         pilot: PilotName::Policy,
-        opponent_pilot,
         policy: PolicyArgs { policy: Some(args.policy.clone()), temperature: args.temperature },
-        opponent_policy: args.opponent_policy.clone(),
-        games: args.games,
         seed: args.seed.clone(),
-        turn_limit: args.turn_limit,
-        out: args.out.clone(),
+        run: args.run.clone(),
     })
 }
 
@@ -769,4 +768,30 @@ fn default_threads() -> usize {
 #[must_use]
 pub fn default_decks_dir() -> PathBuf {
     PathBuf::from("data/decks/starters")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    use super::{OpponentArgs, PilotName};
+
+    #[test]
+    fn the_seat_across_mirrors_the_subject_unless_named_and_its_weights_imply_a_policy() {
+        let mine = Some(Path::new("mine.json"));
+        let nobody = OpponentArgs { opponent_pilot: None, opponent_policy: None };
+        assert_eq!(nobody.resolve(PilotName::Policy, mine), (PilotName::Policy, mine));
+        assert!(nobody.mirrored());
+
+        let greedy =
+            OpponentArgs { opponent_pilot: Some(PilotName::Greedy), opponent_policy: None };
+        assert_eq!(greedy.resolve(PilotName::Policy, mine).0, PilotName::Greedy);
+        assert!(!greedy.mirrored());
+
+        let league =
+            OpponentArgs { opponent_pilot: None, opponent_policy: Some(PathBuf::from("old.json")) };
+        let resolved = league.resolve(PilotName::Greedy, mine);
+        assert_eq!(resolved, (PilotName::Policy, Some(Path::new("old.json"))));
+        assert!(!league.mirrored());
+    }
 }

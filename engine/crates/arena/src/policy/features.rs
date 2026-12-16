@@ -38,7 +38,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use carddsl::ability::Ability;
-use carddsl::card::{CardType, Color};
+use carddsl::card::{CardDef, CardType, Color};
 use carddsl::keyword::Keyword;
 use engine::decision::{
     ActionKind, ActionOption, AttackerOption, BlockerOption, CARD, CHOOSE_MANUALLY, Choice,
@@ -153,6 +153,30 @@ struct CardFacts {
     triggered: bool,
 }
 
+impl CardFacts {
+    /// Read them off a definition.
+    fn of(card: &CardDef) -> Self {
+        let mut facts =
+            Self { mana_value: count(card.printed.mana_value as usize), ..Self::default() };
+        for color in &card.printed.colors {
+            facts.colors[color_slot(*color)] = true;
+        }
+        for ability in &card.abilities {
+            match ability {
+                Ability::Keyword(it) => {
+                    if let Some(slot) = keyword_slot(&it.keyword) {
+                        facts.keywords[slot] = true;
+                    }
+                }
+                Ability::Activated(it) => facts.activated |= !it.is_mana_ability,
+                Ability::Triggered(_) => facts.triggered = true,
+                _ => {}
+            }
+        }
+        facts
+    }
+}
+
 /// How many keyword slots a card's features have.
 const KEYWORDS: usize = 13;
 
@@ -205,34 +229,11 @@ impl CardTable {
     /// out differently.
     #[must_use]
     pub fn new(cards: &CardIndex) -> Self {
-        let mut keyed: Vec<_> = cards.iter().collect();
-        // Descending, because `collect` keeps the last of a name it is given.
-        keyed.sort_unstable_by(|left, right| right.0.cmp(left.0));
-        let by_name = keyed
-            .into_iter()
-            .map(|(_, card)| {
-                let mut facts = CardFacts {
-                    mana_value: count(card.printed.mana_value as usize),
-                    ..CardFacts::default()
-                };
-                for color in &card.printed.colors {
-                    facts.colors[color_slot(*color)] = true;
-                }
-                for ability in &card.abilities {
-                    match ability {
-                        Ability::Keyword(it) => {
-                            if let Some(slot) = keyword_slot(&it.keyword) {
-                                facts.keywords[slot] = true;
-                            }
-                        }
-                        Ability::Activated(it) => facts.activated |= !it.is_mana_ability,
-                        Ability::Triggered(_) => facts.triggered = true,
-                        _ => {}
-                    }
-                }
-                (card.name.clone(), facts)
-            })
-            .collect();
+        let mut by_name = HashMap::new();
+        let in_key_order: BTreeMap<_, _> = cards.iter().collect();
+        for card in in_key_order.into_values() {
+            by_name.entry(card.name.clone()).or_insert_with(|| CardFacts::of(card));
+        }
         Self { by_name }
     }
 
