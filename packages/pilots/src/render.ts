@@ -411,13 +411,15 @@ function boardLine(view: PlayerView): string {
   return view.players.map((player) => playerLine(player, view)).join(' | ');
 }
 
-/** `North: 20hp hand=[Forest, Forest] lib=53 bf=[Forest (tapped)]`. */
+/** `North: 20hp hand=[Forest, Forest] lib=53 top=Forest bf=[Forest (tapped)]`. */
 function playerLine(player: PlayerSummary, view: PlayerView): string {
   const hand =
     player.hand.kind === 'cards'
       ? `hand=[${player.hand.cards.map((card) => card.name).join(', ')}]`
       : `hand=${String(player.hand.count)}`;
   const parts = [`${player.name}: ${String(player.life)}hp`, hand, `lib=${String(player.library)}`];
+  // Only in the viewer's own summary, and only while a static lets them see it.
+  if (player.libraryTop !== undefined) parts.push(`top=${player.libraryTop.name}`);
   if (player.poison > 0) parts.push(`poison=${String(player.poison)}`);
   if (player.hasLost) parts.push('(lost)');
 

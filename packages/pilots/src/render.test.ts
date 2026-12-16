@@ -76,6 +76,17 @@ describe('the board line', () => {
     expect(south).not.toContain('Savannah Lions');
   });
 
+  it('names the top of the library when the view carries it', () => {
+    const view = sampleView();
+    const [north, south] = view.players;
+    if (north === undefined || south === undefined) throw new Error('two players');
+    const top = { ...north.graveyard[0]!, name: 'Savannah Lions' };
+    const players = [{ ...north, libraryTop: top }, south];
+    const board = line(render(sampleRequest('priority'), { ...view, players }), 'Board:');
+    expect(board).toContain('lib=48 top=Savannah Lions');
+    expect(line(render(sampleRequest('priority')), 'Board:')).not.toContain('top=');
+  });
+
   it('shows a graveyard only when there is one', () => {
     const board = line(render(sampleRequest('priority')), 'Board:');
     expect(board).toContain('gy=[Forest]');
