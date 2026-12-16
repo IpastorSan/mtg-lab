@@ -147,7 +147,7 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
 32. **"Reveal cards until …" is `revealUntil`; "look at the top N … put the rest on the bottom"
     is `lookAtTop`.** Both put the rest on the bottom in a random order themselves. "You may
     reveal a creature card … from among them" is `lookAtTop` with `"upTo": {"kind": "const",
-    "value": 1}`, which already lets the player take none; a "you may" before `revealUntil` is a
+"value": 1}`, which already lets the player take none; a "you may" before `revealUntil` is a
     `may` around it.
 33. **Impulse draw is `exileTopMayPlay`.** "Exile the top two cards of your library. Choose one
     of them. Until the end of your next turn, you may play that card" is
