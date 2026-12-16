@@ -503,6 +503,9 @@ impl Walk {
                 if let Some(controller) = &it.controller {
                     self.reference(&format!("{path}.controller"), controller);
                 }
+                if let Some(counters) = &it.counters {
+                    self.amount(&format!("{path}.counters.amount"), &counters.amount);
+                }
             }
             Effect::Sacrifice(it) => self.reference(&format!("{path}.target"), &it.target),
             Effect::Attach(it) => {

@@ -437,3 +437,62 @@ fn a_reflexive_trigger_chooses_its_own_targets_after_the_spell() {
     table.target(bears).resolve();
     assert!(table.state.object(bears).tapped);
 }
+
+#[test]
+fn a_granted_dies_trigger_fires_and_reads_its_own_creature() {
+    // "Until end of turn, target creature gains 'When this creature dies,
+    // return it to the battlefield tapped under its owner's control.'"
+    use carddsl::ability::{Ability, TriggeredAbility};
+    use carddsl::effect::{Destroy, Effect, GrantAbility, PutOntoBattlefield};
+    use carddsl::selector::{ObjectSelector, Ref, TriggeredRef};
+    use carddsl::trigger::{ObjectEvent, TriggerEvent};
+    use engine::state::Zone as EngineZone;
+    let mut table = Table::new();
+    let dies = Ability::Triggered(TriggeredAbility {
+        modal: None,
+        text: "When this creature dies, return it to the battlefield tapped.".to_owned(),
+        on: TriggerEvent::Dies(ObjectEvent {
+            object: ObjectSelector { this: Some(true), ..ObjectSelector::default() },
+        }),
+        condition: None,
+        intervening_if: None,
+        optional: false,
+        targets: Vec::new(),
+        effects: vec![Effect::PutOntoBattlefield(PutOntoBattlefield {
+            target: Ref::Triggered(TriggeredRef { var: "object".to_owned() }),
+            controller: None,
+            tapped: true,
+            counters: Some(carddsl::effect::EntryCounters {
+                counter: carddsl::amount::CounterKind::PlusOnePlusOne,
+                amount: crate::support::amount(1),
+            }),
+        })],
+        zones: vec![carddsl::selector::Zone::Battlefield, carddsl::selector::Zone::Graveyard],
+    });
+    let malice = crate::support::test_instant(
+        "test:malice",
+        vec![crate::support::target_creature()],
+        vec![Effect::GrantAbility(GrantAbility {
+            target: crate::support::target(0),
+            ability: Box::new(dies),
+            duration: carddsl::duration::Duration::EndOfTurn,
+        })],
+    );
+    let malice = table.define(malice);
+    let malice = table.hand(crate::support::YOU, &malice);
+    let kill = crate::support::test_instant(
+        "test:kill",
+        vec![crate::support::target_creature()],
+        vec![Effect::Destroy(Destroy { target: crate::support::target(0) })],
+    );
+    let kill = table.define(kill);
+    let kill = table.hand(crate::support::YOU, &kill);
+    let bears = table.board(crate::support::YOU, "fixture:grizzly-bears");
+
+    table.cast(malice).target(bears).resolve();
+    table.cast(kill).target(bears).resolve();
+    assert_eq!(table.zone(bears), Some(EngineZone::Battlefield), "it came back");
+    assert!(table.state.object(bears).tapped);
+    assert_eq!(table.pt(bears), (3, 3), "with a +1/+1 counter on it");
+    assert_eq!(table.pt(bears), (3, 3), "with a +1/+1 counter on it");
+}

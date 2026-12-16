@@ -79,6 +79,7 @@ fn an_ability_that_works_from_the_graveyard_is_offered_there_and_only_there() {
                 target: Ref::This,
                 controller: None,
                 tapped: true,
+                counters: None,
             })],
             modal: None,
             is_mana_ability: false,

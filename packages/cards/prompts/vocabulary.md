@@ -147,6 +147,7 @@ Put an object into its owner's hand.
 Put an object onto the battlefield from wherever it is.
 
 - `controller?`: `Ref` — Who controls it; its owner when absent.
+- `counters?`: `EntryCounters` — Counters it arrives with: "with a +1/+1 counter on it".
 - `tapped?`: `boolean` — Whether it arrives tapped.
 - `target`: `Ref` — What arrives.
 
@@ -1325,6 +1326,13 @@ Shared by [`DelayedTrigger`] and by [`Exile`]: "at the beginning of the next end
 - `"yourNextUpkeep"` — At the beginning of the controller's next upkeep.
 - `"endOfCombat"` — At the beginning of the next end-of-combat step.
 - `"sourceLeaves"` — When the source leaves the battlefield — the "oblivion ring" wording, when it is what brings an exiled card back.
+
+## EntryCounters
+
+The counters something enters the battlefield with.
+
+- `amount`: `Amount` — How many.
+- `counter`: `CounterKind` — Which kind.
 
 ## LimitPeriod
 

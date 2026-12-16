@@ -125,6 +125,11 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
 26. **"You may pay X. If you do, …" is `mayPay`; "When you do, …" is `reflexiveTrigger`.**
     `mayPay` has `player`, `cost` and `effects`, like `unlessPays`. A reflexive trigger declares
     its own `targets`, and its `target` indexes count from 0 in that list, not the spell's.
+27. **A granted ability is written as its own ability.** Inside `grantAbility`, "this creature"
+    is `self: true` and "it" in "when this creature dies, return it" is
+    `{"kind": "triggered", "var": "object"}`, exactly as if the creature printed the line. "Return
+    it to the battlefield with a +1/+1 counter on it" is `putOntoBattlefield` with
+    `"counters": {"counter": "+1/+1", "amount": {"kind": "const", "value": 1}}`.
 
 ## Worked examples
 

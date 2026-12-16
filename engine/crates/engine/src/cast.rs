@@ -1759,7 +1759,9 @@ fn intervening_holds(
 /// An `optional` trigger is wrapped in a `may`, because "you may draw a card"
 /// is a question asked on resolution and the interpreter already knows how to
 /// ask one.
-fn triggered_program(ability: &carddsl::ability::TriggeredAbility) -> Vec<carddsl::effect::Effect> {
+pub(crate) fn triggered_program(
+    ability: &carddsl::ability::TriggeredAbility,
+) -> Vec<carddsl::effect::Effect> {
     if !ability.optional {
         return ability.effects.clone();
     }

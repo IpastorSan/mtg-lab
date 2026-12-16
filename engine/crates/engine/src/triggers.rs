@@ -94,20 +94,35 @@ pub(crate) fn scan(
                     if !gates_open(cards, world, scope, &it, &env) {
                         continue;
                     }
-                    queued.push((source, index, env));
+                    queued.push((source, index, None, env));
+                }
+            }
+            // Layer 6 can grant a permanent a trigger its card does not print
+            // ("target creature gains 'When this creature dies, …'"). It has no
+            // index on the card, so it goes on the stack as the program it is,
+            // with its own targets.
+            for it in granted_triggers(cards, world, source) {
+                if !watches_from(world, &it, source) {
+                    continue;
+                }
+                let scope = Scope::new(Some(source), controller_of(world, source));
+                for env in occurrences(cards, world, scope, &it.on, event) {
+                    if gates_open(cards, world, scope, &it, &env) {
+                        queued.push((source, 0, Some(it.clone()), env));
+                    }
                 }
             }
         }
         queued
     };
-    for (source, index, env) in queued.drain(..) {
+    for (source, index, granted, env) in queued.drain(..) {
         let reference = state.object(source).reference();
         state.trigger_queue.push(QueuedTrigger {
             source: reference,
             controller: controller_of(state, source),
             ability_index: index,
-            program: None,
-            targets: Vec::new(),
+            program: granted.as_ref().map(crate::cast::triggered_program),
+            targets: granted.map(|it| it.targets).unwrap_or_default(),
             env,
             ordered: false,
         });
@@ -124,6 +139,27 @@ pub(crate) fn scan(
 /// watching from there. Hands and libraries are left out — nothing in v1 of the
 /// DSL triggers from one, and walking two sixty-card libraries per event is a
 /// cost with nothing on the other side of it.
+/// The triggered abilities a permanent has only because something granted
+/// them: its characteristics' abilities, less the ones its card prints.
+fn granted_triggers(cards: &CardIndex, world: &GameState, id: ObjectId) -> Vec<TriggeredAbility> {
+    if world.object(id).zone != Zone::Battlefield {
+        return Vec::new();
+    }
+    let (Ok(card), Ok(it)) = (world.card_of(cards, id), layers::characteristics(cards, world, id))
+    else {
+        return Vec::new();
+    };
+    let printed = crate::keywords::abilities_of(card);
+    it.abilities
+        .into_iter()
+        .filter(|ability| !printed.contains(ability))
+        .filter_map(|ability| match ability {
+            Ability::Triggered(it) => Some(it),
+            _ => None,
+        })
+        .collect()
+}
+
 fn watchers(state: &GameState) -> Vec<ObjectId> {
     let mut found = state.zones.battlefield.clone();
     found.extend(state.zones.stack.iter().copied());

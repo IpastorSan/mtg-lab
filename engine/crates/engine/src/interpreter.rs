@@ -316,6 +316,7 @@ impl Run<'_> {
                     target: Ref::Var(carddsl::selector::VarRef { name: EXILED.to_owned() }),
                     controller: None,
                     tapped: false,
+                    counters: None,
                 })],
                 env,
             });
@@ -345,8 +346,15 @@ impl Run<'_> {
                 self.state.object_mut(id).controller = player;
             }
             events::move_zone(self.cards, self.state, self.events, id, Zone::Battlefield);
+            if self.state.object(id).zone != Zone::Battlefield {
+                continue;
+            }
             if it.tapped {
                 self.state.object_mut(id).tapped = true;
+            }
+            if let Some(counters) = &it.counters {
+                let amount = self.count(&counters.amount)?;
+                add_counters(self.cards, self.state, self.events, id, counters.counter, amount);
             }
         }
         Ok(Flow::Next)

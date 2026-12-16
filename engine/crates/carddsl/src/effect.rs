@@ -308,6 +308,19 @@ pub struct PutOntoBattlefield {
     /// Whether it arrives tapped.
     #[serde(default, skip_serializing_if = "crate::is_false")]
     pub tapped: bool,
+    /// Counters it arrives with: "with a +1/+1 counter on it".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counters: Option<EntryCounters>,
+}
+
+/// The counters something enters the battlefield with.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct EntryCounters {
+    /// Which kind.
+    pub counter: CounterKind,
+    /// How many.
+    pub amount: Amount,
 }
 
 /// Its controller sacrifices it (CR 701.17).

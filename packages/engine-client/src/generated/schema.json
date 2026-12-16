@@ -1965,6 +1965,17 @@
                 ],
                 "description": "Who controls it; its owner when absent."
               },
+              "counters": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/EntryCounters"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Counters it arrives with: \"with a +1/+1 counter on it\"."
+              },
               "kind": {
                 "const": "putOntoBattlefield",
                 "type": "string"
@@ -3248,6 +3259,34 @@
           }
         ],
         "title": "Effect"
+      },
+      "EntryCounters": {
+        "additionalProperties": false,
+        "description": "The counters something enters the battlefield with.",
+        "properties": {
+          "amount": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Amount"
+              }
+            ],
+            "description": "How many."
+          },
+          "counter": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/CounterKind"
+              }
+            ],
+            "description": "Which kind."
+          }
+        },
+        "required": [
+          "counter",
+          "amount"
+        ],
+        "title": "EntryCounters",
+        "type": "object"
       },
       "Keyword": {
         "description": "A keyword ability the engine implements natively.\n\nMost are flags combat and legality code reads. The ones with a struct carry a\nparameter, which is the only reason this is a tagged enum rather than a\nstring.",

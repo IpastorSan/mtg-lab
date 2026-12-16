@@ -737,6 +737,10 @@ export type Effect =
        * Who controls it; its owner when absent.
        */
       controller?: Ref | null;
+      /**
+       * Counters it arrives with: "with a +1/+1 counter on it".
+       */
+      counters?: EntryCounters | null;
       kind: "putOntoBattlefield";
       /**
        * Whether it arrives tapped.
@@ -2121,6 +2125,19 @@ export interface Comparison {
    * What to compare against.
    */
   value: Amount;
+}
+/**
+ * The counters something enters the battlefield with.
+ */
+export interface EntryCounters {
+  /**
+   * How many.
+   */
+  amount: Amount;
+  /**
+   * Which kind.
+   */
+  counter: CounterKind;
 }
 /**
  * The modes of a modal spell or ability, and how many of them are chosen
