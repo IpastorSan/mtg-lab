@@ -468,6 +468,16 @@ pub(crate) fn move_zone_after(
     before: Option<&GameState>,
 ) -> ObjectRef {
     let from = state.object(id).zone;
+    // CR 702.34a: a spell cast with flashback is exiled instead of going
+    // anywhere else when it leaves the stack.
+    let to = if from == Zone::Stack
+        && to != Zone::Battlefield
+        && state.object(id).memory.contains_key(crate::frames::FLASHBACK_KEY)
+    {
+        Zone::Exile
+    } else {
+        to
+    };
     // CR 614: "if it would be put into a graveyard, exile it instead" is asked
     // before the card goes anywhere, so that it can go somewhere else.
     if to == Zone::Graveyard && !crate::replacements::to_graveyard(cards, state, id, from) {

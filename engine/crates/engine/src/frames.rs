@@ -91,6 +91,10 @@ pub const X_KEY: &str = "x";
 /// The key that records that an optional additional cost was paid (CR 601.2b).
 pub const KICKED_KEY: &str = "kicked";
 
+/// The key a spell cast with flashback carries on the stack, which sends it to
+/// exile instead of anywhere else it would go (CR 702.34a).
+pub const FLASHBACK_KEY: &str = "flashback";
+
 /// One value an ability remembers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]

@@ -82,7 +82,10 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
 - A kicked permanent spell carries its `kicked` memory onto the battlefield, the one thing a zone
   change keeps (CR 702.33d), so "when this enters, if it was kicked" reads it off its source.
 - An activated ability's `zones` (empty = battlefield) say where it works from; a graveyard
-  ability is offered for the cards in its owner's graveyard. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  ability is offered for the cards in its owner's graveyard.
+- Flashback (CR 702.34) is a keyword with a cost: the priority options offer the card from its
+  owner's graveyard for that cost instead of its mana cost, the cast carries `flashback`, and the
+  stack object's `flashback` memory sends it to exile wherever else it would go. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,

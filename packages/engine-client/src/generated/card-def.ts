@@ -263,6 +263,13 @@ export type Keyword =
       kind: "ward";
     }
   | {
+      /**
+       * The cost paid instead of the card's mana cost.
+       */
+      cost: Cost[];
+      kind: "flashback";
+    }
+  | {
       kind: "hexproofFrom";
       /**
        * The sources it is hexproof from, as cards: `{"types": ["instant"]}`,

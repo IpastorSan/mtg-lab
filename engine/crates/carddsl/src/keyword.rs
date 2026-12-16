@@ -54,6 +54,10 @@ pub enum Keyword {
     Kicker(Kicker),
     /// Taxes an opponent who targets this permanent.
     Ward(Ward),
+    /// "Flashback {4}{R}{R}": it may be cast from its owner's graveyard for
+    /// this cost instead of its mana cost, and is exiled whenever it would
+    /// leave the stack (CR 702.34).
+    Flashback(Flashback),
     /// "Hexproof from instants": it can't be the target of matching spells or
     /// abilities from matching sources an opponent controls (CR 702.11d).
     HexproofFrom(HexproofFrom),
@@ -63,6 +67,14 @@ pub enum Keyword {
     /// "Affinity for Cats": this spell costs {1} less for each permanent its
     /// caster controls that matches (CR 702.41).
     Affinity(Affinity),
+}
+
+/// What casting a card with flashback from the graveyard costs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Flashback {
+    /// The cost paid instead of the card's mana cost.
+    pub cost: Vec<Cost>,
 }
 
 /// What a permanent with hexproof from something is hexproof from.

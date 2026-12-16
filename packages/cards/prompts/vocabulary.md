@@ -1200,6 +1200,12 @@ Taxes an opponent who targets this permanent.
 
 - `cost`: list of `Cost` — The tax; the targeting spell or ability is countered unless it is paid.
 
+### `flashback`
+
+"Flashback {4}{R}{R}": it may be cast from its owner's graveyard for this cost instead of its mana cost, and is exiled whenever it would leave the stack (CR 702.34).
+
+- `cost`: list of `Cost` — The cost paid instead of the card's mana cost.
+
 ### `hexproofFrom`
 
 "Hexproof from instants": it can't be the target of matching spells or abilities from matching sources an opponent controls (CR 702.11d).

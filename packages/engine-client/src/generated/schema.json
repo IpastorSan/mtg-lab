@@ -3457,6 +3457,28 @@
           },
           {
             "additionalProperties": false,
+            "description": "\"Flashback {4}{R}{R}\": it may be cast from its owner's graveyard for\nthis cost instead of its mana cost, and is exiled whenever it would\nleave the stack (CR 702.34).",
+            "properties": {
+              "cost": {
+                "description": "The cost paid instead of the card's mana cost.",
+                "items": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "flashback",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "cost"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "\"Hexproof from instants\": it can't be the target of matching spells or\nabilities from matching sources an opponent controls (CR 702.11d).",
             "properties": {
               "kind": {

@@ -120,6 +120,8 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
 24. **An ability that works from the graveyard says so.** "{1}{B}: Return this card from your
     graveyard to the battlefield tapped" is an `activated` ability with `"zones": ["graveyard"]`
     and `putOntoBattlefield` of `self` with `"tapped": true`.
+25. **Flashback is a keyword with a cost**: "Flashback {4}{R}{R}" is
+    `{"kind": "flashback", "cost": [{"kind": "mana", "mana": "{4}{R}{R}"}]}`.
 
 ## Worked examples
 

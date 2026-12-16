@@ -312,3 +312,43 @@ fn an_unkicked_permanent_does_not() {
     table.cast(healer).resolve();
     assert_eq!(table.state.player(YOU).life, 20);
 }
+
+#[test]
+fn flashback_casts_from_the_graveyard_for_its_cost_and_exiles_the_card() {
+    // CR 702.34a.
+    use engine::state::Zone;
+    let mut table = Table::new();
+    let mut card = crate::support::test_instant(
+        "test:echo",
+        Vec::new(),
+        vec![carddsl::effect::Effect::GainLife(carddsl::effect::PlayerAmount {
+            player: carddsl::selector::Ref::Controller,
+            amount: crate::support::amount(2),
+        })],
+    );
+    card.printed.mana_cost = Some("{G}".to_owned());
+    card.abilities.push(carddsl::ability::Ability::Keyword(carddsl::ability::KeywordAbility {
+        text: "Flashback {2}{G}".to_owned(),
+        keyword: carddsl::keyword::Keyword::Flashback(carddsl::keyword::Flashback {
+            cost: vec![carddsl::cost::Cost::Mana(carddsl::cost::ManaCost {
+                mana: "{2}{G}".to_owned(),
+            })],
+        }),
+    }));
+    let key = table.define(card);
+    let plain = table.define(crate::support::test_instant("test:plain", Vec::new(), Vec::new()));
+    let mut echo = engine::state::ObjectId(0);
+    let mut dead = engine::state::ObjectId(0);
+    table.with_state(|state| {
+        echo = state.add_object(key.clone(), YOU, Zone::Graveyard, false);
+        dead = state.add_object(plain.clone(), YOU, Zone::Graveyard, false);
+    });
+    table.lands(YOU, FOREST, 2);
+    assert!(!table.can(&engine::decision::cast_id(echo)), "two lands do not pay {{2}}{{G}}");
+    assert!(!table.can(&engine::decision::cast_id(dead)), "no flashback, no cast from there");
+
+    table.lands(YOU, FOREST, 1);
+    table.cast(echo).resolve();
+    assert_eq!(table.state.player(YOU).life, 22);
+    assert_eq!(table.zone(echo), Some(Zone::Exile), "exiled instead of the graveyard");
+}

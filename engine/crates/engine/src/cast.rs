@@ -71,7 +71,7 @@ use crate::decision::{
 };
 use crate::error::EngineError;
 use crate::events::{self, GameEvent};
-use crate::frames::{Env, EnvValue, Frame, KICKED_KEY, Scope, X_KEY, target_key};
+use crate::frames::{Env, EnvValue, FLASHBACK_KEY, Frame, KICKED_KEY, Scope, X_KEY, target_key};
 use crate::interpreter::{eval_condition, is_permanent};
 use crate::keywords::abilities_of;
 use crate::mana::{
@@ -89,6 +89,10 @@ use crate::{costs, layers, sba};
 /// middle of casting something else.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "four independent facts CR 601.2 announces, not a state machine in disguise"
+)]
 pub struct Casting {
     /// Who is casting or activating.
     pub player: PlayerId,
@@ -115,6 +119,10 @@ pub struct Casting {
     /// Whether this is a triggered ability rather than something anybody did.
     #[serde(default)]
     pub trigger: bool,
+    /// Whether a spell is being cast from the graveyard with flashback, paying
+    /// that cost instead of its own (CR 702.34a).
+    #[serde(default)]
+    pub flashback: bool,
 }
 
 /// How far through CR 601 a cast has got.
@@ -180,9 +188,42 @@ fn kicker_of(card: &CardDef) -> Option<Vec<Cost>> {
     })
 }
 
+/// What casting this card with flashback costs, if it has flashback.
+fn flashback_of(card: &CardDef) -> Option<Vec<Cost>> {
+    card.abilities.iter().find_map(|ability| match ability {
+        Ability::Keyword(it) => match &it.keyword {
+            Keyword::Flashback(flashback) => Some(flashback.cost.clone()),
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
+/// The mana parts of a cost, as one mana cost.
+fn mana_of(costs: &[Cost]) -> Result<ManaCost, EngineError> {
+    let mut cost = ManaCost::default();
+    for part in costs {
+        if let Cost::Mana(mana) = part {
+            cost.symbols.extend(ManaCost::parse(&mana.mana)?.symbols);
+        }
+    }
+    Ok(cost)
+}
+
+/// The mana a spell costs before kicker and taxes: its own, or its flashback.
+fn base_cost(card: &CardDef, flashback: bool) -> Result<ManaCost, EngineError> {
+    match flashback_of(card).filter(|_| flashback) {
+        Some(costs) => mana_of(&costs),
+        None => mana_cost_of(card, None),
+    }
+}
+
 /// The whole mana cost of what is being cast: printed, kicked and taxed.
 fn total_cost(card: &CardDef, casting: &Casting) -> Result<ManaCost, EngineError> {
-    let mut cost = mana_cost_of(card, casting.ability)?;
+    let mut cost = match casting.ability {
+        None => base_cost(card, casting.flashback)?,
+        Some(_) => mana_cost_of(card, casting.ability)?,
+    };
     if casting.kicked {
         for part in kicker_of(card).unwrap_or_default() {
             if let Cost::Mana(mana) = part {
@@ -428,8 +469,15 @@ pub fn options(
     // One walk of the battlefield for the whole list: the board cannot change
     // while a player is being asked what they want to do.
     let sources = mana_sources(cards, state, player)?;
-    for id in &state.player(player).hand {
-        let id = *id;
+    // CR 702.34a: a card with flashback may also be cast from its owner's
+    // graveyard, for the flashback cost.
+    let player_zones = state.player(player);
+    let flashbacks = player_zones
+        .graveyard
+        .iter()
+        .filter(|id| state.card_of(cards, **id).is_ok_and(|card| flashback_of(card).is_some()));
+    let hand = player_zones.hand.iter().map(|id| (*id, false));
+    for (id, flashback) in hand.chain(flashbacks.map(|id| (*id, true))) {
         let card = state.card_of(cards, id)?;
         if card.printed.types.contains(&CardType::Land) {
             continue;
@@ -439,12 +487,12 @@ pub fn options(
             continue;
         }
         let delta = layers::cost_modification(cards, state, player, id)?;
-        let cost = taxed(mana_cost_of(card, None)?, delta);
+        let cost = taxed(base_cost(card, flashback)?, delta);
         let pool = state.player(player).mana_pool;
         let Some(plan) = plan_for(pool, &sources, &cost, 0) else {
             continue;
         };
-        let additional = spell_costs(card);
+        let additional = spell_costs(card, flashback);
         if !additional.is_empty() {
             let budget = costs::Budget { base: cost, x: 0, pool, sources: &sources };
             let paying = costs::Payer {
@@ -657,13 +705,19 @@ fn without_mana(costs: Vec<Cost>) -> Vec<Cost> {
 }
 
 /// The additional costs printed on a spell ("As an additional cost to cast
-/// this spell, sacrifice a creature"), which CR 601.2b makes part of casting it.
-fn spell_costs(card: &CardDef) -> Vec<Cost> {
-    card.abilities
+/// this spell, sacrifice a creature"), which CR 601.2b makes part of casting it,
+/// and the non-mana half of a flashback cost when it is cast that way.
+fn spell_costs(card: &CardDef, flashback: bool) -> Vec<Cost> {
+    let mut costs: Vec<Cost> = card
+        .abilities
         .iter()
         .find_map(spell_ability)
         .map(|it| it.additional_costs.clone())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if flashback {
+        costs.extend(without_mana(flashback_of(card).unwrap_or_default()));
+    }
+    costs
 }
 
 /// What a cast pays besides its mana: an ability's `{T}` and sacrifices, a
@@ -672,7 +726,7 @@ fn other_costs(card: &CardDef, casting: &Casting) -> Vec<Cost> {
     match (casting.trigger, casting.ability) {
         (true, _) => Vec::new(),
         (false, Some(index)) => without_mana(costs_of(card, index)),
-        (false, None) => spell_costs(card),
+        (false, None) => spell_costs(card, casting.flashback),
     }
 }
 
@@ -770,11 +824,16 @@ pub fn begin(
     if !targets_allow(cards, state, player, Some(action.object), &card, action.ability)? {
         return Err(illegal("nothing legal to target"));
     }
+    let flashback = action.ability.is_none() && state.object(action.object).zone == Zone::Graveyard;
     let object = match action.ability {
         // CR 601.2a: the card goes on the stack, where it *is* the spell.
         None => {
             events::move_zone(cards, state, events, action.object, Zone::Stack);
             state.object_mut(action.object).controller = player;
+            if flashback {
+                let memory = &mut state.object_mut(action.object).memory;
+                memory.insert(FLASHBACK_KEY.to_owned(), EnvValue::Number { value: 1 });
+            }
             action.object
         }
         // CR 602.2a: an activated ability is a new object on the stack, which is
@@ -805,6 +864,7 @@ pub fn begin(
         kicked: false,
         cost_delta,
         trigger: false,
+        flashback,
     });
     advance_casting(cards, state, events)
 }
@@ -851,6 +911,7 @@ pub(crate) fn begin_trigger(
         kicked: false,
         cost_delta: 0,
         trigger: true,
+        flashback: false,
     });
     advance_casting(cards, state, events)
 }
