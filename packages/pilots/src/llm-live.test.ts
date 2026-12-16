@@ -90,8 +90,7 @@ describe.skipIf(!LIVE)('ten live games', () => {
 
       // The yield passes up to the end step but never the seat's own land drop,
       // so the model was asked on its own turn and put a Forest down.
-      const lands = seats.reduce((total, seat) => total + landsPlayed(seat.log), 0);
-      expect(lands).toBeGreaterThan(0);
+      expect(landsPlayed(seats)).toBeGreaterThan(0);
 
       // No seat gave up, and nothing was auto-answered by a recovery rule.
       for (const pilot of pilots) expect(pilot.concession).toBeUndefined();

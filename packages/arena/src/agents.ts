@@ -27,8 +27,9 @@
  * Both seats, always — including the greedy one, so that the two are compared
  * through the same policy. The autopilot answers the decisions that have one
  * legal answer, which is most of a game, and it is also the loop guard: a step
- * that asks more than thirty questions is a stuck game and comes out as a
- * thrown `AutopilotLoopError` rather than a hang.
+ * that asks the pilot more than thirty questions is a stuck game and comes out
+ * as a thrown `AutopilotLoopError` rather than a hang. Auto-answers do not
+ * count; a game that never ends on them is `play.ts`'s `MAX_DECISIONS` to stop.
  */
 import { type Classifier, clefFromEnv } from '@mtg-lab/cards/clef';
 import type { Decision, DecisionRequest, PlayerView } from '@mtg-lab/engine-client';
@@ -136,8 +137,8 @@ export interface SeatOptions {
  */
 export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
   const oracle = options.oracle ?? (() => undefined);
-  const yieldUntil = options.yieldUntil === undefined ? 'endStep' : options.yieldUntil;
-  const autopilot = yieldUntil === null ? {} : { yieldUntil };
+  const autopilot =
+    options.yieldUntil === null ? {} : { yieldUntil: options.yieldUntil ?? 'endStep' };
   // Built here rather than per game, so missing credentials refuse the run
   // before a single game is set up; and limited per call rather than per
   // decision, because most of a Clef seat's decisions never reach Clef.

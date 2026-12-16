@@ -97,8 +97,7 @@ describe('fifty autopilot games', () => {
         expect(game.decisions).toBeGreaterThan(0);
         // The yield passes up to the end step, but never a land drop: a game of
         // Forests where none was played is a pilot never asked on its own turn.
-        const lands = game.agents.reduce((total, agent) => total + landsPlayed(agent.log), 0);
-        expect(lands).toBeGreaterThan(0);
+        expect(landsPlayed(game.agents)).toBeGreaterThan(0);
       }
       // Every answer the engine refuses arrives as a thrown `BridgeError`, so a
       // game that finished at all finished legally; this says so out loud.

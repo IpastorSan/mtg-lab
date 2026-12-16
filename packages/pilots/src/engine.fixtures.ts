@@ -140,19 +140,21 @@ export async function playGame<A extends PlayerAgent>(
 }
 
 /**
- * How many lands an autopilot's seat played, auto-answered or not.
+ * How many lands these autopilots' seats played, auto-answered or not.
  *
  * A game of Forests in which nobody played one is a game in which no pilot was
  * ever asked to act on its own turn — MTG-46's 30-turn draws — so the suites
  * that fly a yield assert this is not zero.
  */
-export function landsPlayed(log: readonly LoggedDecision[]): number {
-  return log.filter(
-    ({ request, decision }) =>
-      request.kind === 'priority' &&
-      decision.kind === 'priority' &&
-      request.options.some((it) => it.id === decision.option && it.kind === 'land'),
-  ).length;
+export function landsPlayed(seats: readonly { readonly log: readonly LoggedDecision[] }[]): number {
+  return seats
+    .flatMap((seat) => seat.log)
+    .filter(
+      ({ request, decision }) =>
+        request.kind === 'priority' &&
+        decision.kind === 'priority' &&
+        request.options.some((it) => it.id === decision.option && it.kind === 'land'),
+    ).length;
 }
 
 /** A deck of one card, repeated. */

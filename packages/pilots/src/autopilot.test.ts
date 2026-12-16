@@ -111,11 +111,6 @@ describe('yieldUntil', () => {
     expect(autoAnswer(both, at('precombatMain'), 'endStep')).toBeUndefined();
   });
 
-  it('still passes a sorcery-speed option outside the seat’s own main phase', () => {
-    const land = priority(NORTH, { id: 'land:31', timing: 'sorcery' });
-    expect(autoAnswer(land, at('upkeep'), 'endStep')?.reason).toBe('yield');
-  });
-
   it('breaks at the step it was asked to stop at, and after it', () => {
     expect(autoAnswer(castable, at('endStep'), 'endStep')).toBeUndefined();
     expect(autoAnswer(castable, at('cleanup'), 'endStep')).toBeUndefined();

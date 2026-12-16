@@ -64,7 +64,7 @@ function sources(): DeckSource {
  * Written as a file rather than as a `DeckSpec`, because resolving a decklist by
  * name is half of what `deck.ts` does and a spec built by the test would skip it.
  */
-function deckFile(dir: string, name: string): string {
+function deckFile(dir: string, name: string, list?: readonly string[]): string {
   const names = readdirSync(CARDS)
     .filter((file) => file.endsWith('.json'))
     .sort()
@@ -78,7 +78,11 @@ function deckFile(dir: string, name: string): string {
     .slice(0, 10);
 
   const path = join(dir, `${name.toLowerCase().replaceAll(/\W+/gu, '-')}.json`);
-  writeFileSync(path, JSON.stringify({ name, cards: names.map((card) => `4 [TST:1] ${card}`) }));
+  const lines = list ?? names.map((card) => `4 ${card}`);
+  writeFileSync(
+    path,
+    JSON.stringify({ name, cards: lines.map((line) => line.replace(/^(\d+) /u, '$1 [TST:1] ')) }),
+  );
   return path;
 }
 
@@ -193,13 +197,8 @@ describe('a match of four games on two workers', () => {
       const dir = workspace();
       const source = sources();
       const compiled = readCompiled(source);
-      const path = join(dir, 'stompy.json');
       const list = ['16 Forest', '12 Grizzly Bears', '8 Rampaging Brute', '4 Giant Growth'];
-      writeFileSync(
-        path,
-        JSON.stringify({ name: 'Stompy', cards: list.map((line) => line.replace(' ', ' [TST:1] ')) }),
-      );
-      const stompy = loadDeck(path, source, compiled);
+      const stompy = loadDeck(deckFile(dir, 'Stompy', list), source, compiled);
       const { files } = await runMatch({
         deckA: stompy,
         deckB: stompy,
