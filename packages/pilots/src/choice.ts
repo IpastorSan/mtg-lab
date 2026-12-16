@@ -427,9 +427,9 @@ function enough(
  * Damage assignments in the request's order, summing to what there is to divide.
  *
  * The blockers are named by the request and so is the player trample may spill
- * over onto; anything else is refused. How the division has to respect each
- * blocker's `lethal` before trample reaches the player is the engine's rule to
- * enforce, and it is printed in the prompt rather than second-guessed here.
+ * over onto; anything else is refused, and so is damage trampling over before
+ * every blocker has its `lethal` — the engine refuses that too, and a refusal
+ * from the engine ends the game where one from here costs a retry.
  */
 function damage(
   entries: readonly string[],

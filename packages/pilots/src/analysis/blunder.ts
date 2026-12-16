@@ -15,8 +15,6 @@
  * is arithmetic over the verdicts. Replaying a game to each decision is the
  * arena's job (`packages/arena/src/annotate.ts`), because only it holds a bridge.
  */
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Decision, DecisionRequest, PlayerView } from '@mtg-lab/engine-client';
@@ -24,6 +22,7 @@ import { z } from 'zod';
 
 import { type ChatClient, type ReasoningEffort } from '../openrouter.js';
 import { NO_USAGE, type TokenUsage, addUsage } from '../pricing.js';
+import { type PilotPrompt, versionedPrompt } from '../prompt.js';
 import { type OracleSource, renderBoard, renderContext, renderDecision } from '../render.js';
 
 /** How bad a blunder is, mildest first. */
@@ -132,27 +131,16 @@ function stripFence(text: string): string {
   return fenced?.[1] ?? text;
 }
 
-/** The reviewer's instructions, and what to call this revision of them. */
-export interface AnnotatorPrompt {
-  readonly text: string;
-  /** `<revision>-<hash>`, as the pilot's prompt is versioned. */
-  readonly version: string;
-}
-
 /** Bump when the rubric changes in a way a reader should be told about. */
 export const ANNOTATOR_REVISION = 1;
 
 const ANNOTATOR_FILE = join(import.meta.dirname, '..', '..', 'prompts', 'annotator.md');
 
-let cachedPrompt: AnnotatorPrompt | undefined;
+let cachedPrompt: PilotPrompt | undefined;
 
-/** The system prompt, read once per process. */
-export function annotatorPrompt(): AnnotatorPrompt {
-  if (cachedPrompt === undefined) {
-    const text = readFileSync(ANNOTATOR_FILE, 'utf8');
-    const hash = createHash('sha256').update(text).digest('hex').slice(0, 8);
-    cachedPrompt = { text, version: `${String(ANNOTATOR_REVISION)}-${hash}` };
-  }
+/** The reviewer's system prompt, read once per process and versioned as the pilot's is. */
+export function annotatorPrompt(): PilotPrompt {
+  cachedPrompt ??= versionedPrompt(ANNOTATOR_FILE, ANNOTATOR_REVISION);
   return cachedPrompt;
 }
 
@@ -351,31 +339,30 @@ export interface PilotBlunderIndex {
 export function blunderIndex(
   annotations: readonly DecisionAnnotation[],
 ): Record<string, PilotBlunderIndex> {
-  const byPilot = new Map<string, DecisionAnnotation[]>();
-  for (const it of annotations) byPilot.set(it.pilot, [...(byPilot.get(it.pilot) ?? []), it]);
-
+  const byPilot = Map.groupBy(annotations, (it) => it.pilot);
   const index: Record<string, PilotBlunderIndex> = {};
   for (const [pilot, list] of [...byPilot].sort(([a], [b]) => a.localeCompare(b))) {
     const judged = list.filter((it) => it.verdict !== undefined);
-    const blunders: SeverityCounts = { minor: 0, major: 0, 'game-losing': 0 };
-    for (const it of judged) if (it.verdict) blunders[it.verdict.severity] += 1;
-    const rate = (count: number): number =>
-      judged.length === 0 ? 0 : round((100 * count) / judged.length);
-    const total = blunders.minor + blunders.major + blunders['game-losing'];
+    const count = (severity: Severity): number =>
+      judged.filter((it) => it.verdict?.severity === severity).length;
+    const rate = (n: number): number =>
+      judged.length === 0 ? 0 : round((100 * n) / judged.length);
+    const blunders = bySeverity(count);
+    const total = SEVERITIES.reduce((sum, severity) => sum + blunders[severity], 0);
     index[pilot] = {
       decisions: judged.length,
       failed: list.length - judged.length,
       blunders,
-      per100: {
-        minor: rate(blunders.minor),
-        major: rate(blunders.major),
-        'game-losing': rate(blunders['game-losing']),
-        total: rate(total),
-      },
+      per100: { ...bySeverity((severity) => rate(blunders[severity])), total: rate(total) },
       costUsd: list.reduce((sum, it) => sum + it.costUsd, 0),
     };
   }
   return index;
+}
+
+/** One number per severity. */
+function bySeverity(value: (severity: Severity) => number): SeverityCounts {
+  return Object.fromEntries(SEVERITIES.map((it) => [it, value(it)])) as SeverityCounts;
 }
 
 /** Two decimals: a rate per hundred is read, not computed with. */

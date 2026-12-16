@@ -286,7 +286,8 @@ export function clefFromEnv(
 
 /**
  * The nearest `.env` at or above `dir`, parsed; empty when there is none. The
- * web chat reads its model key through it too, so both look in one place.
+ * web chat and the LLM pilot read their model keys through it too, so every
+ * credential is looked up in one place.
  */
 export function readDotEnv(dir: string): Record<string, string | undefined> {
   for (let at = dir; ; at = dirname(at)) {

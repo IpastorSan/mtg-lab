@@ -18,9 +18,7 @@
  */
 export { SeatNames, renderActions } from './analysis/action-log.js';
 export {
-  ANNOTATOR_REVISION,
   SEVERITIES,
-  VERDICT_JSON_SCHEMA,
   VerdictError,
   annotateDecision,
   annotatorPrompt,
@@ -31,7 +29,6 @@ export {
   type AnnotateOptions,
   type AnnotationInput,
   type AnnotationResult,
-  type AnnotatorPrompt,
   type Blunder,
   type DecisionAnnotation,
   type PilotBlunderIndex,
@@ -84,6 +81,7 @@ export {
   LlmAgent,
   MAX_CONSECUTIVE_TIMEOUTS,
   MAX_TURNS_WITHOUT_PROGRESS,
+  PERMANENT_STATUSES,
   PilotApiError,
   type LlmAgentOptions,
   type PilotClient,
@@ -107,9 +105,10 @@ export {
   type TokenUsage,
 } from './pricing.js';
 export {
-  OPENROUTER_URL,
   OpenRouterClient,
+  REASONING_EFFORTS,
   OpenRouterError,
+  isReasoningEffort,
   openRouterFromEnv,
   openRouterPilotClient,
   type ChatClient,
@@ -123,8 +122,6 @@ export {
 export { PROMPT_MINIMUM_CHARS, PROMPT_REVISION, pilotPrompt, type PilotPrompt } from './prompt.js';
 export {
   oracleFromCards,
-  everyCard,
-  renderBoard,
   renderContext,
   renderDecision,
   renderSummary,

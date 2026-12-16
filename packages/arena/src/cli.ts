@@ -41,7 +41,13 @@ import { parseArgs } from 'node:util';
 import { clefFromEnv } from '@mtg-lab/cards/clef';
 import { listStandardStarters } from '@mtg-lab/cards/starters';
 import { repoRoot } from '@mtg-lab/engine-client';
-import { oracleFromCards, openRouterFromEnv } from '@mtg-lab/pilots';
+import {
+  REASONING_EFFORTS,
+  SEVERITIES,
+  isReasoningEffort,
+  oracleFromCards,
+  openRouterFromEnv,
+} from '@mtg-lab/pilots';
 
 import { DEFAULT_ANNOTATOR_MODEL, annotateRun, pilotDecisions } from './annotate.js';
 import { PILOT_NAMES, type PilotName, type SeatOptions, isPilotName, seat } from './agents.js';
@@ -162,9 +168,6 @@ const ANNOTATE_OPTIONS = {
   effort: { type: 'string' },
   cards: { type: 'string' },
 } as const;
-
-/** The reasoning efforts `--effort` takes. */
-const EFFORTS = ['minimal', 'low', 'medium', 'high'] as const;
 
 /** What `arena verify` takes. */
 const VERIFY_OPTIONS = {
@@ -365,8 +368,10 @@ async function annotateCommand(argv: readonly string[]): Promise<void> {
     throw new Error('give one run directory: annotate reviews every game-*.json under it');
   }
   const effort = values.effort;
-  if (effort !== undefined && !(EFFORTS as readonly string[]).includes(effort)) {
-    throw new Error(`--effort wants one of ${EFFORTS.join(', ')}, not ${JSON.stringify(effort)}`);
+  if (effort !== undefined && !isReasoningEffort(effort)) {
+    throw new Error(
+      `--effort wants one of ${REASONING_EFFORTS.join(', ')}, not ${JSON.stringify(effort)}`,
+    );
   }
   const maxCostUsd = dollarsOf(values['max-cost']);
   const sample = values.sample === undefined ? undefined : count(values.sample, '--sample');
@@ -391,7 +396,7 @@ async function annotateCommand(argv: readonly string[]): Promise<void> {
       points: (record) => pilotDecisions(engine, record, oracle, pilots),
       client,
       model: values.model,
-      ...(effort === undefined ? {} : { reasoningEffort: effort as (typeof EFFORTS)[number] }),
+      ...(effort === undefined ? {} : { reasoningEffort: effort }),
       ...(sample === undefined ? {} : { sample }),
       maxCostUsd,
       concurrency: count(values.concurrency, '--concurrency'),
@@ -412,8 +417,8 @@ async function annotateCommand(argv: readonly string[]): Promise<void> {
   for (const [pilot, it] of Object.entries(report.pilots)) {
     console.log(
       `${pilot}: ${String(it.per100.total)} blunders per 100 decisions ` +
-        `(minor ${String(it.per100.minor)}, major ${String(it.per100.major)}, ` +
-        `game-losing ${String(it.per100['game-losing'])}) over ${String(it.decisions)} reviewed`,
+        `(${SEVERITIES.map((severity) => `${severity} ${String(it.per100[severity])}`).join(', ')})` +
+        ` over ${String(it.decisions)} reviewed`,
     );
   }
   if (report.stoppedBecause !== null) console.log(`stopped early: ${report.stoppedBecause}`);

@@ -63,7 +63,12 @@ export function pilotPrompt(): PilotPrompt {
 
 /** Read it and version it. */
 function load(): PilotPrompt {
-  const text = readFileSync(PROMPT_FILE, 'utf8');
+  return versionedPrompt(PROMPT_FILE, PROMPT_REVISION);
+}
+
+/** A prompt file and its `<revision>-<hash>` version; the annotator's rubric is versioned the same way. */
+export function versionedPrompt(file: string, revision: number): PilotPrompt {
+  const text = readFileSync(file, 'utf8');
   const hash = createHash('sha256').update(text).digest('hex').slice(0, HASH_LENGTH);
-  return { text, version: `${String(PROMPT_REVISION)}-${hash}` };
+  return { text, version: `${String(revision)}-${hash}` };
 }

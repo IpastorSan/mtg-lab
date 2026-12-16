@@ -75,7 +75,7 @@ export const DEFAULT_MAX_HISTORY = 12;
 const MAX_TOKENS = 2048;
 
 /** The HTTP statuses that will never get better by trying again. */
-const PERMANENT_STATUSES: ReadonlySet<number> = new Set([401, 402, 403, 404]);
+export const PERMANENT_STATUSES: ReadonlySet<number> = new Set([401, 402, 403, 404]);
 
 /** How the pilot is set up. */
 export interface LlmAgentOptions {

@@ -9,14 +9,11 @@
  *
  * What it reports is what OpenRouter billed: `usage.cost` comes back on every
  * reply, so a run's spend is the provider's number rather than our price table
- * times our token count. {@link openRouterSpend} reads the key's running total,
+ * times our token count. {@link OpenRouterClient.spend} reads the key's running total,
  * which is the check a budget is held to.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { parseEnv } from 'node:util';
-
 import type Anthropic from '@anthropic-ai/sdk';
+import { readDotEnv } from '@mtg-lab/cards/clef';
 
 import type { PilotClient, PilotReply } from './llm-agent.js';
 import type { TokenUsage } from './pricing.js';
@@ -24,8 +21,16 @@ import type { TokenUsage } from './pricing.js';
 /** Where the API lives. */
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1';
 
-/** How hard a reasoning model thinks before it answers. */
-export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high';
+/** How hard a reasoning model may be told to think before it answers. */
+export const REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high'] as const;
+
+/** One of {@link REASONING_EFFORTS}. */
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+
+/** Whether a string is a reasoning effort. */
+export function isReasoningEffort(value: string): value is ReasoningEffort {
+  return (REASONING_EFFORTS as readonly string[]).includes(value);
+}
 
 /** One message of a chat. */
 export interface ChatMessage {
@@ -116,29 +121,31 @@ export class OpenRouterClient implements ChatClient {
       ...(request.maxTokens === undefined ? {} : { max_tokens: request.maxTokens }),
       usage: { include: true },
     };
-    const response = await this.#fetch(`${this.#baseUrl}/chat/completions`, {
+    const completion = await this.#request('/chat/completions', {
       method: 'POST',
-      headers: this.#headers(),
       body: JSON.stringify(body),
       ...(request.signal === undefined ? {} : { signal: request.signal }),
     });
-    const text = await response.text();
-    if (!response.ok) throw new OpenRouterError(response.status, text.slice(0, 300));
-    return readCompletion(JSON.parse(text) as Completion);
+    return readCompletion(completion as Completion);
   }
 
   /** What the key has spent so far, in dollars: OpenRouter's own running total. */
   async spend(): Promise<number> {
-    const response = await this.#fetch(`${this.#baseUrl}/auth/key`, { headers: this.#headers() });
-    const text = await response.text();
-    if (!response.ok) throw new OpenRouterError(response.status, text.slice(0, 300));
-    const usage = (JSON.parse(text) as { data?: { usage?: unknown } }).data?.usage;
+    const usage = ((await this.#request('/auth/key', {})) as { data?: { usage?: unknown } }).data
+      ?.usage;
     if (typeof usage !== 'number') throw new Error('OpenRouter did not say what the key has spent');
     return usage;
   }
 
-  #headers(): Record<string, string> {
-    return { authorization: `Bearer ${this.#apiKey}`, 'content-type': 'application/json' };
+  /** One authorised request, its JSON body back, or an {@link OpenRouterError}. */
+  async #request(path: string, init: RequestInit): Promise<unknown> {
+    const response = await this.#fetch(`${this.#baseUrl}${path}`, {
+      ...init,
+      headers: { authorization: `Bearer ${this.#apiKey}`, 'content-type': 'application/json' },
+    });
+    const text = await response.text();
+    if (!response.ok) throw new OpenRouterError(response.status, text.slice(0, 300));
+    return JSON.parse(text) as unknown;
   }
 }
 
@@ -168,15 +175,6 @@ export function openRouterFromEnv(cwd = process.cwd()): OpenRouterClient {
     throw new Error("OpenRouter needs OPENROUTER_API_KEY in the environment or the repo's .env");
   }
   return new OpenRouterClient({ apiKey });
-}
-
-/** The nearest `.env` at or above `dir`, parsed; empty when there is none. */
-function readDotEnv(dir: string): Record<string, string | undefined> {
-  for (let at = dir; ; at = dirname(at)) {
-    const path = join(at, '.env');
-    if (existsSync(path)) return parseEnv(readFileSync(path, 'utf8'));
-    if (dirname(at) === at) return {};
-  }
 }
 
 /** How the pilot adapter is tuned. */

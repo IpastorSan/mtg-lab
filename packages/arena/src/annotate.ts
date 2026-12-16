@@ -39,7 +39,7 @@ import {
   type PilotBlunderIndex,
   NO_USAGE,
   OpenRouterError,
-  SEVERITIES,
+  PERMANENT_STATUSES,
   SeatNames,
   annotateDecision,
   annotatorPrompt,
@@ -184,7 +184,8 @@ export async function pilotDecisions(
  * there is; `undefined` on the first turn, when there is nothing earlier.
  */
 function earlierStart(turns: ReadonlyMap<number, TurnStart>, turn: number): TurnStart | undefined {
-  const before = [...turns.keys()].filter((number) => number < turn).sort((a, b) => a - b);
+  // Keys go in as turns are reached, so they are already in order.
+  const before = [...turns.keys()].filter((number) => number < turn);
   const back = before.filter((number) => number <= turn - LOOKBACK_TURNS).at(-1) ?? before[0];
   return back === undefined ? undefined : turns.get(back);
 }
@@ -246,9 +247,6 @@ export interface AnnotateRunOptions extends AnnotateOptions {
 /** A review, and which game file it is of, relative to the run. */
 export type RunAnnotation = DecisionAnnotation & { readonly game: string };
 
-/** The statuses that end the run: the key, the credit or the model is wrong, and stays wrong. */
-const FATAL_STATUSES: ReadonlySet<number> = new Set([401, 402, 403, 404]);
-
 /**
  * Review every game of a run and write the results.
  *
@@ -298,7 +296,7 @@ export async function annotateRun(options: AnnotateRunOptions): Promise<Annotati
   // limiter bounds the calls across all of them.
   const games: Promise<void>[] = [];
   for (const file of files) {
-    if (stoppedBecause !== null) break;
+    if (stoppedBecause !== null || spent >= options.maxCostUsd) break;
     const points = await options.points(readGameRecord(file), file);
     candidates += points.length;
     games.push(reviewGame(file, spread(points, options.sample)));
@@ -347,7 +345,7 @@ async function review(
       ...(result.error === undefined ? {} : { error: result.error }),
     };
   } catch (error) {
-    if (error instanceof OpenRouterError && FATAL_STATUSES.has(error.status)) throw error;
+    if (error instanceof OpenRouterError && PERMANENT_STATUSES.has(error.status)) throw error;
     return {
       ...base,
       attempts: 1,
@@ -400,14 +398,12 @@ export function renderAnnotations(
   }
   lines.push('', 'Rates are per 100 reviewed decisions; failed reviews are left out of them.');
 
-  const serious = annotations.filter(
-    (it) => it.verdict != null && SEVERITIES.indexOf(it.verdict.severity) >= 1,
+  const serious = annotations.flatMap((it) =>
+    it.verdict != null && it.verdict.severity !== 'minor' ? [{ ...it, verdict: it.verdict }] : [],
   );
   if (serious.length > 0) {
     lines.push('', '## Major and game-losing blunders', '');
-    for (const it of serious) {
-      const verdict = it.verdict;
-      if (verdict == null) continue;
+    for (const { verdict, ...it } of serious) {
       lines.push(
         `- **${it.pilot}**, \`${it.game}\` decision ${String(it.decision)} ` +
           `(turn ${String(it.turn)} ${it.step}, ${it.requestKind}) — ${verdict.severity}: ` +
