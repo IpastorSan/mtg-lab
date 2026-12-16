@@ -1,31 +1,35 @@
+import Link from 'next/link';
+
+import { Gem } from '@/components/codex/gem';
+import { StatBar } from '@/components/codex/stat-bar';
+import { percent } from '@/lib/benchmarks/report';
 import { COLOR_LABELS } from '@/lib/catalogue-params';
-import { DECK_COLORS, type DeckColor } from '@/lib/deck-view';
+import { DECK_COLORS, type DeckColor, type SimulationRecord } from '@/lib/deck-view';
 import { pigmentVars } from '@/lib/identity';
 
 /**
- * The curve as a column of ruled bars, one per mana value, with the count
- * written at the end of each — the number is the reading, the bar is only how
- * fast the eye finds the hump.
+ * The curve as a spell-slot bar: one column per mana value, its notched slots
+ * filled from the bottom, the count printed over it and the mana value under
+ * it. The number is the reading; the column is how fast the eye finds the hump.
  */
 export function DeckCurve({ curve }: { curve: readonly number[] }) {
   const most = Math.max(1, ...curve);
   return (
     <section className="space-y-2" data-testid="deck-curve">
       <h3 className="typeline eyebrow">Curve</h3>
-      <dl className="font-data space-y-0.5 text-xs">
+      <dl className="font-data grid grid-cols-7 gap-1.5 text-xs">
         {curve.map((count, value) => (
-          <div key={value} className="flex items-center gap-2">
-            <dt className="text-muted-foreground w-5 text-right">
+          <div key={value} className="flex flex-col items-stretch gap-1 text-center">
+            <dt className="text-muted-foreground order-3">
               {value === curve.length - 1 ? `${String(value)}+` : value}
             </dt>
-            <dd className="flex flex-1 items-center gap-2">
+            <dd className="order-1 tabular-nums">{count}</dd>
+            <span aria-hidden className="spell-slot-column order-2">
               <span
-                aria-hidden
-                className="bg-primary h-2 rounded-[1px]"
-                style={{ width: `${String((count / most) * 85)}%` }}
+                className="spell-slot-fill"
+                style={{ height: `${String((count / most) * 100)}%` }}
               />
-              <span>{count}</span>
-            </dd>
+            </span>
           </div>
         ))}
       </dl>
@@ -34,10 +38,11 @@ export function DeckCurve({ curve }: { curve: readonly number[] }) {
 }
 
 /**
- * The deck's colours: the identity bar — the wash at deck scale, each colour's
- * share of the coloured pips as a band of pigment — and under it, per colour,
- * the pips the spells ask for against the lands that can pay them. The names
- * and the numbers say everything the pigment does.
+ * The deck's colours: the band — each colour's share of the coloured pips as a
+ * band of pigment — and under it, per colour, its gem sigil and name, the pips
+ * the spells ask for and the lands that can pay them. Gems, never circles: a
+ * coloured circle is a mana symbol (brief § 0). The names and the numbers say
+ * everything the colour does.
  */
 export function DeckIdentity({
   pips,
@@ -59,12 +64,12 @@ export function DeckIdentity({
           {totalPips > 0 && (
             <div
               aria-hidden
-              className="border-border flex h-3 overflow-hidden rounded-[2px] border"
+              className="border-border flex h-2.5 overflow-hidden rounded-[2px] border"
             >
               {colors.map((color) => (
                 <span
                   key={color}
-                  className="bg-(--pigment) [mask-image:var(--paper-texture)] [mask-size:64px_64px]"
+                  className="bg-(--pigment)"
                   style={{ ...pigmentVars(color), flexGrow: pips[color] }}
                 />
               ))}
@@ -85,8 +90,8 @@ export function DeckIdentity({
               {colors.map((color) => (
                 <tr key={color} data-color={color}>
                   <td className="py-0.5">
-                    <span className="flex items-center gap-1.5 font-body text-sm">
-                      <span aria-hidden className="identity-chip" style={pigmentVars(color)} />
+                    <span className="font-body flex items-center gap-1.5 text-sm">
+                      <Gem color={color} className="[--gem-size:1.1rem]" />
                       {COLOR_LABELS[color]}
                     </span>
                   </td>
@@ -104,5 +109,50 @@ export function DeckIdentity({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * The deck's power line: the last `simulate_deck` run's win rate as a stat
+ * bar, how many games against how many starters, who flew them, and whether
+ * that was this list or an earlier one. The run itself opens in the Arena.
+ */
+export function DeckSimulation({
+  simulation,
+  slug,
+}: {
+  simulation: SimulationRecord | null;
+  slug: string;
+}) {
+  if (simulation === null) {
+    return (
+      <p className="text-muted-foreground text-sm" data-testid="deck-simulation">
+        Not simulated yet. Ask the Deckwright in{' '}
+        <Link href="/chat" className="text-foreground underline underline-offset-2">
+          Chat
+        </Link>{' '}
+        to play it against the starters.
+      </p>
+    );
+  }
+  const shown = percent(simulation.winRate);
+  return (
+    <div className="space-y-1" data-testid="deck-simulation">
+      <StatBar label="Last simulation, won" value={simulation.winRate} display={shown} />
+      <p className="text-muted-foreground font-data text-xs">
+        {simulation.wins}/{simulation.games} games against {simulation.opponents}{' '}
+        {simulation.opponents === 1 ? 'starter' : 'starters'} · {simulation.pilot} ·{' '}
+        <span className={simulation.current ? 'text-foreground' : undefined}>
+          {simulation.current ? 'this list' : 'an earlier list'}
+        </span>{' '}
+        ·{' '}
+        <Link
+          href={`/benchmarks/simulations/${slug}`}
+          className="text-foreground underline underline-offset-2"
+        >
+          games
+        </Link>
+      </p>
+    </div>
   );
 }
