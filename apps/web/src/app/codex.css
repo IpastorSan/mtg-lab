@@ -400,6 +400,20 @@
       0 1px 3px rgb(0 0 0 / 0.45);
   }
 
+  /* A route that lays its own frames over the land puts `data-shell="bare"` on
+     its <main>, and the shell's hero frame steps aside: no fill, no border, no
+     studs. Every word on such a page must then sit in a Frame of its own. */
+  .frame-hero:has(> [data-shell='bare']) {
+    background: none;
+    border-color: transparent;
+    border-image: none;
+    box-shadow: none;
+  }
+
+  .frame-hero:has(> [data-shell='bare'])::before {
+    display: none;
+  }
+
   /* ---------------------------------------------------------------------------
    * The top bar and the colophon: the bar the tab plaques hang from, and the
    * strip the disclaimer sits on. Both opaque, both edged in the land's metal.
