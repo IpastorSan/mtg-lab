@@ -72,7 +72,8 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   `costModification` whose `affects` is `self: true`: `layers::cost_modification` reads it off the
   card being cast, wherever it is, with its `condition` asked then. An activated ability's
   `limit{times, per: game|turn}` (CR 602.5b) is counted in the permanent's own memory, so a
-  permanent that changes zones starts counting again (CR 400.7). A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  permanent that changes zones starts counting again (CR 400.7). Affinity (CR 702.41) is a keyword
+  with a selector, read by the same function as the card's own cost statics. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,

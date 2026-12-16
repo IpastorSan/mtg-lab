@@ -107,6 +107,9 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
 20. **"Activate only once" is the ability's `limit`, not a line of its own.** Fold the sentence
     into the activated ability it restricts — its `text` keeps the whole printed line — as
     `"limit": {"times": 1, "per": "game"}`; "activate only once each turn" is `"per": "turn"`.
+21. **Affinity is a keyword with a selector.** "Affinity for Cats" is
+    `{"kind": "affinity", "selector": {"subtypes": ["Cat"]}}`; the engine counts the caster's own
+    permanents, so the selector names neither zone nor controller.
 
 ## Worked examples
 

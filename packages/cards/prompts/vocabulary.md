@@ -1187,6 +1187,12 @@ Taxes an opponent who targets this permanent.
 
 - `cost`: list of `Cost` — The tax; the targeting spell or ability is countered unless it is paid.
 
+### `affinity`
+
+"Affinity for Cats": this spell costs {1} less for each permanent its caster controls that matches (CR 702.41).
+
+- `selector`: `ObjectSelector` — The permanents counted, among those the caster controls, e.g. `{"subtypes": ["Cat"]}`.
+
 ## Duration
 
 How long a continuous effect created during resolution lasts.

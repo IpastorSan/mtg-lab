@@ -405,6 +405,7 @@ impl Walk {
             Keyword::Equip(it) => self.costs(&format!("{path}.cost"), &it.cost),
             Keyword::Kicker(it) => self.costs(&format!("{path}.cost"), &it.cost),
             Keyword::Ward(it) => self.costs(&format!("{path}.cost"), &it.cost),
+            Keyword::Affinity(it) => self.selector(&format!("{path}.selector"), &it.selector),
             Keyword::Flying
             | Keyword::Reach
             | Keyword::Menace

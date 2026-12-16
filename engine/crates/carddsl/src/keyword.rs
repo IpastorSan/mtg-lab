@@ -54,6 +54,18 @@ pub enum Keyword {
     Kicker(Kicker),
     /// Taxes an opponent who targets this permanent.
     Ward(Ward),
+    /// "Affinity for Cats": this spell costs {1} less for each permanent its
+    /// caster controls that matches (CR 702.41).
+    Affinity(Affinity),
+}
+
+/// What a spell with affinity counts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Affinity {
+    /// The permanents counted, among those the caster controls, e.g.
+    /// `{"subtypes": ["Cat"]}`.
+    pub selector: ObjectSelector,
 }
 
 /// What an Aura can legally be attached to.

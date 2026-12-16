@@ -426,6 +426,19 @@ fn own_cost_modification(
     let scope = Scope::new(Some(spell), caster);
     let mut total = 0;
     for ability in &state.card_of(cards, spell)?.abilities {
+        // CR 702.41a: affinity is {1} less for each matching permanent.
+        if let Ability::Keyword(it) = ability
+            && let Keyword::Affinity(affinity) = &it.keyword
+        {
+            let counted = ObjectSelector {
+                zone: Some(Zone::Battlefield),
+                controller: Some(PlayerSelector::You),
+                ..affinity.selector.clone()
+            };
+            let count = matching(cards, state, scope, &counted)?.len();
+            total -= i32::try_from(count).unwrap_or(i32::MAX);
+            continue;
+        }
         let Ability::Static(it) = ability else { continue };
         let StaticEffect::CostModification(cost) = &it.effect else { continue };
         if cost.affects.this != Some(true) {

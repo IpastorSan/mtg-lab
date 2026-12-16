@@ -255,6 +255,14 @@ export type Keyword =
        */
       cost: Cost[];
       kind: "ward";
+    }
+  | {
+      kind: "affinity";
+      /**
+       * The permanents counted, among those the caster controls, e.g.
+       * `{"subtypes": ["Cat"]}`.
+       */
+      selector: ObjectSelector;
     };
 /**
  * One thing an ability points at.

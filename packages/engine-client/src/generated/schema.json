@@ -3442,6 +3442,29 @@
               "cost"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "\"Affinity for Cats\": this spell costs {1} less for each permanent its\ncaster controls that matches (CR 702.41).",
+            "properties": {
+              "kind": {
+                "const": "affinity",
+                "type": "string"
+              },
+              "selector": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "description": "The permanents counted, among those the caster controls, e.g.\n`{\"subtypes\": [\"Cat\"]}`."
+              }
+            },
+            "required": [
+              "kind",
+              "selector"
+            ],
+            "type": "object"
           }
         ],
         "title": "Keyword"

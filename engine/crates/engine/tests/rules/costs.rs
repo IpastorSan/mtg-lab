@@ -299,3 +299,30 @@ fn a_permanents_own_discount_does_not_reach_other_spells() {
     table.lands(YOU, FOREST, 1);
     assert!(!table.can(&cast_id(second)), "Grizzly Bears still costs two");
 }
+
+#[test]
+fn affinity_counts_the_casters_matching_permanents() {
+    // CR 702.41a: "Affinity for Bears" on a {3}{G} spell.
+    let mut table = Table::new();
+    let affinity = Ability::Keyword(carddsl::ability::KeywordAbility {
+        text: "Affinity for Bears".to_owned(),
+        keyword: carddsl::keyword::Keyword::Affinity(carddsl::keyword::Affinity {
+            selector: ObjectSelector {
+                subtypes: vec!["Bear".to_owned()],
+                ..ObjectSelector::default()
+            },
+        }),
+    });
+    let mut card = test_creature("test:claws", 4, 4, vec![affinity]);
+    card.printed.mana_cost = Some("{3}{G}".to_owned());
+    let key = table.define(card);
+    let spell = table.hand(YOU, &key);
+    table.lands(YOU, FOREST, 2);
+    table.board(THEM, BEARS);
+    table.board(YOU, BEARS);
+    assert!(!table.can(&cast_id(spell)), "one Bear of mine leaves three to pay from two lands");
+
+    table.board(YOU, BEARS);
+    table.cast(spell).resolve();
+    assert_eq!(table.zone(spell), Some(Zone::Battlefield), "two Bears leave two to pay");
+}
