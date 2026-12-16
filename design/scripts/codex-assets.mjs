@@ -386,6 +386,8 @@ const PICKS = {
   'portrait-policy': 'v1',
   'portrait-selfplay': 'v1',
   'portrait-llm': 'v1',
+  'portrait-greedy': 'v1',
+  'portrait-advisor': 'v1',
 };
 
 // ---------------------------------------------------------------- generate
