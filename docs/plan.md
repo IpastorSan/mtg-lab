@@ -278,6 +278,13 @@ As built (MTG-26), and the four decisions worth knowing before reading the code:
   every main-phase priority, so no TS-arena pilot ever played a land or a sorcery and every game was
   a 30-turn draw. The autopilot now only passes what it can (only-pass, opponent steps without an
   instant-speed play, forced answers); a yield is an opt-in `SeatOptions.yieldUntil`.
+- **Pilot comparison (MTG-47).** `arena compare --pilots greedy,random,clef` plays every pilot pair
+  over every ordered pair of the ten starters on the same seeds (`data/benchmarks/2026-12-15-pilots/`,
+  partial decks, cards `7c7b2ceba2c8f013`): greedy beats random 77.0% and Clef 77.2%; Clef beats
+  random 67.2% over the 32 of 90 deck pairs played before Cloudflare's free 10,000 daily neurons ran
+  out (`--resume` finishes it; ~250 Clef games a day fit). Clef: 34 calls and $0.0015 list price per
+  game, 667 ms a call, zero fallbacks. So the TS greedy stays the opponent, and Clef is a real but
+  weaker player than greedy's attack-everything line.
 
 ---
 
