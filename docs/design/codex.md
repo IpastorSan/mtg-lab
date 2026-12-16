@@ -201,8 +201,54 @@ fixture review beside it, at decision 151 (the game-losing block), served from a
 `MTG_LAB_DECKS_ROOT` and renamed from the script's output. It was taken with no art at all, so
 the backdrop is the gradient and the intent tokens are the CSS fallback.
 
+## The Arena (MTG-61)
+
+`/benchmarks` is the Arena; its URLs did not change. Roster on the left, Pilot Duels in the hero
+frame in the middle, the Ladder and Quests on the right, the Campaign under them, and the old
+run index last as "All runs". Each pilot has a page at `/benchmarks/pilots/<pilot>`, and a duel
+cell opens the row pilot's page at the column pilot (`#vs-<pilot>`), where each line of the record
+names the file it came from.
+
+**Panels on the land.** The route opts out of the shell's one hero frame locally:
+its `<main data-shell="open">` matches `.frame-hero:has(> [data-shell='open'])` in
+`components/arena/arena.css`, which makes that frame a bare box, and the page draws its own framed
+panels (`ArenaPanel`: a `Frame` with its title on a plaque across the top edge). No shell code
+changed. Text still sits only on panel surfaces; `e2e/arena.spec.ts` runs axe over it in all five
+lands.
+
+**Where the numbers come from** (`src/lib/arena/`). Every pilot named in a run, with:
+
+| Stat | Source |
+| --- | --- |
+| record, win rate, rating | every pilot-vs-pilot result: a comparison's `pairs`, a deck run between two different pilots, a self-play run's `final.json` (`final`, the held-out seed) |
+| decisions and cost per game | each comparison's `pilotResults`, weighted by games |
+| blunders per 100 decisions | each annotated comparison's `blunders` index, all severities |
+
+A stat with no source is not drawn. A pilot against itself (the starters run, greedy on both
+seats) is a deck test, not a duel. `final.json` names neither policy, so the self-play run's
+champion is `selfplay-v1` and its start `greedy-v1` — the `--promote` and `--init` defaults of
+`selfplay.py`, which the one run on disk used.
+
+**Rating.** Elo scale, fitted rather than streamed: the maximum-likelihood fit of Elo's own model,
+P(a beats b) = 1 / (1 + 10^((R_b − R_a)/400)), to every game at once (Bradley–Terry; Hunter's MM
+iteration in name order, to convergence). There is **no K**: the files hold aggregates with no
+game order, and a K-factor stream would let whichever run was read last dominate. A draw is half a
+win each, a failed game is not a game, each pilot plays one virtual draw against a 1500 anchor (so
+a pilot with only wins stays finite), and the ratings are shifted to a mean of exactly 1500. Crests
+are `rankBand`'s: bronze under 1400, silver 1400–1599, gold 1600–1799, mythic from 1800. On the
+data of 2026-12-16 nobody is mythic.
+
+**Quests** are runs that stopped short: a comparison with `skippedMatches` (planned = every
+ordered deck pair × the pair's `gamesPerDeckPair`), or a deck run with games that did not
+finish. **Campaigns** are deck runs, each opponent a boss with its emblem
+(`emblem-<starter-slug>`, an octagonal medallion with the initials until MTG-59's art lands), the
+record against it and a seal when the deck won more than it lost. By default the campaign is the
+newest deck that is not one of its own bosses. Run directories may be grouped one level down
+(`2026-12-16-starters/<deck>/`, `2026-12-16-blunders/<run>/`); such a run's URL is
+`/benchmarks/<group>/<run>`.
+
 ## Left for later
 
-- The per-screen redesigns (MTG-61..64) arrange panels so more of the land shows; until then the
-  backdrop is visible around the one hero frame.
+- The other per-screen redesigns (MTG-62..64) arrange panels so more of the land shows; until
+  then the backdrop is visible around the one hero frame.
 - `Milestone` (the one big effect) comes with Camp (MTG-64's phase), not here.

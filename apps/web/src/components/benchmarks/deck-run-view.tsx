@@ -12,7 +12,7 @@ export function DeckRunView({ run }: { run: DeckRun }) {
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-8">
       <RunHeader
-        back={{ href: '/benchmarks', label: 'Benchmarks' }}
+        back={{ href: '/benchmarks', label: 'Arena' }}
         eyebrow={`${run.ref.source === 'simulations' ? 'Deck builder simulation' : 'Deck run'} · ${dayOf(run.startedAt)}`}
         title={run.deck}
         facts={[

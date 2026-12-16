@@ -1,0 +1,75 @@
+/* ===========================================================================
+ * The Arena's own materials: panels laid out over the land, a title plaque
+ * hung on each, and the starters' boss emblems.
+ *
+ * Opening the layout is local to this route. The shell (`layout.tsx`) puts
+ * every route in one hero frame; a page whose root carries
+ * `data-shell="open"` turns that frame into a bare box, so the backdrop shows
+ * between the page's own framed panels. Every panel is still an opaque
+ * surface, and no text sits outside one.
+ * ========================================================================= */
+
+.frame-hero:has(> [data-shell='open']) {
+  background: transparent;
+  border-color: transparent;
+  border-image: none;
+  box-shadow: none;
+}
+
+.frame-hero:has(> [data-shell='open'])::before {
+  display: none;
+}
+
+/* A framed panel with its title on a plaque across the top edge. */
+.arena-panel {
+  padding-top: 2.5rem;
+}
+
+.arena-plaque {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 1;
+  white-space: nowrap;
+  font-size: var(--text-base);
+  padding: 0.35rem 1.25rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Emblem: a starter's boss emblem (MTG-59's `emblem-<slug>`), or, until it
+ * lands, an octagonal medallion in the land's metal with the deck's initials.
+ * Not a circle, so nothing reads as a mana symbol (brief § 0); the deck's name
+ * is always printed beside it.
+ * ------------------------------------------------------------------------- */
+.emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--emblem-size, 4rem);
+  aspect-ratio: 1;
+  font-family: var(--font-display);
+  font-size: calc(var(--emblem-size, 4rem) * 0.3);
+  letter-spacing: 0.04em;
+  color: var(--card-foreground);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+}
+
+.emblem::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  background:
+    radial-gradient(circle at 50% 40%, var(--card) 0 52%, transparent 54%),
+    linear-gradient(160deg, var(--metal-highlight), var(--metal) 45%, var(--metal-shadow));
+}
+
+.emblem::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--emblem-art, none) center / contain no-repeat;
+}

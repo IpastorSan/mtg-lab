@@ -8,19 +8,14 @@ import 'server-only';
  */
 
 import { readArena as arena } from './arena/read';
-import { listRuns as list, readBenchmark as read, type RunRoots } from './benchmarks/read';
+import { readBenchmark as read, type RunRoots } from './benchmarks/read';
 import { sourceDir } from './replays';
 
 function roots(): RunRoots {
   return { benchmarks: sourceDir('benchmarks'), simulations: sourceDir('simulations') };
 }
 
-/** Every run on disk, newest first. */
-export function listRuns(): ReturnType<typeof list> {
-  return list(roots());
-}
-
-/** Everything the Arena adds up: the runs, blunder indexes and self-play results. */
+/** Everything the Arena adds up: every run (the run index too) and the self-play results. */
 export function readArena(): ReturnType<typeof arena> {
   return arena(roots());
 }

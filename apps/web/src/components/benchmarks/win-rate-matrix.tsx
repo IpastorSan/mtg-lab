@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { percent, record, type MatrixCell } from '@/lib/benchmarks/report';
 import { cn } from '@/lib/utils';
 
@@ -28,9 +30,12 @@ function heat(rate: number): string {
 export function WinRateMatrix({
   pilots,
   matrix,
+  cellHref,
 }: {
   pilots: readonly string[];
   matrix: readonly (readonly MatrixCell[])[];
+  /** Where a played cell leads — the Arena opens the row pilot's record against the column. */
+  cellHref?: (row: string, column: string) => string;
 }) {
   return (
     <div className="space-y-3">
@@ -66,7 +71,13 @@ export function WinRateMatrix({
                   {row}
                 </th>
                 {(matrix[i] ?? []).map((cell, j) => (
-                  <Cell key={pilots[j]} row={row} column={pilots[j] ?? ''} cell={cell} />
+                  <Cell
+                    key={pilots[j]}
+                    row={row}
+                    column={pilots[j] ?? ''}
+                    cell={cell}
+                    href={cellHref?.(row, pilots[j] ?? '')}
+                  />
                 ))}
               </tr>
             ))}
@@ -78,7 +89,17 @@ export function WinRateMatrix({
   );
 }
 
-function Cell({ row, column, cell }: { row: string; column: string; cell: MatrixCell }) {
+function Cell({
+  row,
+  column,
+  cell,
+  href,
+}: {
+  row: string;
+  column: string;
+  cell: MatrixCell;
+  href?: string | undefined;
+}) {
   const base = 'h-24 w-36 rounded-sm px-3 py-2 text-center align-middle';
   if (cell.kind === 'self') {
     return (
@@ -104,6 +125,17 @@ function Cell({ row, column, cell }: { row: string; column: string; cell: Matrix
     `${row} against ${column}: ${percent(cell.rate)} — ${record(cell.tally)} over ` +
     `${String(cell.tally.games)} games` +
     (partial ? `, ${String(cell.deckPairs)} of ${String(cell.allDeckPairs)} deck pairs` : '');
+  const content = (
+    <>
+      <span className="font-data block text-xl tabular-nums">{percent(cell.rate)}</span>
+      <span className="font-data block text-xs tabular-nums">{String(cell.tally.games)} games</span>
+      {partial && (
+        <span className="block text-xs">
+          {cell.deckPairs}/{cell.allDeckPairs} deck pairs
+        </span>
+      )}
+    </>
+  );
   return (
     <td
       className={cn(base, 'text-foreground', partial && 'border-foreground border border-dashed')}
@@ -114,12 +146,17 @@ function Cell({ row, column, cell }: { row: string; column: string; cell: Matrix
       data-column={column}
       data-rate={cell.rate.toFixed(4)}
     >
-      <span className="font-data block text-xl tabular-nums">{percent(cell.rate)}</span>
-      <span className="font-data block text-xs tabular-nums">{String(cell.tally.games)} games</span>
-      {partial && (
-        <span className="block text-xs">
-          {cell.deckPairs}/{cell.allDeckPairs} deck pairs
-        </span>
+      {href === undefined ? (
+        content
+      ) : (
+        <Link
+          href={href}
+          className="block underline-offset-4 hover:underline"
+          aria-label={title}
+          data-testid="matrix-link"
+        >
+          {content}
+        </Link>
       )}
     </td>
   );

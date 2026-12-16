@@ -28,7 +28,7 @@ export default async function BenchmarkPage({ params }: PageProps<'/benchmarks/[
         <h1 className="text-2xl">This run’s summary cannot be read</h1>
         <p className="text-muted-foreground">{found}</p>
         <Link href="/benchmarks" className="text-primary text-sm hover:underline">
-          Back to the benchmarks
+          Back to the Arena
         </Link>
       </main>
     );

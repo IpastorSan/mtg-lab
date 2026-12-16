@@ -16,14 +16,15 @@ export function Portrait({
   size,
   className,
 }: {
-  id: PortraitId;
+  /** `null` for a character the art contract paints no bust for: the initial only. */
+  id: PortraitId | null;
   name: string;
   /** Width as any CSS length; the height follows at 3:4. Defaults to 6rem. */
-  size?: string;
+  size?: string | undefined;
   className?: string;
 }) {
   const style = {
-    '--portrait-art': `var(--art-portrait-${id}, none)`,
+    '--portrait-art': id === null ? 'none' : `var(--art-portrait-${id}, none)`,
     ...(size === undefined ? {} : { '--portrait-size': size }),
   } as CSSProperties;
   return (
