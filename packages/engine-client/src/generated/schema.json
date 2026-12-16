@@ -112,6 +112,17 @@
                 "const": "activated",
                 "type": "string"
               },
+              "limit": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ActivationLimit"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "\"Activate only once\", \"activate only once each turn\" (CR 602.5b): how\noften this object may activate it. A new object — one that changed\nzones — starts counting again."
+              },
               "modal": {
                 "anyOf": [
                   {
@@ -354,6 +365,31 @@
           }
         ],
         "title": "Ability"
+      },
+      "ActivationLimit": {
+        "additionalProperties": false,
+        "description": "How many times an activated ability may be activated, and over what.",
+        "properties": {
+          "per": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/LimitPeriod"
+              }
+            ],
+            "description": "The span they are counted over."
+          },
+          "times": {
+            "description": "How many activations are allowed.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "times",
+          "per"
+        ],
+        "title": "ActivationLimit",
+        "type": "object"
       },
       "Affected": {
         "description": "What a static ability applies to.\n\nA static ability is the one place where \"one object\" and \"every object like\nthis\" are equally common — Pacifism stops the creature it enchants, an anthem\npumps a whole team — so it takes either.",
@@ -3409,6 +3445,22 @@
           }
         ],
         "title": "Keyword"
+      },
+      "LimitPeriod": {
+        "description": "The span an activation limit counts over.",
+        "oneOf": [
+          {
+            "const": "game",
+            "description": "The whole game: \"activate only once\".",
+            "type": "string"
+          },
+          {
+            "const": "turn",
+            "description": "Each turn: \"activate only once each turn\".",
+            "type": "string"
+          }
+        ],
+        "title": "LimitPeriod"
       },
       "Meta": {
         "additionalProperties": false,

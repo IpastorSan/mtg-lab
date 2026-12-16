@@ -56,6 +56,7 @@
 //! with its own targets numbered from zero again (`push_mode_frames`).
 
 use carddsl::ability::{Ability, Modal};
+use carddsl::ability::{ActivationLimit, LimitPeriod};
 use carddsl::card::{CardDef, CardType};
 use carddsl::cost::Cost;
 use carddsl::keyword::Keyword;
@@ -499,6 +500,7 @@ pub fn options(
             // player takes for its own sake (CR 605.1b); paying a cost is what
             // activates one, and that is [`crate::mana`]'s business.
             if activated.is_mana_ability
+                || used_up(state, id, index, activated.limit)
                 || !can_pay_costs(cards, state, player, &sources, id, index)?
             {
                 continue;
@@ -573,6 +575,54 @@ fn all_targets_available(
         }
     }
     Ok(true)
+}
+
+/// The memory keys a permanent counts one ability's activations under: in
+/// the game, the turn of the latest one, and how many in that turn.
+fn activation_keys(index: usize) -> [String; 3] {
+    [
+        format!("activations:{index}"),
+        format!("activations:{index}:turn"),
+        format!("activations:{index}:thisTurn"),
+    ]
+}
+
+/// How often this object has activated this ability: in the game, and this turn.
+///
+/// Kept in the permanent's own memory, which a zone change wipes (CR 400.7):
+/// a creature that leaves and comes back may activate "only once" again.
+fn activations(state: &GameState, id: ObjectId, index: usize) -> (i32, i32) {
+    let memory = &state.object(id).memory;
+    let number = |key: &String| match memory.get(key) {
+        Some(EnvValue::Number { value }) => *value,
+        _ => 0,
+    };
+    let [total, turn, this_turn] = activation_keys(index);
+    let now = i32::try_from(state.turn.number).unwrap_or(i32::MAX);
+    let in_turn = if number(&turn) == now { number(&this_turn) } else { 0 };
+    (number(&total), in_turn)
+}
+
+/// Whether an ability has been activated as often as its limit allows (CR 602.5b).
+fn used_up(state: &GameState, id: ObjectId, index: usize, limit: Option<ActivationLimit>) -> bool {
+    let Some(limit) = limit else { return false };
+    let (total, in_turn) = activations(state, id, index);
+    let used = match limit.per {
+        LimitPeriod::Game => total,
+        LimitPeriod::Turn => in_turn,
+    };
+    used >= i32::try_from(limit.times).unwrap_or(i32::MAX)
+}
+
+/// Count one activation of an ability.
+fn count_activation(state: &mut GameState, id: ObjectId, index: usize) {
+    let (total, in_turn) = activations(state, id, index);
+    let now = i32::try_from(state.turn.number).unwrap_or(i32::MAX);
+    let [total_key, turn_key, this_turn_key] = activation_keys(index);
+    let memory = &mut state.object_mut(id).memory;
+    memory.insert(total_key, EnvValue::Number { value: total + 1 });
+    memory.insert(turn_key, EnvValue::Number { value: now });
+    memory.insert(this_turn_key, EnvValue::Number { value: in_turn + 1 });
 }
 
 /// Whether this player could pay every cost of an activated ability.
@@ -725,6 +775,7 @@ pub fn begin(
         // CR 602.2a: an activated ability is a new object on the stack, which is
         // why it can outlive the permanent it came from.
         Some(index) => {
+            count_activation(state, action.object, index);
             let source = state.object(action.object).reference();
             let id = state.add_object(card.key.clone(), player, Zone::Stack, false);
             let object = state.object_mut(id);

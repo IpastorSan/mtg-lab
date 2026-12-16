@@ -32,6 +32,7 @@ An ability a player can activate by paying its cost.
 - `costs`: list of `Cost` — What activating it costs.
 - `effects`: list of `Effect` — What happens on resolution, in order; `[]` when `modal` says it instead.
 - `isManaAbility?`: `boolean` — Whether it is a mana ability — one that produces mana, targets nothing and therefore never uses the stack (CR 605).
+- `limit?`: `ActivationLimit` — "Activate only once", "activate only once each turn" (CR 602.5b): how often this object may activate it. A new object — one that changed zones — starts counting again.
 - `modal?`: `Modal` — The modes, for an ability that says "choose one —", as on a spell.
 - `targets?`: list of `TargetSpec` — The choices made as it is activated.
 - `text`: `string` — The oracle text this was compiled from.
@@ -1199,6 +1200,13 @@ No variant carries data, so this one is *not* tagged: it is a plain JSON string 
 - `"whileSourceOnBattlefield"` — While the source is on the battlefield.
 - `"thisTurn"` — For the rest of this turn, including checks that look back at earlier steps.
 
+## ActivationLimit
+
+How many times an activated ability may be activated, and over what.
+
+- `per`: `LimitPeriod` — The span they are counted over.
+- `times`: `integer` — How many activations are allowed.
+
 ## CardType
 
 The card types.
@@ -1266,6 +1274,13 @@ Shared by [`DelayedTrigger`] and by [`Exile`]: "at the beginning of the next end
 - `"yourNextUpkeep"` — At the beginning of the controller's next upkeep.
 - `"endOfCombat"` — At the beginning of the next end-of-combat step.
 - `"sourceLeaves"` — When the source leaves the battlefield — the "oblivion ring" wording, when it is what brings an exiled card back.
+
+## LimitPeriod
+
+The span an activation limit counts over.
+
+- `"game"` — The whole game: "activate only once".
+- `"turn"` — Each turn: "activate only once each turn".
 
 ## Meta
 

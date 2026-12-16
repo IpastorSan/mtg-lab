@@ -65,6 +65,12 @@ export type Ability =
       isManaAbility?: boolean;
       kind: "activated";
       /**
+       * "Activate only once", "activate only once each turn" (CR 602.5b): how
+       * often this object may activate it. A new object — one that changed
+       * zones — starts counting again.
+       */
+      limit?: ActivationLimit | null;
+      /**
        * The modes, for an ability that says "choose one —", as on a spell.
        */
       modal?: Modal | null;
@@ -1554,6 +1560,10 @@ export type TargetSpec =
       kind: "any";
     };
 /**
+ * The span an activation limit counts over.
+ */
+export type LimitPeriod = "game" | "turn";
+/**
  * A rule a static ability imposes while it applies.
  */
 export type StaticEffect =
@@ -2083,6 +2093,19 @@ export interface Mode {
    * The bullet's oracle text, without the bullet.
    */
   text: string;
+}
+/**
+ * How many times an activated ability may be activated, and over what.
+ */
+export interface ActivationLimit {
+  /**
+   * The span they are counted over.
+   */
+  per: LimitPeriod;
+  /**
+   * How many activations are allowed.
+   */
+  times: number;
 }
 /**
  * A proposed addition to the DSL, written by whatever failed to compile a card.

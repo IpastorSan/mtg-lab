@@ -104,6 +104,9 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     "for each instant and sorcery card in your graveyard" is `generic` as
     `{"kind": "mul", "left": {"kind": "const", "value": -1}, "right": {"kind": "count", "of": …}}`,
     and "if you control a Wizard" is the static's `condition`.
+20. **"Activate only once" is the ability's `limit`, not a line of its own.** Fold the sentence
+    into the activated ability it restricts — its `text` keeps the whole printed line — as
+    `"limit": {"times": 1, "per": "game"}`; "activate only once each turn" is `"per": "turn"`.
 
 ## Worked examples
 

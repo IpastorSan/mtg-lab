@@ -109,6 +109,7 @@ fn equip_ability(cost: &[Cost]) -> Ability {
             to: Ref::Target(carddsl::selector::TargetRef { index: 0 }),
         })],
         is_mana_ability: false,
+        limit: None,
     })
 }
 

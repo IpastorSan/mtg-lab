@@ -144,6 +144,31 @@ pub struct ActivatedAbility {
     /// and therefore never uses the stack (CR 605).
     #[serde(default)]
     pub is_mana_ability: bool,
+    /// "Activate only once", "activate only once each turn" (CR 602.5b): how
+    /// often this object may activate it. A new object — one that changed
+    /// zones — starts counting again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<ActivationLimit>,
+}
+
+/// How many times an activated ability may be activated, and over what.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ActivationLimit {
+    /// How many activations are allowed.
+    pub times: u32,
+    /// The span they are counted over.
+    pub per: LimitPeriod,
+}
+
+/// The span an activation limit counts over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum LimitPeriod {
+    /// The whole game: "activate only once".
+    Game,
+    /// Each turn: "activate only once each turn".
+    Turn,
 }
 
 /// An ability that triggers on an event.
