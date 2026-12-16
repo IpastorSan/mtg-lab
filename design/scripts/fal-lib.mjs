@@ -23,7 +23,8 @@ export const MAX_SPEND_USD = 30;
 const KEY_ENV = `${homedir()}/Work/moveseventyeight/prototypes/video-generation/.env`;
 
 let configured = false;
-function ensureKey() {
+/** Exported so a script can upload reference images before its first `call()`. */
+export function ensureKey() {
   if (configured) return;
   let key = process.env.FAL_KEY?.trim();
   if (!key && existsSync(KEY_ENV)) {

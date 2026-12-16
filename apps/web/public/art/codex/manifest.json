@@ -1,0 +1,231 @@
+{
+  "$comment": "Written by design/scripts/codex-assets.mjs process. Paths are relative to /art/codex/. Labels are the ledger labels in design/ledger.jsonl; prompts are in docs/design/art-bible.md.",
+  "version": 1,
+  "assets": [
+    {
+      "id": "backdrop-plains",
+      "kind": "backdrop",
+      "land": "plains",
+      "file": "backdrop-plains-2560.webp",
+      "bytes": 240416,
+      "width": 2560,
+      "height": 1440,
+      "avif": {
+        "file": "backdrop-plains-2560.avif",
+        "bytes": 166150
+      },
+      "label": "codex-plains-backdrop",
+      "source": "golden design/candidates/concepts/codex-plains-backdrop.png, cropped",
+      "alt": "Painted backdrop: a ruined white-marble observatory with a gold orrery on a golden grassland plateau"
+    },
+    {
+      "id": "backdrop-plains",
+      "kind": "backdrop",
+      "land": "plains",
+      "file": "backdrop-plains-1280.webp",
+      "bytes": 89808,
+      "width": 1280,
+      "height": 720,
+      "avif": {
+        "file": "backdrop-plains-1280.avif",
+        "bytes": 61373
+      },
+      "label": "codex-plains-backdrop",
+      "source": "golden design/candidates/concepts/codex-plains-backdrop.png, cropped",
+      "alt": "Painted backdrop: a ruined white-marble observatory with a gold orrery on a golden grassland plateau"
+    },
+    {
+      "id": "backdrop-island",
+      "kind": "backdrop",
+      "land": "island",
+      "file": "backdrop-island-2560.webp",
+      "bytes": 247232,
+      "width": 2560,
+      "height": 1440,
+      "avif": {
+        "file": "backdrop-island-2560.avif",
+        "bytes": 180812
+      },
+      "label": "codex-island-backdrop",
+      "source": "golden design/candidates/concepts/codex-island-backdrop.png, cropped",
+      "alt": "Painted backdrop: a ruined slate observatory with a brass orrery on a moonlit sea cliff"
+    },
+    {
+      "id": "backdrop-island",
+      "kind": "backdrop",
+      "land": "island",
+      "file": "backdrop-island-1280.webp",
+      "bytes": 90656,
+      "width": 1280,
+      "height": 720,
+      "avif": {
+        "file": "backdrop-island-1280.avif",
+        "bytes": 67238
+      },
+      "label": "codex-island-backdrop",
+      "source": "golden design/candidates/concepts/codex-island-backdrop.png, cropped",
+      "alt": "Painted backdrop: a ruined slate observatory with a brass orrery on a moonlit sea cliff"
+    },
+    {
+      "id": "backdrop-swamp",
+      "kind": "backdrop",
+      "land": "swamp",
+      "file": "backdrop-swamp-2560.webp",
+      "bytes": 187954,
+      "width": 2560,
+      "height": 1440,
+      "avif": {
+        "file": "backdrop-swamp-2560.avif",
+        "bytes": 147881
+      },
+      "label": "codex-swamp-backdrop",
+      "source": "golden design/candidates/concepts/codex-swamp-backdrop.png, cropped",
+      "alt": "Painted backdrop: a half-drowned obsidian observatory with an orrery in a midnight swamp"
+    },
+    {
+      "id": "backdrop-swamp",
+      "kind": "backdrop",
+      "land": "swamp",
+      "file": "backdrop-swamp-1280.webp",
+      "bytes": 70188,
+      "width": 1280,
+      "height": 720,
+      "avif": {
+        "file": "backdrop-swamp-1280.avif",
+        "bytes": 56925
+      },
+      "label": "codex-swamp-backdrop",
+      "source": "golden design/candidates/concepts/codex-swamp-backdrop.png, cropped",
+      "alt": "Painted backdrop: a half-drowned obsidian observatory with an orrery in a midnight swamp"
+    },
+    {
+      "id": "backdrop-mountain",
+      "kind": "backdrop",
+      "land": "mountain",
+      "file": "backdrop-mountain-2560.webp",
+      "bytes": 218958,
+      "width": 2560,
+      "height": 1440,
+      "avif": {
+        "file": "backdrop-mountain-2560.avif",
+        "bytes": 170153
+      },
+      "label": "codex-mountain-backdrop",
+      "source": "golden design/candidates/concepts/codex-mountain-backdrop.png, cropped",
+      "alt": "Painted backdrop: a ruined basalt observatory with a bronze orrery among volcanic peaks and lava"
+    },
+    {
+      "id": "backdrop-mountain",
+      "kind": "backdrop",
+      "land": "mountain",
+      "file": "backdrop-mountain-1280.webp",
+      "bytes": 83440,
+      "width": 1280,
+      "height": 720,
+      "avif": {
+        "file": "backdrop-mountain-1280.avif",
+        "bytes": 65148
+      },
+      "label": "codex-mountain-backdrop",
+      "source": "golden design/candidates/concepts/codex-mountain-backdrop.png, cropped",
+      "alt": "Painted backdrop: a ruined basalt observatory with a bronze orrery among volcanic peaks and lava"
+    },
+    {
+      "id": "backdrop-forest",
+      "kind": "backdrop",
+      "land": "forest",
+      "file": "backdrop-forest-2560.webp",
+      "bytes": 306538,
+      "width": 2560,
+      "height": 1440,
+      "avif": {
+        "file": "backdrop-forest-2560.avif",
+        "bytes": 219815
+      },
+      "label": "codex-forest-backdrop",
+      "source": "golden design/candidates/concepts/codex-forest-backdrop.png, cropped",
+      "alt": "Painted backdrop: a moss-covered observatory with an orrery swallowed by an ancient forest"
+    },
+    {
+      "id": "backdrop-forest",
+      "kind": "backdrop",
+      "land": "forest",
+      "file": "backdrop-forest-1280.webp",
+      "bytes": 109194,
+      "width": 1280,
+      "height": 720,
+      "avif": {
+        "file": "backdrop-forest-1280.avif",
+        "bytes": 79012
+      },
+      "label": "codex-forest-backdrop",
+      "source": "golden design/candidates/concepts/codex-forest-backdrop.png, cropped",
+      "alt": "Painted backdrop: a moss-covered observatory with an orrery swallowed by an ancient forest"
+    },
+    {
+      "id": "sigil-w",
+      "kind": "sigil",
+      "colour": "white",
+      "file": "sigil-w.webp",
+      "bytes": 3972,
+      "width": 128,
+      "height": 128,
+      "transparent": true,
+      "label": "codex-sigils",
+      "source": "golden design/candidates/concepts/codex-sigils.png, cut out",
+      "alt": "White sigil, a pearl hexagon"
+    },
+    {
+      "id": "sigil-u",
+      "kind": "sigil",
+      "colour": "blue",
+      "file": "sigil-u.webp",
+      "bytes": 4714,
+      "width": 128,
+      "height": 128,
+      "transparent": true,
+      "label": "codex-sigils",
+      "source": "golden design/candidates/concepts/codex-sigils.png, cut out",
+      "alt": "Blue sigil, a sapphire oval"
+    },
+    {
+      "id": "sigil-b",
+      "kind": "sigil",
+      "colour": "black",
+      "file": "sigil-b.webp",
+      "bytes": 4506,
+      "width": 128,
+      "height": 128,
+      "transparent": true,
+      "label": "codex-sigils",
+      "source": "golden design/candidates/concepts/codex-sigils.png, cut out",
+      "alt": "Black sigil, a onyx shield"
+    },
+    {
+      "id": "sigil-r",
+      "kind": "sigil",
+      "colour": "red",
+      "file": "sigil-r.webp",
+      "bytes": 6352,
+      "width": 128,
+      "height": 128,
+      "transparent": true,
+      "label": "codex-sigils",
+      "source": "golden design/candidates/concepts/codex-sigils.png, cut out",
+      "alt": "Red sigil, a ruby trillion"
+    },
+    {
+      "id": "sigil-g",
+      "kind": "sigil",
+      "colour": "green",
+      "file": "sigil-g.webp",
+      "bytes": 3514,
+      "width": 128,
+      "height": 128,
+      "transparent": true,
+      "label": "codex-sigils",
+      "source": "golden design/candidates/concepts/codex-sigils.png, cut out",
+      "alt": "Green sigil, a emerald step-cut"
+    }
+  ]
+}
