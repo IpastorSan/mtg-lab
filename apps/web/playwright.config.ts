@@ -30,6 +30,13 @@ export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
+  // This machine is shared with other projects' agents, and at a load average
+  // near 20 the default (half the cores, each its own browser beside a dev
+  // server compiling on demand) left the catalogue and deck specs clicking
+  // before hydration and missing five-second waits. Four workers and ten
+  // seconds pass at that load; a quiet machine barely notices the difference.
+  workers: 4,
+  expect: { timeout: 10_000 },
   forbidOnly: process.env['CI'] !== undefined,
   reporter: process.env['CI'] !== undefined ? 'list' : [['list'], ['html', { open: 'never' }]],
   use: {
