@@ -436,6 +436,11 @@ fn a_reflexive_trigger_chooses_its_own_targets_after_the_spell() {
     assert_eq!(table.state.player(crate::support::YOU).life, 21, "the spell resolved first");
     table.target(bears).resolve();
     assert!(table.state.object(bears).tapped);
+    assert_eq!(
+        table.state.player(crate::support::YOU).graveyard.len(),
+        1,
+        "only the spell: the trigger ceased to exist rather than becoming a card"
+    );
 }
 
 #[test]

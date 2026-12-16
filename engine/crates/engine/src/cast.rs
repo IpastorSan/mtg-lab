@@ -917,7 +917,10 @@ pub(crate) fn begin_trigger(
     let id = state.add_object(key, queued.controller, Zone::Stack, false);
     {
         let object = state.object_mut(id);
-        object.ability = queued.program.is_none().then_some(queued.ability_index);
+        // A program trigger is an ability too (CR 113.7a): it ceases to exist
+        // when it leaves the stack rather than going to a graveyard as a card.
+        // Resolution reads its `program` before its index.
+        object.ability = Some(queued.ability_index);
         object.program.clone_from(&queued.program);
         object.targets.clone_from(&queued.targets);
         object.memory = queued.env.clone();
