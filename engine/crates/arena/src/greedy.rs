@@ -389,7 +389,7 @@ fn pay_additional() -> Decision {
 /// arithmetic the engine has already done. Reading it back is an answer that
 /// cannot be refused, and it taps what the auto-tapper would have tapped.
 fn pay_mana(request: &PayManaRequest) -> Decision {
-    Decision::pay_mana(request.plans.first().map_or(&[][..], Vec::as_slice))
+    Decision::pay_mana(request.first_plan())
 }
 
 /// Choose as few cards as the request allows, from the front of the list.

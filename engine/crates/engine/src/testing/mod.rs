@@ -59,7 +59,7 @@ pub fn auto_answer(request: &DecisionRequest) -> Option<Decision> {
         // the request carries the arithmetic already done: its first plan is
         // the solver's own. A test that wants a *different* set of lands tapped
         // says so with a `decide` step.
-        DecisionRequest::PayMana(it) => it.plans.first().map(|plan| Decision::pay_mana(plan)),
+        DecisionRequest::PayMana(it) => Some(Decision::pay_mana(it.first_plan())),
         // A target slot with exactly one legal choice is not a choice: every
         // answer a test could have meant is that one. A trigger that targets
         // "an opponent" in a two-player game is the case this is for, and a

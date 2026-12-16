@@ -457,7 +457,7 @@ export function planFor(request: DecisionRequest): ClefPlan {
       // what the auto-tapper would have tapped — and every plan pays, so taking
       // it needs no call and cannot be refused. Which of several lands to keep
       // up is a question this pilot does not ask Clef yet.
-      return { decision: { kind: 'payMana', ids: [...(request.plans[0] ?? [])] } };
+      return { decision: autoPass(request) };
 
     case 'arrangeCards':
       return arrange(request);

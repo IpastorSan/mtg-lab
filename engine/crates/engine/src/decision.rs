@@ -370,6 +370,18 @@ pub struct PayManaRequest {
     pub plans: Vec<Vec<String>>,
 }
 
+impl PayManaRequest {
+    /// The first plan: the auto-tapper's payment when it found one, and the
+    /// answer every pilot with no opinion about which lands to tap gives.
+    ///
+    /// Empty only for a request the engine never sends — `plans` always has
+    /// one — and then an empty answer, which it refuses.
+    #[must_use]
+    pub fn first_plan(&self) -> &[String] {
+        self.plans.first().map_or(&[], Vec::as_slice)
+    }
+}
+
 /// Why a player is being asked to pick cards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]

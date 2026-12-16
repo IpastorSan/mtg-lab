@@ -202,7 +202,7 @@ class Board {
 
   /** The name of the object an option id names, e.g. `Forest` for `activate:11:0:G`. */
   nameIn(id: string): string | undefined {
-    return this.#byId.get(objectIn(id) ?? -1)?.name;
+    return this.#cardIn(id)?.name;
   }
 
   /** `Savannah Lions 2/1 [id=42]`. */
@@ -224,8 +224,13 @@ class Board {
 
   /** The same without the id, for the combat picture rather than the choices. */
   shown(option: Choice): string {
-    const card = this.#byId.get(objectIn(option.id) ?? -1);
+    const card = this.#cardIn(option.id);
     return card === undefined ? option.text : permanent(card);
+  }
+
+  /** The card an option id names, if it is in the view. */
+  #cardIn(id: string): CardView | undefined {
+    return this.#byId.get(objectIn(id) ?? -1);
   }
 
   /** Every distinct card name in sight. */

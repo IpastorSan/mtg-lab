@@ -69,7 +69,7 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   payments — no tap whose mana is all left over — found by an exhaustive depth-first search that
   treats permanents with the same abilities as one kind (lowest id first, so two Forests never make
   two plans), one plan per set of permanents, ordered by fewest sacrifices, fewest taps, least mana
-  left floating, then ids; at most `MAX_PLANS` (8), with a search budget of 20 000 nodes that no
+  left floating, then permanent and ability numbers; at most `MAX_PLANS` (8), with a search budget of 20 000 nodes that no
   starter board approaches. The answer keeps its shape (`ids`), so the engine still takes any other
   set of offered abilities that pays — scenario `decide` steps and old recordings rely on it — and
   the pilots migrated to `plans[0]` (greedy, random, policy via greedy, `auto_answer`, autopilot,

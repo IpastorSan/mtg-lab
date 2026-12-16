@@ -170,7 +170,7 @@ export function autoAnswer(
   switch (request.kind) {
     case 'mulligan':
       // A mulligan with one option is a player out of mulligans being told so.
-      return single(request.options, (id) => ({ kind: 'mulligan', option: id }));
+      return single(request.options, (only) => ({ kind: 'mulligan', option: only.id }));
 
     case 'bottomCards':
       // Bottoming the whole hand is not a choice, it is arithmetic.
@@ -227,9 +227,7 @@ export function autoAnswer(
       // never a set this pilot worked out for itself. A real choice of plans
       // goes through, because declining the auto-tapper is something the agent
       // asked for and taking it back here would be answering a different question.
-      return request.plans.length === 1 && request.plans[0] !== undefined
-        ? answer({ kind: 'payMana', ids: [...request.plans[0]] }, 'single-option')
-        : undefined;
+      return single(request.plans, (plan) => ({ kind: 'payMana', ids: [...plan] }));
 
     case 'arrangeCards':
       return request.cards.length <= 1
@@ -240,7 +238,7 @@ export function autoAnswer(
         : undefined;
 
     case 'orderTriggers':
-      return single(request.triggers, (id) => ({ kind: 'orderTriggers', ids: [id] }));
+      return single(request.triggers, (only) => ({ kind: 'orderTriggers', ids: [only.id] }));
 
     case 'yesNo':
       // Never: a yes/no question is a card asking something, and guessing at it
@@ -284,12 +282,9 @@ function held(step: Step, target: Step): boolean {
 }
 
 /** The answer when a list offers exactly one thing. */
-function single(
-  options: readonly Choice[],
-  build: (id: string) => Decision,
-): AutoAnswer | undefined {
-  const only = options.length === 1 ? options[0] : undefined;
-  return only === undefined ? undefined : answer(build(only.id), 'single-option');
+function single<T>(items: readonly T[], build: (only: T) => Decision): AutoAnswer | undefined {
+  const only = items.length === 1 ? items[0] : undefined;
+  return only === undefined ? undefined : answer(build(only), 'single-option');
 }
 
 /** The answer when the bounds leave no room: every choice must be taken, or none may. */

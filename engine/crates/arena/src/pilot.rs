@@ -110,7 +110,7 @@ impl Pilot for RandomPilot {
 /// and the golden replay still holds. The *other* plans are exercised anyway —
 /// the fuzzer pays each one on every `payMana` request it meets.
 fn pay_mana(request: &PayManaRequest) -> Decision {
-    Decision::pay_mana(request.plans.first().map_or(&[][..], Vec::as_slice))
+    Decision::pay_mana(request.first_plan())
 }
 
 /// Take one of the actions on offer, `pass` among them.

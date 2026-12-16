@@ -261,62 +261,13 @@ impl ManaCost {
     ///
     /// Floating mana pays first and needs no answer (CR 601.2h), so this is
     /// what the mana abilities still have to cover — what a `payMana` request
-    /// calls `remaining`. The pool is spent in [`spend`]'s order: colored pips,
-    /// then hybrids from the half there is more of, then a mono-hybrid's color,
-    /// then generic out of the mana least worth keeping. What the pool could
-    /// not reach is kept, with the generic folded into one `{n}` in front and
-    /// `{X}` already counted at the value chosen.
+    /// calls `remaining`. It is [`spend`]'s own walk ([`settle`]), so what a
+    /// request says is owed and what payment checks cannot drift apart: the
+    /// generic is folded into one `{n}` in front, with `{X}` at the value
+    /// chosen and a `{2/W}` the pool had no white for counted as its `{2}`.
     #[must_use]
-    pub fn unpaid(&self, mut pool: ManaPool, x: u32) -> Self {
-        let mut generic = 0;
-        let mut left = Vec::new();
-        for symbol in &self.symbols {
-            match *symbol {
-                ManaSymbol::Generic { amount } => generic += amount,
-                ManaSymbol::X => generic += x,
-                ManaSymbol::Colored { mana } if pool.take(mana, 1) => {}
-                ManaSymbol::Hybrid { .. } | ManaSymbol::MonoHybrid { .. } => {}
-                other @ ManaSymbol::Colored { .. } => left.push(other),
-            }
-        }
-        for symbol in &self.symbols {
-            if let ManaSymbol::Hybrid { left: one, right: other } = *symbol {
-                let (first, second) =
-                    if pool.get(one) >= pool.get(other) { (one, other) } else { (other, one) };
-                if !pool.take(first, 1) && !pool.take(second, 1) {
-                    left.push(*symbol);
-                }
-            }
-        }
-        let mut mono_hybrids = Vec::new();
-        for symbol in &self.symbols {
-            if let ManaSymbol::MonoHybrid { mana, .. } = *symbol
-                && !pool.take(mana, 1)
-            {
-                mono_hybrids.push(*symbol);
-            }
-        }
-        while generic > 0 && pool.take_spare() {
-            generic -= 1;
-        }
-        // A `{2/W}` the pool had no white for is still paid in full by two of
-        // whatever is left over, as [`spend`] would pay it.
-        for symbol in mono_hybrids {
-            let ManaSymbol::MonoHybrid { amount, .. } = symbol else { continue };
-            if pool.total() >= amount {
-                for _ in 0..amount {
-                    pool.take_spare();
-                }
-            } else {
-                left.push(symbol);
-            }
-        }
-        let mut symbols = Vec::with_capacity(left.len() + 1);
-        if generic > 0 {
-            symbols.push(ManaSymbol::Generic { amount: generic });
-        }
-        symbols.extend(left);
-        Self { symbols }
+    pub fn unpaid(&self, pool: ManaPool, x: u32) -> Self {
+        settle(pool, self, x).1
     }
 }
 
@@ -415,6 +366,13 @@ impl ManaPool {
         *self.slot_mut(mana) += amount;
     }
 
+    /// Put one of each of these into the pool, as a mana ability makes them.
+    pub fn add_all(&mut self, mana: &[Mana]) {
+        for it in mana {
+            self.add(*it, 1);
+        }
+    }
+
     /// The pool in Scryfall notation, e.g. `"{G}{G}{C}"`.
     ///
     /// The other half of [`symbols`], for the pool rather than for a run of
@@ -441,12 +399,6 @@ impl ManaPool {
         *slot -= amount;
         true
     }
-
-    /// Take one of the mana least worth keeping, as a generic pip would;
-    /// `false` when the pool is empty.
-    fn take_spare(&mut self) -> bool {
-        spare(self).is_some_and(|mana| self.take(mana, 1))
-    }
 }
 
 /// The mana in a pool that is least worth keeping: colorless, else the most
@@ -467,8 +419,18 @@ fn spare(pool: &ManaPool) -> Option<Mana> {
 /// color there is most of before the one there is least of, so that what stays
 /// floating is the flexible half.
 #[must_use]
-pub fn spend(mut pool: ManaPool, cost: &ManaCost, x: u32) -> Option<ManaPool> {
+pub fn spend(pool: ManaPool, cost: &ManaCost, x: u32) -> Option<ManaPool> {
+    let (left, unpaid) = settle(pool, cost, x);
+    unpaid.is_free().then_some(left)
+}
+
+/// Pay what a pool can of a cost: the pool that is left, and the part of the
+/// cost it could not reach — generic first, as one `{n}`.
+///
+/// The one walk behind [`spend`] and [`ManaCost::unpaid`].
+fn settle(mut pool: ManaPool, cost: &ManaCost, x: u32) -> (ManaPool, ManaCost) {
     let mut generic = 0;
+    let mut missing = Vec::new();
     let mut hybrids = Vec::new();
     let mut mono_hybrids = Vec::new();
     for symbol in &cost.symbols {
@@ -477,7 +439,7 @@ pub fn spend(mut pool: ManaPool, cost: &ManaCost, x: u32) -> Option<ManaPool> {
             ManaSymbol::X => generic += x,
             ManaSymbol::Colored { mana } => {
                 if !pool.take(mana, 1) {
-                    return None;
+                    missing.push(*symbol);
                 }
             }
             ManaSymbol::Hybrid { left, right } => hybrids.push((left, right)),
@@ -489,7 +451,7 @@ pub fn spend(mut pool: ManaPool, cost: &ManaCost, x: u32) -> Option<ManaPool> {
         let (first, second) =
             if pool.get(left) >= pool.get(right) { (left, right) } else { (right, left) };
         if !pool.take(first, 1) && !pool.take(second, 1) {
-            return None;
+            missing.push(ManaSymbol::Hybrid { left, right });
         }
     }
     for (amount, mana) in mono_hybrids {
@@ -499,12 +461,20 @@ pub fn spend(mut pool: ManaPool, cost: &ManaCost, x: u32) -> Option<ManaPool> {
             generic += amount;
         }
     }
-    for _ in 0..generic {
-        // The same rule the solver uses to decide what to tap, so the proposer
-        // and the payer can never disagree about which mana is worth keeping.
-        pool.take(spare(&pool)?, 1);
+    // The same rule the solver uses to decide what to tap, so the proposer and
+    // the payer can never disagree about which mana is worth keeping.
+    while generic > 0
+        && let Some(mana) = spare(&pool)
+    {
+        pool.take(mana, 1);
+        generic -= 1;
     }
-    Some(pool)
+    let mut symbols = Vec::with_capacity(missing.len() + 1);
+    if generic > 0 {
+        symbols.push(ManaSymbol::Generic { amount: generic });
+    }
+    symbols.extend(missing);
+    (pool, ManaCost { symbols })
 }
 
 /// One mana ability of one object: what using it produces, and what it costs.
@@ -733,6 +703,20 @@ pub struct ManaTap {
     pub sacrifices: bool,
 }
 
+impl ManaTap {
+    /// Tap this source for one of its mana abilities.
+    #[must_use]
+    pub fn of(source: ObjectId, ability: &ManaAbility) -> Self {
+        Self {
+            source,
+            ability: ability.index,
+            produces: ability.produces.clone(),
+            taps: ability.taps,
+            sacrifices: ability.sacrifices,
+        }
+    }
+}
+
 /// How a cost is going to be paid: what to tap, in what order.
 ///
 /// Mana already floating in the pool is spent first and is not part of the plan,
@@ -742,6 +726,17 @@ pub struct ManaTap {
 pub struct ManaPlan {
     /// The permanents to tap, in order.
     pub taps: Vec<ManaTap>,
+}
+
+impl ManaPlan {
+    /// The pool once every tap of this plan has added its mana to `pool`.
+    #[must_use]
+    pub fn produced(&self, mut pool: ManaPool) -> ManaPool {
+        for tap in &self.taps {
+            pool.add_all(&tap.produces);
+        }
+        pool
+    }
 }
 
 /// Every untapped permanent this player could tap for mana right now, to pay
@@ -931,13 +926,7 @@ pub fn plan_for(
 
     // Propose, then verify: the greedy above never decides whether the cost is
     // paid, it only decides what to tap.
-    let mut produced = pool;
-    for tap in &plan.taps {
-        for mana in &tap.produces {
-            produced.add(*mana, 1);
-        }
-    }
-    spend(produced, cost, x).map(|_| plan)
+    spend(plan.produced(pool), cost, x).map(|_| plan)
 }
 
 /// The `wanted` list that means "any mana will do", as a generic pip asks.
@@ -978,16 +967,8 @@ fn take_source(
         return false;
     };
     let source = available.remove(position);
-    for mana in &ability.produces {
-        have.add(*mana, 1);
-    }
-    plan.taps.push(ManaTap {
-        source: source.object,
-        ability: ability.index,
-        produces: ability.produces,
-        taps: ability.taps,
-        sacrifices: ability.sacrifices,
-    });
+    have.add_all(&ability.produces);
+    plan.taps.push(ManaTap::of(source.object, &ability));
     true
 }
 
@@ -1013,7 +994,7 @@ const PLAN_SEARCH_BUDGET: usize = 20_000;
 /// them is needed, so nothing is tapped only to float away — one per set of
 /// permanents (a Treasure paying a generic pip is one plan, not five), ordered
 /// by fewest sacrifices, then fewest taps, then least mana left floating, then
-/// by their ids. At most [`MAX_PLANS`].
+/// by the permanents and abilities they use. At most [`MAX_PLANS`].
 ///
 /// Permanents with the same abilities are interchangeable, so the search
 /// takes them lowest id first and never offers two plans that differ only in
@@ -1031,20 +1012,37 @@ pub fn plans_for(
     let mut search = PlanSearch::new(sources, cost, x);
     search.walk(0, 0, &mut Vec::new(), pool);
     let mut found = search.found;
-    found.sort_by_cached_key(|(plan, floating)| {
-        let sacrifices = plan.taps.iter().filter(|it| it.sacrifices).count();
-        (sacrifices, plan.taps.len(), *floating, plan_ids(plan))
+    // Fewest sacrifices, fewest taps, least left floating; ties broken by
+    // which permanents and abilities, by number, so the order never depends on
+    // the search's.
+    found.sort_by(|(one, one_left), (other, other_left)| {
+        plan_rank(one, *one_left)
+            .cmp(&plan_rank(other, *other_left))
+            .then_with(|| tap_numbers(one).cmp(tap_numbers(other)))
     });
     let mut plans: Vec<ManaPlan> = first.into_iter().cloned().collect();
+    let mut seen: Vec<Vec<ObjectId>> = plans.iter().map(sources_of).collect();
     for (plan, _) in found {
         if plans.len() == MAX_PLANS {
             break;
         }
-        if !plans.iter().any(|it| same_sources(it, &plan)) {
+        let sources = sources_of(&plan);
+        if !seen.contains(&sources) {
+            seen.push(sources);
             plans.push(plan);
         }
     }
     plans
+}
+
+/// How a found plan ranks: sacrifices, taps, then mana left floating.
+fn plan_rank(plan: &ManaPlan, left: u32) -> (usize, usize, u32) {
+    (plan.taps.iter().filter(|it| it.sacrifices).count(), plan.taps.len(), left)
+}
+
+/// Each tap as the permanent and ability it uses, by number.
+fn tap_numbers(plan: &ManaPlan) -> impl Iterator<Item = (u32, usize)> + '_ {
+    plan.taps.iter().map(|it| (it.source.0, it.ability))
 }
 
 /// The option ids a plan's taps are named by, in the plan's order.
@@ -1058,12 +1056,12 @@ pub fn plan_ids(plan: &ManaPlan) -> Vec<String> {
         .collect()
 }
 
-/// Whether two plans tap the same permanents, whatever each is tapped for.
-fn same_sources(one: &ManaPlan, other: &ManaPlan) -> bool {
-    let objects = |plan: &ManaPlan| {
-        plan.taps.iter().map(|it| it.source).collect::<std::collections::BTreeSet<_>>()
-    };
-    objects(one) == objects(other)
+/// The permanents a plan taps, sorted: two plans with the same list tap the
+/// same permanents, whatever each is tapped for.
+fn sources_of(plan: &ManaPlan) -> Vec<ObjectId> {
+    let mut sources: Vec<ObjectId> = plan.taps.iter().map(|it| it.source).collect();
+    sources.sort_unstable();
+    sources
 }
 
 /// The depth-first walk behind [`plans_for`].
@@ -1151,16 +1149,8 @@ impl<'a> PlanSearch<'a> {
         let next_kind = self.kind_end[at];
         for (position, ability) in source.abilities.iter().enumerate().skip(floor) {
             let mut next = have;
-            for mana in &ability.produces {
-                next.add(*mana, 1);
-            }
-            taps.push(ManaTap {
-                source: source.object,
-                ability: ability.index,
-                produces: ability.produces.clone(),
-                taps: ability.taps,
-                sacrifices: ability.sacrifices,
-            });
+            next.add_all(&ability.produces);
+            taps.push(ManaTap::of(source.object, ability));
             // A sibling may not be tapped for an earlier ability than this one,
             // or the same multiset would come up again in another order.
             let floor = if at + 1 < next_kind { position } else { 0 };
@@ -1389,13 +1379,7 @@ mod tests {
 
     /// Whether a plan pays a cost out of a pool, by the authority on paying.
     fn pays(plan: &ManaPlan, start: ManaPool, cost: &ManaCost) -> bool {
-        let mut have = start;
-        for tap in &plan.taps {
-            for mana in &tap.produces {
-                have.add(*mana, 1);
-            }
-        }
-        spend(have, cost, 0).is_some()
+        spend(plan.produced(start), cost, 0).is_some()
     }
 
     #[test]
@@ -1405,7 +1389,7 @@ mod tests {
         assert_eq!(cost("{1}{G}").unpaid(pool([0, 0, 0, 0, 2, 0]), 0).to_symbols(), "");
         assert_eq!(cost("{X}{R}").unpaid(ManaPool::default(), 3).to_symbols(), "{3}{R}");
         assert_eq!(cost("{W/U}{B}").unpaid(pool([0, 1, 0, 0, 0, 0]), 0).to_symbols(), "{B}");
-        assert_eq!(cost("{2/W}").unpaid(pool([0, 0, 0, 0, 1, 0]), 0).to_symbols(), "{2/W}");
+        assert_eq!(cost("{2/W}").unpaid(pool([0, 0, 0, 0, 1, 0]), 0).to_symbols(), "{1}");
         assert_eq!(cost("{2/W}").unpaid(pool([0, 0, 0, 0, 2, 0]), 0).to_symbols(), "");
     }
 
