@@ -10,7 +10,7 @@ do not reach for `deck_add` before steps 1 and 2 are settled.
 
 ## The cards you may use
 
-- **Standard-legal, never Universes Beyond.** The pool is Standard already; sets FIN, SPM, TLA and
+- **Standard-legal, never Universes Beyond.** The pool is Standard already; sets FIN, SPM, TLA, TRK and
   TMT are Universes Beyond and are left out of the benchmark. `deck_validate` refuses both.
 - **Engine-supported.** The `sim` column of `search_cards` must read `supported`; anything else
   reads `not simulatable yet (<status>)`, and `simulate_deck` plays the deck without it. Take a

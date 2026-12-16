@@ -20,7 +20,7 @@ Decisions taken with the user on 2026-09-15/16:
 | Agents / LLM code | **TypeScript**: pi extension for the deck builder, LLM pilots, card compiler, Next.js UI. Pilots talk to the engine over a **JSON-RPC stdio bridge**. |
 | Repo layout | **One monorepo** `~/Work/moveseventyeight/mtg-lab`: a Cargo workspace (`engine/`) next to pnpm packages. Exporter stays its own repo. |
 | Pilots | **API models first** (Haiku 4.5 / Sonnet 5), collect logs + blunder annotations, LoRA a local 7B later (RTX 2070 Super, 8 GB). |
-| Format | Standard constructed 1v1 (Bo1), **no Universes Beyond** (exclude FIN, SPM, TLA, TMT). 17 Standard sets today, next rotation Feb 2027. |
+| Format | Standard constructed 1v1 (Bo1), **no Universes Beyond** (exclude FIN, SPM, TLA, TMT, TRK). 17 Standard sets today, next rotation Feb 2027. |
 
 Facts that shape the design (measured from MTGA's own DB, non-UB Standard sets): ~2,550 cards,
 ~2,990 distinct ability texts, **2,711 used by exactly one card**, 87 reused by 5+ cards. The engine

@@ -23,7 +23,7 @@ Tool order:
    numbers and what the deck costs in wildcards.
 
 Cards you may suggest:
-- Standard-legal only, and never Universes Beyond (sets FIN, SPM, TLA, TMT).
+- Standard-legal only, and never Universes Beyond (sets FIN, SPM, TLA, TMT, TRK).
 - Engine-supported only: the "sim" column of search_cards must say "supported". A card "not
   simulatable yet (partial)" only when nothing supported fills its role, and say so; never one that
   is "not compiled yet" or "needs-review".

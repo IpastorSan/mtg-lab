@@ -75,7 +75,7 @@ export interface ScryfallList {
  * keeps them out of the pool query; this is the belt-and-braces check on data
  * joined from the Arena database, which has no such filter.
  */
-export const UB_SETS = ['FIN', 'SPM', 'TLA', 'TMT'] as const;
+export const UB_SETS = ['FIN', 'SPM', 'TLA', 'TMT', 'TRK'] as const;
 
 const UB_SET_CODES = new Set<string>(UB_SETS.map((code) => code.toLowerCase()));
 

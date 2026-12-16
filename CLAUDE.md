@@ -539,7 +539,7 @@ the web app finds it: `MTG_LAB_POOL_DB`, otherwise walking up from the working d
   only thing in the repo that talks to the API. It sets `User-Agent: mtg-lab/0.1`, leaves 500 ms
   between requests, caches every response under `~/.cache/mtg-lab/scryfall/`, and on a 429 waits out
   double what it asks for, because retrying earlier just re-arms the limit.
-- **No Universes Beyond** (sets FIN, SPM, TLA, TMT) in the Standard benchmark; see
+- **No Universes Beyond** (sets FIN, SPM, TLA, TMT, TRK) in the Standard benchmark; see
   `data/decks/starters/README.md` for which starter decks qualify.
 
 ## Where the design lives
