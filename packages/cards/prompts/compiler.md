@@ -149,6 +149,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     reveal a creature card … from among them" is `lookAtTop` with `"upTo": {"kind": "const",
     "value": 1}`, which already lets the player take none; a "you may" before `revealUntil` is a
     `may` around it.
+33. **Impulse draw is `exileTopMayPlay`.** "Exile the top two cards of your library. Choose one
+    of them. Until the end of your next turn, you may play that card" is
+    `{"kind": "exileTopMayPlay", "player": {"kind": "controller"}, "count": {"kind": "const", "value": 2}, "choose": {"kind": "const", "value": 1}, "duration": "yourNextTurn"}`;
+    leave `choose` out when every exiled card may be played.
 
 ## Worked examples
 

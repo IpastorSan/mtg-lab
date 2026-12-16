@@ -492,7 +492,8 @@ pub fn options(
         .iter()
         .filter(|id| state.card_of(cards, **id).is_ok_and(|card| flashback_of(card).is_some()));
     let hand = player_zones.hand.iter().map(|id| (*id, false));
-    for (id, flashback) in hand.chain(flashbacks.map(|id| (*id, true))) {
+    let permitted = layers::may_play(state, player).into_iter().map(|id| (id, false));
+    for (id, flashback) in hand.chain(flashbacks.map(|id| (*id, true))).chain(permitted) {
         let card = state.card_of(cards, id)?;
         if card.printed.types.contains(&CardType::Land) {
             continue;

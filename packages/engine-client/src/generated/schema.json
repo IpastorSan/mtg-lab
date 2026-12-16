@@ -2139,6 +2139,58 @@
           },
           {
             "additionalProperties": false,
+            "description": "Exile the top cards of a library; the player chooses some of them and\nmay play those for a while (\"impulse draw\").",
+            "properties": {
+              "choose": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "How many of them may be played; all of them when absent."
+              },
+              "count": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Amount"
+                  }
+                ],
+                "description": "How many cards are exiled."
+              },
+              "duration": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Duration"
+                  }
+                ],
+                "description": "How long they may be played for."
+              },
+              "kind": {
+                "const": "exileTopMayPlay",
+                "type": "string"
+              },
+              "player": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Whose library, and who may play the chosen cards."
+              }
+            },
+            "required": [
+              "kind",
+              "player",
+              "count",
+              "duration"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Reveal cards from the top of a library until one matches; that one\ngoes to a zone and the rest to the bottom in a random order.",
             "properties": {
               "kind": {

@@ -561,6 +561,10 @@ pub struct FloatingEffect {
     pub duration: Duration,
     /// Its timestamp in layer order.
     pub timestamp: u64,
+    /// The turn it was created in, for a duration that ends on a later turn
+    /// ("until the end of your next turn").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since_turn: Option<u32>,
 }
 
 /// What a continuous effect does while it applies.
@@ -602,6 +606,9 @@ pub enum Continuous {
         /// What happens instead.
         replace_with: Box<carddsl::ability::ReplaceWith>,
     },
+    /// The controller may play the affected cards from where they are, for
+    /// as long as the effect lasts (CR 601.2a, 305.1).
+    MayPlay,
     /// A shield against damage (CR 615), which is not a layer at all.
     ///
     /// It lives here because it is the other thing a resolution leaves behind
@@ -623,7 +630,8 @@ impl Continuous {
             Self::Control { .. }
             | Self::LoseAllAbilities
             | Self::PreventDamage { .. }
-            | Self::Replacement { .. } => None,
+            | Self::Replacement { .. }
+            | Self::MayPlay => None,
         }
     }
 }

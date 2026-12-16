@@ -807,6 +807,25 @@ export type Effect =
       to: Zone;
     }
   | {
+      /**
+       * How many of them may be played; all of them when absent.
+       */
+      choose?: Amount | null;
+      /**
+       * How many cards are exiled.
+       */
+      count: Amount;
+      /**
+       * How long they may be played for.
+       */
+      duration: Duration;
+      kind: "exileTopMayPlay";
+      /**
+       * Whose library, and who may play the chosen cards.
+       */
+      player: Ref;
+    }
+  | {
       kind: "revealUntil";
       /**
        * Whose library.

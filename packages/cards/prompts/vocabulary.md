@@ -181,6 +181,15 @@ Search a library for cards, then shuffle it (CR 701.19).
 - `tapped?`: `boolean` — Whether what was found arrives tapped, when it goes to the battlefield.
 - `to`: `Zone` — Where what was found goes.
 
+### `exileTopMayPlay`
+
+Exile the top cards of a library; the player chooses some of them and may play those for a while ("impulse draw").
+
+- `choose?`: `Amount` — How many of them may be played; all of them when absent.
+- `count`: `Amount` — How many cards are exiled.
+- `duration`: `Duration` — How long they may be played for.
+- `player`: `Ref` — Whose library, and who may play the chosen cards.
+
 ### `revealUntil`
 
 Reveal cards from the top of a library until one matches; that one goes to a zone and the rest to the bottom in a random order.

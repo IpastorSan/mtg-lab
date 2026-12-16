@@ -123,6 +123,7 @@ impl Run<'_> {
             Effect::Attach(it) => self.attach(it),
             Effect::SearchLibrary(it) => self.search_library(it),
             Effect::RevealUntil(it) => self.reveal_until(it),
+            Effect::ExileTopMayPlay(it) => self.exile_top_may_play(it),
             Effect::LookAtTop(it) => self.look_at_top_take(it),
             Effect::CreateToken(it) => self.create_tokens(it),
 
@@ -432,6 +433,52 @@ impl Run<'_> {
                 }
             }
             shuffle(self.cards, self.state, self.events, player);
+        }
+        Ok(Flow::Next)
+    }
+
+    /// Exile the top cards and let the player play the chosen ones for a while.
+    ///
+    /// The choice is asked before anything moves, so a parked question resumes
+    /// on the same cards: the library has not changed in between.
+    fn exile_top_may_play(
+        &mut self,
+        it: &carddsl::effect::ExileTopMayPlay,
+    ) -> Result<Flow, EngineError> {
+        let count = self.count(&it.count)? as usize;
+        for player in self.players(&it.player)? {
+            let top: Vec<ObjectId> =
+                self.state.player(player).library.iter().take(count).copied().collect();
+            let most = match &it.choose {
+                Some(choose) => self.count(choose)?,
+                None => u32::try_from(top.len()).unwrap_or(u32::MAX),
+            }
+            .min(u32::try_from(top.len()).unwrap_or(u32::MAX));
+            let chosen = if most as usize == top.len() {
+                top.clone()
+            } else {
+                let choices: Vec<Choice> =
+                    top.iter().map(|id| choice_for(self.cards, self.state, *id)).collect();
+                let request = DecisionRequest::ChooseCards(ChooseCardsRequest {
+                    player,
+                    purpose: ChoosePurpose::Exile,
+                    choices: choices.clone(),
+                    min: most,
+                    max: most,
+                });
+                let Some(answer) = self.ask(&suffix_for(player), request) else {
+                    return Ok(Flow::Parked);
+                };
+                chosen_objects(&answer, &choices, most, most)?
+            };
+            for id in &top {
+                events::move_zone(self.cards, self.state, self.events, *id, Zone::Exile);
+            }
+            let affected = chosen.iter().map(|id| self.state.object(*id).reference()).collect();
+            let scope = self.scope;
+            self.scope.controller = player;
+            self.push_floating(affected, Vec::new(), Continuous::MayPlay, it.duration);
+            self.scope = scope;
         }
         Ok(Flow::Next)
     }
@@ -1061,6 +1108,7 @@ impl Run<'_> {
             effect,
             duration,
             timestamp,
+            since_turn: (duration == Duration::YourNextTurn).then_some(self.state.turn.number),
         });
     }
 

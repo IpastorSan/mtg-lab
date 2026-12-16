@@ -68,6 +68,9 @@ pub enum Effect {
     Attach(Attach),
     /// Search a library for cards, then shuffle it (CR 701.19).
     SearchLibrary(SearchLibrary),
+    /// Exile the top cards of a library; the player chooses some of them and
+    /// may play those for a while ("impulse draw").
+    ExileTopMayPlay(ExileTopMayPlay),
     /// Reveal cards from the top of a library until one matches; that one
     /// goes to a zone and the rest to the bottom in a random order.
     RevealUntil(RevealUntil),
@@ -175,6 +178,7 @@ impl Effect {
             Self::Sacrifice(_) => "sacrifice",
             Self::Attach(_) => "attach",
             Self::SearchLibrary(_) => "searchLibrary",
+            Self::ExileTopMayPlay(_) => "exileTopMayPlay",
             Self::RevealUntil(_) => "revealUntil",
             Self::LookAtTop(_) => "lookAtTop",
             Self::CreateToken(_) => "createToken",
@@ -385,6 +389,22 @@ pub struct LookAtTop {
     pub up_to: Amount,
     /// Where what is taken goes.
     pub to: Zone,
+}
+
+/// "Exile the top two cards of your library. Choose one of them. Until the
+/// end of your next turn, you may play that card."
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ExileTopMayPlay {
+    /// Whose library, and who may play the chosen cards.
+    pub player: Ref,
+    /// How many cards are exiled.
+    pub count: Amount,
+    /// How many of them may be played; all of them when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub choose: Option<Amount>,
+    /// How long they may be played for.
+    pub duration: Duration,
 }
 
 /// Search a library for cards, then shuffle it (CR 701.19).

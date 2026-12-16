@@ -655,7 +655,8 @@ fn priority_options(
         timing: Timing::Instant,
     }];
     if can_play_land(cards, state, player)? {
-        for card in &state.player(player).hand {
+        let permitted = crate::layers::may_play(state, player);
+        for card in state.player(player).hand.iter().chain(&permitted) {
             let definition = state.card_of(cards, *card)?;
             if definition.printed.types.contains(&CardType::Land) {
                 options.push(ActionOption {
@@ -1037,12 +1038,16 @@ fn wear_off(state: &mut GameState) {
             object.damage = 0;
         }
     }
-    // CR 514.2: "until end of turn" and "this turn" both end in the cleanup step.
-    state.effects.retain(|effect| {
-        !matches!(
-            effect.duration,
-            carddsl::duration::Duration::EndOfTurn | carddsl::duration::Duration::ThisTurn
-        )
+    // CR 514.2: "until end of turn" and "this turn" both end in the cleanup step,
+    // and "until the end of your next turn" in the cleanup of its controller's
+    // next turn.
+    let (active, turn) = (state.turn.active, state.turn.number);
+    state.effects.retain(|effect| match effect.duration {
+        carddsl::duration::Duration::EndOfTurn | carddsl::duration::Duration::ThisTurn => false,
+        carddsl::duration::Duration::YourNextTurn => {
+            !(effect.controller == active && effect.since_turn.is_some_and(|it| it < turn))
+        }
+        _ => true,
     });
 }
 

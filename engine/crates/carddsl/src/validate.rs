@@ -517,6 +517,13 @@ impl Walk {
                 }
                 self.reference(&format!("{path}.to"), &it.to);
             }
+            Effect::ExileTopMayPlay(it) => {
+                self.reference(&format!("{path}.player"), &it.player);
+                self.amount(&format!("{path}.count"), &it.count);
+                if let Some(choose) = &it.choose {
+                    self.amount(&format!("{path}.choose"), choose);
+                }
+            }
             Effect::RevealUntil(it) => {
                 self.reference(&format!("{path}.player"), &it.player);
                 self.selector(&format!("{path}.selector"), &it.selector);

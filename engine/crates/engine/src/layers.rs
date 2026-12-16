@@ -628,7 +628,8 @@ impl<'a> AppliedKind<'a> {
             // all — [`crate::replacements`] spends those.
             Continuous::Control { .. }
             | Continuous::PreventDamage { .. }
-            | Continuous::Replacement { .. } => None,
+            | Continuous::Replacement { .. }
+            | Continuous::MayPlay => None,
         }
     }
 }
@@ -1148,4 +1149,18 @@ fn all_in_zone(state: &GameState, zone: Zone) -> Vec<ObjectId> {
             .flat_map(|player| state.zone_list(player.id, zone).to_vec())
             .collect(),
     }
+}
+
+/// The cards outside their owner's hand this player may play now, because a
+/// resolution said so ("until the end of your next turn, you may play that
+/// card"): each `mayPlay` effect of theirs, on the cards it still names.
+#[must_use]
+pub fn may_play(state: &GameState, player: PlayerId) -> Vec<ObjectId> {
+    state
+        .effects
+        .iter()
+        .filter(|it| it.controller == player && matches!(it.effect, Continuous::MayPlay))
+        .flat_map(|it| it.affected.iter().filter_map(|object| state.resolve(*object)))
+        .map(|it| it.id)
+        .collect()
 }

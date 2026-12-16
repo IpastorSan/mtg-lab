@@ -118,6 +118,11 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   `lookAtTop{player, count, selector, upTo, to}` asks which of the top `count` matching cards to
   take (a `chooseCards` with `min: 0`). Both put what is left on the bottom in an order drawn
   from the game's generator, so a replay reproduces it.
+- `exileTopMayPlay{player, count, choose?, duration}` asks which of the top cards to keep playable
+  before exiling them all, then leaves a floating `MayPlay` on the chosen ones: the priority
+  options offer those cards (lands as land drops) for as long as the effect lasts and the card
+  stays where it is. `yourNextTurn` effects remember the turn they began in (`since_turn`) and
+  wear off in the cleanup step of their controller's next turn.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the
