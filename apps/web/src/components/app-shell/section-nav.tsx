@@ -3,29 +3,29 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { cn } from '@/lib/utils';
-
 const SECTIONS = [
   { href: '/catalogue', label: 'Catalogue' },
   { href: '/decks', label: 'Decks' },
   { href: '/chat', label: 'Chat' },
-  { href: '/benchmarks', label: 'Benchmarks' },
+  { href: '/benchmarks', label: 'Arena' },
   { href: '/replays', label: 'Replays' },
 ] as const;
 
 /**
- * The app's sections, as a rulebook's running head: the current one carries a
- * 2px `--primary` underline and goes to `--foreground`, the others stay muted —
- * two signals, so the current section survives with colour removed.
+ * The app's sections, as tab plaques hanging from the top bar. The current one
+ * glows and carries a set stone under it (`.plaque` in `app/codex.css`) — two
+ * signals, so the current section survives with colour removed.
  *
- * Benchmarks sits before Replays because that is the way a reader goes: from
+ * The benchmarks are the Arena, the game's name for the place pilots are
+ * measured; the route stays `/benchmarks` so every link and run path keeps
+ * working. It sits before Replays because that is the way a reader goes: from
  * how a deck did to the game that shows why.
  */
 export function SectionNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Sections" className="flex items-center gap-4 self-stretch">
+    <nav aria-label="Sections" className="flex flex-wrap items-center gap-1.5">
       {SECTIONS.map(({ href, label }) => {
         const current = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -33,12 +33,7 @@ export function SectionNav() {
             key={href}
             href={href}
             aria-current={current ? 'page' : undefined}
-            className={cn(
-              'eyebrow flex items-center border-b-2 py-2.5 transition-colors',
-              current
-                ? 'text-foreground border-primary'
-                : 'hover:text-foreground border-transparent hover:border-border',
-            )}
+            className="plaque"
           >
             {label}
           </Link>

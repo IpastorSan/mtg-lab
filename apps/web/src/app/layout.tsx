@@ -1,8 +1,13 @@
 import type { Metadata } from 'next';
-import { Alegreya_SC, IBM_Plex_Mono, Spectral } from 'next/font/google';
+import { Alegreya, Cinzel, IBM_Plex_Mono } from 'next/font/google';
 
+import { LandPicker } from '@/components/app-shell/land-picker';
 import { SiteFooter } from '@/components/app-shell/site-footer';
 import { SiteHeader } from '@/components/app-shell/site-header';
+import { Backdrop } from '@/components/codex/backdrop';
+import { Embers } from '@/components/codex/embers';
+import { Frame } from '@/components/codex/frame';
+import { codexArtStyle } from '@/lib/codex/art';
 import { DEFAULT_THEME, THEME_BOOTSTRAP } from '@/lib/theme';
 import { DEFAULT_VIEW, VIEW_BOOTSTRAP } from '@/lib/view';
 
@@ -10,35 +15,30 @@ import './globals.css';
 
 /**
  * Three faces, three jobs, all self-hosted by `next/font` — no request leaves
- * for a font CDN, and each one arrives metric-matched to the fallback beneath
- * it. Beleren and MPlantin are Wizards' and cannot be used; these are the open
- * faces closest to them by construction, not by vibe (brief § 4).
+ * for a font CDN, and each arrives metric-matched to the fallback beneath it.
+ * Beleren and MPlantin are Wizards' and cannot be used.
  *
- * The `fallback` stacks are the brief's, and they are what the tokens resolve
- * to before the WOFF2 lands: `--font-display-face` already contains the whole
- * chain, so `globals.css` points `--font-display` at it and nothing else has to
- * repeat the list.
+ * - Cinzel, Roman inscription capitals, for headings, tab plaques and the
+ *   small-caps labels: the observatory's carved lettering. Capitals only, so it
+ *   never sets a paragraph.
+ * - Alegreya, a literary serif with a calligraphic warmth, for prose, rules
+ *   text and the chat (research § 2).
+ * - IBM Plex Mono for every number, tabular so columns line up.
  *
- * One weight each, because every surface in this app renders at 400 upright —
- * the brief's § 4 scale puts its personality in the register, not in the weight.
- * `next/font` preloads what it is given, so the brief's other weights would be
- * seven WOFF2 files competing with the CSS for the first paint and never
- * rendering a glyph. Spectral Italic 300 comes back with flavour text, and the
- * other weights with the surfaces that need them.
+ * Cinzel and Alegreya are variable fonts, so each is one WOFF2 whatever weights
+ * the page uses; Plex Mono stays at the one weight the app renders.
  */
-const display = Alegreya_SC({
+const display = Cinzel({
   subsets: ['latin'],
-  weight: ['400'],
   variable: '--font-display-face',
-  fallback: ['Alegreya', 'Palatino', 'Palatino Linotype', 'Georgia', 'serif'],
+  fallback: ['Trajan Pro', 'Palatino', 'Palatino Linotype', 'Georgia', 'serif'],
   display: 'swap',
 });
 
-const body = Spectral({
+const body = Alegreya({
   subsets: ['latin'],
-  weight: ['400'],
   variable: '--font-body-face',
-  fallback: ['Alegreya', 'Palatino', 'Georgia', 'Times New Roman', 'serif'],
+  fallback: ['Palatino', 'Georgia', 'Times New Roman', 'serif'],
   display: 'swap',
 });
 
@@ -57,12 +57,19 @@ export const metadata: Metadata = {
 
 /**
  * `data-theme` on `<html>` is the palette hook: one of five lands, never a light
- * and a dark mode (`src/lib/theme.ts` says why).
+ * and a dark mode (`src/lib/theme.ts` says why). Each land's observatory is the
+ * fixed `Backdrop` behind everything, its motes the `Embers` canvas, and every
+ * route renders inside one hero `Frame` — so the screens that have not had
+ * their own redesign yet still live in the land, on a calm panel.
+ *
+ * The art manifest's stylesheet (`lib/codex/art.ts`) goes into `<head>` beside
+ * the theme script: it names only files that exist, so the page never asks for
+ * art that has not landed and draws the CSS fallbacks instead.
  *
  * The server can only render the default, so a remembered theme would arrive one
  * paint late and the page would flash Plains on its way to Swamp. The blocking
  * script in `<head>` is what stops that: it runs before the first paint, reads
- * the same key the switcher writes, and falls back to Swamp for a visitor whose
+ * the same key the land picker writes, and falls back to Swamp for a visitor whose
  * OS says dark and who has never chosen. `suppressHydrationWarning` is for the
  * attribute it just rewrote out from under React.
  *
@@ -71,6 +78,7 @@ export const metadata: Metadata = {
  * storage, in the same blocking script and for the same reason.
  */
 export default function RootLayout({ children }: LayoutProps<'/'>) {
+  const art = codexArtStyle();
   return (
     <html
       lang="en"
@@ -81,11 +89,17 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: `${THEME_BOOTSTRAP}${VIEW_BOOTSTRAP}` }} />
+        {art !== '' && <style dangerouslySetInnerHTML={{ __html: art }} />}
       </head>
       <body className="flex min-h-svh flex-col">
+        <Backdrop />
+        <Embers />
         <SiteHeader />
-        <div className="flex-1">{children}</div>
+        <Frame weight="hero" className="mx-2 mt-8 mb-2 flex-1 md:mx-8 md:mt-12 md:mb-6 xl:mx-14">
+          {children}
+        </Frame>
         <SiteFooter />
+        <LandPicker />
       </body>
     </html>
   );

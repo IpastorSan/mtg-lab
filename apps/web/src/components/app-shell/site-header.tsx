@@ -4,42 +4,38 @@ import { Suspense } from 'react';
 
 import { SearchInput } from '@/components/catalogue/search-input';
 import { SectionNav } from '@/components/app-shell/section-nav';
-import { ThemeSwitcher } from '@/components/app-shell/theme-switcher';
 import { Input } from '@/components/ui/input';
 
 /**
- * One bar across the top: where you are, what you are searching, which light.
+ * The painted top bar: the name, the tab plaques, the card search.
  *
- * The sections are a rulebook's running head, not a segmented control
- * (`section-nav.tsx`, which needs the pathname and so runs on the client).
- *
- * There is no theme wash behind this bar. It was built and looked at, and at
- * the 7% the brief suggested a 56px strip of a 1024×576 plate is a smudge you
- * cannot name — for five images nobody would otherwise download. The lands in
- * the corner already say which light you are in, in words. See § 10 of the
- * brief.
+ * It is opaque — the land's bar colour edged in its metal (`.topbar`) — because
+ * text sits on it, and nothing may read on the backdrop. The land picker used to
+ * live here as five buttons; it is now the gem pill in the lower-right corner
+ * (`land-picker.tsx`), which leaves the bar to navigation.
  */
 export function SiteHeader() {
   return (
-    <header className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
-      {/* Wraps below `md`, where the search box and the five lands cannot share
-          a row with the sections. */}
+    <header className="topbar sticky top-0 z-40">
+      {/* Wraps below `md`, where the search box cannot share a row with the tabs. */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2 md:h-14 md:flex-nowrap md:py-0">
-        <Link href="/catalogue" className="eyebrow text-foreground flex items-center gap-2 text-sm">
+        <Link
+          href="/catalogue"
+          className="font-display flex items-center gap-2 text-lg tracking-wide"
+        >
           <Image src="/art/mark.webp" alt="" width={22} height={22} className="mark" />
           mtg-lab
         </Link>
 
         <SectionNav />
 
-        <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 md:ml-auto md:w-auto md:flex-nowrap">
+        <div className="flex w-full items-center md:ml-auto md:w-auto">
           {/* `useSearchParams` needs a boundary; the skeleton is the same input. */}
           <Suspense
             fallback={<Input disabled placeholder="Search cards" className="w-full md:w-56" />}
           >
             <SearchInput />
           </Suspense>
-          <ThemeSwitcher />
         </div>
       </div>
     </header>
