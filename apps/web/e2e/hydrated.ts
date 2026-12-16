@@ -10,10 +10,3 @@ export function hydrated(page: Page) {
     () => document.querySelector<HTMLCanvasElement>('canvas.embers')?.width !== 300,
   );
 }
-
-/**
- * The catalogue's own URL. The suite remembers the text view (`playwright.config.ts`),
- * which is not the default, so the view switcher may have written `?view=text`
- * into the address by the time a spec looks.
- */
-export const LANDS_ON_CATALOGUE = /\/catalogue(\?view=text)?$/;

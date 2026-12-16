@@ -28,7 +28,11 @@ export type CardView = (typeof VIEWS)[number]['value'];
  * forty-eight requests a page (`docs/design/pass.md`); the images stay lazy, and
  * Scryfall's guidelines allow hotlinking them unmodified.
  */
-export const DEFAULT_VIEW: CardView = 'art';
+export const DEFAULT_VIEW: CardView =
+  // Dot access on purpose: Next inlines `process.env.NEXT_PUBLIC_*` into the
+  // client bundle only when it is written out like this. The e2e server sets it
+  // to `text` (`playwright.config.ts`); nothing else should.
+  process.env.NEXT_PUBLIC_MTG_LAB_DEFAULT_VIEW === 'text' ? 'text' : 'art';
 
 /** The URL parameter, and the key the choice is remembered under. */
 export const VIEW_PARAM = 'view';

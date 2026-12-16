@@ -2,7 +2,6 @@ import { defineConfig, devices } from '@playwright/test';
 
 import { E2E_BENCHMARKS_DIR } from './e2e/benchmarks-dir';
 import { E2E_DECKS_ROOT } from './e2e/decks-root';
-import { VIEW_STORAGE_KEY } from './src/lib/view';
 
 /**
  * One browser, one smoke test, against a real dev server on a real pool.
@@ -36,18 +35,6 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${String(PORT)}`,
     trace: 'retain-on-failure',
-    // Every page starts with the text view remembered, so a spec that never asks
-    // for art never fetches Scryfall images: the suite stays off the network.
-    // The specs about the default itself clear this (`catalogue.spec.ts`).
-    storageState: {
-      cookies: [],
-      origins: [
-        {
-          origin: `http://localhost:${String(PORT)}`,
-          localStorage: [{ name: VIEW_STORAGE_KEY, value: 'text' }],
-        },
-      ],
-    },
   },
   // The chat runs last, on its own: its agent works in the dev server's own
   // process — loading the extension, searching the pool, simulating — and
@@ -85,6 +72,10 @@ export default defineConfig({
         MTG_LAB_BENCHMARKS_DIR: E2E_BENCHMARKS_DIR,
         MTG_LAB_CHAT_MODEL: 'scripted/scripted',
         MTG_SCRIPTED_MODEL_PORT: String(SCRIPTED_MODEL_PORT),
+        // The suite runs on the text view: specs that never ask for art stay off
+        // Scryfall's CDN, and every spec keeps the grid it was written against.
+        // `src/lib/view.ts` reads this; production defaults to art.
+        NEXT_PUBLIC_MTG_LAB_DEFAULT_VIEW: 'text',
       },
       timeout: 120_000,
     },

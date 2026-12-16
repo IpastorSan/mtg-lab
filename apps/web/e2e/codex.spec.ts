@@ -2,7 +2,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 import { STORAGE_KEY } from '../src/lib/theme';
-import { LANDS_ON_CATALOGUE } from './hydrated';
 
 /**
  * The Codex, the Loadout and the Advisor's empty dialogue (MTG-63), in two
@@ -35,7 +34,7 @@ async function openStarter(page: Page, slug: string): Promise<void> {
     .locator(`[data-testid="deck-row"][data-deck-id="starter:${slug}"]`)
     .getByRole('button', { name: 'Open' })
     .click();
-  await expect(page).toHaveURL(LANDS_ON_CATALOGUE);
+  await expect(page).toHaveURL(/\/catalogue$/);
 }
 
 /** Every text pair on the page, by axe's colour-contrast rule, and that it measured something. */

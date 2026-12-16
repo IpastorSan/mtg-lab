@@ -14,7 +14,7 @@ import {
 } from '@mtg-lab/deckbuilder';
 
 import { E2E_DECKS_ROOT } from './decks-root';
-import { hydrated, LANDS_ON_CATALOGUE } from './hydrated';
+import { hydrated } from './hydrated';
 
 /**
  * The deck panel, end to end: a deck built by clicking, in the browser, saved
@@ -41,7 +41,7 @@ async function newDeck(page: Page, prefix: string): Promise<string> {
   await hydrated(page);
   await page.getByTestId('new-deck-name').fill(name);
   await page.getByTestId('new-deck').click();
-  await expect(page).toHaveURL(LANDS_ON_CATALOGUE);
+  await expect(page).toHaveURL(/\/catalogue$/);
   await expect(page.getByTestId('deck-panel').getByTestId('deck-name')).toHaveValue(name);
   return name;
 }
@@ -113,7 +113,7 @@ test('a starter opens read-only, and a duplicate of it is editable', async ({ pa
   await hydrated(page);
   const starter = page.locator('[data-testid="deck-row"][data-deck-id="starter:cat-attack"]');
   await starter.getByRole('button', { name: 'Open' }).click();
-  await expect(page).toHaveURL(LANDS_ON_CATALOGUE);
+  await expect(page).toHaveURL(/\/catalogue$/);
 
   const panel = page.getByTestId('deck-panel');
   await expect(panel.getByTestId('deck-name')).toHaveText('Cat Attack');
