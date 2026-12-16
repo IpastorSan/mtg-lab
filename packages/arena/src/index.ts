@@ -21,6 +21,7 @@
  *   decks, on the same seeds, and writes the comparison table.
  */
 export * from './agents.js';
+export * from './annotate.js';
 export * from './compare.js';
 export * from './deck.js';
 export * from './paths.js';

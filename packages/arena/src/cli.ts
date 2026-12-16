@@ -6,7 +6,12 @@
  * arena run --deck <built.json> --vs starters --games 20 --pilot haiku
  * arena verify data/benchmarks/2026-09-17-green-stompy
  * arena compare --decks starters --pilots greedy,random,clef --games 10 --paid-games 2
+ * arena annotate data/benchmarks/2026-12-16-blunders/greedy-vs-random --sample 10 --max-cost 0.5
  * ```
+ *
+ * `annotate` is the blunder review of a run already played (`annotate.ts`): it
+ * replays each game to every decision a pilot made and asks a reviewer model,
+ * through OpenRouter (`OPENROUTER_API_KEY`), whether it was a blunder.
  *
  * `compare` is the pilot benchmark: it measures pilots on fixed decks where
  * `run` measures one deck with fixed pilots (`compare.ts` says how).
@@ -36,8 +41,9 @@ import { parseArgs } from 'node:util';
 import { clefFromEnv } from '@mtg-lab/cards/clef';
 import { listStandardStarters } from '@mtg-lab/cards/starters';
 import { repoRoot } from '@mtg-lab/engine-client';
-import { oracleFromCards } from '@mtg-lab/pilots';
+import { oracleFromCards, openRouterFromEnv } from '@mtg-lab/pilots';
 
+import { DEFAULT_ANNOTATOR_MODEL, annotateRun, pilotDecisions } from './annotate.js';
 import { PILOT_NAMES, type PilotName, type SeatOptions, isPilotName, seat } from './agents.js';
 import {
   type CompiledSet,
@@ -145,6 +151,20 @@ function benchmark(values: BenchmarkValues, pilots: readonly PilotName[]): Bench
     seatOptions: { limiter, oracle: oracleFromCards(compiled.cards), ...clef },
   };
 }
+
+/** What `arena annotate` takes. */
+const ANNOTATE_OPTIONS = {
+  model: { type: 'string', default: DEFAULT_ANNOTATOR_MODEL },
+  'max-cost': { type: 'string', default: '1' },
+  pilot: { type: 'string', multiple: true },
+  sample: { type: 'string' },
+  concurrency: { type: 'string', default: '8' },
+  effort: { type: 'string' },
+  cards: { type: 'string' },
+} as const;
+
+/** The reasoning efforts `--effort` takes. */
+const EFFORTS = ['minimal', 'low', 'medium', 'high'] as const;
 
 /** What `arena verify` takes. */
 const VERIFY_OPTIONS = {
@@ -333,6 +353,73 @@ async function verifyCommand(argv: readonly string[]): Promise<void> {
   }
 }
 
+/** `arena annotate`: review a played run's pilot decisions for blunders. */
+async function annotateCommand(argv: readonly string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args: [...argv],
+    options: ANNOTATE_OPTIONS,
+    allowPositionals: true,
+  });
+  const dir = positionals[0];
+  if (dir === undefined || positionals.length > 1) {
+    throw new Error('give one run directory: annotate reviews every game-*.json under it');
+  }
+  const effort = values.effort;
+  if (effort !== undefined && !(EFFORTS as readonly string[]).includes(effort)) {
+    throw new Error(`--effort wants one of ${EFFORTS.join(', ')}, not ${JSON.stringify(effort)}`);
+  }
+  const maxCostUsd = dollarsOf(values['max-cost']);
+  const sample = values.sample === undefined ? undefined : count(values.sample, '--sample');
+  const pilots =
+    values.pilot === undefined
+      ? undefined
+      : new Set(values.pilot.flatMap((it) => it.split(',')).map((it) => it.trim()));
+
+  const client = openRouterFromEnv();
+  const cardsDir = values.cards ?? deckSource().cardsDir;
+  const oracle = oracleFromCards(readCompiled({ ...deckSource(), cardsDir }).cards);
+  const engine = await openCards(cardsDir);
+  console.log(
+    `reviewing ${dir} with ${values.model}` +
+      `${sample === undefined ? '' : `, up to ${String(sample)} decisions a game`}` +
+      `, at most ${dollars(maxCostUsd)}\n`,
+  );
+  let report;
+  try {
+    report = await annotateRun({
+      dir,
+      points: (record) => pilotDecisions(engine, record, oracle, pilots),
+      client,
+      model: values.model,
+      ...(effort === undefined ? {} : { reasoningEffort: effort as (typeof EFFORTS)[number] }),
+      ...(sample === undefined ? {} : { sample }),
+      maxCostUsd,
+      concurrency: count(values.concurrency, '--concurrency'),
+      onGame: (file, annotations, spent) => {
+        const found = annotations.filter((it) => it.verdict != null).length;
+        const failed = annotations.filter((it) => it.verdict === undefined).length;
+        console.log(
+          `  ${file}: ${String(annotations.length)} reviewed, ${String(found)} blunder(s)` +
+            `${failed === 0 ? '' : `, ${String(failed)} failed`} (${dollars(spent)} so far)`,
+        );
+      },
+    });
+  } finally {
+    await engine.stop();
+  }
+
+  console.log('');
+  for (const [pilot, it] of Object.entries(report.pilots)) {
+    console.log(
+      `${pilot}: ${String(it.per100.total)} blunders per 100 decisions ` +
+        `(minor ${String(it.per100.minor)}, major ${String(it.per100.major)}, ` +
+        `game-losing ${String(it.per100['game-losing'])}) over ${String(it.decisions)} reviewed`,
+    );
+  }
+  if (report.stoppedBecause !== null) console.log(`stopped early: ${report.stoppedBecause}`);
+  console.log(`\n${dollars(report.costUsd)} in all, written to ${dir}`);
+}
+
 /** The words after `arena`, and what each one does. */
 const COMMANDS: readonly CliCommand[] = [
   {
@@ -344,6 +431,11 @@ const COMMANDS: readonly CliCommand[] = [
     name: 'compare',
     describe: 'play pilots against each other over the same decks and seeds [--pilots a,b,…]',
     run: (argv) => compareCommand(argv),
+  },
+  {
+    name: 'annotate',
+    describe: 'review a played run’s pilot decisions for blunders [<run-dir>]',
+    run: (argv) => annotateCommand(argv),
   },
   {
     name: 'verify',
@@ -410,7 +502,7 @@ function usage(): string {
     ...lines,
     '',
     'run:    --deck <file> --vs <starters|deck.json> [--games N] [--seed S]',
-    '        [--pilot random|greedy|haiku|sonnet|clef] [--opponent-pilot <pilot>]',
+    '        [--pilot random|greedy|haiku|sonnet|llm|clef] [--opponent-pilot <pilot>]',
     '        [--parallelism N] [--concurrency N] [--turn-limit N] [--out <dir>]',
     '        [--cards <dir>] [--support <file>] [--allow-partial]',
     '',
@@ -418,6 +510,9 @@ function usage(): string {
     '        [--paid-games N] [--max-cost USD] [--resume] [--seed S] [--parallelism N]',
     '        [--concurrency N] [--turn-limit N] [--out <dir>] [--cards <dir>]',
     '        [--support <file>] [--allow-partial]',
+    '',
+    'annotate: <run-dir> [--model <openrouter id>] [--max-cost USD] [--pilot <name>]…',
+    '        [--sample N] [--concurrency N] [--effort minimal|low|medium|high] [--cards <dir>]',
     '',
     'verify: <dir|file> [--cards <dir>] [--quiet]',
   ].join('\n');

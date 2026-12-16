@@ -16,6 +16,29 @@
  * const decision = await pilot.decide(request, view, { gameId, index: 0, render: ctx });
  * ```
  */
+export { SeatNames, renderActions } from './analysis/action-log.js';
+export {
+  ANNOTATOR_REVISION,
+  SEVERITIES,
+  VERDICT_JSON_SCHEMA,
+  VerdictError,
+  annotateDecision,
+  annotatorPrompt,
+  blunderIndex,
+  describeDecision,
+  parseVerdict,
+  renderAnnotation,
+  type AnnotateOptions,
+  type AnnotationInput,
+  type AnnotationResult,
+  type AnnotatorPrompt,
+  type Blunder,
+  type DecisionAnnotation,
+  type PilotBlunderIndex,
+  type Severity,
+  type SeverityCounts,
+  type Verdict,
+} from './analysis/blunder.js';
 export {
   RandomAgent,
   ScriptedAgent,
@@ -100,6 +123,8 @@ export {
 export { PROMPT_MINIMUM_CHARS, PROMPT_REVISION, pilotPrompt, type PilotPrompt } from './prompt.js';
 export {
   oracleFromCards,
+  everyCard,
+  renderBoard,
   renderContext,
   renderDecision,
   renderSummary,

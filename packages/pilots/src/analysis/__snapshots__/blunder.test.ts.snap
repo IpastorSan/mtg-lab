@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the prompt > shows the earlier board, the events since, the decision and the answer, and no result 1`] = `
+"## Board at the start of turn 1
+Turn 1 upkeep - North's turn
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 gy=[Forest] | South: 17hp hand=4 lib=50
+
+## What happened since
+Turn 2 (South):
+  South played Forest
+  South cast Wall of Wood
+
+## Card Reference
+- Forest -- Basic Land — Forest: ({T}: Add {G}.)
+- Grizzly Bears {1}{G} -- Creature — Bear 2/2
+- Lightning Bolt {R} -- Instant: Lightning Bolt deals 3 damage to any target.
+- Llanowar Elves {G} -- Creature — Elf Druid 1/1: {T}: Add {G}.
+- Savannah Lions {W} -- Creature — Cat 2/1
+- Wall of Wood {G} -- Creature — Wall 0/3: Defender
+
+## Decision
+Turn 4 declareBlockers - North (seat 0)
+  Board: North: 20hp hand=[Lightning Bolt, Forest] lib=48 bf=[Forest (tapped), Forest, Savannah Lions 2/1 (tapped), Grizzly Bears 2/2 (tapped, dmg=1)] gy=[Forest] | South: 17hp hand=4 lib=50 bf=[Forest, Wall of Wood 0/3, Llanowar Elves 1/1 (sick)]
+  Untapped lands: 1
+  Message: Play instants and activated abilities
+  Choices (4): Cast Lightning Bolt [id=cast:30, cast, {R}], Play Forest [id=land:31, land], {T}: Add {G}. [id=activate:22:0, activate], Pass [id=pass, pass]
+  Respond: choice=<id> to act, or choice=pass
+
+## Action taken
+option=land:31 (Play Forest)"
+`;

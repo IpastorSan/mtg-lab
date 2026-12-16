@@ -153,6 +153,25 @@ export function renderDecision(
 }
 
 /**
+ * The board alone, with no question attached.
+ *
+ * What the blunder annotator shows of the position some turns before the
+ * decision it is judging: the same `Board:` and `Stack:` lines a pilot reads,
+ * under a header that names whose turn it was rather than who was asked.
+ */
+export function renderBoard(view: PlayerView): string {
+  const active = view.players.find((it) => it.id === view.turn.active)?.name ?? 'nobody';
+  const lines = [
+    `Turn ${String(view.turn.number)} ${view.turn.step} - ${active}'s turn`,
+    `  Board: ${boardLine(view)}`,
+  ];
+  if (view.stack.length > 0) {
+    lines.push(`  Stack: [${view.stack.map((it) => permanent(it)).join(', ')}]`);
+  }
+  return lines.join('\n');
+}
+
+/**
  * One line saying what was asked, for a pilot's own memory of it.
  *
  * A pilot carries its last dozen decisions as context, and twelve whole boards
@@ -565,7 +584,7 @@ function referenceEntry(entry: OracleEntry): string {
 }
 
 /** Every card anywhere in the view, in a stable order. */
-function everyCard(view: PlayerView): CardView[] {
+export function everyCard(view: PlayerView): CardView[] {
   const cards = [...view.battlefield, ...view.stack, ...view.exile];
   for (const player of view.players) {
     if (player.hand.kind === 'cards') cards.push(...player.hand.cards);
