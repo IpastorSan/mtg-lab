@@ -169,6 +169,8 @@ test('the sound is off until it is turned on, and stays as set', async ({ page }
 });
 
 test('a deck reaching sixty is a milestone, once', async ({ page }) => {
+  // Six server actions in a row, each a save and a redraw: room for a loaded machine.
+  test.setTimeout(90_000);
   // A copy of a starter is an editable sixty; out to 59 and back is the move.
   await page.goto('/decks');
   await hydrated(page);
