@@ -108,7 +108,7 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
 - `wouldDealDamage` is the replacement event for damage about to be dealt *by* an object: its
   `object` selector matches the source, whatever the damage hits, so "prevent all combat damage
   that would be dealt by this creature" is `{"kind": "wouldDealDamage", "combatOnly": true,
-  "object": {"this": true}}` with `replaceWith: prevent`.
+  "object": {"self": true}}` with `replaceWith: prevent`.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the
