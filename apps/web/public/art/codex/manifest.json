@@ -226,6 +226,84 @@
       "label": "codex-sigils",
       "source": "golden design/candidates/concepts/codex-sigils.png, cut out",
       "alt": "Green sigil, a emerald step-cut"
+    },
+    {
+      "id": "intent-attack",
+      "kind": "intent",
+      "intent": "attack",
+      "file": "intent-attack.svg",
+      "bytes": 325,
+      "width": 24,
+      "height": 24,
+      "colour": "currentColor",
+      "label": "hand-drawn",
+      "source": "design/art/codex-intent/attack.svg",
+      "alt": "Attack: a longsword"
+    },
+    {
+      "id": "intent-block",
+      "kind": "intent",
+      "intent": "block",
+      "file": "intent-block.svg",
+      "bytes": 353,
+      "width": 24,
+      "height": 24,
+      "colour": "currentColor",
+      "label": "hand-drawn",
+      "source": "design/art/codex-intent/block.svg",
+      "alt": "Block: a kite shield"
+    },
+    {
+      "id": "intent-cast",
+      "kind": "intent",
+      "intent": "cast",
+      "file": "intent-cast.svg",
+      "bytes": 488,
+      "width": 24,
+      "height": 24,
+      "colour": "currentColor",
+      "label": "hand-drawn",
+      "source": "design/art/codex-intent/cast.svg",
+      "alt": "Cast: an open spellbook with sparkles"
+    },
+    {
+      "id": "intent-pass",
+      "kind": "intent",
+      "intent": "pass",
+      "file": "intent-pass.svg",
+      "bytes": 530,
+      "width": 24,
+      "height": 24,
+      "colour": "currentColor",
+      "label": "hand-drawn",
+      "source": "design/art/codex-intent/pass.svg",
+      "alt": "Pass: an hourglass"
+    },
+    {
+      "id": "intent-mulligan",
+      "kind": "intent",
+      "intent": "mulligan",
+      "file": "intent-mulligan.svg",
+      "bytes": 640,
+      "width": 24,
+      "height": 24,
+      "colour": "currentColor",
+      "label": "hand-drawn",
+      "source": "design/art/codex-intent/mulligan.svg",
+      "alt": "Mulligan: three blank cards fanned, with a straight arrow down"
+    },
+    {
+      "id": "intent-activate",
+      "kind": "intent",
+      "intent": "activate",
+      "file": "intent-activate.svg",
+      "bytes": 475,
+      "width": 24,
+      "height": 24,
+      "colour": "currentColor",
+      "label": "hand-drawn",
+      "source": "design/art/codex-intent/activate.svg",
+      "alt": "Activate: an old key"
     }
   ]
 }

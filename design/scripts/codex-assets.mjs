@@ -16,9 +16,9 @@
  * Consistency comes from references, not a LoRA: every painted asset is a Nano Banana Pro edit
  * fed the approved golden frames (design/candidates/concepts/codex-*, gitignored; regenerate with
  * concepts-lands.mjs). The backdrops and the sigils ARE the golden frames, cleaned and cut.
- * Intent icons are Recraft vectors, recoloured to currentColor. Prompt rules: brief.md § 0.
+ * Intent icons are hand-drawn SVG (design/art/codex-intent/). Prompt rules: brief.md § 0.
  */
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fal } from '@fal-ai/client';
 import sharp from 'sharp';
 import { call, download, ensureKey, spentUsd } from './fal-lib.mjs';
@@ -30,9 +30,8 @@ const OUT = `${ROOT}apps/web/public/art/codex/`;
 const SHEETS = `${ROOT}docs/design/screenshots/v2/`;
 
 const EDIT = 'fal-ai/nano-banana-pro/edit';
-const VECTOR = 'fal-ai/recraft/v4.1/text-to-vector';
 const CUTOUT = 'recraft/remove-background';
-const PRICE = { [EDIT]: 0.15, [VECTOR]: 0.08, [CUTOUT]: 0.01 };
+const PRICE = { [EDIT]: 0.15, [CUTOUT]: 0.01 };
 
 const LANDS = ['plains', 'island', 'swamp', 'mountain', 'forest'];
 
@@ -245,21 +244,19 @@ const SEAL =
   `two short silver-grey ribbon tails hanging beneath it. Centred, front-on, evenly lit, ` +
   `${DARK_GROUND}. Rendered as a painted fantasy game UI ornament. ${LEGAL}`;
 
+/**
+ * Intent icons are drawn by hand as 24×24 SVG in design/art/codex-intent/, one solid
+ * currentColor silhouette each: six glyphs read better at 16 px from a hand-placed path than from
+ * any generated vector, and drawing them is how a curved arrow (the tap symbol's look) is kept out.
+ */
 const INTENTS = {
-  attack: 'a single longsword with a crossguard, pointing diagonally up to the right',
-  block: 'a tall plain kite shield seen front-on with a raised rim',
-  cast: 'an open spellbook seen from the front with three small four-pointed sparkles rising from its pages',
-  pass: 'an hourglass with sand in the lower bulb',
-  mulligan:
-    'three blank upright rectangular cards fanned out, with a short straight arrow pointing down ' +
-    'beside them',
-  activate: 'an ornate old key with a toothed bit, lying diagonally',
+  attack: 'a longsword',
+  block: 'a kite shield',
+  cast: 'an open spellbook with sparkles',
+  pass: 'an hourglass',
+  mulligan: 'three blank cards fanned, with a straight arrow down',
+  activate: 'an old key',
 };
-
-const intentPrompt = (what) =>
-  `A minimal flat game interface icon: ${what}. One single solid dark silhouette on a plain white ` +
-  `background, bold simple shapes with a little engraved detail, readable at 16 pixels, centred, ` +
-  `no text, no border, no circle or badge behind it.`;
 
 // ---------------------------------------------------------------- the contract
 
@@ -346,15 +343,6 @@ function assets() {
     cutout: true,
     alt: 'Victory seal: crossed swords in a laurel wreath',
   });
-  for (const [intent, what] of Object.entries(INTENTS)) {
-    list.push({
-      id: `intent-${intent}`,
-      set: 'icons',
-      model: VECTOR,
-      prompt: intentPrompt(what),
-      alt: `${intent[0].toUpperCase()}${intent.slice(1)}`,
-    });
-  }
   return list;
 }
 
@@ -398,20 +386,6 @@ async function cutout(label, imageUrl, path) {
 async function generateOne(a) {
   const n = Math.max(0, ...variants(a.id)) + 1;
   const label = `codex-${a.id}-v${n}`;
-  if (a.model === VECTOR) {
-    const data = await call(
-      VECTOR,
-      {
-        prompt: a.prompt,
-        image_size: 'square_hd',
-        colors: [{ r: 24, g: 24, b: 28 }],
-        background_color: { r: 255, g: 255, b: 255 },
-      },
-      { label, usd: PRICE[VECTOR], prompt: a.prompt },
-    );
-    await download(data.images[0].url, `${CAND}${a.id}-v${n}.svg`);
-    return label;
-  }
   const image_urls = await Promise.all(a.refs.map(referenceUrl));
   const data = await call(
     EDIT,
@@ -748,19 +722,20 @@ async function processAll() {
     });
   }
 
-  for (const a of all.filter((x) => x.set === 'icons')) {
-    const v = picked(a);
-    if (!v) continue;
-    const file = `${a.id}.svg`;
-    writeFileSync(`${OUT}${file}`, cleanSvg(readFileSync(`${CAND}${a.id}-${v}.svg`, 'utf8')));
+  for (const [intent, what] of Object.entries(INTENTS)) {
+    const file = `intent-${intent}.svg`;
+    copyFileSync(`${ROOT}design/art/codex-intent/${intent}.svg`, `${OUT}${file}`);
     add({
-      id: a.id,
+      id: `intent-${intent}`,
       kind: 'intent',
-      intent: a.id.slice('intent-'.length),
+      intent,
       ...fileInfo(file),
+      width: 24,
+      height: 24,
       colour: 'currentColor',
-      label: `codex-${a.id}-${v}`,
-      alt: a.alt,
+      label: 'hand-drawn',
+      source: `design/art/codex-intent/${intent}.svg`,
+      alt: `${intent[0].toUpperCase()}${intent.slice(1)}: ${what}`,
     });
   }
 
@@ -773,21 +748,6 @@ async function processAll() {
       throw new Error(`${x.file} is ${Math.round(x.bytes / 1024)} KB, over the 250 KB budget`);
     }
   }
-}
-
-/**
- * Recraft draws the white background as shapes too. Drop every near-white fill and paint the rest
- * with currentColor, so the icon takes the theme's text colour.
- */
-function cleanSvg(svg) {
-  const white = /fill="(#(?:f[0-9a-f]){3}|#fff(?:fff)?|white|rgb\((?:2[3-5]\d),\s*(?:2[3-5]\d),\s*(?:2[3-5]\d)\))"/i;
-  const out = svg
-    .replace(/<(path|rect|circle|polygon|ellipse)\b[^>]*\/>/gi, (el) => (white.test(el) ? '' : el))
-    .replace(/fill="(?!none)[^"]*"/gi, 'fill="currentColor"')
-    .replace(/<svg\b([^>]*)>/i, (m, attrs) =>
-      `<svg${attrs.replace(/\s(width|height)="[^"]*"/g, '')} fill="currentColor" aria-hidden="true">`,
-    );
-  return out.replace(/>\s+</g, '><').trim() + '\n';
 }
 
 // ---------------------------------------------------------------- contact sheets
