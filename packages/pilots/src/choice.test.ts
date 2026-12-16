@@ -331,6 +331,12 @@ describe('damage assignment is arithmetic the pilot can get wrong', () => {
         assignments: [{ object: 'card:21', amount: 5 }],
       });
     });
+
+    it('refuses to trample over a blocker that has not been dealt lethal', () => {
+      expect(() =>
+        schemaFor(trampler).read({ amounts: 'card:21:2,player:1:3', reasoning: '' }),
+      ).toThrow(/card:21 needs 3 damage before any tramples over/u);
+    });
   });
 });
 

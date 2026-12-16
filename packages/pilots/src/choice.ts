@@ -473,5 +473,15 @@ function damage(
       `amounts must sum to ${String(request.amount)}, not ${String(total)}`,
     );
   }
+  // Trample only reaches the player past lethal on every blocker (CR 702.19c);
+  // the engine refuses anything else, and a refusal there ends the game.
+  if (spill > 0) {
+    const short = request.blockers.find((it) => (given.get(it.object.id) ?? 0) < it.lethal);
+    if (short !== undefined) {
+      throw new IllegalAnswerError(
+        `${short.object.id} needs ${String(short.lethal)} damage before any tramples over to ${String(trampleTo)}`,
+      );
+    }
+  }
   return assignments;
 }
