@@ -50,32 +50,24 @@
       ]
     },
     {
-      "kind": "unsupported",
+      "kind": "keyword",
       "text": "Flashback {4}{R}{R}",
-      "reason": "Flashback is not a keyword the engine implements (casting from the graveyard, then exiling).",
-      "proposal": {
-        "name": "flashback",
-        "description": "Keyword: the card may be cast from its owner's graveyard for the given cost, and is exiled instead of going anywhere else afterwards.",
-        "exampleParams": {
-          "kind": "flashback",
-          "cost": [
-            {
-              "kind": "mana",
-              "mana": "{4}{R}{R}"
-            }
-          ]
-        }
+      "keyword": {
+        "kind": "flashback",
+        "cost": [
+          {
+            "kind": "mana",
+            "mana": "{4}{R}{R}"
+          }
+        ]
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Flashback {4}{R}{R}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "9a919f39bb918693f61ce2506e0180fd36a1d433b2821735f65ba5778e9d8199"
   }

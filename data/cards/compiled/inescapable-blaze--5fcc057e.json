@@ -15,19 +15,14 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "static",
       "text": "This spell can't be countered.",
-      "reason": "no static saying a spell can't be countered",
-      "proposal": {
-        "name": "cantBeCountered",
-        "description": "Static that works on the stack: this spell can't be countered by spells or abilities.",
-        "exampleParams": {
-          "kind": "cantBeCountered",
-          "affects": {
-            "kind": "object",
-            "object": {
-              "kind": "self"
-            }
+      "effect": {
+        "kind": "cantBeCountered",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
           }
         }
       }
@@ -56,13 +51,10 @@
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "This spell can't be countered.: no static saying a spell can't be countered"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "fcbfd012de154f136aec1a46f4900de47a7519ad28a2e2862c58744729ad0f85"
   }

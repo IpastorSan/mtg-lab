@@ -48,30 +48,25 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "replacement",
       "text": "Prevent all combat damage that would be dealt to and dealt by this creature.",
-      "reason": "no replacement event for damage about to be dealt BY an object; wouldBeDealtDamage only watches the recipient",
-      "proposal": {
-        "name": "wouldDealDamage",
-        "description": "A replacement event for damage an object is about to deal, so \"prevent all combat damage dealt by this creature\" can be said.",
-        "exampleParams": {
-          "kind": "wouldDealDamage",
-          "combatOnly": true,
-          "object": {
-            "self": true
-          }
+      "event": {
+        "kind": "wouldDealDamage",
+        "combatOnly": true,
+        "object": {
+          "self": true
         }
+      },
+      "replaceWith": {
+        "kind": "prevent"
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Prevent all combat damage that would be dealt to and dealt by this creature.: no replacement event for damage about to be dealt BY an object; wouldBeDealtDamage only watches the recipient"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "30ff45d472a6f77369d996f7a8a0c4e0aeaf63de9092658821850e734a11b6a9"
   }

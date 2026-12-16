@@ -20,39 +20,38 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "static",
       "text": "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.",
-      "reason": "costModification is a static of a permanent; a spell cannot reduce its own cost from the hand, and a selector cannot say \"instant or sorcery\".",
-      "proposal": {
-        "name": "selfCostModification",
-        "description": "A cost change that applies to the card itself while it is being cast, by an amount computed at cast time.",
-        "exampleParams": {
-          "generic": {
-            "kind": "mul",
-            "left": {
-              "kind": "const",
-              "value": -1
-            },
-            "right": {
-              "kind": "count",
-              "of": {
-                "zone": "graveyard",
-                "controller": {
-                  "kind": "you"
+      "effect": {
+        "kind": "costModification",
+        "affects": {
+          "self": true
+        },
+        "generic": {
+          "kind": "mul",
+          "left": {
+            "kind": "const",
+            "value": -1
+          },
+          "right": {
+            "kind": "count",
+            "of": {
+              "zone": "graveyard",
+              "controller": {
+                "kind": "you"
+              },
+              "anyOf": [
+                {
+                  "types": [
+                    "instant"
+                  ]
                 },
-                "anyOf": [
-                  {
-                    "types": [
-                      "instant"
-                    ]
-                  },
-                  {
-                    "types": [
-                      "sorcery"
-                    ]
-                  }
-                ]
-              }
+                {
+                  "types": [
+                    "sorcery"
+                  ]
+                }
+              ]
             }
           }
         }
@@ -73,13 +72,10 @@
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.: costModification is a static of a permanent; a spell cannot reduce its own cost from the hand, and a selector cannot say \"instant or sorcery\"."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "235e06cb4358e72098856492cdcd05af96f5afbc43936f2588b8481989daef78"
   }

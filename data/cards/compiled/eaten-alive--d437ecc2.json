@@ -15,40 +15,6 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
-      "text": "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.",
-      "reason": "additionalCosts is a conjunction; there is no choice between two costs",
-      "proposal": {
-        "name": "costChoice",
-        "description": "A Cost variant offering alternatives, one of which the player pays.",
-        "exampleParams": {
-          "kind": "oneOf",
-          "options": [
-            [
-              {
-                "kind": "sacrifice",
-                "what": {
-                  "kind": "self"
-                },
-                "selector": {
-                  "controller": "you",
-                  "types": [
-                    "creature"
-                  ]
-                }
-              }
-            ],
-            [
-              {
-                "kind": "mana",
-                "mana": "{3}{B}"
-              }
-            ]
-          ]
-        }
-      }
-    },
-    {
       "kind": "spell",
       "text": "Exile target creature or planeswalker.",
       "targets": [
@@ -78,17 +44,37 @@
             "index": 0
           }
         }
+      ],
+      "additionalCosts": [
+        {
+          "kind": "oneOf",
+          "options": [
+            [
+              {
+                "kind": "sacrifice",
+                "selector": {
+                  "types": [
+                    "creature"
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "kind": "mana",
+                "mana": "{3}{B}"
+              }
+            ]
+          ]
+        }
       ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.: additionalCosts is a conjunction; there is no choice between two costs"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p3-df92b974",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "64987668e122384831c9ab8ffc940305b205c6f4f10fbc4889eda42c5c98ec0d"
   }

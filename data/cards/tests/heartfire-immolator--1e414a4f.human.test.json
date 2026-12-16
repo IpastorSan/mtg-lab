@@ -1,0 +1,74 @@
+{
+  "name": "Heartfire Immolator, pumped by prowess, deals its last known power when sacrificed",
+  "card": "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d",
+            "label": "shock"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "a3fb7228-e76b-4e96-a40e-20b5fed75685"
+          },
+          {
+            "card": "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0",
+            "label": "immolator"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+            "label": "turtle"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "shock",
+      "targets": [
+        "turtle"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    },
+    {
+      "kind": "activate",
+      "card": "immolator",
+      "ability": 1,
+      "targets": [
+        "turtle"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "immolator",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "zone",
+      "card": "turtle",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

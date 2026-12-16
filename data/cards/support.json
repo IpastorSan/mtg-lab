@@ -12,10 +12,7 @@
   },
   "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d": {
     "name": "Goblin Trashmaster",
-    "status": "partial",
-    "reasons": [
-      "Sacrifice a Goblin: Destroy target artifact.: a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself"
-    ]
+    "status": "supported"
   },
   "03df6a57-37c9-46d3-83b3-4a6240100714": {
     "name": "Hero's Downfall",
@@ -58,10 +55,7 @@
   },
   "1729c6f2-2452-4fbc-a1bc-3e625f2ad8e1": {
     "name": "Sun-Blessed Healer",
-    "status": "partial",
-    "reasons": [
-      "When this creature enters, if it was kicked, return target nonland permanent card with mana value 2 or less from your graveyard to the battlefield.: the target is expressible (excludingTypes land, instant and sorcery, in the graveyard), but wasKicked is only known to the spell while it resolves; the permanent it becomes, and so its enters trigger, has no memory of being kicked"
-    ]
+    "status": "supported"
   },
   "1734e777-d34a-4526-ae24-ef034f147cc5": {
     "name": "Raid Bombardment",
@@ -85,11 +79,7 @@
   },
   "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0": {
     "name": "Heartfire Immolator",
-    "status": "partial",
-    "reasons": [
-      "Prowess: prowess is not a keyword the engine implements",
-      "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.: its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2"
-    ]
+    "status": "supported"
   },
   "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8": {
     "name": "Snakeskin Veil",
@@ -181,17 +171,11 @@
   },
   "39cae244-96e1-4ea3-899a-3aa871cca31c": {
     "name": "Slumbering Cerberus",
-    "status": "partial",
-    "reasons": [
-      "This creature doesn't untap during your untap step.: no static effect stops a permanent untapping during its controller's untap step"
-    ]
+    "status": "supported"
   },
   "3a2bb47d-228d-499e-a34b-9e10d99e9b2c": {
     "name": "Fog Bank",
-    "status": "partial",
-    "reasons": [
-      "Prevent all combat damage that would be dealt to and dealt by this creature.: no replacement event for damage about to be dealt BY an object; wouldBeDealtDamage only watches the recipient"
-    ]
+    "status": "supported"
   },
   "3baa8e38-ef93-435d-b63e-f781d5bfcc68": {
     "name": "Temple of Abandon",
@@ -222,10 +206,7 @@
   },
   "499d76c1-97ff-4006-922c-be1684a7754c": {
     "name": "Claws Out",
-    "status": "partial",
-    "reasons": [
-      "Affinity for Cats: no affinity keyword, and a costModification cannot point at the spell itself while it is being cast"
-    ]
+    "status": "supported"
   },
   "4b7ac066-e5c7-43e6-9e7e-2739b24a905d": {
     "name": "Serra Angel",
@@ -241,12 +222,7 @@
   },
   "4de0ccab-bb5d-4c7c-827e-36aa1d00b182": {
     "name": "Drake Hatcher",
-    "status": "partial",
-    "reasons": [
-      "prowess: prowess is not a keyword the engine implements",
-      "Whenever this creature deals combat damage to a player, put that many incubation counters on it.: CounterKind has no incubation counter; and dealsDamage cannot be restricted to damage dealt to a player",
-      "Remove three incubation counters from this creature: Create a 2/2 blue Drake creature token with flying.: CounterKind has no incubation counter"
-    ]
+    "status": "supported"
   },
   "4e473298-0b67-42b8-90a8-3bcdd73da473": {
     "name": "Bigfin Bouncer",
@@ -330,10 +306,7 @@
   },
   "5fcc057e-e6c2-4e37-a786-9a5ef94926e1": {
     "name": "Inescapable Blaze",
-    "status": "partial",
-    "reasons": [
-      "This spell can't be countered.: no static saying a spell can't be countered"
-    ]
+    "status": "supported"
   },
   "6048fc70-0dcc-4b54-977d-16e240225f82": {
     "name": "Diregraf Ghoul",
@@ -353,10 +326,7 @@
   },
   "660de988-b6fb-4f36-8006-42af3e7f908d": {
     "name": "Vampiric Rites",
-    "status": "partial",
-    "reasons": [
-      "{1}{B}, Sacrifice a creature: You gain 1 life and draw a card.: a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself"
-    ]
+    "status": "supported"
   },
   "6640c234-8863-4670-a61f-ba6f59b60d69": {
     "name": "Dawnwing Marshal",
@@ -406,10 +376,7 @@
   },
   "6ac470a1-c2be-4971-a5ca-10bb189ebe4d": {
     "name": "Frenzied Goblin",
-    "status": "partial",
-    "reasons": [
-      "Whenever this creature attacks, you may pay {R}. If you do, target creature can't block this turn.: no effect that offers to pay a cost and branches on whether it was paid (\"you may pay {R}. If you do\")"
-    ]
+    "status": "supported"
   },
   "6c922206-6e68-4dcd-9559-88da1074f2c4": {
     "name": "Rugged Highlands",
@@ -505,10 +472,7 @@
   },
   "8b061702-1bc3-45aa-a758-446b25034801": {
     "name": "Undying Malice",
-    "status": "partial",
-    "reasons": [
-      "Until end of turn, target creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control with a +1/+1 counter on it.\": a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent; and putOntoBattlefield has no \"with counters\""
-    ]
+    "status": "supported"
   },
   "8ba36878-0816-44c7-b543-8ebfc28c2ecd": {
     "name": "Angelic Destiny",
@@ -523,10 +487,7 @@
   },
   "903d114b-1899-4e67-bee3-af0673850388": {
     "name": "Faebloom Trick",
-    "status": "partial",
-    "reasons": [
-      "When you do, tap target creature an opponent controls.: reflexive trigger: a target chosen on resolution, after the tokens are made, has no shape in the DSL"
-    ]
+    "status": "supported"
   },
   "916cb70f-3b06-48ed-972d-75f805aa0892": {
     "name": "Brineborn Cutthroat",
@@ -558,10 +519,7 @@
   },
   "9dbc3530-b278-4c8d-b2cc-a09dfac9d5e5": {
     "name": "Reassembling Skeleton",
-    "status": "partial",
-    "reasons": [
-      "{1}{B}: Return this card from your graveyard to the battlefield tapped.: activated abilities are only activatable from the battlefield; there is no zones field for an ability that works from the graveyard"
-    ]
+    "status": "supported"
   },
   "9f63ab29-b86e-4337-b9dd-2b35c8415f90": {
     "name": "Sworn Guardian",
@@ -569,10 +527,7 @@
   },
   "a3643f66-dfa2-4275-a093-23e162496354": {
     "name": "Perforating Artist",
-    "status": "partial",
-    "reasons": [
-      "Raid — At the beginning of your end step, if you attacked this turn, each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.: unlessPays takes one conjunctive cost; there is no choice between two costs, and a sacrifice cost cannot say 'nonland'"
-    ]
+    "status": "supported"
   },
   "a37c9b13-dc45-4b55-a63d-5314abde7aab": {
     "name": "Sentinel Spider",
@@ -612,10 +567,7 @@
   },
   "ad01df89-29fe-44c7-a133-91425f8ff09c": {
     "name": "Fake Your Own Death",
-    "status": "partial",
-    "reasons": [
-      "and gains \"When this creature dies, return it to the battlefield tapped under its owner's control and you create a Treasure token.\": a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent"
-    ]
+    "status": "supported"
   },
   "ad1712d8-809f-410c-8b91-ffe6fb8a69a1": {
     "name": "Azorius Guildgate",
@@ -658,10 +610,7 @@
   },
   "b5d64271-4478-4c55-8c71-ba8f02b47fac": {
     "name": "Fiendish Panda",
-    "status": "partial",
-    "reasons": [
-      "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.: non-Bear is expressible (excludingSubtypes), but 'this creature's power' is its power as it died, with the +1/+1 counters its other ability puts on it; the engine keeps no last-known snapshot and would read the printed power from the graveyard"
-    ]
+    "status": "supported"
   },
   "b81a748b-f7a6-4ec4-8b18-40a1819745f6": {
     "name": "Sanguine Syphoner",
@@ -677,10 +626,7 @@
   },
   "b9d0f2e1-62c2-44fd-ad38-471daf17bb0a": {
     "name": "Tolarian Terror",
-    "status": "partial",
-    "reasons": [
-      "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.: costModification is a static of a permanent; a spell cannot reduce its own cost from the hand, and a selector cannot say \"instant or sorcery\"."
-    ]
+    "status": "supported"
   },
   "ba5a2689-3578-4b1a-99d6-6b6d2356330e": {
     "name": "Strongbox Raider",
@@ -707,10 +653,7 @@
   },
   "be87e410-4302-43ee-b880-56eedf2b3648": {
     "name": "Inspiration from Beyond",
-    "status": "partial",
-    "reasons": [
-      "Flashback {5}{U}{U}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
-    ]
+    "status": "supported"
   },
   "bf75a3d1-f184-4b48-a913-21caee1db084": {
     "name": "Izzet Guildgate",
@@ -718,10 +661,7 @@
   },
   "bfd614d5-4c7f-416b-9cb2-bb167c0893a0": {
     "name": "Elenda, Saint of Dusk",
-    "status": "partial",
-    "reasons": [
-      "hexproof from instants: hexproof is all-or-nothing; no \"hexproof from\" a card type"
-    ]
+    "status": "supported"
   },
   "c0864adb-e9aa-40b6-91ff-a0646193e887": {
     "name": "Helpful Hunter",
@@ -757,10 +697,7 @@
   },
   "d14f313c-fea6-49c4-8197-5b74ee584a6b": {
     "name": "Scorching Dragonfire",
-    "status": "partial",
-    "reasons": [
-      "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.: ObjectSelector cannot say \"creature or planeswalker\" (fields only conjoin), and no effect sets up a replacement on a target for the rest of the turn"
-    ]
+    "status": "supported"
   },
   "d36e11f1-6ab3-4273-8114-a8fbbe21c1c3": {
     "name": "Fanatical Firebrand",
@@ -784,17 +721,11 @@
   },
   "d437ecc2-2fd3-4ad3-b23e-217f55e58dae": {
     "name": "Eaten Alive",
-    "status": "partial",
-    "reasons": [
-      "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.: additionalCosts is a conjunction; there is no choice between two costs"
-    ]
+    "status": "supported"
   },
   "d44f3724-17b7-48f0-885d-75292669f971": {
     "name": "Fiery Annihilation",
-    "status": "partial",
-    "reasons": [
-      "Exile up to one target Equipment attached to that creature. If that creature would die this turn, exile it instead.: no optional (\"up to one\") target, and no replacement effect created by a resolving spell for the rest of the turn"
-    ]
+    "status": "supported"
   },
   "d481630c-83c4-47d2-a770-db331154d2b9": {
     "name": "Skyraker Giant",
@@ -933,17 +864,11 @@
   },
   "fade8af0-5fdb-4237-9dd6-48bfd1d62767": {
     "name": "Bulk Up",
-    "status": "partial",
-    "reasons": [
-      "Flashback {4}{R}{R}: Flashback is not a keyword the engine implements (casting from the graveyard, then exiling)."
-    ]
+    "status": "supported"
   },
   "fb7070ab-c234-4d54-8cdc-caf106bf24a6": {
     "name": "Mild-Mannered Librarian",
-    "status": "partial",
-    "reasons": [
-      "Activate only once.: activated abilities have no activation limit ('activate only once')"
-    ]
+    "status": "supported"
   },
   "fbfa19ca-98bb-4c7d-a04e-920a8aafb031": {
     "name": "Felling Blow",
@@ -955,10 +880,7 @@
   },
   "fe1556cc-32d0-4e51-bb15-f3fce669a5e1": {
     "name": "Arcane Epiphany",
-    "status": "partial",
-    "reasons": [
-      "This spell costs {1} less to cast if you control a Wizard.: costModification is a static of a permanent; a spell cannot reduce its own cost from the hand."
-    ]
+    "status": "supported"
   },
   "feb244f8-bcb1-44cf-9940-2719221a7309": {
     "name": "Vampire Nighthawk",

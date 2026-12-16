@@ -15,13 +15,20 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "spell",
       "text": "Until end of turn, target creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control with a +1/+1 counter on it.\"",
-      "reason": "a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent; and putOntoBattlefield has no \"with counters\"",
-      "proposal": {
-        "name": "grantAbility.scope",
-        "description": "Validate and run an ability granted by grantAbility in the scope of the object that gains it, so its self, triggered captures and zones refer to that permanent.",
-        "exampleParams": {
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
           "kind": "grantAbility",
           "target": {
             "kind": "target",
@@ -30,16 +37,13 @@
           "duration": "endOfTurn",
           "ability": {
             "kind": "triggered",
+            "text": "When this creature dies, return it to the battlefield tapped under its owner's control with a +1/+1 counter on it.",
             "on": {
               "kind": "dies",
               "object": {
                 "self": true
               }
             },
-            "zones": [
-              "battlefield",
-              "graveyard"
-            ],
             "effects": [
               {
                 "kind": "putOntoBattlefield",
@@ -48,25 +52,25 @@
                   "var": "object"
                 },
                 "tapped": true,
-                "withCounters": {
+                "counters": {
                   "counter": "+1/+1",
-                  "amount": 1
+                  "amount": {
+                    "kind": "const",
+                    "value": 1
+                  }
                 }
               }
             ]
           }
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Until end of turn, target creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control with a +1/+1 counter on it.\": a triggered ability granted by a spell cannot say \"this creature\": validation reads self and triggered captures inside grantAbility against the spell, not the granted permanent; and putOntoBattlefield has no \"with counters\""
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "ec6605b3e715e3cca9aa7aca31d2250e861dbb4c7566527482901f04e6b0748c"
   }

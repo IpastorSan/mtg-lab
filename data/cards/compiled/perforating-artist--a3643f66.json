@@ -28,54 +28,79 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Raid — At the beginning of your end step, if you attacked this turn, each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.",
-      "reason": "unlessPays takes one conjunctive cost; there is no choice between two costs, and a sacrifice cost cannot say 'nonland'",
-      "proposal": {
-        "name": "costChoice",
-        "description": "A cost that is one of several alternatives the paying player picks from, usable in unlessPays.",
-        "exampleParams": {
-          "unlessPays": {
-            "player": {
-              "kind": "var",
-              "name": "opp"
-            },
-            "cost": [
-              {
-                "kind": "anyOf",
-                "costs": [
-                  [
-                    {
-                      "kind": "sacrifice",
-                      "selector": {
-                        "excludingTypes": [
-                          "land"
-                        ]
-                      }
-                    }
-                  ],
-                  [
-                    {
-                      "kind": "discard",
-                      "amount": 1
-                    }
-                  ]
-                ]
-              }
-            ]
+      "on": {
+        "kind": "phaseStep",
+        "step": "endStep",
+        "whose": {
+          "kind": "you"
+        }
+      },
+      "interveningIf": {
+        "kind": "thisTurn",
+        "event": {
+          "kind": "attacks",
+          "object": {
+            "controller": {
+              "kind": "you"
+            }
           }
         }
-      }
+      },
+      "effects": [
+        {
+          "kind": "unlessPays",
+          "player": {
+            "kind": "opponent"
+          },
+          "cost": [
+            {
+              "kind": "oneOf",
+              "options": [
+                [
+                  {
+                    "kind": "sacrifice",
+                    "selector": {
+                      "excludingTypes": [
+                        "land"
+                      ]
+                    }
+                  }
+                ],
+                [
+                  {
+                    "kind": "discard",
+                    "amount": {
+                      "kind": "const",
+                      "value": 1
+                    }
+                  }
+                ]
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "kind": "loseLife",
+              "player": {
+                "kind": "opponent"
+              },
+              "amount": {
+                "kind": "const",
+                "value": 3
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Raid — At the beginning of your end step, if you attacked this turn, each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.: unlessPays takes one conjunctive cost; there is no choice between two costs, and a sacrifice cost cannot say 'nonland'"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "29dff92cce69ed3652a58d7c238b1d425b2e0c947bc9960a9bcc098c4cb775ad"
   }

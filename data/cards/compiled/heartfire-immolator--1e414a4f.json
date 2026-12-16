@@ -21,82 +21,68 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "keyword",
       "text": "Prowess",
-      "reason": "prowess is not a keyword the engine implements",
-      "proposal": {
-        "name": "prowess",
-        "description": "Keyword: whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.",
-        "exampleParams": {
-          "kind": "prowess"
-        }
+      "keyword": {
+        "kind": "prowess"
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "activated",
       "text": "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.",
-      "reason": "its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2",
-      "proposal": {
-        "name": "lastKnownInformation",
-        "description": "A snapshot of an object's characteristics as it last existed on the battlefield, read by powerOf/toughnessOf and by dealDamage's source once the object has moved.",
-        "exampleParams": {
-          "kind": "activated",
-          "costs": [
-            {
-              "kind": "mana",
-              "mana": "{R}"
-            },
-            {
-              "kind": "sacrificeSelf"
-            }
-          ],
-          "targets": [
-            {
-              "kind": "object",
-              "selector": {
-                "anyOf": [
-                  {
-                    "types": [
-                      "creature"
-                    ]
-                  },
-                  {
-                    "types": [
-                      "planeswalker"
-                    ]
-                  }
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{R}"
+        },
+        {
+          "kind": "sacrifice",
+          "what": {
+            "kind": "self"
+          }
+        }
+      ],
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "anyOf": [
+              {
+                "types": [
+                  "creature"
+                ]
+              },
+              {
+                "types": [
+                  "planeswalker"
                 ]
               }
-            }
-          ],
-          "effects": [
-            {
-              "kind": "dealDamage",
-              "target": {
-                "kind": "target",
-                "index": 0
-              },
-              "amount": {
-                "kind": "powerOf",
-                "object": {
-                  "kind": "self"
-                }
-              }
-            }
-          ]
+            ]
+          }
         }
-      }
+      ],
+      "effects": [
+        {
+          "kind": "dealDamage",
+          "target": {
+            "kind": "target",
+            "index": 0
+          },
+          "amount": {
+            "kind": "powerOf",
+            "object": {
+              "kind": "self"
+            }
+          }
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Prowess: prowess is not a keyword the engine implements",
-      "{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.: its power is read after it is sacrificed as a cost, which needs its last-known power (CR 608.2h) with that turn's pumps and counters; the engine keeps no last-known snapshot and would read the printed 2"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p3-bc505c87",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "9e7495e90c6c33b66e1fbc66cf0e50ad431e4bdb28b6844565effabb89e9da50"
   }

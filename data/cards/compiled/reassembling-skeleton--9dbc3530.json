@@ -21,44 +21,33 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "activated",
       "text": "{1}{B}: Return this card from your graveyard to the battlefield tapped.",
-      "reason": "activated abilities are only activatable from the battlefield; there is no zones field for an ability that works from the graveyard",
-      "proposal": {
-        "name": "activated.zones",
-        "description": "Let an activated ability name the zones it can be activated from, as triggered abilities do.",
-        "exampleParams": {
-          "kind": "activated",
-          "zones": [
-            "graveyard"
-          ],
-          "costs": [
-            {
-              "kind": "mana",
-              "mana": "{1}{B}"
-            }
-          ],
-          "effects": [
-            {
-              "kind": "putOntoBattlefield",
-              "target": {
-                "kind": "self"
-              },
-              "tapped": true
-            }
-          ]
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{1}{B}"
         }
-      }
+      ],
+      "zones": [
+        "graveyard"
+      ],
+      "effects": [
+        {
+          "kind": "putOntoBattlefield",
+          "target": {
+            "kind": "self"
+          },
+          "tapped": true
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "{1}{B}: Return this card from your graveyard to the battlefield tapped.: activated abilities are only activatable from the battlefield; there is no zones field for an ability that works from the graveyard"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "96a302b6dc06c7ffb134609136b8201e9b109c44b7b2cd57e10db3e5729bc44b"
   }

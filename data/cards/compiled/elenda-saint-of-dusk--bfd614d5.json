@@ -32,19 +32,14 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "keyword",
       "text": "hexproof from instants",
-      "reason": "hexproof is all-or-nothing; no \"hexproof from\" a card type",
-      "proposal": {
-        "name": "hexproofFrom",
-        "description": "Keyword or cantBeTargeted option: can't be the target of opponents' spells/abilities matching a selector.",
-        "exampleParams": {
-          "kind": "hexproofFrom",
-          "selector": {
-            "types": [
-              "instant"
-            ]
-          }
+      "keyword": {
+        "kind": "hexproofFrom",
+        "selector": {
+          "types": [
+            "instant"
+          ]
         }
       }
     },
@@ -152,13 +147,10 @@
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "hexproof from instants: hexproof is all-or-nothing; no \"hexproof from\" a card type"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "54f3d0eaaa2fd88961ce08801523280ab182de6c8919af94d0eb466685303aff"
   }

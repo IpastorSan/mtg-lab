@@ -20,6 +20,13 @@
       "card": "card",
       "power": 2,
       "toughness": 2
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "prowess"
+      }
     }
   ]
 }

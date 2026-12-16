@@ -15,35 +15,51 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "activated",
       "text": "{1}{B}, Sacrifice a creature: You gain 1 life and draw a card.",
-      "reason": "a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself",
-      "proposal": {
-        "name": "SacrificeCost.chosen",
-        "description": "A sacrifice cost paid with any permanent matching the selector the player picks, the chosen one readable by the effects.",
-        "exampleParams": {
+      "costs": [
+        {
+          "kind": "mana",
+          "mana": "{1}{B}"
+        },
+        {
           "kind": "sacrifice",
           "selector": {
             "types": [
               "creature"
-            ],
-            "controller": {
-              "kind": "you"
-            }
-          },
-          "bind": "sacrificed"
+            ]
+          }
         }
-      }
+      ],
+      "effects": [
+        {
+          "kind": "gainLife",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        },
+        {
+          "kind": "draw",
+          "player": {
+            "kind": "controller"
+          },
+          "amount": {
+            "kind": "const",
+            "value": 1
+          }
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "{1}{B}, Sacrifice a creature: You gain 1 life and draw a card.: a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "367c314feaedced1f332be14ac4244aecb15646a5d9cba7537d7de9a5d6b8c70"
   }

@@ -40,7 +40,7 @@ import type { CompileInput } from './source.js';
  * An edit you forget to bump for is still caught — the hash below moves — so
  * this is for the humans reading a diff of `data/cards/compiled/`.
  */
-export const PROMPT_REVISION = 3;
+export const PROMPT_REVISION = 4;
 
 /** How much of the hash the version carries; enough to tell revisions apart. */
 const HASH_LENGTH = 8;

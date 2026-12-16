@@ -1,18 +1,39 @@
+# Inspiration from Beyond
+
+- key: `be87e410-4302-43ee-b880-56eedf2b3648`
+- status: **supported**
+- scenarios: 1 (0 passed)
+
+## Failing scenarios
+
+### Inspiration from Beyond is cast for its printed cost and resolves
+
+- classified as: `test-wrong`
+
+- `steps[1] (resolveStack)`: the game asked seat 0 for `chooseCards` and the scenario has no answer for it; add a `decide` step
+
+```json
 {
-  "name": "Eaten Alive is cast for its printed cost and resolves",
-  "card": "d437ecc2-2fd3-4ad3-b23e-217f55e58dae",
+  "name": "Inspiration from Beyond is cast for its printed cost and resolves",
+  "card": "be87e410-4302-43ee-b880-56eedf2b3648",
   "setup": {
     "players": [
       {
         "hand": [
           {
-            "card": "d437ecc2-2fd3-4ad3-b23e-217f55e58dae",
+            "card": "be87e410-4302-43ee-b880-56eedf2b3648",
             "label": "card"
           }
         ],
         "battlefield": [
           {
-            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
+          },
+          {
+            "card": "b2c6aa39-2d2a-459c-a555-fb48ba993373"
           },
           {
             "card": "68cc5065-0514-4adf-885f-da554e1db00a",
@@ -42,10 +63,7 @@
   "steps": [
     {
       "kind": "cast",
-      "card": "card",
-      "targets": [
-        "foe"
-      ]
+      "card": "card"
     },
     {
       "kind": "resolveStack"
@@ -62,3 +80,4 @@
     }
   ]
 }
+```

@@ -48,35 +48,44 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "activated",
       "text": "Sacrifice a Goblin: Destroy target artifact.",
-      "reason": "a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself",
-      "proposal": {
-        "name": "SacrificeCost.chosen",
-        "description": "A sacrifice cost paid with any permanent matching the selector the player picks, the chosen one readable by the effects.",
-        "exampleParams": {
+      "costs": [
+        {
           "kind": "sacrifice",
           "selector": {
             "subtypes": [
               "Goblin"
-            ],
-            "controller": {
-              "kind": "you"
-            }
-          },
-          "bind": "sacrificed"
+            ]
+          }
         }
-      }
+      ],
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "types": [
+              "artifact"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "destroy",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Sacrifice a Goblin: Destroy target artifact.: a sacrifice cost of a permanent the player picks: SacrificeCost.what needs a Ref and the engine only pays it with the source itself"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "608f703106f3211aa12529fe28fd4ee58faaba95c49ebcb8f7772a35f7caf12e"
   }

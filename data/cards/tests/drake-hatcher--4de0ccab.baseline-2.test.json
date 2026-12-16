@@ -27,6 +27,13 @@
       "keyword": {
         "kind": "vigilance"
       }
+    },
+    {
+      "kind": "hasKeyword",
+      "card": "card",
+      "keyword": {
+        "kind": "prowess"
+      }
     }
   ]
 }

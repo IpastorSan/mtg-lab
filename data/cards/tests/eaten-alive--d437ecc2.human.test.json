@@ -1,0 +1,79 @@
+{
+  "name": "Eaten Alive's additional cost is paid by sacrificing a creature, and its target is exiled",
+  "card": "d437ecc2-2fd3-4ad3-b23e-217f55e58dae",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          {
+            "card": "d437ecc2-2fd3-4ad3-b23e-217f55e58dae",
+            "label": "eaten"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68"
+          },
+          {
+            "card": "f84c30e7-2ea8-43ff-9356-1f907558cfd9",
+            "label": "fodder"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "1e414a4f-6e76-4cbe-9c69-d52852cd5bc0",
+            "label": "victim"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "eaten",
+      "targets": [
+        "victim"
+      ]
+    },
+    {
+      "kind": "decide",
+      "decision": "chooseMode",
+      "ids": [
+        "mode:0"
+      ]
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "victim",
+      "zone": "exile"
+    },
+    {
+      "kind": "zone",
+      "card": "fodder",
+      "zone": "graveyard"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

@@ -45,68 +45,57 @@
       ]
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.",
-      "reason": "non-Bear is expressible (excludingSubtypes), but 'this creature's power' is its power as it died, with the +1/+1 counters its other ability puts on it; the engine keeps no last-known snapshot and would read the printed power from the graveyard",
-      "proposal": {
-        "name": "lastKnownInformation",
-        "description": "A snapshot of an object's characteristics as it last existed on the battlefield, read by powerOf/toughnessOf and by dealDamage's source once the object has moved.",
-        "exampleParams": {
-          "kind": "triggered",
-          "on": {
-            "kind": "dies",
-            "object": {
-              "self": true
-            }
-          },
-          "targets": [
-            {
-              "kind": "object",
-              "selector": {
-                "zone": "graveyard",
-                "controller": {
-                  "kind": "you"
-                },
-                "types": [
-                  "creature"
-                ],
-                "excludingSubtypes": [
-                  "Bear"
-                ],
-                "other": true,
-                "manaValue": {
-                  "op": "le",
-                  "value": {
-                    "kind": "powerOf",
-                    "object": {
-                      "kind": "self"
-                    }
-                  }
+      "on": {
+        "kind": "dies",
+        "object": {
+          "self": true
+        }
+      },
+      "targets": [
+        {
+          "kind": "object",
+          "selector": {
+            "zone": "graveyard",
+            "controller": {
+              "kind": "you"
+            },
+            "types": [
+              "creature"
+            ],
+            "excludingSubtypes": [
+              "Bear"
+            ],
+            "other": true,
+            "manaValue": {
+              "op": "le",
+              "value": {
+                "kind": "powerOf",
+                "object": {
+                  "kind": "self"
                 }
               }
             }
-          ],
-          "effects": [
-            {
-              "kind": "putOntoBattlefield",
-              "target": {
-                "kind": "target",
-                "index": 0
-              }
-            }
-          ]
+          }
         }
-      }
+      ],
+      "effects": [
+        {
+          "kind": "putOntoBattlefield",
+          "target": {
+            "kind": "target",
+            "index": 0
+          }
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "When this creature dies, return another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.: non-Bear is expressible (excludingSubtypes), but 'this creature's power' is its power as it died, with the +1/+1 counters its other ability puts on it; the engine keeps no last-known snapshot and would read the printed power from the graveyard"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p3-e16ea798",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "ec4148e2ab0aee25869051cba4ae886f6802e735cf16f2266edde4c749d88522"
   }

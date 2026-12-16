@@ -20,22 +20,14 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "static",
       "text": "This creature doesn't untap during your untap step.",
-      "reason": "no static effect stops a permanent untapping during its controller's untap step",
-      "proposal": {
-        "name": "doesntUntap",
-        "description": "StaticEffect: the affected permanents don't untap during their controller's untap step (CR 502.3).",
-        "exampleParams": {
-          "kind": "static",
-          "effect": {
-            "kind": "doesntUntap",
-            "affects": {
-              "kind": "object",
-              "object": {
-                "kind": "self"
-              }
-            }
+      "effect": {
+        "kind": "doesntUntap",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
           }
         }
       }
@@ -72,13 +64,10 @@
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "This creature doesn't untap during your untap step.: no static effect stops a permanent untapping during its controller's untap step"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-7f6dbe82",
     "schemaVersion": 2,
     "sourceHash": "c3cdc129709f52b94666a0edbbddc7c7bfa77e5f19d6cdd826c6889093b5088c"
   }
