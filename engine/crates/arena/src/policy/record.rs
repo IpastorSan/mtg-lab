@@ -18,7 +18,7 @@
 //! | 1 | `u8` question kind, [`QuestionKind::index`] |
 //! | 1 | `u8` seat |
 //! | 1 | `i8` how the game ended for that seat: 1 won, 0 drew, −1 lost |
-//! | 1 | padding, zero |
+//! | 1 | `i8` that seat's life minus the other's at the end, clamped to ±127 |
 //! | 2 | `u16` how many options, `n` |
 //! | 2 | `u16` which one the teacher took |
 //! | 4 × `STATE_DIM` | the state vector, `f32` |
@@ -395,21 +395,47 @@ fn play(
             Some(_) => -1,
             None => 0,
         };
-        encode(&mut bytes, game, seat, outcome, &sample);
+        let ending = Ending { outcome, life: life_margin(&record.result.final_life, seat) };
+        encode(&mut bytes, game, seat, ending, &sample);
         counts[usize::from(sample.kind.index())] += 1;
     }
     Some(Played { bytes, counts, teacher_won: winner == Some(teacher_seat) })
 }
 
+/// How a game ended for one seat: the return a self-play learner is paid.
+#[derive(Debug, Clone, Copy)]
+struct Ending {
+    /// 1 won, 0 drew, −1 lost.
+    outcome: i8,
+    /// Its life minus the other seat's, clamped into a byte.
+    life: i8,
+}
+
+/// `seat`'s final life minus its opponent's, clamped to what an `i8` holds.
+///
+/// The shaping term of self-play (MTG-49): a loss at 1 life against 20 is not
+/// the same game as a loss at −10 against 20, and the margin tells them apart.
+fn life_margin(final_life: &[i32], seat: PlayerId) -> i8 {
+    let mine = final_life.get(usize::from(seat.0)).copied().unwrap_or_default();
+    let theirs: i32 = final_life
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != usize::from(seat.0))
+        .map(|(_, life)| *life)
+        .max()
+        .unwrap_or_default();
+    i8::try_from(mine.saturating_sub(theirs).clamp(-127, 127)).unwrap_or_default()
+}
+
 /// Append one record in the layout of the module table.
-fn encode(out: &mut Vec<u8>, game: u32, seat: PlayerId, outcome: i8, sample: &Sample) {
+fn encode(out: &mut Vec<u8>, game: u32, seat: PlayerId, ending: Ending, sample: &Sample) {
     let options = u16::try_from(sample.options.len()).unwrap_or(u16::MAX);
     let chosen = u16::try_from(sample.chosen).unwrap_or(u16::MAX);
     out.extend(game.to_le_bytes());
     out.push(sample.kind.index());
     out.push(seat.0);
-    out.extend(outcome.to_le_bytes());
-    out.push(0);
+    out.extend(ending.outcome.to_le_bytes());
+    out.extend(ending.life.to_le_bytes());
     out.extend(options.to_le_bytes());
     out.extend(chosen.to_le_bytes());
     for value in sample.state.iter().chain(sample.options.iter().flatten()) {
@@ -421,4 +447,20 @@ fn encode(out: &mut Vec<u8>, game: u32, seat: PlayerId, outcome: i8, sample: &Sa
 #[expect(clippy::cast_precision_loss, reason = "a run is thousands of games, not 2^53")]
 fn per_second(count: usize, seconds: f64) -> f64 {
     if seconds > 0.0 { count as f64 / seconds } else { 0.0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use engine::state::PlayerId;
+
+    use super::life_margin;
+
+    #[test]
+    fn the_life_margin_is_the_seats_life_over_the_others_clamped_to_a_byte() {
+        assert_eq!(life_margin(&[20, 3], PlayerId(0)), 17);
+        assert_eq!(life_margin(&[20, 3], PlayerId(1)), -17);
+        assert_eq!(life_margin(&[-4, 0], PlayerId(0)), -4);
+        assert_eq!(life_margin(&[400, 0], PlayerId(0)), 127, "a lifegain loop fits the byte");
+        assert_eq!(life_margin(&[0, 400], PlayerId(0)), -127);
+    }
 }

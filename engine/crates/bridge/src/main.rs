@@ -28,8 +28,9 @@
 //! both. `run-match` plays a deck against one opponent or against every Standard
 //! starter with the native pilots, writing the benchmark directory `pnpm arena
 //! verify` reads, and `record` plays teacher games and writes every question
-//! the teacher answered as a training record for the policy pilot. All three
-//! game-playing subcommands take `--pilot policy --policy <weights.json>`.
+//! the teacher answered as a training record for the policy pilot; `selfplay`
+//! is `record` with a sampling policy as the teacher, for self-play learning.
+//! Every game-playing subcommand flies a trained policy from `--policy <weights.json>`.
 //!
 //! # Rust idiom this crate leans on: parse, don't validate
 //!
@@ -82,6 +83,8 @@ enum Command {
     Fuzz(offline::FuzzArgs),
     /// Play teacher games and write its answers down as a policy's training set.
     Record(offline::RecordArgs),
+    /// Play a sampling policy against itself or a league opponent, recording its returns.
+    Selfplay(offline::SelfplayArgs),
     /// Re-run a recorded decision list and compare the final state hash.
     Replay {
         /// The replay request JSON: `{ cardsHash, seed, decks, decisions }`.
@@ -109,6 +112,7 @@ fn main() -> ExitCode {
         Command::ValidateCard { path } => validate_card(path),
         Command::Fuzz(args) => offline::fuzz(args),
         Command::Record(args) => offline::record(args),
+        Command::Selfplay(args) => offline::selfplay(args),
         Command::Replay { path, cards } => offline::replay_file(path, cards.as_deref()),
         Command::TestCards { dir, cards } => offline::test_cards(dir, cards),
         Command::RunMatch(args) => offline::run_match(args),
@@ -236,6 +240,26 @@ mod tests {
         let Command::Fuzz(args) = cli.command else { panic!("wrong subcommand") };
         assert_eq!(args.pilot, offline::PilotName::Policy);
         assert!(args.policy.policy.is_some());
+    }
+
+    #[test]
+    fn selfplay_samples_the_policy_and_takes_a_league_opponent() {
+        let cli = Cli::try_parse_from([
+            "mtg-engine",
+            "selfplay",
+            "--policy",
+            "data/policies/greedy-v1.json",
+            "--opponent-policy",
+            "data/policies/selfplay/gen-3.json",
+            "--out",
+            "/tmp/selfplay",
+        ])
+        .expect("selfplay parses");
+        let Command::Selfplay(args) = cli.command else { panic!("wrong subcommand") };
+        assert!((args.temperature - 1.0).abs() < f32::EPSILON, "it samples by default");
+        assert_eq!(args.opponent_pilot, None, "the opponent's weights imply its pilot");
+        assert!(args.opponent_policy.is_some());
+        assert_eq!(args.decks, offline::DeckSource::Starters);
     }
 
     #[test]

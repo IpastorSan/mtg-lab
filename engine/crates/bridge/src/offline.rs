@@ -94,10 +94,11 @@ pub struct FuzzArgs {
 
 /// Play `seeds` seeded games, checking every invariant, and report.
 pub fn fuzz(args: &FuzzArgs) -> ExitCode {
-    let (cards, decks, [pilot]) = match setup(&args.table, args.decks, [args.pilot], &args.policy) {
-        Ok(it) => it,
-        Err(message) => return fail(&message),
-    };
+    let (cards, decks, [pilot]) =
+        match setup(&args.table, args.decks, [args.pilot], &args.policy, None) {
+            Ok(it) => it,
+            Err(message) => return fail(&message),
+        };
     let (seeds, threads) = (args.seeds, args.table.threads());
     println!(
         "fuzzing {seeds} seed(s) over {} deck(s) and {} card(s) on {threads} thread(s), {} pilots",
@@ -145,27 +146,36 @@ pub struct PolicyArgs {
     pub temperature: f32,
 }
 
-/// The arena's pilots for these names, loading the weights at most once.
+/// The arena's pilots for these names, loading each weights file at most once.
 ///
-/// One load shared by both seats and every game: the `Arc` inside
-/// [`PilotKind::Policy`] is what each game's pilot clones.
+/// One load shared by every seat and game that flies the same file: the `Arc`
+/// inside [`PilotKind::Policy`] is what each game's pilot clones. The first
+/// name is the subject's seat and reads `--policy`; the others read
+/// `opponent_weights` when it is given (a self-play league opponent is an
+/// older checkpoint) and `--policy` otherwise.
 fn pilot_kinds<const N: usize>(
     names: [PilotName; N],
     args: &PolicyArgs,
+    opponent_weights: Option<&Path>,
     cards: &CardIndex,
 ) -> Result<[PilotKind; N], String> {
-    let mut policy: Option<Arc<Policy>> = None;
+    let mut loaded: Vec<(Option<&Path>, Arc<Policy>)> = Vec::new();
     let mut kinds = Vec::with_capacity(N);
-    for name in names {
+    for (seat, name) in names.into_iter().enumerate() {
         kinds.push(match name {
             PilotName::Random => PilotKind::Random,
             PilotName::Greedy => PilotKind::Greedy,
             PilotName::Policy => {
-                let loaded = match &policy {
-                    Some(it) => Arc::clone(it),
-                    None => Arc::clone(policy.insert(load_policy(args, cards)?)),
+                let path =
+                    if seat == 0 { None } else { opponent_weights }.or(args.policy.as_deref());
+                let policy = if let Some((_, policy)) = loaded.iter().find(|(it, _)| *it == path) {
+                    Arc::clone(policy)
+                } else {
+                    let policy = load_policy(path, cards)?;
+                    loaded.push((path, Arc::clone(&policy)));
+                    policy
                 };
-                PilotKind::Policy { policy: loaded, temperature: args.temperature }
+                PilotKind::Policy { policy, temperature: args.temperature }
             }
         });
     }
@@ -173,9 +183,9 @@ fn pilot_kinds<const N: usize>(
     kinds.try_into().map_err(|_| "a pilot per name".to_owned())
 }
 
-/// Read the weights `--policy` names.
-fn load_policy(args: &PolicyArgs, cards: &CardIndex) -> Result<Arc<Policy>, String> {
-    let Some(path) = args.policy.as_deref() else {
+/// Read a weights file; `None` is a policy pilot nobody gave weights to.
+fn load_policy(path: Option<&Path>, cards: &CardIndex) -> Result<Arc<Policy>, String> {
+    let Some(path) = path else {
         return Err("--pilot policy needs --policy <weights.json>".to_owned());
     };
     let source =
@@ -191,10 +201,11 @@ fn setup<const N: usize>(
     source: DeckSource,
     names: [PilotName; N],
     policy: &PolicyArgs,
+    opponent_weights: Option<&Path>,
 ) -> Result<(CardIndex, Vec<DeckConfig>, [PilotKind; N]), String> {
     let cards = load_cards(table.cards.as_deref()).map_err(|error| error.to_string())?;
     let decks = decks_for(source, &cards, &table.decks_dir)?;
-    let pilots = pilot_kinds(names, policy, &cards)?;
+    let pilots = pilot_kinds(names, policy, opponent_weights, &cards)?;
     Ok((cards, decks, pilots))
 }
 
@@ -220,6 +231,10 @@ pub struct MatchArgs {
     /// The policy's weights, for either pilot flag naming `policy`.
     #[command(flatten)]
     pub policy: PolicyArgs,
+    /// Other weights for the opponent's seat, when it is a policy as well:
+    /// one checkpoint against another.
+    #[arg(long)]
+    pub opponent_policy: Option<PathBuf>,
     /// How many games to play against each opponent.
     #[arg(long, default_value_t = 20)]
     pub games: usize,
@@ -265,10 +280,11 @@ pub fn run_match(args: &MatchArgs) -> ExitCode {
     let threads = args.table.threads();
 
     let names = [args.pilot, args.opponent_pilot.unwrap_or(args.pilot)];
-    let [pilot, opponent_pilot] = match pilot_kinds(names, &args.policy, &cards) {
-        Ok(kinds) => kinds,
-        Err(message) => return fail(&message),
-    };
+    let [pilot, opponent_pilot] =
+        match pilot_kinds(names, &args.policy, args.opponent_policy.as_deref(), &cards) {
+            Ok(kinds) => kinds,
+            Err(message) => return fail(&message),
+        };
     println!(
         "{} ({}) as {} vs {} opponent(s) as {}",
         subject.loaded.deck.name,
@@ -404,6 +420,9 @@ pub struct RecordArgs {
     /// The policy's weights, for either pilot flag naming `policy`.
     #[command(flatten)]
     pub policy: PolicyArgs,
+    /// Other weights for the seat across, when it is a policy as well.
+    #[arg(long)]
+    pub opponent_policy: Option<PathBuf>,
     /// How many games to play.
     #[arg(long, default_value_t = 1000)]
     pub games: usize,
@@ -424,11 +443,16 @@ pub struct RecordArgs {
 /// stripped cards are named above the run like everywhere else.
 pub fn record(args: &RecordArgs) -> ExitCode {
     let names = [args.pilot, args.opponent_pilot.unwrap_or(args.pilot)];
-    let (cards, decks, [teacher, across]) =
-        match setup(&args.table, args.decks, names, &args.policy) {
-            Ok(it) => it,
-            Err(message) => return fail(&message),
-        };
+    let (cards, decks, [teacher, across]) = match setup(
+        &args.table,
+        args.decks,
+        names,
+        &args.policy,
+        args.opponent_policy.as_deref(),
+    ) {
+        Ok(it) => it,
+        Err(message) => return fail(&message),
+    };
     let threads = args.table.threads();
     println!(
         "recording {} game(s) of {} against {} over {} deck(s) on {threads} thread(s)",
@@ -437,11 +461,12 @@ pub fn record(args: &RecordArgs) -> ExitCode {
         across.name(),
         decks.len()
     );
+    // No opponent flag is the teacher in both seats, both recorded.
+    let mirrored = args.opponent_pilot.is_none() && args.opponent_policy.is_none();
     let options = RecordOptions {
         decks: &decks,
         teacher: &teacher,
-        // No opponent flag is the teacher in both seats, both recorded.
-        opponent: args.opponent_pilot.map(|_| &across),
+        opponent: (!mirrored).then_some(&across),
         games: args.games,
         seed: &args.seed,
         threads,
@@ -456,6 +481,65 @@ pub fn record(args: &RecordArgs) -> ExitCode {
         }
         Err(error) => fail(&error.to_string()),
     }
+}
+
+/// Every dial `mtg-engine selfplay` takes.
+#[derive(Debug, clap::Args)]
+pub struct SelfplayArgs {
+    /// The learner's weights: the policy whose sampled answers are recorded.
+    #[arg(long)]
+    pub policy: PathBuf,
+    /// The softmax temperature both policy seats sample at.
+    #[arg(long, default_value_t = 1.0)]
+    pub temperature: f32,
+    /// Who sits across: the learner itself (both seats recorded) when absent.
+    #[arg(long, value_enum)]
+    pub opponent_pilot: Option<PilotName>,
+    /// A league opponent: older weights in the seat across (only the learner's
+    /// seat is recorded). Implies `--opponent-pilot policy`.
+    #[arg(long)]
+    pub opponent_policy: Option<PathBuf>,
+    /// Which decks to play; every ordered pair of them in turn.
+    #[arg(long, value_enum, default_value_t = DeckSource::Starters)]
+    pub decks: DeckSource,
+    /// Cards, decklists, threads.
+    #[command(flatten)]
+    pub table: TableArgs,
+    /// How many games to play.
+    #[arg(long, default_value_t = 1000)]
+    pub games: usize,
+    /// The run seed; every game seed follows from it. Keep it apart from the
+    /// seeds a policy is evaluated on.
+    #[arg(long, default_value = "selfplay")]
+    pub seed: String,
+    /// The turn a game is called a draw on.
+    #[arg(long, default_value_t = arena::run::MATCH_TURN_LIMIT)]
+    pub turn_limit: u32,
+    /// Where `dataset.json` and `records.bin` go.
+    #[arg(long)]
+    pub out: PathBuf,
+}
+
+/// Play a policy, sampling, against itself or a league opponent, and record it.
+///
+/// `record` with the learner as the teacher: every record carries its seat's
+/// outcome and final life margin, which is the return a policy-gradient step
+/// needs, and the sampled option, which is the action it is paid for.
+pub fn selfplay(args: &SelfplayArgs) -> ExitCode {
+    let opponent_pilot =
+        args.opponent_pilot.or_else(|| args.opponent_policy.as_ref().map(|_| PilotName::Policy));
+    record(&RecordArgs {
+        decks: args.decks,
+        table: args.table.clone(),
+        pilot: PilotName::Policy,
+        opponent_pilot,
+        policy: PolicyArgs { policy: Some(args.policy.clone()), temperature: args.temperature },
+        opponent_policy: args.opponent_policy.clone(),
+        games: args.games,
+        seed: args.seed.clone(),
+        turn_limit: args.turn_limit,
+        out: args.out.clone(),
+    })
 }
 
 /// What a recording came to, in a few lines.

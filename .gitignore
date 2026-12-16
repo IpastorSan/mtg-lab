@@ -50,6 +50,8 @@ data/cards/review/bundles/
 # What `mtg-engine record` writes: hundreds of megabytes of training records,
 # rebuilt from a seed by the command in each weights file's `training` field.
 data/policies/datasets/
+# Self-play checkpoints, one per generation; the best is promoted to data/policies/selfplay-v1.json.
+data/policies/selfplay/
 
 # The training project's virtualenv and caches (uv recreates them).
 training/.venv/
