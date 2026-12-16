@@ -93,6 +93,7 @@ const CONTEXT = {
   startedAt: '2026-12-15T22:00:00.000Z',
   seconds: 90,
   skippedMatches: 0,
+  stoppedBecause: null,
 };
 
 describe('the round-robin', () => {
@@ -166,6 +167,7 @@ describe('the tally', () => {
     expect(report.pairs).toEqual([
       {
         pilots: pair,
+        deckPairs: 2,
         gamesPerDeckPair: 4,
         games: 8,
         wins: 3,

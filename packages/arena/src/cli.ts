@@ -94,6 +94,7 @@ const COMPARE_OPTIONS = {
   games: { type: 'string', default: '10' },
   'paid-games': { type: 'string' },
   'max-cost': { type: 'string' },
+  resume: { type: 'boolean', default: false },
   parallelism: { type: 'string', default: '8' },
 } as const;
 
@@ -277,6 +278,7 @@ async function compareCommand(argv: readonly string[]): Promise<void> {
     turnLimit,
     allowPartial,
     ...maxCost,
+    resume: values.resume,
     onMatch: (match) => {
       spent += match.costUsd;
       console.log(
@@ -413,9 +415,9 @@ function usage(): string {
     '        [--cards <dir>] [--support <file>] [--allow-partial]',
     '',
     'compare: [--decks starters|<deck file>,…] [--pilots greedy,random,clef] [--games N]',
-    '        [--paid-games N] [--max-cost USD] [--seed S] [--parallelism N] [--concurrency N]',
-    '        [--turn-limit N]',
-    '        [--out <dir>] [--cards <dir>] [--support <file>] [--allow-partial]',
+    '        [--paid-games N] [--max-cost USD] [--resume] [--seed S] [--parallelism N]',
+    '        [--concurrency N] [--turn-limit N] [--out <dir>] [--cards <dir>]',
+    '        [--support <file>] [--allow-partial]',
     '',
     'verify: <dir|file> [--cards <dir>] [--quiet]',
   ].join('\n');

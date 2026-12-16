@@ -30,16 +30,18 @@
  * `README.md` table rendered from it, both built from one
  * {@link ComparisonReport} so that the file and the table cannot disagree.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { PilotApiError } from '@mtg-lab/pilots';
 
 import { type PilotName, type Seat, isPaidPilot } from './agents.js';
 import { type LoadedDeck, strippedCount } from './deck.js';
-import { slug, writeJson } from './paths.js';
+import { gameFile, slug, writeJson } from './paths.js';
 import type { GameRecord } from './record.js';
 import { DEFAULT_TURN_LIMIT, runMatch } from './run-match.js';
 import { Semaphore } from './semaphore.js';
-import { dollars, percent } from './summary.js';
+import { type MatchSummary, dollars, percent } from './summary.js';
 
 /** Two pilots that play each other; the first flies the first deck of every match. */
 export type PilotPair = readonly [PilotName, PilotName];
@@ -95,6 +97,13 @@ export interface CompareOptions {
    * matches already playing finish, so the bill can pass it by what they cost.
    */
   readonly maxCostUsd?: number;
+  /**
+   * Keep every match already on disk that is whole — all its games, none
+   * thrown, no decision answered by a fallback, no seat conceded — and play only
+   * the rest. Its seed is its decks', so a kept match is the match a fresh run
+   * would play.
+   */
+  readonly resume?: boolean;
   /** Called as each match finishes, for a progress line. */
   readonly onMatch?: (match: MatchRow) => void;
 }
@@ -102,6 +111,8 @@ export interface CompareOptions {
 /** One pilot pair, over every deck pair. Counts are from the first pilot's side. */
 export interface PairResult {
   readonly pilots: PilotPair;
+  /** Ordered deck pairs played, out of every one of them. */
+  readonly deckPairs: number;
   /** Games per ordered deck pair. */
   readonly gamesPerDeckPair: number;
   readonly games: number;
@@ -163,8 +174,10 @@ export interface ComparisonReport {
   readonly startedAt: string;
   readonly seconds: number;
   readonly totalCostUsd: number;
-  /** Matches not started because `maxCostUsd` was reached; zero for a whole comparison. */
+  /** Matches not played; zero for a whole comparison. */
   readonly skippedMatches: number;
+  /** Why they were not: the budget, or the error that stopped the run. */
+  readonly stoppedBecause: string | null;
   readonly pairs: readonly PairResult[];
   readonly pilotResults: readonly PilotResult[];
   readonly matches: readonly MatchRow[];
@@ -222,6 +235,7 @@ export class ComparisonTally {
       const finished = games - failed;
       return {
         pilots,
+        deckPairs: rows.length,
         gamesPerDeckPair: rows.length === 0 ? 0 : games / rows.length,
         games,
         wins,
@@ -334,6 +348,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
   const tally = new ComparisonTally();
   let spent = 0;
   let skipped = 0;
+  let stoppedBecause: string | null = null;
 
   for (const pair of pilotPairs(pilots)) {
     const games = gamesFor(pair, options.games, options.paidGames);
@@ -345,26 +360,41 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
     await Promise.all(
       deckPairs(options.decks).map(([deckA, deckB]) =>
         pool.run(async () => {
-          if (spent >= (options.maxCostUsd ?? Infinity)) {
-            skipped += 1;
-            return;
+          const outDir = join(pairDir, `${slug(deckA.deck.name)}--${slug(deckB.deck.name)}`);
+          let played = options.resume === true ? keptMatch(outDir, games) : undefined;
+          if (played === undefined) {
+            if (spent >= (options.maxCostUsd ?? Infinity))
+              stoppedBecause ??= 'the --max-cost budget was spent';
+            if (stoppedBecause !== null) {
+              skipped += 1;
+              return;
+            }
+            try {
+              const { summary, files } = await runMatch({
+                deckA,
+                deckB,
+                agentA,
+                agentB,
+                games,
+                seed: matchSeed(options.seed, deckA.deck.name, deckB.deck.name),
+                parallelism: workers,
+                outDir,
+                cardsDir: options.cardsDir,
+                turnLimit,
+                allowPartial: options.allowPartial ?? false,
+              });
+              played = { summary, records: files.map(readRecord) };
+            } catch (error) {
+              // A pilot the provider refuses refuses every later match the same
+              // way: stop starting them, and report what was played.
+              if (!(error instanceof PilotApiError)) throw error;
+              stoppedBecause ??= error.message;
+              skipped += 1;
+              return;
+            }
           }
-          const { summary, files } = await runMatch({
-            deckA,
-            deckB,
-            agentA,
-            agentB,
-            games,
-            seed: matchSeed(options.seed, deckA.deck.name, deckB.deck.name),
-            parallelism: workers,
-            outDir: join(pairDir, `${slug(deckA.deck.name)}--${slug(deckB.deck.name)}`),
-            cardsDir: options.cardsDir,
-            turnLimit,
-            allowPartial: options.allowPartial ?? false,
-          });
-          for (const file of files) {
-            tally.addGame(pair, JSON.parse(readFileSync(file, 'utf8')) as GameRecord);
-          }
+          const { summary, records } = played;
+          for (const record of records) tally.addGame(pair, record);
           const row: MatchRow = {
             pilot: summary.pilot,
             opponentPilot: summary.opponentPilot,
@@ -402,6 +432,7 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
     startedAt: startedAt.toISOString(),
     seconds: (performance.now() - started) / 1000,
     skippedMatches: skipped,
+    stoppedBecause,
   });
   writeJson(join(options.outDir, 'summary.json'), report);
   writeFileSync(join(options.outDir, 'README.md'), renderComparison(report));
@@ -410,6 +441,31 @@ export async function runComparison(options: CompareOptions): Promise<Comparison
     '# One directory per match, every game of it: the summary and the table are what a diff shows.\ngames/\n',
   );
   return report;
+}
+
+/** One game file, as written. */
+function readRecord(file: string): GameRecord {
+  return JSON.parse(readFileSync(file, 'utf8')) as GameRecord;
+}
+
+/** A match already on disk that a resumed run may keep, or nothing. */
+function keptMatch(
+  dir: string,
+  games: number,
+): { summary: MatchSummary; records: GameRecord[] } | undefined {
+  const summaryFile = join(dir, 'summary.json');
+  if (!existsSync(summaryFile)) return undefined;
+  const summary = JSON.parse(readFileSync(summaryFile, 'utf8')) as MatchSummary;
+  if (summary.games !== games || summary.failed !== 0 || summary.pilotErrors !== 0) {
+    return undefined;
+  }
+  const files = Array.from({ length: games }, (_, index) => gameFile(dir, index));
+  if (!files.every((file) => existsSync(file))) return undefined;
+  const records = files.map(readRecord);
+  const clean = records.every((record) =>
+    record.pilotLog.every((entry) => entry.response.recovery === undefined),
+  );
+  return clean ? { summary, records } : undefined;
 }
 
 /** The comparison as Markdown: the win-rate matrix, then the pairs, then the pilots. */
@@ -435,6 +491,7 @@ export function renderComparison(report: ComparisonReport): string {
   const pairs = table(
     [
       'Pair',
+      'Deck pairs',
       'Games per deck pair',
       'Games',
       'W-L-D',
@@ -445,6 +502,7 @@ export function renderComparison(report: ComparisonReport): string {
     ],
     report.pairs.map((it) => [
       `${it.pilots[0]} vs ${it.pilots[1]}`,
+      `${String(it.deckPairs)}/${String(report.decks.length * (report.decks.length - 1))}`,
       String(it.gamesPerDeckPair),
       String(it.games),
       `${String(it.wins)}-${String(it.losses)}-${String(it.draws)}`,
@@ -504,8 +562,8 @@ export function renderComparison(report: ComparisonReport): string {
       ? []
       : [
           '',
-          `**Stopped at the budget.** ${String(report.skippedMatches)} match(es) were not ` +
-            `started because the run had spent its \`--max-cost\`.`,
+          `**Incomplete.** ${String(report.skippedMatches)} match(es) were not played: ` +
+            `${report.stoppedBecause ?? 'the run stopped'}. \`--resume\` plays only those.`,
         ]),
     '',
     '## Win rate, row pilot against column pilot',
