@@ -214,22 +214,22 @@ function sessionDeck(chat: Chat): Deck | null {
  * into the session with the extension's own `/deck load`, so the model works
  * on what the reader sees. Its answer is a notice in the transcript.
  *
- * With no built deck open and none in the session, start one under a name no
- * saved deck has, as the panel's first "Add to deck" does: left to itself the
- * extension would build an "Untitled deck" whose save could overwrite another.
+ * With no built deck open (none, a starter, or a cookie whose file is gone)
+ * and none in the session, start one under a name no saved deck has, as the
+ * panel's first "Add to deck" does: left to itself the extension would build
+ * an "Untitled deck" whose save could overwrite another.
  */
 export async function pullPanelDeck(chat: Chat, open: DeckId | null): Promise<void> {
-  if (open?.kind !== 'built') {
-    if (sessionDeck(chat) === null) {
+  const file = open?.kind === 'built' ? readDeck(open) : null;
+  const held = sessionDeck(chat);
+  if (file === null) {
+    if (held === null) {
       await chat.session.prompt(`/deck new ${unusedName(UNTITLED_DECK, storeOptions())}`);
     }
     return;
   }
-  const file = readDeck(open);
-  if (file === null) return;
-  const held = sessionDeck(chat);
   if (held !== null && fingerprint(held) === fingerprint(file)) return;
-  await chat.session.prompt(`/deck load ${open.slug}`);
+  await chat.session.prompt(`/deck load ${file.slug}`);
   chat.synced = fingerprint(file);
 }
 
