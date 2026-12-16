@@ -388,6 +388,21 @@ const PICKS = {
   'portrait-llm': 'v1',
   'portrait-greedy': 'v1',
   'portrait-advisor': 'v1',
+  'emblem-graveyard-gifts': 'v1',
+  'emblem-morbid-machinations': 'v1',
+  'emblem-reckless-raid': 'v1',
+  'emblem-arcane-aerialists': 'v1',
+  'emblem-might-of-the-legion': 'v1',
+  'emblem-cat-attack': 'v1',
+  'emblem-path-of-power': 'v1',
+  'emblem-wondrous-wizardry': 'v1',
+  'emblem-vampiric-hunger': 'v1',
+  'emblem-learn-from-the-land': 'v1',
+  'crest-bronze': 'v1',
+  'crest-silver': 'v1',
+  'crest-gold': 'v1',
+  'crest-mythic': 'v1',
+  'seal': 'v1',
 };
 
 // ---------------------------------------------------------------- generate
@@ -850,14 +865,16 @@ async function processAll() {
     const v = picked(a);
     if (!v) continue;
     const file = `${a.id}.webp`;
-    await webp(sharp(`${CAND}${a.id}-${v}.png`).resize(512, 512), 80).toFile(`${OUT}${file}`);
+    // The Arena's campaign draws all ten on one route, inside its 400 KB of art: 128 px is 2x the
+    // 4rem boss emblem (`.emblem` in components/arena/arena.css).
+    await webp(sharp(`${CAND}${a.id}-${v}.png`).resize(128, 128), 80).toFile(`${OUT}${file}`);
     add({
       id: a.id,
       kind: 'emblem',
       starter: a.id.slice('emblem-'.length),
       ...fileInfo(file),
-      width: 512,
-      height: 512,
+      width: 128,
+      height: 128,
       label: `codex-${a.id}-${v}`,
       alt: a.alt,
     });
@@ -870,16 +887,17 @@ async function processAll() {
     const keyed = await (await chromaKey(`${CAND}${a.id}-${v}.png`, a.chroma)).png().toBuffer();
     const trimmed = await sharp(keyed).trim({ threshold: 1 }).toBuffer();
     await webp(
-      sharp(trimmed).resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }),
-      88,
+      // RankCrest and Seal draw at 2.25rem and 2.5rem: 96 px covers 2x with room to spare.
+      sharp(trimmed).resize(96, 96, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }),
+      86,
     ).toFile(`${OUT}${file}`);
     add({
       id: a.id,
       kind: a.id === 'seal' ? 'seal' : 'crest',
       ...(a.id === 'seal' ? {} : { rank: a.id.slice('crest-'.length) }),
       ...fileInfo(file),
-      width: 256,
-      height: 256,
+      width: 96,
+      height: 96,
       transparent: true,
       label: `codex-${a.id}-${v}`,
       alt: a.alt,
