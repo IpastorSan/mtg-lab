@@ -75,11 +75,28 @@ export {
   NO_USAGE,
   addUsage,
   costUsd,
+  isOpenRouterModel,
   usageOf,
+  type ClaudeModel,
   type ModelPrice,
+  type OpenRouterModel,
   type PilotModel,
   type TokenUsage,
 } from './pricing.js';
+export {
+  OPENROUTER_URL,
+  OpenRouterClient,
+  OpenRouterError,
+  openRouterFromEnv,
+  openRouterPilotClient,
+  type ChatClient,
+  type ChatMessage,
+  type ChatReply,
+  type ChatRequest,
+  type OpenRouterOptions,
+  type OpenRouterPilotOptions,
+  type ReasoningEffort,
+} from './openrouter.js';
 export { PROMPT_MINIMUM_CHARS, PROMPT_REVISION, pilotPrompt, type PilotPrompt } from './prompt.js';
 export {
   oracleFromCards,

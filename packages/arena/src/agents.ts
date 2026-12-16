@@ -52,15 +52,22 @@ import {
 import type { Limiter } from './semaphore.js';
 
 /** The pilots `arena run` knows how to build, as `--pilot` spells them. */
-export const PILOT_NAMES = ['random', 'greedy', 'haiku', 'sonnet', 'clef'] as const;
+export const PILOT_NAMES = ['random', 'greedy', 'haiku', 'sonnet', 'llm', 'clef'] as const;
 
 /** One of {@link PILOT_NAMES}. */
 export type PilotName = (typeof PILOT_NAMES)[number];
 
-/** Which model each LLM pilot flies. */
-export const PILOT_MODELS: Readonly<Record<'haiku' | 'sonnet', PilotModel>> = {
+/** The pilots `LlmAgent` flies. */
+type LlmPilotName = 'haiku' | 'sonnet' | 'llm';
+
+/**
+ * Which model each LLM pilot flies. `llm` is the repo's OpenRouter model, the
+ * one the deck builder runs on: GPT-5 nano, cheap enough to fly whole games.
+ */
+export const PILOT_MODELS: Readonly<Record<LlmPilotName, PilotModel>> = {
   haiku: 'claude-haiku-4-5',
   sonnet: 'claude-sonnet-5',
+  llm: 'openrouter/openai/gpt-5-nano',
 };
 
 /** Whether a pilot pays for its decisions: every one but `random` and `greedy`. */
@@ -163,7 +170,8 @@ export function seat(pilot: PilotName, options: SeatOptions = {}): Seat {
         case 'greedy':
           return { name: pilot, agent: withAutopilot(new GreedyAgent(), autopilot), render };
         case 'haiku':
-        case 'sonnet': {
+        case 'sonnet':
+        case 'llm': {
           requireKey(pilot);
           const llm = new LlmAgent({ model: PILOT_MODELS[pilot], name: pilot });
           const limited = options.limiter === undefined ? llm : withLimit(llm, options.limiter);
@@ -236,10 +244,11 @@ function metered(
  * the flag and the way out — run it with a pilot that costs nothing — before a
  * single game is set up.
  */
-function requireKey(pilot: PilotName): void {
-  if ((process.env['ANTHROPIC_API_KEY'] ?? '') !== '') return;
+function requireKey(pilot: LlmPilotName): void {
+  const key = pilot === 'llm' ? 'OPENROUTER_API_KEY' : 'ANTHROPIC_API_KEY';
+  if ((process.env[key] ?? '') !== '') return;
   throw new Error(
-    `--pilot ${pilot} needs ANTHROPIC_API_KEY in the environment: without a key, ` +
+    `--pilot ${pilot} needs ${key} in the environment: without a key, ` +
       `run the benchmark with --pilot greedy or --pilot random`,
   );
 }

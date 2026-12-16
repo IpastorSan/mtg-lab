@@ -52,8 +52,10 @@ import {
   type TokenUsage,
   addUsage,
   costUsd,
+  isOpenRouterModel,
   usageOf,
 } from './pricing.js';
+import { OpenRouterError, openRouterFromEnv, openRouterPilotClient } from './openrouter.js';
 import { pilotPrompt } from './prompt.js';
 import { renderDecision, renderSummary } from './render.js';
 
@@ -81,7 +83,10 @@ export interface LlmAgentOptions {
   readonly model?: PilotModel;
   /** How many past decisions the model is shown; {@link DEFAULT_MAX_HISTORY} by default. */
   readonly maxHistory?: number;
-  /** The Anthropic client, or a stub. A real one is built from the environment by default. */
+  /**
+   * The Anthropic client, or a stub. A real one is built from the environment by
+   * default: OpenRouter's (`OPENROUTER_API_KEY`) for an `openrouter/…` model.
+   */
   readonly client?: PilotClient;
   /** What to call this seat in a log or a result file. */
   readonly name?: string;
@@ -186,7 +191,11 @@ export class LlmAgent implements PlayerAgent {
     this.#model = options.model ?? DEFAULT_PILOT_MODEL;
     this.#maxHistory = options.maxHistory ?? DEFAULT_MAX_HISTORY;
     this.#timeoutMs = options.timeoutMs ?? DECISION_TIMEOUT_MS;
-    this.#client = options.client ?? new Anthropic();
+    this.#client =
+      options.client ??
+      (isOpenRouterModel(this.#model)
+        ? openRouterPilotClient(openRouterFromEnv())
+        : new Anthropic());
     this.#sink = options.sink;
     this.#clock = options.now ?? ((): number => performance.now());
     this.name = options.name ?? `llm(${this.#model})`;
@@ -375,7 +384,11 @@ export class LlmAgent implements PlayerAgent {
   ): PilotAnswer {
     const status = statusOf(error);
     if (status !== undefined && PERMANENT_STATUSES.has(status)) {
-      throw new PilotApiError(status, error instanceof Error ? error.message : String(error));
+      throw new PilotApiError(
+        status,
+        error instanceof Error ? error.message : String(error),
+        error instanceof OpenRouterError ? 'OpenRouter' : undefined,
+      );
     }
 
     // A timeout and a transient failure are the same event from the game's point
@@ -437,6 +450,7 @@ interface PilotAnswer {
  * reach a `Set<number>` unchecked.
  */
 function statusOf(error: unknown): number | undefined {
+  if (error instanceof OpenRouterError) return error.status;
   if (!(error instanceof Anthropic.APIError)) return undefined;
   const status: unknown = error.status;
   return typeof status === 'number' ? status : undefined;

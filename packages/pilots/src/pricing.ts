@@ -12,10 +12,21 @@
  * Prices are stated per million tokens because that is how they are published,
  * and divided once here, so a transcription error is a wrong number next to the
  * right one rather than an exponent nobody can check.
+ *
+ * The OpenRouter models are spelled as pi spells them, `openrouter/<vendor>/<model>`,
+ * and priced from OpenRouter's own model list (2026-12-16). They have no cache
+ * write surcharge and a cache read price of their own, so each states it.
  */
 
+/** The Claude models, called through the Anthropic API. */
+export type ClaudeModel = 'claude-haiku-4-5' | 'claude-sonnet-5' | 'claude-opus-5';
+
+/** The models called through OpenRouter's OpenAI-compatible API. */
+export type OpenRouterModel =
+  'openrouter/openai/gpt-5-nano' | 'openrouter/openai/gpt-5-mini' | 'openrouter/x-ai/grok-4.3';
+
 /** The models a pilot may fly. */
-export type PilotModel = 'claude-haiku-4-5' | 'claude-sonnet-5' | 'claude-opus-5';
+export type PilotModel = ClaudeModel | OpenRouterModel;
 
 /** The default: fast and cheap, which is what a benchmark of thousands of decisions needs. */
 export const DEFAULT_PILOT_MODEL: PilotModel = 'claude-haiku-4-5';
@@ -26,6 +37,8 @@ export interface ModelPrice {
   readonly input: number;
   /** Output tokens. */
   readonly output: number;
+  /** Input tokens read from the cache, when the provider prices them itself. */
+  readonly cacheRead?: number;
 }
 
 /** A cache read costs a tenth of the input price. */
@@ -39,7 +52,15 @@ export const MODEL_PRICES: Record<PilotModel, ModelPrice> = {
   'claude-haiku-4-5': { input: 1, output: 5 },
   'claude-sonnet-5': { input: 2, output: 10 },
   'claude-opus-5': { input: 5, output: 25 },
+  'openrouter/openai/gpt-5-nano': { input: 0.05, output: 0.4, cacheRead: 0.01 },
+  'openrouter/openai/gpt-5-mini': { input: 0.25, output: 2, cacheRead: 0.03 },
+  'openrouter/x-ai/grok-4.3': { input: 1.25, output: 2.5, cacheRead: 0.2 },
 };
+
+/** Whether a model is called through OpenRouter rather than the Anthropic API. */
+export function isOpenRouterModel(model: string): model is OpenRouterModel {
+  return Object.hasOwn(MODEL_PRICES, model) && model.startsWith('openrouter/');
+}
 
 /**
  * The smallest prompt prefix each model will cache, in tokens.
@@ -47,12 +68,16 @@ export const MODEL_PRICES: Record<PilotModel, ModelPrice> = {
  * Below it a `cache_control` marker is silently ignored — no error, and
  * `cache_creation_input_tokens` simply stays zero. Haiku 4.5's floor is 4096,
  * by far the highest of the three, which is the constraint the pilot's system
- * prompt is written to clear: see `prompts/pilot.md`.
+ * prompt is written to clear: see `prompts/pilot.md`. OpenAI's models cache any
+ * prefix past 1024 tokens on their own, with no marker at all.
  */
 export const CACHE_MINIMUM_TOKENS: Record<PilotModel, number> = {
   'claude-haiku-4-5': 4096,
   'claude-sonnet-5': 1024,
   'claude-opus-5': 512,
+  'openrouter/openai/gpt-5-nano': 1024,
+  'openrouter/openai/gpt-5-mini': 1024,
+  'openrouter/x-ai/grok-4.3': 1024,
 };
 
 /** How many tokens one decision used, split by how each kind was billed. */
@@ -75,7 +100,7 @@ export function costUsd(model: PilotModel, usage: TokenUsage): number {
   const price = MODEL_PRICES[model];
   const perMillion =
     usage.input * price.input +
-    usage.cached * price.input * CACHE_READ_MULTIPLIER +
+    usage.cached * (price.cacheRead ?? price.input * CACHE_READ_MULTIPLIER) +
     usage.cacheWrite * price.input * CACHE_WRITE_MULTIPLIER +
     usage.output * price.output;
   return perMillion / 1_000_000;

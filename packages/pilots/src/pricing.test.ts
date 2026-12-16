@@ -15,6 +15,7 @@ import {
   NO_USAGE,
   addUsage,
   costUsd,
+  isOpenRouterModel,
   usageOf,
 } from './pricing.js';
 
@@ -39,6 +40,16 @@ describe('what a million tokens cost', () => {
     const million = { ...NO_USAGE, input: 1_000_000 };
     expect(costUsd('claude-sonnet-5', million)).toBeCloseTo(2, 10);
     expect(costUsd('claude-opus-5', million)).toBeCloseTo(5, 10);
+  });
+
+  it('charges an OpenRouter model its own cache read price', () => {
+    const model = 'openrouter/openai/gpt-5-nano';
+    expect(costUsd(model, { ...NO_USAGE, input: 1_000_000 })).toBeCloseTo(0.05, 10);
+    expect(costUsd(model, { ...NO_USAGE, cached: 1_000_000 })).toBeCloseTo(0.01, 10);
+    expect(costUsd(model, { ...NO_USAGE, output: 1_000_000 })).toBeCloseTo(0.4, 10);
+    expect(isOpenRouterModel(model)).toBe(true);
+    expect(isOpenRouterModel('claude-haiku-4-5')).toBe(false);
+    expect(isOpenRouterModel('openrouter/nobody/unpriced')).toBe(false);
   });
 
   it('costs nothing when nothing was spent', () => {
