@@ -106,6 +106,29 @@ test('builds a legal sixty from one request, and the panel shows what the chat b
       panel.locator(`[data-testid="deck-line"][data-card-name="${line.name}"]`),
     ).toContainText(String(line.count));
   }
+
+  // The Advisor: the Deckwright's lines are dialogue boxes under its name, and
+  // a search is "consulting the codex", a compact chip that still opens.
+  await expect(answer.locator('.dialogue')).toContainText('Deckwright');
+  const search = chat.locator('[data-testid="chat-tool"][data-tool-name="search_cards"]').first();
+  await expect(search.locator('summary')).toContainText('Consulting the codex');
+  await search.locator('summary').click();
+  await expect(search.locator('pre')).toBeVisible();
+
+  // Simulated under its own name, the loadout states the run, and that it was this list.
+  await say(page, 'simulate 10 games against 3 starters');
+  await expect(
+    chat.locator('[data-testid="chat-tool"][data-tool-name="simulate_deck"]').last(),
+  ).toContainText('Playing it against the starters');
+  await page.reload();
+  const simulation = page.getByTestId('deck-panel').getByTestId('deck-simulation');
+  await expect(simulation).toContainText('games against 3 starters');
+  await expect(simulation).toContainText('this list');
+  await expect(simulation.getByRole('meter', { name: 'Last simulation, won' })).toBeVisible();
+  await expect(simulation.getByRole('link', { name: 'games' })).toHaveAttribute(
+    'href',
+    '/benchmarks/simulations/mono-red-aggro',
+  );
 });
 
 test('/deck commands work from the input, the chat survives a reload, and a panel edit reaches it', async ({
