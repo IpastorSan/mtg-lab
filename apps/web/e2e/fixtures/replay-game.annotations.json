@@ -1,0 +1,74 @@
+{
+  "game": "game-0.json",
+  "model": "openai/gpt-5-nano",
+  "promptVersion": "1-2a84e94f",
+  "annotations": [
+    {
+      "decision": 6,
+      "player": 1,
+      "pilot": "greedy",
+      "turn": 1,
+      "step": "precombatMain",
+      "requestKind": "priority",
+      "actionTaken": "Play a land",
+      "verdict": null,
+      "attempts": 1,
+      "usage": { "inputTokens": 0, "outputTokens": 0 },
+      "costUsd": 0
+    },
+    {
+      "decision": 41,
+      "player": 1,
+      "pilot": "greedy",
+      "turn": 3,
+      "step": "precombatMain",
+      "requestKind": "priority",
+      "actionTaken": "Cast a creature",
+      "verdict": {
+        "severity": "minor",
+        "description": "Casting the creature before combat tells the opponent what is coming; it changes little this early.",
+        "action_taken": "Cast the creature in the first main phase.",
+        "better_line": "Attack first, then cast it in the second main phase."
+      },
+      "attempts": 1,
+      "usage": { "inputTokens": 0, "outputTokens": 0 },
+      "costUsd": 0
+    },
+    {
+      "decision": 91,
+      "player": 1,
+      "pilot": "greedy",
+      "turn": 5,
+      "step": "declareAttackers",
+      "requestKind": "declareAttackers",
+      "actionTaken": "Attack with one creature",
+      "verdict": {
+        "severity": "major",
+        "description": "The attacker runs into a blocker that trades with it for nothing in return.",
+        "action_taken": "Attacked with the creature into an untapped blocker.",
+        "better_line": "Hold the creature back as a blocker this turn."
+      },
+      "attempts": 1,
+      "usage": { "inputTokens": 0, "outputTokens": 0 },
+      "costUsd": 0
+    },
+    {
+      "decision": 150,
+      "player": 0,
+      "pilot": "greedy",
+      "turn": 7,
+      "step": "declareBlockers",
+      "requestKind": "declareBlockers",
+      "actionTaken": "Block one attacker",
+      "verdict": {
+        "severity": "game-losing",
+        "description": "Blocking the smaller attacker lets the larger one through for the damage that decides the race.",
+        "action_taken": "Blocked the smaller attacker.",
+        "better_line": "Block the larger attacker and take the small hit."
+      },
+      "attempts": 1,
+      "usage": { "inputTokens": 0, "outputTokens": 0 },
+      "costUsd": 0
+    }
+  ]
+}
