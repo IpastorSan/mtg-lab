@@ -546,6 +546,10 @@ impl Walk {
             Effect::CreateToken(it) => {
                 self.reference(&format!("{path}.controller"), &it.controller);
                 self.amount(&format!("{path}.count"), &it.count);
+                if let Some(bind) = &it.bind {
+                    self.bound.insert(bind.clone());
+                }
+                self.effects(&format!("{path}.effects"), &it.effects);
             }
             Effect::CreateTokenCopy(it) => {
                 self.reference(&format!("{path}.of"), &it.of);
@@ -828,6 +832,7 @@ impl Walk {
             Amount::CountersOn(it) => self.reference(&format!("{path}.object"), &it.object),
             Amount::PowerOf(it) => self.reference(&format!("{path}.object"), &it.object),
             Amount::ToughnessOf(it) => self.reference(&format!("{path}.object"), &it.object),
+            Amount::ManaValueOf(it) => self.reference(&format!("{path}.object"), &it.object),
             Amount::Life(it) => self.reference(&format!("{path}.player"), &it.player),
             Amount::HandSize(it) => self.reference(&format!("{path}.player"), &it.player),
             Amount::Add(it)

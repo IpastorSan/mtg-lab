@@ -176,6 +176,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     Nightmare in addition to its other types" is
     `{"kind": "createTokenCopy", "of": <the ref>, "controller": {"kind": "controller"}, "addSubtypes": ["Nightmare"]}`.
     "A card that was put there this turn" is the selector field `"putIntoGraveyardThisTurn": true`.
+39. **"They" after a `createToken` is its `bind`.** "Create X tokens … They gain haste until end of
+    turn" puts `"bind": "made"` on the `createToken` and the haste in its own `effects`, aimed at
+    `{"kind": "var", "name": "made"}`. "The mana value of that spell" is
+    `{"kind": "manaValueOf", "object": {"kind": "triggered", "var": "object"}}`.
 
 ## Worked examples
 

@@ -156,6 +156,10 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   differ under an effect that later sets the token's subtypes, which nothing in the pool does. The
   selector field `putIntoGraveyardThisTurn` reads `GameObject.graveyard_turn`, set whenever an
   object is moved into a graveyard and cleared when it leaves.
+- `createToken` takes an optional `bind` and `effects`: the tokens it just made are bound under that
+  name as a list, and `effects` run with them in scope, the way `choose` binds its choice. The
+  amount `manaValueOf{object}` reads the card's mana value from wherever the object is, adding the X
+  chosen for it while it is a spell on the stack (CR 202.3e).
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

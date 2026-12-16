@@ -638,6 +638,29 @@
           },
           {
             "additionalProperties": false,
+            "description": "The mana value of an object (CR 202.3), counting the X chosen for a\nspell while it is on the stack.",
+            "properties": {
+              "kind": {
+                "const": "manaValueOf",
+                "type": "string"
+              },
+              "object": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "The object to read it from; read from where it was if it has moved."
+              }
+            },
+            "required": [
+              "kind",
+              "object"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "A player's current life total.",
             "properties": {
               "kind": {
@@ -2340,6 +2363,13 @@
             "additionalProperties": false,
             "description": "Create token copies of a token definition.",
             "properties": {
+              "bind": {
+                "description": "The name the tokens just made are bound to inside `effects`, read as\n[`crate::selector::Ref::Var`]: the \"they\" in \"They gain haste until end\nof turn\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "controller": {
                 "allOf": [
                   {
@@ -2355,6 +2385,13 @@
                   }
                 ],
                 "description": "How many."
+              },
+              "effects": {
+                "description": "What happens with them bound.",
+                "items": {
+                  "$ref": "#/$defs/Effect"
+                },
+                "type": "array"
               },
               "kind": {
                 "const": "createToken",

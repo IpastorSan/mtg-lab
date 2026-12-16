@@ -449,6 +449,14 @@ pub struct CreateToken {
     /// Whether they arrive tapped.
     #[serde(default, skip_serializing_if = "crate::is_false")]
     pub tapped: bool,
+    /// The name the tokens just made are bound to inside `effects`, read as
+    /// [`crate::selector::Ref::Var`]: the "they" in "They gain haste until end
+    /// of turn".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bind: Option<String>,
+    /// What happens with them bound.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<Effect>,
 }
 
 /// Create a token that's a copy of an object.

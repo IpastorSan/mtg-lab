@@ -457,6 +457,13 @@ export type Amount =
       object: Ref;
     }
   | {
+      kind: "manaValueOf";
+      /**
+       * The object to read it from; read from where it was if it has moved.
+       */
+      object: Ref;
+    }
+  | {
       kind: "life";
       /**
        * Whose life total to read.
@@ -885,6 +892,12 @@ export type Effect =
     }
   | {
       /**
+       * The name the tokens just made are bound to inside `effects`, read as
+       * [`crate::selector::Ref::Var`]: the "they" in "They gain haste until end
+       * of turn".
+       */
+      bind?: string | null;
+      /**
        * Who gets them.
        */
       controller: Ref;
@@ -892,6 +905,10 @@ export type Effect =
        * How many.
        */
       count: Amount;
+      /**
+       * What happens with them bound.
+       */
+      effects?: Effect[];
       kind: "createToken";
       /**
        * Whether they arrive tapped.

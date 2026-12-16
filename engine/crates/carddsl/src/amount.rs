@@ -28,6 +28,9 @@ pub enum Amount {
     PowerOf(PowerOfAmount),
     /// The current toughness of an object, after layers.
     ToughnessOf(ToughnessOfAmount),
+    /// The mana value of an object (CR 202.3), counting the X chosen for a
+    /// spell while it is on the stack.
+    ManaValueOf(ManaValueOfAmount),
     /// A player's current life total.
     Life(LifeAmount),
     /// How many cards a player is holding.
@@ -87,6 +90,14 @@ pub struct CountersOnAmount {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct PowerOfAmount {
     /// The object to read power from.
+    pub object: Ref,
+}
+
+/// The mana value of an object: "where X is the mana value of that spell".
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ManaValueOfAmount {
+    /// The object to read it from; read from where it was if it has moved.
     pub object: Ref,
 }
 

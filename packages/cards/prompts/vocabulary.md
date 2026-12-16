@@ -213,8 +213,10 @@ Look at the top cards of a library, take up to some that match to a zone, and pu
 
 Create token copies of a token definition.
 
+- `bind?`: `any` — The name the tokens just made are bound to inside `effects`, read as [`crate::selector::Ref::Var`]: the "they" in "They gain haste until end of turn".
 - `controller`: `Ref` — Who gets them.
 - `count`: `Amount` — How many.
+- `effects?`: list of `Effect` — What happens with them bound.
 - `tapped?`: `boolean` — Whether they arrive tapped.
 - `token`: `string` — The key of the token definition, e.g. `"token:food"`. Tokens are hand-written [`crate::card::CardDef`]s in `data/tokens/`, not something the compiler invents, so that "a Food token" means exactly one thing across every card that makes one.
 
@@ -959,6 +961,12 @@ The current power of an object, after layers.
 The current toughness of an object, after layers.
 
 - `object`: `Ref` — The object to read toughness from.
+
+### `manaValueOf`
+
+The mana value of an object (CR 202.3), counting the X chosen for a spell while it is on the stack.
+
+- `object`: `Ref` — The object to read it from; read from where it was if it has moved.
 
 ### `life`
 

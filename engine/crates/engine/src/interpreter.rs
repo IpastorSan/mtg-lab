@@ -585,9 +585,11 @@ impl Run<'_> {
         if !self.cards.contains_key(&it.token) {
             return Err(EngineError::UnknownCard { key: it.token.clone() });
         }
+        let mut made = Vec::new();
         for player in self.players(&it.controller)? {
             for _ in 0..count {
                 let id = self.state.add_object(it.token.clone(), player, Zone::Battlefield, true);
+                made.push(self.state.object(id).reference());
                 if it.tapped {
                     self.state.object_mut(id).tapped = true;
                 }
@@ -600,6 +602,13 @@ impl Run<'_> {
                     GameEvent::TokenCreated { object, controller: player },
                 );
             }
+        }
+        if !it.effects.is_empty() {
+            let mut env = child_env(self.env);
+            if let Some(bind) = &it.bind {
+                env.insert(bind.clone(), EnvValue::Objects { objects: made });
+            }
+            self.push_frame(it.effects.clone(), env);
         }
         Ok(Flow::Next)
     }
@@ -1730,6 +1739,24 @@ fn last_known(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Op
     refs_of(state, scope, env, reference).first().map(|it| it.id)
 }
 
+/// The mana value of an object: its card's, with the X chosen for it while it
+/// is a spell on the stack (CR 202.3e), and zero for X everywhere else.
+fn mana_value_of(cards: &CardIndex, state: &GameState, id: ObjectId) -> Result<i32, EngineError> {
+    let object = state.object(id);
+    let printed = &state.card_of(cards, id)?.printed;
+    let x = match object.memory.get(X_KEY) {
+        Some(EnvValue::Number { value }) if object.zone == Zone::Stack => {
+            u32::try_from(*value).unwrap_or(0)
+        }
+        _ => 0,
+    };
+    let value = match &printed.mana_cost {
+        Some(cost) if x > 0 => crate::mana::ManaCost::parse(cost)?.mana_value(x),
+        _ => printed.mana_value,
+    };
+    Ok(i32::try_from(value).unwrap_or(i32::MAX))
+}
+
 /// The references a `Ref` holds, whether or not they still resolve.
 fn refs_of(state: &GameState, scope: Scope, env: &Env, reference: &Ref) -> Vec<ObjectRef> {
     match reference {
@@ -1852,6 +1879,10 @@ pub fn eval_amount(
         },
         Amount::ToughnessOf(it) => match last_known(state, scope, env, &it.object) {
             Some(id) => Ok(power_toughness(cards, state, id)?.1),
+            None => Ok(0),
+        },
+        Amount::ManaValueOf(it) => match last_known(state, scope, env, &it.object) {
+            Some(id) => mana_value_of(cards, state, id),
             None => Ok(0),
         },
         Amount::Life(it) => Ok(players_of(state, scope, env, &it.player)?
