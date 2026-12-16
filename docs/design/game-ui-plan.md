@@ -1,6 +1,6 @@
 # mtg-lab as a game — redesign plan
 
-Status: proposal, 2026-12-16. Needs a direction chosen before any build issue starts.
+Status: **approved 2026-12-16 — Planar Codex, one theme per colour.** The build follows § Build plan.
 Research behind it: `docs/design/research-game-ui.md`. Concept frames: `design/candidates/concepts/`
 (gitignored; regenerate with `design/scripts/concepts.mjs`, $1.08 on the ledger).
 
@@ -46,11 +46,20 @@ All three share the same layout, components and data. They differ in materials a
 | Distance from today | far | farthest | closest |
 | Risk | brass-and-gold can look stock | glow and runes date fast; drifts toward Arena's look | can stay too "document", less game |
 
-**Recommendation: War Table.** It is the most "game" of the three while keeping data on calm cream
-panels, and it fits the classic painted fantasy the art will be in. The five land themes survive as
-**banners**: the chosen land sets the accent material (gem colour, banner cloth, candle tint) and
-which painted backdrop hangs behind the shell. Expedition Journal is the fallback if you want to stay
-light.
+**Chosen: Planar Codex, one theme per colour** (Ignacio, 2026-12-16). The five land themes stay,
+each one the same ruined observatory set in its land: White on a golden plateau in white marble and
+gold, Blue on a moonlit sea cliff, Black half-drowned in a midnight swamp, Red among lava and volcanic
+peaks, Green swallowed by an ancient forest. Each theme restyles the panels (marble and gold,
+slate and silver, obsidian and bone, basalt and bronze, mossy stone and bronze vines) and its accent
+glow. The concept frames `codex-<land>-backdrop` and `codex-<land>-arena` are the golden references.
+
+**Theme picker**: a floating pill in the lower-right corner, built like the portfolio's
+`AccentPicker` (`portfolio-site-v2/components/AccentPicker.tsx`: a label with the current name, one
+`aria-pressed` button per choice, `data-*` on `<html>`, a head script so a returning visitor never
+sees the wrong theme). Each button is the colour's **sigil**, a faceted gem with its own cut: pearl
+hexagon (White), sapphire oval (Blue), onyx shield (Black), ruby trillion (Red), emerald step-cut
+(Green). The real colour symbols are mana symbols, which the Fan Content Policy forbids, so the
+sigils are deliberately not circles and use none of the five mana motifs.
 
 What the comps got wrong, and the build must not repeat: one Codex comp drew a logo close to a
 Wizards mark; a Journal comp invented a ladder entry named after a Warcraft character; the
@@ -123,8 +132,8 @@ visit" list. Optional; can wait.
 | Rerolls (×3) | | | $10 |
 | **Total** | | | **≈ $25** |
 
-The ledger's cap in `design/scripts/fal-lib.mjs` is $8 with $2.18 spent; the build needs it raised
-to about $30.
+The ledger's cap in `design/scripts/fal-lib.mjs` is raised to $30 for the build ($3.83 spent on
+concepts).
 
 ## Build plan
 
@@ -144,9 +153,10 @@ Phases 1–2 are sequential; 3–5 can run as parallel agents once 2 lands; 6 is
 Playwright suite (32 tests) must stay green throughout; screenshots per land go to
 `docs/design/screenshots/v2/`.
 
-## Decisions for you
+## Decisions taken
 
-1. Direction: War Table (recommended), Planar Codex or Expedition Journal.
-2. Keep the five land themes as banners, or drop to one look.
-3. Pilot personas and titles as above, or plain names.
-4. Raise the fal art budget to about $30.
+1. Direction: Planar Codex, one theme per colour, observatory per land (Ignacio).
+2. Theme picker: lower-right pill like the portfolio's, with our own gem sigils (Ignacio; sigils
+   instead of mana symbols for the Fan Content Policy).
+3. Pilot personas with titles, as in § Arena — a default, easy to drop.
+4. Art budget cap $30.

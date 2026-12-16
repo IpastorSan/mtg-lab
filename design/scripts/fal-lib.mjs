@@ -17,7 +17,7 @@ import { dirname } from 'node:path';
 import { homedir } from 'node:os';
 
 export const LEDGER = new URL('../ledger.jsonl', import.meta.url).pathname;
-export const MAX_SPEND_USD = 8;
+export const MAX_SPEND_USD = 30;
 
 /** The key lives with the prototype that owns the fal account. Read, never copied. */
 const KEY_ENV = `${homedir()}/Work/moveseventyeight/prototypes/video-generation/.env`;
