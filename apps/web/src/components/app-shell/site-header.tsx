@@ -19,10 +19,7 @@ export function SiteHeader() {
     <header className="topbar sticky top-0 z-40">
       {/* Wraps below `md`, where the search box cannot share a row with the tabs. */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2 md:h-14 md:flex-nowrap md:py-0">
-        <Link
-          href="/catalogue"
-          className="font-display flex items-center gap-2 text-lg tracking-wide"
-        >
+        <Link href="/camp" className="font-display flex items-center gap-2 text-lg tracking-wide">
           <Image src="/art/mark.webp" alt="" width={22} height={22} className="mark" />
           mtg-lab
         </Link>

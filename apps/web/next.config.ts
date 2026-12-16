@@ -31,13 +31,13 @@ const nextConfig: NextConfig = {
     'sqlite-vec',
   ],
 
-  /* There is one view in this app, so `/` is not a landing page — it is the
-   * catalogue under a shorter name. Redirecting here rather than rendering a
-   * `page.tsx` that calls `redirect()` keeps it a 307 the browser follows before
-   * React is involved. It stays temporary: `/` becomes a real home the moment
-   * the deck builder has something to show there. */
+  /* `/` is Camp, the home page, under a shorter name. Redirecting here rather
+   * than rendering a `page.tsx` that calls `redirect()` keeps it a 307 the
+   * browser follows before React is involved, and every URL Camp links to is
+   * one that already worked. It stays temporary, so a browser that cached the
+   * old answer (`/catalogue`) asks again. */
   redirects() {
-    return Promise.resolve([{ source: '/', destination: '/catalogue', permanent: false }]);
+    return Promise.resolve([{ source: '/', destination: '/camp', permanent: false }]);
   },
 };
 

@@ -40,9 +40,8 @@ function aDoubleFacedCard(): { oracleId: string; name: string } {
   }
 }
 
-test('serves the catalogue from the root and fills the grid', async ({ page }) => {
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/catalogue$/);
+test('serves the catalogue and fills the grid', async ({ page }) => {
+  await page.goto('/catalogue');
 
   const tiles = page.getByTestId('card-tile');
   await expect(tiles.first()).toBeVisible();

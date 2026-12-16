@@ -120,8 +120,8 @@ test('the ember canvas stays off under reduced motion', async ({ browser }) => {
 // The plan's performance budget: at most 400 KB of UI art per route, in every
 // land (each has its own backdrop). Art is everything under /art/; card images
 // come from Scryfall and are not ours. One test per route walks the lands in
-// turn, so the budget adds two workers' load to the suite rather than ten.
-for (const path of ['/catalogue', '/benchmarks']) {
+// turn, so the budget adds three workers' load to the suite rather than fifteen.
+for (const path of ['/camp', '/catalogue', '/benchmarks']) {
   test(`${path} stays under 400 KB of art in every land`, async ({ page }) => {
     for (const { value: theme } of THEMES) {
       // Init scripts run in the order they were added, so the latest land wins.

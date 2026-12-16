@@ -10,12 +10,14 @@ import {
   RunPicker,
 } from '@/components/arena/parts';
 import { CampaignPanel, Ladder, Quests, RunIndex } from '@/components/arena/panels';
+import { ArenaWatch } from '@/components/camp/arena-watch';
 import { benchmarkHref, dayOf } from '@/components/benchmarks/run-parts';
 import { WinRateMatrix } from '@/components/benchmarks/win-rate-matrix';
 import { Frame } from '@/components/codex/frame';
 import { readArena } from '@/lib/benchmarks';
 import { pilotSheets } from '@/lib/arena/pilots';
 import { campaignsOf, questsOf } from '@/lib/arena/quests';
+import { arenaFactsOf, leaderOf } from '@/lib/camp/camp';
 import { listingsOf, type CompareRun } from '@/lib/benchmarks/read';
 import { gamesOf, slug } from '@/lib/benchmarks/report';
 
@@ -150,6 +152,8 @@ export default async function ArenaPage({ searchParams }: PageProps<'/benchmarks
       </div>
 
       <RunIndex runs={listingsOf(sources.runs)} problems={sources.problems} />
+      {/* The milestones are the Arena's facts, so seeing them here counts as much as in Camp. */}
+      <ArenaWatch facts={arenaFactsOf(sources.runs, leaderOf(sheets))} />
     </main>
   );
 }

@@ -399,7 +399,8 @@ export function startedAtOf(run: Run): string | null {
   return run.kind === 'compare' ? run.report.startedAt : run.startedAt;
 }
 
-function plural(count: number, one: string, many: string): string {
+/** `1 game`, `3 games`. */
+export function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`;
 }
 
@@ -441,7 +442,8 @@ export function shortfallOf(run: Run): Shortfall | null {
   };
 }
 
-function listing(run: Run): RunListing {
+/** A run as the index lists it: title, detail, games, cost and what is missing. */
+export function listing(run: Run): RunListing {
   const incomplete = shortfallOf(run)?.reason ?? null;
   const startedAt = startedAtOf(run);
   if (run.kind === 'compare') {

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const SECTIONS = [
+  { href: '/camp', label: 'Camp' },
   { href: '/catalogue', label: 'Catalogue' },
   { href: '/decks', label: 'Decks' },
   { href: '/chat', label: 'Chat' },
@@ -19,7 +20,7 @@ const SECTIONS = [
  * The benchmarks are the Arena, the game's name for the place pilots are
  * measured; the route stays `/benchmarks` so every link and run path keeps
  * working. It sits before Replays because that is the way a reader goes: from
- * how a deck did to the game that shows why.
+ * how a deck did to the game that shows why. Camp, the home page, comes first.
  */
 export function SectionNav() {
   const pathname = usePathname();

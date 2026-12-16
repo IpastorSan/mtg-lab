@@ -17,7 +17,7 @@ import 'server-only';
  * the file has to be one the listing would have shown.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { joinAnnotations, type GameReview } from './replay/annotations';
@@ -60,6 +60,25 @@ export interface ReplayEntry {
   readonly summary: GameSummary | null;
   /** Why it could not be read, when it could not. */
   readonly problem: string | null;
+  /**
+   * When `arena annotate` wrote its review (`game-<i>.annotations.json`'s
+   * mtime, ms since the epoch), or `null` for a game never reviewed.
+   */
+  readonly reviewedAt: number | null;
+}
+
+/** The game's review file beside it: `game-3.json` → `game-3.annotations.json`. */
+function reviewFile(gameFile: string): string {
+  return gameFile.replace(/\.json$/, '.annotations.json');
+}
+
+/** A file's mtime in ms since the epoch, or `null` when it cannot be read. */
+export function modifiedAt(file: string): number | null {
+  try {
+    return statSync(file).mtimeMs;
+  } catch {
+    return null;
+  }
 }
 
 export interface ReplayGroup {
@@ -78,15 +97,19 @@ function walk(source: ReplaySource, root: string, relative: string[], groups: Re
     return; // A source that does not exist yet has no games.
   }
   const games: ReplayEntry[] = [];
+  // Only a review the listing shows is stat'ed: most games have none.
+  const names = new Set(entries.map((entry) => entry.name));
   for (const entry of entries) {
     const match = GAME_FILE.exec(entry.name);
     if (entry.isFile() && match !== null) {
-      const summary = gameSummaryOf(join(root, ...relative, entry.name));
+      const file = join(root, ...relative, entry.name);
+      const summary = gameSummaryOf(file);
       games.push({
         path: [source, ...relative, entry.name.replace(/\.json$/, '')].join('/'),
         game: Number(match[1]),
         summary: typeof summary === 'string' ? null : summary,
         problem: typeof summary === 'string' ? summary : null,
+        reviewedAt: names.has(reviewFile(entry.name)) ? modifiedAt(reviewFile(file)) : null,
       });
     } else if (
       entry.isDirectory() &&
@@ -154,7 +177,7 @@ export function readReplay(segments: readonly string[]): LoadedReplay | null {
     cards: lookUpCards(game.decks.flatMap((deck) => deck.cards)),
     label: known.label,
     file: [...rest.slice(0, -1), name].join('/'),
-    review: reviewOf(game, file.replace(/\.json$/, '.annotations.json')),
+    review: reviewOf(game, reviewFile(file)),
   };
 }
 

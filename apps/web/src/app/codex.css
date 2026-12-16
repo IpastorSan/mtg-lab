@@ -414,7 +414,7 @@
   /* A route that lays its own frames over the land puts `data-shell="open"` on
      its root (the hero frame's direct child), and the shell's hero frame steps
      aside: no fill, no border, no studs. Every word on such a page must then
-     sit in a Frame of its own. The Arena, Replays, Codex, Decks and Chat do. */
+     sit in a Frame of its own. Camp, the Arena, Replays, Codex, Decks and Chat do. */
   /* Longhand on purpose: Lightning CSS compiles `border-image: none` to an
      empty `border-image:`, which the browser drops, and the art stays. */
   .frame-hero:has(> [data-shell='open']) {
