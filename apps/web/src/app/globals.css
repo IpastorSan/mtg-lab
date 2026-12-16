@@ -2,10 +2,13 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/* The five land themes, one paper under five lights. Written by
+/* The five land themes, one observatory per land. Written by
    `node scripts/sync-tokens.mjs` from docs/design/tokens.css, which is the
    source of truth and also feeds the standalone preview. */
 @import './tokens.css';
+
+/* The Codex materials: backdrop, frames, plaques, gems and the land picker. */
+@import './codex.css';
 
 /* Tailwind's own scale is replaced rather than extended: the brief's sizes,
    radii and tracking are the ones this UI is drawn to, so `text-sm` has to mean
@@ -80,10 +83,10 @@
   --font-data: var(--font-data-face);
 }
 
-/* There is no dark mode here — there are five lights, three of which are dark.
+/* There is no dark mode here — there are five lands, four of them at night.
    Any `dark:` left in a shadcn class string means "on a dark theme", which is
-   what these three are. */
-@custom-variant dark (&:is([data-theme='mountain'] *, [data-theme='forest'] *, [data-theme='swamp'] *));
+   what every land but Plains is. */
+@custom-variant dark (&:is([data-theme='island'] *, [data-theme='swamp'] *, [data-theme='mountain'] *, [data-theme='forest'] *));
 
 /* The catalogue draws its grid two ways and `<html data-view>` picks, the same
    shape as the line above: `art:` is "when the art grid is on". A variant and
@@ -291,9 +294,10 @@
     mask-image: radial-gradient(ellipse at center, #000 52%, transparent 76%);
   }
 
+  [data-theme='island'] .plate,
+  [data-theme='swamp'] .plate,
   [data-theme='mountain'] .plate,
-  [data-theme='forest'] .plate,
-  [data-theme='swamp'] .plate {
+  [data-theme='forest'] .plate {
     mix-blend-mode: luminosity;
     opacity: 0.45;
   }
@@ -307,20 +311,17 @@
 
   /* At night it is still ochre, just turned down: the boldness on this page is
      spent on the washes, and a glowing logo would be competing for it. */
+  [data-theme='island'] .mark,
+  [data-theme='swamp'] .mark,
   [data-theme='mountain'] .mark,
-  [data-theme='forest'] .mark,
-  [data-theme='swamp'] .mark {
+  [data-theme='forest'] .mark {
     opacity: 0.8;
   }
 
   /* ---------------------------------------------------------------------------
-   * The paper grain is one fixed layer under the whole page (tokens.css sets it
-   * on `body::before`). Any opaque surface above it has to re-apply the grain or
-   * the paper visibly stops at that surface's edge — the single most likely
-   * implementation bug in this system, so it is one class, and the rule is: a
-   * primitive that sets an opaque `bg-*` token carries its own grain. That is
-   * Sheet, Select, HoverCard and — by far the largest painted area on the page,
-   * forty-eight times over — Card.
+   * A faint tooth on opaque surfaces: the v1 paper grain, kept at a few percent
+   * so a panel reads as a material rather than a flat fill. Sheet, Select,
+   * HoverCard and Card carry it.
    *
    * It is `::after` rather than `::before` because Card's `::before` is already
    * the identity wash, and a surface has to be able to be both.

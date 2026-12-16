@@ -3,9 +3,9 @@
  *
  * There are five of them, one per basic land, instead of a light and a dark one:
  * the pool is already organised by colour, and "dark mode" would say nothing
- * about the thing on the screen. They are one sheet of paper under five lights,
- * ordered by how much of it there is — Plains, Island, Mountain, Forest, Swamp —
- * and the palettes are in `src/app/tokens.css`, copied from the design brief.
+ * about the thing on the screen. Each is the same observatory set in its land,
+ * in that land's materials (Planar Codex, `docs/design/codex.md`); the palettes
+ * are in `src/app/tokens.css`, copied from `docs/design/tokens.css`.
  *
  * It is a store rather than component state because the attribute and
  * `localStorage` are outside React: `useSyncExternalStore` can read them without
@@ -16,8 +16,7 @@
 /**
  * Land order, W-U-B-R-G, which is the order Magic lists colours in. Each land
  * carries its colour rather than its pigment: `lib/identity.ts` owns the mapping
- * from a colour to `--mtg-*`, and one land switcher is not a reason for a second
- * copy of it. `as const` and no annotation, because `Theme` below is read off
+ * from a colour to `--mtg-*`, and the land picker shows the colour's gem. `as const` and no annotation, because `Theme` below is read off
  * these literals.
  */
 export const THEMES = [
@@ -36,7 +35,7 @@ export const DEFAULT_THEME: Theme = 'plains';
 /** Where a visitor whose OS says dark lands before they have chosen anything. */
 const DARK_THEME: Theme = 'swamp';
 
-/** Exported so the e2e suite sets the theme the same way the switcher does. */
+/** Exported so the e2e suite sets the theme the same way the picker does. */
 export const STORAGE_KEY = 'mtg-lab.theme';
 
 /**
@@ -76,6 +75,31 @@ export function getTheme(): Theme {
   const written = document.documentElement.dataset['theme'];
   current ??= isTheme(written) ? written : DEFAULT_THEME;
   return current;
+}
+
+/** Arrow keys move through the lands like a radio group, wrapping at the ends. */
+const STEP: Readonly<Record<string, number>> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
+
+/**
+ * Where a key press moves the picker from `theme`: the neighbour for an arrow,
+ * the first or last land for Home and End, `null` for any other key.
+ */
+export function themeForKey(theme: Theme, key: string): Theme | null {
+  const index = THEMES.findIndex((option) => option.value === theme);
+  let next: number;
+  if (key === 'Home') next = 0;
+  else if (key === 'End') next = THEMES.length - 1;
+  else {
+    const step = STEP[key];
+    if (step === undefined) return null;
+    next = (index + step + THEMES.length) % THEMES.length;
+  }
+  return THEMES[next]?.value ?? null;
 }
 
 export function getServerTheme(): Theme {

@@ -1,28 +1,33 @@
 /* ===========================================================================
- * mtg-lab design tokens — "One paper, five lights"
+ * mtg-lab design tokens v2 — "Planar Codex", one observatory per land
  *
- * There is no light mode and no dark mode. There are five themes, one per colour
- * identity, and they are the same sheet of paper photographed under five different
- * lights: Plains at midday, Island under overcast morning, Mountain at dusk, Forest in
- * deep shade, Swamp at night. Default is Plains. See docs/design/brief.md.
+ * Five themes, one per colour, each the same ruined observatory set in its land
+ * and built from its own materials (docs/design/codex.md):
  *
- * Every token below is shadcn/ui's standard name so `components.json` + the generated
- * components pick them up with no rewiring. Values are raw hex, not HSL triplets: the
- * palette is derived from pigments, and reading `#7A5C0E` in a diff is worth more than
- * reading `41 80% 27%`. Tailwind v4's `@theme inline` maps them straight through.
+ *   plains    ivory marble and gold, daylight on a golden plateau
+ *   island    slate and silver, moonlit glass on a sea cliff
+ *   swamp     obsidian and bone, violet witchlight over black water
+ *   mountain  basalt and bronze, ember glow among lava
+ *   forest    mossy stone and bronze vines, emerald light under old trees
  *
- * Every foreground/background pair in here is >= 4.5:1 (WCAG AA for body text). The
- * table of measured ratios is in docs/design/brief.md § Contrast.
+ * The rule the whole system rests on: ornament lives on frames and on the
+ * backdrop, never inside data. Text sits on calm, flat, opaque panel interiors
+ * (`--background` for the page panel, `--card` for cards and popovers), so every
+ * ratio below is measured against a solid colour, not a painting.
+ *
+ * Token names stay shadcn's so the primitives pick them up with no rewiring.
+ * Every text pair is >= 4.5:1; the measured table is in docs/design/codex.md.
+ * Plains is the default; a visitor whose OS says dark lands on Swamp.
  * ========================================================================= */
 
 :root {
   /* --- Type ------------------------------------------------------------- */
-  --font-display: 'Alegreya SC', 'Alegreya', Palatino, 'Palatino Linotype', Georgia, serif;
-  --font-body: 'Spectral', 'Alegreya', Palatino, Georgia, 'Times New Roman', serif;
+  /* Inscription capitals for headings and labels, a literary serif for prose,
+     a tabular mono for numbers. The app points these at `next/font`'s copies. */
+  --font-display: 'Cinzel', 'Trajan Pro', Palatino, 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Alegreya', Palatino, Georgia, 'Times New Roman', serif;
   --font-data: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* Major-third-ish scale, but tightened at the top: this is a data tool, not a
-     landing page, so the display sizes stop where a table would start to suffer. */
   --text-xs: 0.75rem; /* 12px — set codes, timestamps, footnotes */
   --text-sm: 0.8125rem; /* 13px — table cells, secondary labels */
   --text-base: 0.9375rem; /* 15px — body, card rules text */
@@ -33,30 +38,30 @@
 
   --leading-tight: 1.15;
   --leading-body: 1.55;
-  --tracking-caps: 0.09em; /* the small-caps label register */
+  --tracking-caps: 0.09em;
 
   /* --- Shape ------------------------------------------------------------ */
-  /* Two radii that mean two different things: `--radius` is a printed form field,
-     `--radius-card` is the die-cut corner of a physical card. Only things that ARE
-     cards get the card radius. */
   --radius: 0.1875rem;
   --radius-card: 0.6875rem;
+  --rule: 1px;
 
-  --rule: 1px; /* the hairline; never thicker, never doubled */
+  /* Frame weights (research § 2: three, no more). The painted frames come from
+     apps/web/public/art/codex/manifest.json, which gives the slice; these are
+     the widths they are drawn at. Without art each falls back to a CSS border. */
+  --frame-hero-width: 22px;
+  --frame-panel-width: 14px;
 
   /* --- Colour identity -------------------------------------------------- */
-  /* These are pigments, not the pale pip tints the printed cards use — a #f0f2c0
-     "white" is invisible on parchment. Fills stay constant across all five themes so
-     a W/U card looks like a W/U card whatever light you are reading it under; the
-     `-text` variants are re-declared per theme to stay >= 4.5:1 on that background. */
-  --mtg-w: #c6a04b; /* wheat gold */
-  --mtg-u: #2e6f9e; /* lapis */
-  --mtg-b: #5a4a63; /* bruised plum */
-  --mtg-r: #b4462b; /* cinnabar */
-  --mtg-g: #4f6e35; /* sap green */
-  --mtg-c: #8c8578; /* colourless — warm press grey */
+  /* Pigment fills, constant across themes so a W/U card looks W/U under any
+     light; the `-text` variants are re-declared per theme to stay >= 4.5:1. */
+  --mtg-w: #c6a04b;
+  --mtg-u: #2e6f9e;
+  --mtg-b: #5a4a63;
+  --mtg-r: #b4462b;
+  --mtg-g: #4f6e35;
+  --mtg-c: #8c8578;
 
-  --mtg-w-ink: #23201a; /* ink to use ON the fill */
+  --mtg-w-ink: #23201a;
   --mtg-u-ink: #f7f3e6;
   --mtg-b-ink: #f7f3e6;
   --mtg-r-ink: #f7f3e6;
@@ -64,51 +69,70 @@
   --mtg-c-ink: #17140f;
 
   /* --- Material --------------------------------------------------------- */
-  /* One greyscale grain tile for every theme; the hue comes from --background
-     underneath it. See design/art/README.md. */
+  /* The parchment grain survives only as a mask (the identity wash's torn
+     edge) and as a faint tooth on opaque surfaces; the page itself is now the
+     painted backdrop. */
   --paper-texture: url('../../design/art/parchment.webp');
-  --paper-opacity: 0.05;
-  --wash: url('../../design/art/wash-plains.webp');
+  --paper-opacity: 0.03;
 
-  --shadow-raise: 0 1px 0 rgb(0 0 0 / 0.06), 0 2px 6px rgb(0 0 0 / 0.08);
+  --shadow-raise: 0 1px 0 rgb(0 0 0 / 0.08), 0 2px 8px rgb(0 0 0 / 0.18);
 }
 
 /* ===========================================================================
- * PLAINS (W) — midday. Alpha-era Plains: wheat-gold grass, chalk sky, limestone.
- * The lightest theme and the default.
+ * PLAINS (W) — daylight. Ivory marble and gold on a golden plateau.
+ * The one light theme, and the default.
  * ========================================================================= */
 :root,
 :root[data-theme='plains'] {
-  --background: #e7e1ce;
-  --foreground: #23201a;
-  --card: #f1ecdc;
-  --card-foreground: #23201a;
-  --popover: #f1ecdc;
-  --popover-foreground: #23201a;
-  --primary: #7a5c0e;
-  --primary-foreground: #f7f3e6;
-  --secondary: #d6cfb8;
-  --secondary-foreground: #3a3427;
-  --muted: #dcd5be;
-  --muted-foreground: #5f5947;
+  --background: #f3eee0;
+  --foreground: #241f15;
+  --card: #fbf8ef;
+  --card-foreground: #241f15;
+  --popover: #fbf8ef;
+  --popover-foreground: #241f15;
+  --primary: #7a5a10;
+  --primary-foreground: #fbf8ef;
+  --secondary: #e6dcc2;
+  --secondary-foreground: #3a3122;
+  --muted: #e9e1cb;
+  --muted-foreground: #5f563f;
   --accent: #3f5550;
-  --accent-foreground: #f7f3e6;
+  --accent-foreground: #fbf8ef;
   --destructive: #9b3120;
-  --destructive-foreground: #f7f3e6;
-  --border: #c2b896;
-  --input: #c2b896;
-  --ring: #7a5c0e;
+  --destructive-foreground: #fbf8ef;
+  --border: #cdb98a;
+  --input: #c2ad7c;
+  --ring: #8a6512;
 
-  --mtg-w-text: #7a5c0e;
+  /* Materials: the metal on frames and plaques, its highlight and shadow, the
+     accent glow, and the bar the tabs hang from. */
+  --metal: #c9a24a;
+  --metal-highlight: #f6e3a8;
+  --metal-shadow: #7c5c1c;
+  --glow: rgb(255 214 120 / 0.75);
+  --bar: #f7f2e4;
+  --bar-foreground: #241f15;
+  --plaque: #fbf7ea;
+  --plaque-foreground: #3a3122;
+
+  /* The backdrop: the land's observatory, under a veil that keeps it daylight
+     and quiet, over a fallback painted in gradients for when the art is absent. */
+  --backdrop-base: #d9c99c;
+  --backdrop-veil: linear-gradient(180deg, rgb(250 244 228 / 0.28), rgb(250 244 228 / 0.12) 40%, rgb(60 44 12 / 0.18));
+  --backdrop-fallback:
+    radial-gradient(ellipse 80% 55% at 70% 18%, #fff7dc 0%, transparent 70%),
+    linear-gradient(180deg, #b9d0e0 0%, #e8dcb4 46%, #c9a85a 64%, #8e6f2c 100%);
+  --vignette: rgb(70 50 10 / 0.35);
+  --ember: 255 236 180;
+
+  --mtg-w-text: #7a5a10;
   --mtg-u-text: #1f5b80;
   --mtg-b-text: #4a3d52;
   --mtg-r-text: #9b3120;
   --mtg-g-text: #415a2b;
   --mtg-c-text: #57534a;
 
-  --wash: url('../../design/art/wash-plains.webp');
-
-  --chart-1: #7a5c0e;
+  --chart-1: #7a5a10;
   --chart-2: #1f5b80;
   --chart-3: #4a3d52;
   --chart-4: #9b3120;
@@ -116,231 +140,276 @@
 }
 
 /* ===========================================================================
- * ISLAND (U) — overcast morning. Cold sea, grey cliffs, spray. Light but colder
- * and a half-stop dimmer than Plains.
+ * ISLAND (U) — moonlight. Slate and silver, dark glass, a sea cliff at night.
  * ========================================================================= */
 :root[data-theme='island'] {
-  --background: #dee5e4;
-  --foreground: #16232a;
-  --card: #edf1ef;
-  --card-foreground: #16232a;
-  --popover: #edf1ef;
-  --popover-foreground: #16232a;
-  --primary: #1f5b80;
-  --primary-foreground: #edf1ef;
-  --secondary: #cbd5d5;
-  --secondary-foreground: #2a3b42;
-  --muted: #d2dad9;
-  --muted-foreground: #4c5d64;
-  --accent: #3f6b63;
-  --accent-foreground: #edf1ef;
-  --destructive: #8e2f2f;
-  --destructive-foreground: #edf1ef;
-  --border: #aebfbf;
-  --input: #aebfbf;
-  --ring: #1f5b80;
+  --background: #131e2a;
+  --foreground: #e2eaf2;
+  --card: #1a2735;
+  --card-foreground: #e2eaf2;
+  --popover: #1a2735;
+  --popover-foreground: #e2eaf2;
+  --primary: #8cc0ee;
+  --primary-foreground: #0c1520;
+  --secondary: #223244;
+  --secondary-foreground: #e2eaf2;
+  --muted: #1e2d3d;
+  --muted-foreground: #9fb3c6;
+  --accent: #b8c7d6;
+  --accent-foreground: #0c1520;
+  --destructive: #f08a7a;
+  --destructive-foreground: #0c1520;
+  --border: #3a4f66;
+  --input: #4a6180;
+  --ring: #8cc0ee;
 
-  --mtg-w-text: #7a5c0e;
-  --mtg-u-text: #1f5b80;
-  --mtg-b-text: #4a3d52;
-  --mtg-r-text: #9b3120;
-  --mtg-g-text: #415a2b;
-  --mtg-c-text: #4e5a5e;
+  --metal: #aebccb;
+  --metal-highlight: #eef4fa;
+  --metal-shadow: #4b5b6e;
+  --glow: rgb(90 166 255 / 0.8);
+  --bar: #111b27;
+  --bar-foreground: #e2eaf2;
+  --plaque: #182638;
+  --plaque-foreground: #dbe6f1;
 
-  --wash: url('../../design/art/wash-island.webp');
+  --backdrop-base: #0a1320;
+  --backdrop-veil: linear-gradient(180deg, rgb(8 16 28 / 0.18), rgb(8 16 28 / 0.06) 45%, rgb(4 8 16 / 0.4));
+  --backdrop-fallback:
+    radial-gradient(ellipse 30% 22% at 72% 20%, rgb(200 225 255 / 0.5) 0%, transparent 70%),
+    linear-gradient(180deg, #1b3150 0%, #10233b 48%, #0b1a2c 60%, #07111d 100%);
+  --vignette: rgb(2 6 14 / 0.5);
+  --ember: 170 210 255;
 
-  --chart-1: #7a5c0e;
-  --chart-2: #1f5b80;
-  --chart-3: #4a3d52;
-  --chart-4: #9b3120;
-  --chart-5: #415a2b;
+  --mtg-w-text: #d2b062;
+  --mtg-u-text: #8cc0ee;
+  --mtg-b-text: #bfa4d6;
+  --mtg-r-text: #ec907a;
+  --mtg-g-text: #a6c66c;
+  --mtg-c-text: #b2b8bf;
+
+  --chart-1: #d2b062;
+  --chart-2: #8cc0ee;
+  --chart-3: #bfa4d6;
+  --chart-4: #ec907a;
+  --chart-5: #a6c66c;
 }
 
 /* ===========================================================================
- * MOUNTAIN (R) — dusk. Red rock and scree, ash haze, an ember in the valley.
- * The first of the two mid themes: darker than Island, lighter than Swamp.
- * ========================================================================= */
-:root[data-theme='mountain'] {
-  --background: #3a2a22;
-  --foreground: #f3e1d2;
-  --card: #48342a;
-  --card-foreground: #f3e1d2;
-  --popover: #48342a;
-  --popover-foreground: #f3e1d2;
-  --primary: #ee8440;
-  --primary-foreground: #241611;
-  --secondary: #543d31;
-  --secondary-foreground: #f3e1d2;
-  --muted: #4e392e;
-  --muted-foreground: #c0a392;
-  --accent: #d9b08c;
-  --accent-foreground: #241611;
-  --destructive: #f08573;
-  --destructive-foreground: #241611;
-  --border: #5e4638;
-  --input: #5e4638;
-  --ring: #ee8440;
-
-  --mtg-w-text: #c6a04b;
-  --mtg-u-text: #7fb2d6;
-  --mtg-b-text: #b294c9;
-  --mtg-r-text: #e28468;
-  --mtg-g-text: #9cbc62;
-  --mtg-c-text: #b3aa9c;
-
-  --wash: url('../../design/art/wash-mountain.webp');
-  --paper-opacity: 0.07;
-
-  --chart-1: #c6a04b;
-  --chart-2: #7fb2d6;
-  --chart-3: #b294c9;
-  --chart-4: #e28468;
-  --chart-5: #9cbc62;
-}
-
-/* ===========================================================================
- * FOREST (G) — deep shade. Old wood, ferns, wet bark, one shaft of light.
- * The second mid theme.
- * ========================================================================= */
-:root[data-theme='forest'] {
-  --background: #1f2b1d;
-  --foreground: #e7ead4;
-  --card: #2a3726;
-  --card-foreground: #e7ead4;
-  --popover: #2a3726;
-  --popover-foreground: #e7ead4;
-  --primary: #9cbc62;
-  --primary-foreground: #17200f;
-  --secondary: #33422e;
-  --secondary-foreground: #e7ead4;
-  --muted: #2f3e2a;
-  --muted-foreground: #aebc94;
-  --accent: #d3a23c;
-  --accent-foreground: #17200f;
-  --destructive: #e8806b;
-  --destructive-foreground: #17200f;
-  --border: #3f5238;
-  --input: #3f5238;
-  --ring: #9cbc62;
-
-  --mtg-w-text: #c6a04b;
-  --mtg-u-text: #7fb2d6;
-  --mtg-b-text: #b294c9;
-  --mtg-r-text: #e28468;
-  --mtg-g-text: #9cbc62;
-  --mtg-c-text: #a9b09c;
-
-  --wash: url('../../design/art/wash-forest.webp');
-  --paper-opacity: 0.07;
-
-  --chart-1: #c6a04b;
-  --chart-2: #7fb2d6;
-  --chart-3: #b294c9;
-  --chart-4: #e28468;
-  --chart-5: #9cbc62;
-}
-
-/* ===========================================================================
- * SWAMP (B) — night. Black still water, ochre murk, drowned trees.
+ * SWAMP (B) — witchlight. Obsidian and bone, a drowned ruin under a violet moon.
  * The darkest theme, and the one `prefers-color-scheme: dark` maps to.
  * ========================================================================= */
 :root[data-theme='swamp'] {
-  --background: #141210;
-  --foreground: #d6ccb3;
-  --card: #1e1a16;
-  --card-foreground: #d6ccb3;
-  --popover: #1e1a16;
-  --popover-foreground: #d6ccb3;
-  --primary: #b294c9;
-  --primary-foreground: #17121b;
-  --secondary: #2a241d;
-  --secondary-foreground: #d6ccb3;
-  --muted: #24201a;
-  --muted-foreground: #968c76;
-  --accent: #8d9a5c;
-  --accent-foreground: #17121b;
-  --destructive: #d4604f;
-  --destructive-foreground: #17121b;
-  --border: #3a3128;
-  --input: #3a3128;
-  --ring: #b294c9;
+  --background: #141118;
+  --foreground: #e8e0cf;
+  --card: #1c1822;
+  --card-foreground: #e8e0cf;
+  --popover: #1c1822;
+  --popover-foreground: #e8e0cf;
+  --primary: #bea0f2;
+  --primary-foreground: #150f1e;
+  --secondary: #262030;
+  --secondary-foreground: #e8e0cf;
+  --muted: #221c2a;
+  --muted-foreground: #a9a0b3;
+  --accent: #d8ccb0;
+  --accent-foreground: #150f1e;
+  --destructive: #e57a68;
+  --destructive-foreground: #150f1e;
+  --border: #463c52;
+  --input: #574a66;
+  --ring: #bea0f2;
 
-  --mtg-w-text: #c6a04b;
-  --mtg-u-text: #7fb2d6;
-  --mtg-b-text: #b294c9;
-  --mtg-r-text: #e28468;
-  --mtg-g-text: #9cbc62;
-  --mtg-c-text: #a49a86;
+  --metal: #d6cab0;
+  --metal-highlight: #f6efdd;
+  --metal-shadow: #6c6250;
+  --glow: rgb(160 96 255 / 0.8);
+  --bar: #120f16;
+  --bar-foreground: #e8e0cf;
+  --plaque: #1d1824;
+  --plaque-foreground: #e8e0cf;
 
-  --wash: url('../../design/art/wash-swamp.webp');
-  --paper-opacity: 0.08;
+  --backdrop-base: #0b0910;
+  --backdrop-veil: linear-gradient(180deg, rgb(10 6 16 / 0.18), rgb(10 6 16 / 0.06) 45%, rgb(4 2 8 / 0.4));
+  --backdrop-fallback:
+    radial-gradient(ellipse 18% 16% at 68% 14%, rgb(200 170 255 / 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 90% 40% at 50% 85%, rgb(60 110 80 / 0.25) 0%, transparent 70%),
+    linear-gradient(180deg, #2a1c3c 0%, #1a1326 45%, #0e0b14 100%);
+  --vignette: rgb(0 0 0 / 0.55);
+  --ember: 190 150 255;
 
-  --chart-1: #c6a04b;
-  --chart-2: #7fb2d6;
-  --chart-3: #b294c9;
-  --chart-4: #e28468;
-  --chart-5: #9cbc62;
+  --mtg-w-text: #d2b062;
+  --mtg-u-text: #8ab8de;
+  --mtg-b-text: #bea0f2;
+  --mtg-r-text: #ec907a;
+  --mtg-g-text: #a6c66c;
+  --mtg-c-text: #b0a89a;
+
+  --chart-1: #d2b062;
+  --chart-2: #8ab8de;
+  --chart-3: #bea0f2;
+  --chart-4: #ec907a;
+  --chart-5: #a6c66c;
 }
 
-/* A visitor who has never picked a theme and whose OS says "dark" lands on Swamp
- * rather than on a washed-out Plains. Any explicit [data-theme] beats this. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --background: #141210;
-    --foreground: #d6ccb3;
-    --card: #1e1a16;
-    --card-foreground: #d6ccb3;
-    --popover: #1e1a16;
-    --popover-foreground: #d6ccb3;
-    --primary: #b294c9;
-    --primary-foreground: #17121b;
-    --secondary: #2a241d;
-    --secondary-foreground: #d6ccb3;
-    --muted: #24201a;
-    --muted-foreground: #968c76;
-    --accent: #8d9a5c;
-    --accent-foreground: #17121b;
-    --destructive: #d4604f;
-    --destructive-foreground: #17121b;
-    --border: #3a3128;
-    --input: #3a3128;
-    --ring: #b294c9;
+/* ===========================================================================
+ * MOUNTAIN (R) — ember glow. Basalt and bronze among lava and volcanic peaks.
+ * ========================================================================= */
+:root[data-theme='mountain'] {
+  --background: #1a1210;
+  --foreground: #f3e3d5;
+  --card: #231915;
+  --card-foreground: #f3e3d5;
+  --popover: #231915;
+  --popover-foreground: #f3e3d5;
+  --primary: #f39256;
+  --primary-foreground: #1c0f09;
+  --secondary: #2f221c;
+  --secondary-foreground: #f3e3d5;
+  --muted: #2a1e19;
+  --muted-foreground: #c4a796;
+  --accent: #d9b08c;
+  --accent-foreground: #1c0f09;
+  --destructive: #ff8f7a;
+  --destructive-foreground: #1c0f09;
+  --border: #5a3f30;
+  --input: #6e4e3c;
+  --ring: #f39256;
 
-    --mtg-w-text: #c6a04b;
-    --mtg-u-text: #7fb2d6;
-    --mtg-b-text: #b294c9;
-    --mtg-r-text: #e28468;
-    --mtg-g-text: #9cbc62;
-    --mtg-c-text: #a49a86;
+  --metal: #b98450;
+  --metal-highlight: #f0c690;
+  --metal-shadow: #5c3a1e;
+  --glow: rgb(255 96 40 / 0.8);
+  --bar: #160f0d;
+  --bar-foreground: #f3e3d5;
+  --plaque: #2a1b16;
+  --plaque-foreground: #f3e3d5;
 
-    --wash: url('../../design/art/wash-swamp.webp');
-    --paper-opacity: 0.08;
+  --backdrop-base: #120a08;
+  --backdrop-veil: linear-gradient(180deg, rgb(18 8 6 / 0.18), rgb(18 8 6 / 0.06) 45%, rgb(8 3 2 / 0.4));
+  --backdrop-fallback:
+    radial-gradient(ellipse 70% 30% at 40% 100%, rgb(255 90 30 / 0.45) 0%, transparent 70%),
+    linear-gradient(180deg, #3a2622 0%, #2a1a16 50%, #170d0a 100%);
+  --vignette: rgb(0 0 0 / 0.55);
+  --ember: 255 140 60;
+
+  --mtg-w-text: #d2b062;
+  --mtg-u-text: #8ab8de;
+  --mtg-b-text: #c0a2d8;
+  --mtg-r-text: #f0957c;
+  --mtg-g-text: #a6c66c;
+  --mtg-c-text: #bcb2a4;
+
+  --chart-1: #d2b062;
+  --chart-2: #8ab8de;
+  --chart-3: #c0a2d8;
+  --chart-4: #f0957c;
+  --chart-5: #a6c66c;
+}
+
+/* ===========================================================================
+ * FOREST (G) — emerald light. Mossy stone and bronze vines under old trees.
+ * ========================================================================= */
+:root[data-theme='forest'] {
+  --background: #111a14;
+  --foreground: #e5ecd9;
+  --card: #18231b;
+  --card-foreground: #e5ecd9;
+  --popover: #18231b;
+  --popover-foreground: #e5ecd9;
+  --primary: #6fd69a;
+  --primary-foreground: #0b140e;
+  --secondary: #213025;
+  --secondary-foreground: #e5ecd9;
+  --muted: #1d2a21;
+  --muted-foreground: #a8b99b;
+  --accent: #d3a95a;
+  --accent-foreground: #0b140e;
+  --destructive: #f08a74;
+  --destructive-foreground: #0b140e;
+  --border: #3d5240;
+  --input: #4e6650;
+  --ring: #6fd69a;
+
+  --metal: #b08a54;
+  --metal-highlight: #e9cc92;
+  --metal-shadow: #4f3a1c;
+  --glow: rgb(47 224 138 / 0.75);
+  --bar: #0e1611;
+  --bar-foreground: #e5ecd9;
+  --plaque: #17241b;
+  --plaque-foreground: #e5ecd9;
+
+  --backdrop-base: #08100b;
+  --backdrop-veil: linear-gradient(180deg, rgb(6 14 9 / 0.18), rgb(6 14 9 / 0.06) 45%, rgb(2 6 4 / 0.4));
+  --backdrop-fallback:
+    radial-gradient(ellipse 40% 50% at 55% 20%, rgb(150 230 160 / 0.3) 0%, transparent 70%),
+    linear-gradient(180deg, #1e3a26 0%, #132619 50%, #0a140d 100%);
+  --vignette: rgb(0 0 0 / 0.5);
+  --ember: 170 255 150;
+
+  --mtg-w-text: #d2b062;
+  --mtg-u-text: #8ab8de;
+  --mtg-b-text: #c0a2d8;
+  --mtg-r-text: #ec907a;
+  --mtg-g-text: #8fd27c;
+  --mtg-c-text: #b2b8a6;
+
+  --chart-1: #d2b062;
+  --chart-2: #8ab8de;
+  --chart-3: #c0a2d8;
+  --chart-4: #ec907a;
+  --chart-5: #8fd27c;
+}
+
+/* The backdrop art, one per land. The app defines `--art-<file stem>` for every
+ * file the art manifest lists (apps/web/src/lib/codex/manifest.ts), so a land
+ * whose art has not landed yet resolves to `none` and the gradient fallback
+ * shows instead — never a 404. The 2560 copy is only for screens wider than
+ * the 1280 one can stretch over unnoticed, to keep a route under 400 KB of art. */
+:root[data-theme='plains'] {
+  --backdrop-art: var(--art-backdrop-plains-1280, none);
+}
+:root[data-theme='island'] {
+  --backdrop-art: var(--art-backdrop-island-1280, none);
+}
+:root[data-theme='swamp'] {
+  --backdrop-art: var(--art-backdrop-swamp-1280, none);
+}
+:root[data-theme='mountain'] {
+  --backdrop-art: var(--art-backdrop-mountain-1280, none);
+}
+:root[data-theme='forest'] {
+  --backdrop-art: var(--art-backdrop-forest-1280, none);
+}
+
+@media (min-width: 1921px) {
+  :root[data-theme='plains'] {
+    --backdrop-art: var(--art-backdrop-plains-2560, var(--art-backdrop-plains-1280, none));
+  }
+  :root[data-theme='island'] {
+    --backdrop-art: var(--art-backdrop-island-2560, var(--art-backdrop-island-1280, none));
+  }
+  :root[data-theme='swamp'] {
+    --backdrop-art: var(--art-backdrop-swamp-2560, var(--art-backdrop-swamp-1280, none));
+  }
+  :root[data-theme='mountain'] {
+    --backdrop-art: var(--art-backdrop-mountain-2560, var(--art-backdrop-mountain-1280, none));
+  }
+  :root[data-theme='forest'] {
+    --backdrop-art: var(--art-backdrop-forest-2560, var(--art-backdrop-forest-1280, none));
   }
 }
 
-/* The paper is a pseudo-element on <body>, not a background-image, so it composites
- * under everything at one known opacity and never fights a component background. */
 body {
-  background-color: var(--background);
+  background-color: var(--backdrop-base);
   color: var(--foreground);
   font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: var(--leading-body);
 }
 
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: var(--paper-texture);
-  background-size: 384px 384px;
-  opacity: var(--paper-opacity);
-  mix-blend-mode: multiply;
-}
-
-/* Motion is sparse by rule (see the brief); this makes the rule enforceable. */
+/* Motion is sparse by rule; this makes the rule enforceable. The ember canvas
+ * also stops itself (it is script, which this cannot reach). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

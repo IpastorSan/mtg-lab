@@ -1,0 +1,504 @@
+/* ===========================================================================
+ * The Planar Codex materials: the backdrop, frames, plaques, stat bars, gems,
+ * portraits, crests, seals, the ember canvas and the land picker.
+ *
+ * One rule governs all of it (research § 1): ornament lives on borders and
+ * behind the page, never inside data. Every class here either paints an edge or
+ * paints a calm, flat, opaque interior that text can sit on at >= 4.5:1.
+ *
+ * The painted art is optional at every point. `src/lib/codex/manifest.ts` turns
+ * `public/art/codex/manifest.json` into `--art-*` and `--frame-*` variables; a
+ * file that is not there leaves its variable unset, and each rule below reads
+ * it with a CSS fallback — a gradient backdrop, a metal hairline frame, a gem
+ * cut out of a gradient. Nothing ever points at a file that is not listed.
+ * ========================================================================= */
+
+@layer components {
+  /* ---------------------------------------------------------------------------
+   * The backdrop: the land's observatory behind everything, under a veil and a
+   * vignette so the panels in front of it stay the brightest thing on screen.
+   * One fixed layer; it never scrolls, never moves, and nothing reads on it.
+   * ------------------------------------------------------------------------- */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--backdrop-base);
+    background-image: var(--backdrop-veil), var(--backdrop-art, none), var(--backdrop-fallback);
+    background-size: cover;
+    background-position: center 35%;
+    background-repeat: no-repeat;
+    transition: background-color 240ms ease;
+  }
+
+  .backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, var(--vignette) 100%);
+  }
+
+  /* One canvas of drifting motes over the backdrop and under the panels. Script
+     stops it under reduced motion; this keeps it from ever showing there. */
+  .embers {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .embers {
+      display: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Frame: a panel with a painted nine-slice border, or a metal hairline with
+   * corner studs when the land's frame art is absent.
+   *
+   * The weight picks which set of variables it reads; the manifest sets
+   * `--frame-<weight>-src|slice|border` and `-ornament: none` per land, which
+   * swaps the hairline and studs for the painting. The centre is never filled
+   * from the art (`border-image-slice` without `fill`): the interior is the
+   * theme's flat panel colour, which is what the contrast table measures.
+   * ------------------------------------------------------------------------- */
+  .frame {
+    --f-src: var(--frame-panel-src, none);
+    --f-slice: var(--frame-panel-slice, 0);
+    --f-border: var(--frame-panel-border, 1px);
+    --f-width: var(--frame-panel-width);
+    --f-ornament: var(--frame-panel-ornament);
+    --f-shadow:
+      0 0 0 1px var(--metal-shadow),
+      inset 0 0 0 1px color-mix(in oklab, var(--metal-highlight) 28%, transparent),
+      0 12px 32px rgb(0 0 0 / 0.32);
+
+    position: relative;
+    background-color: var(--background);
+    color: var(--foreground);
+    border-style: solid;
+    border-color: var(--metal);
+    border-width: var(--f-border);
+    border-image-source: var(--f-src);
+    border-image-slice: var(--f-slice);
+    border-image-width: var(--f-width);
+    border-image-repeat: round;
+    border-radius: var(--radius);
+    box-shadow: var(--f-ornament, var(--f-shadow));
+  }
+
+  .frame-hero {
+    --f-src: var(--frame-hero-src, none);
+    --f-slice: var(--frame-hero-slice, 0);
+    --f-border: var(--frame-hero-border, 2px);
+    --f-width: var(--frame-hero-width);
+    --f-ornament: var(--frame-hero-ornament);
+    /* An engraved double rule: the metal edge, a gap of panel, a darker line. */
+    --f-shadow:
+      0 0 0 1px var(--metal-shadow), 0 0 18px color-mix(in oklab, var(--glow), transparent 70%),
+      inset 0 0 0 4px var(--background),
+      inset 0 0 0 5px color-mix(in oklab, var(--metal), transparent 35%),
+      0 16px 40px rgb(0 0 0 / 0.4);
+  }
+
+  /* A card or a popover inside a frame keeps the card colour. */
+  .frame-card {
+    background-color: var(--card);
+    color: var(--card-foreground);
+  }
+
+  /* The hairline weight is CSS only, for dense lists and table cells. */
+  .frame-hairline {
+    border: var(--rule) solid var(--border);
+    border-image: none;
+    box-shadow: none;
+  }
+
+  /* Corner studs: four small set stones in the frame's metal, the fallback's
+     ornament. `display` reads the same variable the art turns off. */
+  .frame-hero::before,
+  .frame-panel::before {
+    content: '';
+    display: var(--f-ornament, block);
+    position: absolute;
+    inset: -7px;
+    pointer-events: none;
+    --stud: radial-gradient(
+      circle,
+      var(--primary) 0 1.5px,
+      var(--metal-highlight) 2px 2.5px,
+      var(--metal) 3px 4px,
+      var(--metal-shadow) 4.5px 5px,
+      transparent 5.5px
+    );
+    background:
+      var(--stud) 0 0 / 12px 12px no-repeat,
+      var(--stud) 100% 0 / 12px 12px no-repeat,
+      var(--stud) 0 100% / 12px 12px no-repeat,
+      var(--stud) 100% 100% / 12px 12px no-repeat;
+  }
+
+  .frame-panel::before {
+    inset: -6px;
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Plaque: a small bevelled metal plate — the tabs in the top bar and the
+   * titles hung on a frame. The current tab glows *and* carries a set stone
+   * under it, so it survives with colour removed.
+   * ------------------------------------------------------------------------- */
+  .plaque {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.9rem;
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    letter-spacing: 0.06em;
+    line-height: var(--leading-tight);
+    color: var(--plaque-foreground);
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--plaque), var(--metal-highlight) 9%),
+      var(--plaque) 60%
+    );
+    border: 1px solid var(--metal);
+    border-radius: var(--radius);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--metal-highlight) 45%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, var(--metal-shadow) 70%, transparent),
+      0 1px 3px rgb(0 0 0 / 0.35);
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  a.plaque:hover {
+    border-color: var(--metal-highlight);
+  }
+
+  .plaque[aria-current='page'],
+  .plaque[data-current] {
+    border-color: var(--metal-highlight);
+    color: var(--foreground);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--metal-highlight) 45%, transparent),
+      inset 0 0 10px color-mix(in oklab, var(--glow), transparent 55%),
+      0 0 14px var(--glow);
+  }
+
+  .plaque[aria-current='page']::after,
+  .plaque[data-current]::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 8px;
+    height: 8px;
+    translate: -50% 0;
+    rotate: 45deg;
+    background: var(--primary);
+    border: 1px solid var(--metal-highlight);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * StatBar: label and value in text, the bar beside them. The number is the
+   * data; the bar only says roughly how much.
+   * ------------------------------------------------------------------------- */
+  .statbar-track {
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .statbar-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--primary), black 30%),
+      var(--primary)
+    );
+    box-shadow: 0 0 6px var(--glow);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Gem: a colour's faceted sigil. Each colour has its own cut — pearl hexagon,
+   * sapphire oval, onyx shield, ruby trillion, emerald step-cut — so no gem is
+   * a circle and none borrows a mana motif (brief § 0). The painted sigil sits
+   * on top when the manifest has it; the cut below is a gradient fallback,
+   * inset so a painted gem always covers it.
+   * ------------------------------------------------------------------------- */
+  .gem {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--gem-size, 1.5rem);
+    height: var(--gem-size, 1.5rem);
+    filter: drop-shadow(0 0 1px var(--metal-highlight)) drop-shadow(0 1px 1px rgb(0 0 0 / 0.5));
+  }
+
+  .gem::before {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    clip-path: var(--gem-cut);
+    background: linear-gradient(
+      140deg,
+      color-mix(in oklab, var(--gem-color), white 55%) 0%,
+      var(--gem-color) 45%,
+      color-mix(in oklab, var(--gem-color), black 45%) 100%
+    );
+  }
+
+  .gem::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gem-art, none) center / contain no-repeat;
+  }
+
+  .gem-w {
+    --gem-cut: polygon(50% 0, 92% 22%, 92% 78%, 50% 100%, 8% 78%, 8% 22%);
+    --gem-color: #ece7dc;
+    --gem-art: var(--art-sigil-w, none);
+  }
+
+  .gem-u {
+    --gem-cut: ellipse(40% 50%);
+    --gem-color: #2f62cf;
+    --gem-art: var(--art-sigil-u, none);
+  }
+
+  .gem-b {
+    --gem-cut: polygon(8% 4%, 92% 4%, 92% 52%, 50% 100%, 8% 52%);
+    --gem-color: #3a3442;
+    --gem-art: var(--art-sigil-b, none);
+  }
+
+  .gem-r {
+    --gem-cut: polygon(50% 4%, 98% 92%, 2% 92%);
+    --gem-color: #cf2a40;
+    --gem-art: var(--art-sigil-r, none);
+  }
+
+  .gem-g {
+    --gem-cut: polygon(16% 0, 84% 0, 100% 12%, 100% 88%, 84% 100%, 16% 100%, 0 88%, 0 12%);
+    --gem-color: #1f9a58;
+    --gem-art: var(--art-sigil-g, none);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Portrait: an arched bust in a metal rim. Without the art it is the name's
+   * initial on the theme's light; the name is always printed beside it.
+   * ------------------------------------------------------------------------- */
+  .portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--portrait-size, 6rem);
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border: 2px solid var(--metal);
+    border-radius: 50% 50% var(--radius) var(--radius) / 34% 34% var(--radius) var(--radius);
+    background: radial-gradient(
+      circle at 50% 38%,
+      color-mix(in oklab, var(--primary), var(--card) 65%),
+      var(--card) 72%
+    );
+    box-shadow:
+      0 0 0 1px var(--metal-shadow),
+      0 4px 14px rgb(0 0 0 / 0.35);
+    font-family: var(--font-display);
+    font-size: calc(var(--portrait-size, 6rem) * 0.42);
+    color: var(--primary);
+  }
+
+  .portrait::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--portrait-art, none) center / cover no-repeat;
+  }
+
+  /* ---------------------------------------------------------------------------
+   * RankCrest and Seal: a shield per band, a wax seal for badges. Both fall
+   * back to a CSS shape; the band or the badge's name is always text beside.
+   * ------------------------------------------------------------------------- */
+  .crest {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--crest-size, 2.25rem);
+    aspect-ratio: 5 / 6;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+  }
+
+  .crest::before {
+    content: '';
+    position: absolute;
+    inset: 6%;
+    clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+    background: linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--crest-color), white 45%),
+      var(--crest-color) 50%,
+      color-mix(in oklab, var(--crest-color), black 40%)
+    );
+  }
+
+  .crest::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--crest-art, none) center / contain no-repeat;
+  }
+
+  .crest-bronze {
+    --crest-color: #a8693a;
+    --crest-art: var(--art-crest-bronze, none);
+  }
+
+  .crest-silver {
+    --crest-color: #b4bfca;
+    --crest-art: var(--art-crest-silver, none);
+  }
+
+  .crest-gold {
+    --crest-color: #d9ae4a;
+    --crest-art: var(--art-crest-gold, none);
+  }
+
+  .crest-mythic {
+    --crest-color: #e0603a;
+    --crest-art: var(--art-crest-mythic, none);
+  }
+
+  .seal {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--seal-size, 2.5rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      var(--art-seal, none) center / contain no-repeat,
+      radial-gradient(circle at 38% 34%, #c2414a 0 12%, #8e1f28 40%, #5a0f16 100%);
+    box-shadow:
+      inset 0 0 0 3px rgb(0 0 0 / 0.18),
+      0 1px 3px rgb(0 0 0 / 0.45);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * The top bar and the colophon: the bar the tab plaques hang from, and the
+   * strip the disclaimer sits on. Both opaque, both edged in the land's metal.
+   * ------------------------------------------------------------------------- */
+  .topbar {
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--bar), var(--metal-highlight) 6%),
+      var(--bar)
+    );
+    color: var(--bar-foreground);
+    border-bottom: 1px solid var(--metal);
+    box-shadow:
+      0 1px 0 var(--metal-shadow),
+      0 6px 20px rgb(0 0 0 / 0.35);
+  }
+
+  .colophon {
+    background: var(--bar);
+    color: var(--muted-foreground);
+    border-top: 1px solid var(--metal);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * The land picker: a fixed pill in the lower-right corner, built like the
+   * portfolio's accent picker — a small-caps label with the current land's
+   * name, then one pressed-or-not button per land showing its gem. The chosen
+   * gem is larger and ringed as well as glowing, so it reads without colour.
+   * ------------------------------------------------------------------------- */
+  .land-picker {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.25rem 0.375rem 0.25rem 0.875rem;
+    border-radius: 999px;
+    color: var(--bar-foreground);
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--bar), var(--metal-highlight) 8%),
+      var(--bar)
+    );
+    border: 1px solid var(--metal);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--metal-highlight) 40%, transparent),
+      0 0 0 1px var(--metal-shadow),
+      0 8px 24px rgb(0 0 0 / 0.45);
+  }
+
+  .land-picker-label {
+    margin-inline-end: 0.375rem;
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--muted-foreground);
+  }
+
+  .land-picker-label strong {
+    font-weight: 400;
+    color: var(--bar-foreground);
+  }
+
+  .land-picker button {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .land-picker button .gem {
+    --gem-size: 1.35rem;
+    transition:
+      width 160ms ease,
+      height 160ms ease;
+  }
+
+  .land-picker button:hover {
+    border-color: var(--metal);
+  }
+
+  .land-picker button[aria-pressed='true'] {
+    border-color: var(--metal-highlight);
+    background: radial-gradient(
+      circle,
+      color-mix(in oklab, var(--glow), transparent 55%),
+      transparent 70%
+    );
+    box-shadow: 0 0 12px var(--glow);
+  }
+
+  .land-picker button[aria-pressed='true'] .gem {
+    --gem-size: 1.75rem;
+  }
+}
