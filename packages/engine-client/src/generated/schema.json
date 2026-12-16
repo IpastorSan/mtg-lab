@@ -3256,6 +3256,56 @@
               "effects"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "\"If that creature would die this turn, exile it instead\": a\nreplacement effect a resolution leaves on some objects for a while\n(CR 614.1).",
+            "properties": {
+              "duration": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Duration"
+                  }
+                ],
+                "description": "How long it lasts."
+              },
+              "event": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ReplacementEvent"
+                  }
+                ],
+                "description": "What it watches them for."
+              },
+              "kind": {
+                "const": "createReplacement",
+                "type": "string"
+              },
+              "replaceWith": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ReplaceWith"
+                  }
+                ],
+                "description": "What happens instead."
+              },
+              "target": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "The objects it watches."
+              }
+            },
+            "required": [
+              "kind",
+              "target",
+              "event",
+              "replaceWith",
+              "duration"
+            ],
+            "type": "object"
           }
         ],
         "title": "Effect"

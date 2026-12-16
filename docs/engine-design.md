@@ -97,7 +97,12 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
 - Last known information (CR 608.2h): a permanent leaving the battlefield keeps its power and
   toughness as `last_known` until its next move, `powerOf`/`toughnessOf` of an object off the
   battlefield read it, and a frame whose source has gone keeps it as `Scope::gone`, so "sacrifice
-  this: it deals damage equal to its power" deals the power it was sacrificed with. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  this: it deals damage equal to its power" deals the power it was sacrificed with.
+- `createReplacement{target, event, replaceWith, duration}` leaves a floating `Replacement` on the
+  objects it names; the CR 616 pass considers floating replacements beside printed ones, in
+  timestamp order. "Exile it instead" of dying is done on the spot rather than queued, so a
+  creature with lethal damage is not destroyed again by the next state-based action pass.
+  `thisTurn` durations now wear off in the cleanup step with `endOfTurn` ones. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,

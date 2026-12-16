@@ -140,6 +140,10 @@ pub enum Effect {
     /// "When you do, …": a trigger that goes on the stack after this
     /// resolution, with targets of its own chosen then (CR 603.12).
     ReflexiveTrigger(ReflexiveTrigger),
+    /// "If that creature would die this turn, exile it instead": a
+    /// replacement effect a resolution leaves on some objects for a while
+    /// (CR 614.1).
+    CreateReplacement(CreateReplacement),
 }
 
 impl Effect {
@@ -196,6 +200,7 @@ impl Effect {
             Self::UnlessPays(_) => "unlessPays",
             Self::MayPay(_) => "mayPay",
             Self::ReflexiveTrigger(_) => "reflexiveTrigger",
+            Self::CreateReplacement(_) => "createReplacement",
         }
     }
 }
@@ -673,6 +678,24 @@ pub enum Delay {
     /// When the source leaves the battlefield — the "oblivion ring" wording,
     /// when it is what brings an exiled card back.
     SourceLeaves,
+}
+
+/// A replacement effect created by a resolution, on the objects it names.
+///
+/// The event is about those objects, so its selector is usually `{}`; inside
+/// `replaceWith`, `{"kind": "triggered", "var": "object"}` is the object
+/// the event was about, as in a printed replacement.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CreateReplacement {
+    /// The objects it watches.
+    pub target: Ref,
+    /// What it watches them for.
+    pub event: crate::trigger::ReplacementEvent,
+    /// What happens instead.
+    pub replace_with: crate::ability::ReplaceWith,
+    /// How long it lasts.
+    pub duration: Duration,
 }
 
 /// A trigger an effect sets off as it resolves (CR 603.12).

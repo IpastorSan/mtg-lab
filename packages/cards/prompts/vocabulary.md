@@ -414,6 +414,15 @@ A player may pay a cost; if they do, this happens ("you may pay {R}. If you do, 
 - `effects`: list of `Effect` — What happens when it resolves.
 - `targets?`: list of `TargetSpec` — What it targets.
 
+### `createReplacement`
+
+"If that creature would die this turn, exile it instead": a replacement effect a resolution leaves on some objects for a while (CR 614.1).
+
+- `duration`: `Duration` — How long it lasts.
+- `event`: `ReplacementEvent` — What it watches them for.
+- `replaceWith`: `ReplaceWith` — What happens instead.
+- `target`: `Ref` — The objects it watches.
+
 ## StaticEffect
 
 A rule a static ability imposes while it applies.

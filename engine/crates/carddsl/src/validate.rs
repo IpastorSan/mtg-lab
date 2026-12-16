@@ -607,6 +607,18 @@ impl Walk {
             Effect::ReflexiveTrigger(it) => {
                 self.nested.push((path.to_owned(), Nested::Reflexive(it.clone())));
             }
+            // Checked as the replacement ability it amounts to, so that its
+            // `triggered` values are its event's.
+            Effect::CreateReplacement(it) => {
+                self.reference(&format!("{path}.target"), &it.target);
+                let ability = Ability::Replacement(crate::ability::ReplacementAbility {
+                    text: String::new(),
+                    event: it.event.clone(),
+                    condition: None,
+                    replace_with: it.replace_with.clone(),
+                });
+                self.nested.push((path.to_owned(), Nested::Granted(Box::new(ability))));
+            }
         }
     }
 

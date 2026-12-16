@@ -56,10 +56,11 @@ use carddsl::selector::{ObjectSelector, Zone};
 use carddsl::trigger::{ReplacementEvent, TRIGGERED_OBJECT, TRIGGERED_PLAYER};
 
 use crate::error::EngineError;
+use crate::events::GameEvent;
 use crate::frames::{Env, EnvValue, Frame, Scope, triggered_key};
 use crate::interpreter::Hit;
 use crate::layers;
-use crate::state::{CardIndex, Continuous, GameState, ObjectId, PlayerId, Step};
+use crate::state::{CardIndex, Continuous, GameState, ObjectId, ObjectRef, PlayerId, Step};
 
 /// What a funnel proposes to do, before anything has been allowed to change it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,14 +79,29 @@ enum Proposed {
     ToGraveyard(ObjectId, Zone),
 }
 
-/// One replacement ability that could apply to a proposed event.
+/// Where a replacement comes from: one of a card's abilities, or a floating
+/// effect a resolution created, which has no index and is named by its
+/// timestamp instead.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    /// The nth ability of this permanent.
+    Printed(ObjectId, usize),
+    /// The floating effect with this timestamp.
+    Floating(u64),
+}
+
+/// One replacement that could apply to a proposed event.
 struct Candidate {
-    /// The permanent it is printed on.
-    source: ObjectId,
-    /// Which of that permanent's abilities.
-    ability: usize,
+    /// Where it comes from, which is how a pass remembers it was used.
+    origin: Origin,
     /// Its place in timestamp order, which is the order they are applied in.
     timestamp: u64,
+    /// What happens instead.
+    replace_with: ReplaceWith,
+    /// What its program runs as the source of.
+    source: Option<ObjectRef>,
+    /// Who it acts for.
+    controller: PlayerId,
 }
 
 /// How much damage is actually dealt, after shields and replacements.
@@ -112,8 +128,36 @@ pub(crate) fn would_be_dealt_damage(
 }
 
 /// Whether the permanent actually dies (CR 614: "instead" may say otherwise).
-pub(crate) fn would_die(cards: &CardIndex, state: &mut GameState, id: ObjectId) -> bool {
-    !applies(cards, state, Proposed::Die(id))
+///
+/// "Exile it instead" is done here and now rather than queued: a creature
+/// with lethal damage left on the battlefield until a frame ran would be
+/// destroyed again by every state-based action pass in between.
+pub(crate) fn would_die(
+    cards: &CardIndex,
+    state: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    id: ObjectId,
+) -> bool {
+    let queued = state.frames.len();
+    if !applies(cards, state, Proposed::Die(id)) {
+        return true;
+    }
+    if state.frames.len() == queued + 1
+        && state.frames.last().is_some_and(|it| exiles_it(&it.program))
+    {
+        state.frames.pop();
+        crate::events::move_zone(cards, state, events, id, Zone::Exile);
+    }
+    false
+}
+
+/// Whether a replacement's program is exactly "exile it", the object the event
+/// was about.
+fn exiles_it(program: &[carddsl::effect::Effect]) -> bool {
+    let it = carddsl::selector::Ref::Triggered(carddsl::selector::TriggeredRef {
+        var: TRIGGERED_OBJECT.to_owned(),
+    });
+    matches!(program, [carddsl::effect::Effect::Exile(exile)] if exile.target == it && exile.until.is_none())
 }
 
 /// Whether the card actually reaches the graveyard.
@@ -226,21 +270,16 @@ fn spend_shields(state: &mut GameState, hit: Hit, amount: u32) -> u32 {
 /// been queued as a frame by then, or applied directly for the one event that is
 /// modified rather than replaced.
 fn applies(cards: &CardIndex, state: &mut GameState, proposed: Proposed) -> bool {
-    let mut used: Vec<(ObjectId, usize)> = Vec::new();
+    let mut used: Vec<Origin> = Vec::new();
     let mut replaced = false;
     // CR 616.1: apply one, then look again — a replacement that was not
     // applicable before the last one ran may be applicable now.
     while let Some(candidate) = next_candidate(cards, state, proposed, &used) {
-        used.push((candidate.source, candidate.ability));
-        let Some(ability) = replacement_of(cards, state, candidate.source, candidate.ability)
-        else {
-            continue;
-        };
-        match ability {
+        used.push(candidate.origin);
+        match candidate.replace_with {
             ReplaceWith::Prevent => replaced = true,
             ReplaceWith::Effects(it) => {
-                let program = it.effects.clone();
-                queue(state, candidate.source, proposed, program);
+                queue(state, candidate.source, candidate.controller, proposed, it.effects);
                 // Entering the battlefield is modified, not replaced; every
                 // other event the instead-effects stand in for.
                 replaced |= !matches!(proposed, Proposed::Enter(_));
@@ -255,17 +294,24 @@ fn next_candidate(
     cards: &CardIndex,
     state: &GameState,
     proposed: Proposed,
-    used: &[(ObjectId, usize)],
+    used: &[Origin],
 ) -> Option<Candidate> {
     let mut found: Option<Candidate> = None;
+    let mut consider = |candidate: Candidate| {
+        if found.as_ref().is_none_or(|best| candidate.timestamp < best.timestamp) {
+            found = Some(candidate);
+        }
+    };
     for source in sources(state, proposed) {
         let Ok(card) = state.card_of(cards, source) else { continue };
         for (index, ability) in crate::keywords::abilities_of(card).iter().enumerate() {
             let Ability::Replacement(it) = ability else { continue };
-            if used.contains(&(source, index)) {
+            let origin = Origin::Printed(source, index);
+            if used.contains(&origin) {
                 continue;
             }
-            let scope = Scope::new(Some(source), layers::controller_of(state, source));
+            let controller = layers::controller_of(state, source);
+            let scope = Scope::new(Some(source), controller);
             if !watches(cards, state, scope, &it.event, proposed) {
                 continue;
             }
@@ -276,13 +322,49 @@ fn next_candidate(
                     continue;
                 }
             }
-            let timestamp = state.object(source).timestamp;
-            if found.as_ref().is_none_or(|best| timestamp < best.timestamp) {
-                found = Some(Candidate { source, ability: index, timestamp });
-            }
+            consider(Candidate {
+                origin,
+                timestamp: state.object(source).timestamp,
+                replace_with: it.replace_with.clone(),
+                source: Some(state.object(source).reference()),
+                controller,
+            });
         }
     }
+    // A replacement a resolution left behind watches the objects it was put
+    // on, by reference: the same card back from another zone is a new object.
+    let about = about(proposed).map(|id| state.object(id).reference());
+    for floating in &state.effects {
+        let Continuous::Replacement { event, replace_with } = &floating.effect else { continue };
+        let origin = Origin::Floating(floating.timestamp);
+        if used.contains(&origin) || about.is_none_or(|it| !floating.affected.contains(&it)) {
+            continue;
+        }
+        let source = floating.source.and_then(|it| state.resolve(it)).map(|it| it.id);
+        let scope = Scope::new(source, floating.controller);
+        if !watches(cards, state, scope, event, proposed) {
+            continue;
+        }
+        consider(Candidate {
+            origin,
+            timestamp: floating.timestamp,
+            replace_with: (**replace_with).clone(),
+            source: floating.source,
+            controller: floating.controller,
+        });
+    }
     found
+}
+
+/// The object a proposed event is about, if it is about one.
+const fn about(proposed: Proposed) -> Option<ObjectId> {
+    match proposed {
+        Proposed::Die(id)
+        | Proposed::Enter(id)
+        | Proposed::ToGraveyard(id, _)
+        | Proposed::Damage(Hit::Object(id)) => Some(id),
+        Proposed::Damage(Hit::Player(_)) | Proposed::Draw(_) | Proposed::GainLife(_) => None,
+    }
 }
 
 /// Where a replacement for this event could be printed.
@@ -291,33 +373,12 @@ fn next_candidate(
 /// own arrival, and a creature replaces its own death (CR 614.12).
 fn sources(state: &GameState, proposed: Proposed) -> Vec<ObjectId> {
     let mut found = state.zones.battlefield.clone();
-    let about = match proposed {
-        Proposed::Die(id)
-        | Proposed::Enter(id)
-        | Proposed::ToGraveyard(id, _)
-        | Proposed::Damage(Hit::Object(id)) => Some(id),
-        Proposed::Damage(Hit::Player(_)) | Proposed::Draw(_) | Proposed::GainLife(_) => None,
-    };
-    if let Some(id) = about {
+    if let Some(id) = about(proposed) {
         if !found.contains(&id) {
             found.push(id);
         }
     }
     found
-}
-
-/// The `replace_with` of one of a card's abilities, cloned out of the index.
-fn replacement_of(
-    cards: &CardIndex,
-    state: &GameState,
-    source: ObjectId,
-    index: usize,
-) -> Option<ReplaceWith> {
-    let card = state.card_of(cards, source).ok()?;
-    match crate::keywords::abilities_of(card).get(index) {
-        Some(Ability::Replacement(it)) => Some(it.replace_with.clone()),
-        _ => None,
-    }
 }
 
 /// Whether one replacement event is watching for this proposed event.
@@ -366,7 +427,8 @@ fn is_combat_damage(state: &GameState) -> bool {
 /// Park what happens instead, with the event's own values bound.
 fn queue(
     state: &mut GameState,
-    source: ObjectId,
+    source: Option<ObjectRef>,
+    controller: PlayerId,
     proposed: Proposed,
     program: Vec<carddsl::effect::Effect>,
 ) {
@@ -385,7 +447,5 @@ fn queue(
             env.insert(triggered_key(TRIGGERED_PLAYER), EnvValue::Player { player });
         }
     }
-    let reference = state.object(source).reference();
-    let controller = layers::controller_of(state, source);
-    state.frames.push(Frame::for_source(program, controller, Some(reference), env));
+    state.frames.push(Frame::for_source(program, controller, source, env));
 }

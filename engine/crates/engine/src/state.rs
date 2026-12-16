@@ -594,6 +594,14 @@ pub enum Continuous {
     },
     /// Layer 6: the affected objects have no abilities at all (CR 613.1f).
     LoseAllAbilities,
+    /// A replacement effect a resolution created (CR 614.1), watching the
+    /// affected objects.
+    Replacement {
+        /// What it watches them for.
+        event: Box<carddsl::trigger::ReplacementEvent>,
+        /// What happens instead.
+        replace_with: Box<carddsl::ability::ReplaceWith>,
+    },
     /// A shield against damage (CR 615), which is not a layer at all.
     ///
     /// It lives here because it is the other thing a resolution leaves behind
@@ -612,7 +620,10 @@ impl Continuous {
     pub const fn as_static(&self) -> Option<&StaticEffect> {
         match self {
             Self::Static { effect } => Some(effect),
-            Self::Control { .. } | Self::LoseAllAbilities | Self::PreventDamage { .. } => None,
+            Self::Control { .. }
+            | Self::LoseAllAbilities
+            | Self::PreventDamage { .. }
+            | Self::Replacement { .. } => None,
         }
     }
 }

@@ -1236,6 +1236,25 @@ export type Effect =
        * What it targets.
        */
       targets?: TargetSpec[];
+    }
+  | {
+      /**
+       * How long it lasts.
+       */
+      duration: Duration;
+      /**
+       * What it watches them for.
+       */
+      event: ReplacementEvent;
+      kind: "createReplacement";
+      /**
+       * What happens instead.
+       */
+      replaceWith: ReplaceWith;
+      /**
+       * The objects it watches.
+       */
+      target: Ref;
     };
 /**
  * How long a continuous effect created during resolution lasts.
@@ -1622,6 +1641,93 @@ export type TargetSpec =
       kind: "any";
     };
 /**
+ * What a replacement ability watches for (CR 614).
+ *
+ * A replacement is not a trigger: it does not use the stack and it does not
+ * wait for priority. It watches an event that is *about to* happen and swaps it
+ * for something else — which is why the list is short and every name starts
+ * with "would".
+ */
+export type ReplacementEvent =
+  | {
+      /**
+       * Whether only combat damage counts.
+       */
+      combatOnly?: boolean;
+      kind: "wouldBeDealtDamage";
+      /**
+       * Whether only damage that is not combat damage counts.
+       */
+      noncombat?: boolean;
+      /**
+       * What dealt or was dealt the damage, depending on the variant.
+       *
+       * For `dealsDamage` this is the source, wherever it is: a selector with no
+       * `zone` matches it in any zone, so "a source you control" counts the
+       * controller's burn spells on the stack too.
+       */
+      object?: ObjectSelector;
+      /**
+       * When set, only damage dealt to one of these players counts: "deals combat
+       * damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent"
+       * `{"kind": "opponent"}`.
+       */
+      toPlayer?: PlayerSelector | null;
+    }
+  | {
+      kind: "wouldDie";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "wouldEnterBattlefield";
+      /**
+       * What the event has to have happened to; `{}` watches everything.
+       */
+      object?: ObjectSelector;
+    }
+  | {
+      kind: "wouldDraw";
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      kind: "wouldGainLife";
+      /**
+       * Which players it has to have happened to.
+       */
+      player: PlayerSelector;
+    }
+  | {
+      /**
+       * Where from; anywhere when absent.
+       */
+      from?: Zone | null;
+      kind: "wouldBePutIntoGraveyard";
+      /**
+       * What is moving.
+       */
+      object?: ObjectSelector;
+    };
+/**
+ * What a replacement effect puts in the event's place.
+ */
+export type ReplaceWith =
+  | {
+      /**
+       * What happens instead, in order.
+       */
+      effects: Effect[];
+      kind: "effects";
+    }
+  | {
+      kind: "prevent";
+    };
+/**
  * The span an activation limit counts over.
  */
 export type LimitPeriod = "game" | "turn";
@@ -1862,93 +1968,6 @@ export type Affected =
        * What the affected objects have to be.
        */
       selector: ObjectSelector;
-    };
-/**
- * What a replacement ability watches for (CR 614).
- *
- * A replacement is not a trigger: it does not use the stack and it does not
- * wait for priority. It watches an event that is *about to* happen and swaps it
- * for something else — which is why the list is short and every name starts
- * with "would".
- */
-export type ReplacementEvent =
-  | {
-      /**
-       * Whether only combat damage counts.
-       */
-      combatOnly?: boolean;
-      kind: "wouldBeDealtDamage";
-      /**
-       * Whether only damage that is not combat damage counts.
-       */
-      noncombat?: boolean;
-      /**
-       * What dealt or was dealt the damage, depending on the variant.
-       *
-       * For `dealsDamage` this is the source, wherever it is: a selector with no
-       * `zone` matches it in any zone, so "a source you control" counts the
-       * controller's burn spells on the stack too.
-       */
-      object?: ObjectSelector;
-      /**
-       * When set, only damage dealt to one of these players counts: "deals combat
-       * damage to a player" is `{"kind": "eachPlayer"}`, "to an opponent"
-       * `{"kind": "opponent"}`.
-       */
-      toPlayer?: PlayerSelector | null;
-    }
-  | {
-      kind: "wouldDie";
-      /**
-       * What the event has to have happened to; `{}` watches everything.
-       */
-      object?: ObjectSelector;
-    }
-  | {
-      kind: "wouldEnterBattlefield";
-      /**
-       * What the event has to have happened to; `{}` watches everything.
-       */
-      object?: ObjectSelector;
-    }
-  | {
-      kind: "wouldDraw";
-      /**
-       * Which players it has to have happened to.
-       */
-      player: PlayerSelector;
-    }
-  | {
-      kind: "wouldGainLife";
-      /**
-       * Which players it has to have happened to.
-       */
-      player: PlayerSelector;
-    }
-  | {
-      /**
-       * Where from; anywhere when absent.
-       */
-      from?: Zone | null;
-      kind: "wouldBePutIntoGraveyard";
-      /**
-       * What is moving.
-       */
-      object?: ObjectSelector;
-    };
-/**
- * What a replacement effect puts in the event's place.
- */
-export type ReplaceWith =
-  | {
-      /**
-       * What happens instead, in order.
-       */
-      effects: Effect[];
-      kind: "effects";
-    }
-  | {
-      kind: "prevent";
     };
 /**
  * How well the engine can play a given card.

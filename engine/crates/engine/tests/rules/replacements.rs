@@ -183,3 +183,61 @@ fn a_player_who_cannot_gain_life_does_not() {
 
     assert_eq!(table.state.player(YOU).life, 20, "the gain was replaced by nothing at all");
 }
+
+/// "Deal 3 damage to target creature. If that creature would die this turn,
+/// exile it instead."
+fn dragonfire(table: &mut Table, key: &str) -> engine::state::ObjectId {
+    use carddsl::ability::{ReplaceWith, ReplacementEffects};
+    use carddsl::effect::{CreateReplacement, DealDamage, Effect, Exile};
+    use carddsl::selector::{ObjectSelector, Ref, TriggeredRef};
+    use carddsl::trigger::{ObjectEvent, ReplacementEvent};
+    let card = crate::support::test_instant(
+        key,
+        vec![crate::support::target_creature()],
+        vec![
+            Effect::DealDamage(DealDamage {
+                source: None,
+                target: crate::support::target(0),
+                amount: crate::support::amount(3),
+            }),
+            Effect::CreateReplacement(CreateReplacement {
+                target: crate::support::target(0),
+                event: ReplacementEvent::WouldDie(ObjectEvent {
+                    object: ObjectSelector::default(),
+                }),
+                replace_with: ReplaceWith::Effects(ReplacementEffects {
+                    effects: vec![Effect::Exile(Exile {
+                        target: Ref::Triggered(TriggeredRef { var: "object".to_owned() }),
+                        until: None,
+                    })],
+                }),
+                duration: carddsl::duration::Duration::ThisTurn,
+            }),
+        ],
+    );
+    let key = table.define(card);
+    table.hand(crate::support::YOU, &key)
+}
+
+#[test]
+fn a_replacement_a_spell_creates_exiles_what_would_die() {
+    // CR 614.1: the replacement is in place before state-based actions see
+    // the lethal damage.
+    let mut table = Table::new();
+    let spell = dragonfire(&mut table, "test:dragonfire");
+    let bears = table.board(crate::support::THEM, "fixture:grizzly-bears");
+    table.cast(spell).target(bears).resolve();
+    assert_eq!(table.zone(bears), Some(engine::state::Zone::Exile));
+    assert!(!table.saw(|it| matches!(it, engine::events::GameEvent::Died { .. })));
+}
+
+#[test]
+fn a_created_replacement_lasts_the_turn_and_no_longer() {
+    let mut table = Table::new();
+    let spell = dragonfire(&mut table, "test:dragonfire");
+    let wall = table.board(crate::support::THEM, "fixture:barricade-wall");
+    table.cast(spell).target(wall).resolve();
+    assert_eq!(table.state.effects.len(), 1, "it watches the wall for the rest of the turn");
+    table.next_turn();
+    assert!(table.state.effects.is_empty(), "CR 514.2: gone in the cleanup step");
+}

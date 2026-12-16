@@ -169,6 +169,17 @@ impl Run<'_> {
             Effect::UnlessPays(it) => self.unless_pays(it),
             Effect::MayPay(it) => self.may_pay(it),
             Effect::ReflexiveTrigger(it) => Ok(self.reflexive_trigger(it)),
+            Effect::CreateReplacement(it) => {
+                let objects = self.objects(&it.target)?;
+                let affected =
+                    objects.iter().map(|id| self.state.object(*id).reference()).collect();
+                let effect = Continuous::Replacement {
+                    event: Box::new(it.event.clone()),
+                    replace_with: Box::new(it.replace_with.clone()),
+                };
+                self.push_floating(affected, Vec::new(), effect, it.duration);
+                Ok(Flow::Next)
+            }
         }
     }
 

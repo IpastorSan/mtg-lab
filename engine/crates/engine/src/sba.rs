@@ -361,7 +361,7 @@ pub(crate) fn die(
     }
     // CR 614: "if it would die, exile it instead" gets its say before anything
     // dies, and before any look-back is taken.
-    if !crate::replacements::would_die(cards, state, id) {
+    if !crate::replacements::would_die(cards, state, events, id) {
         return;
     }
     // One snapshot, shared by the zone change and by the `Died` that follows it:

@@ -1037,7 +1037,13 @@ fn wear_off(state: &mut GameState) {
             object.damage = 0;
         }
     }
-    state.effects.retain(|effect| effect.duration != carddsl::duration::Duration::EndOfTurn);
+    // CR 514.2: "until end of turn" and "this turn" both end in the cleanup step.
+    state.effects.retain(|effect| {
+        !matches!(
+            effect.duration,
+            carddsl::duration::Duration::EndOfTurn | carddsl::duration::Duration::ThisTurn
+        )
+    });
 }
 
 /// Put the chosen cards into their owner's graveyard (CR 701.8).

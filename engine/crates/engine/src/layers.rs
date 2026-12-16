@@ -626,7 +626,9 @@ impl<'a> AppliedKind<'a> {
             Continuous::LoseAllAbilities => Some(Self::LoseAllAbilities),
             // Layer 2 is `controller_of`, and a damage shield is not a layer at
             // all — [`crate::replacements`] spends those.
-            Continuous::Control { .. } | Continuous::PreventDamage { .. } => None,
+            Continuous::Control { .. }
+            | Continuous::PreventDamage { .. }
+            | Continuous::Replacement { .. } => None,
         }
     }
 }

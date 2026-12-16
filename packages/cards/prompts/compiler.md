@@ -130,6 +130,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     `{"kind": "triggered", "var": "object"}`, exactly as if the creature printed the line. "Return
     it to the battlefield with a +1/+1 counter on it" is `putOntoBattlefield` with
     `"counters": {"counter": "+1/+1", "amount": {"kind": "const", "value": 1}}`.
+28. **"If that creature would die this turn, exile it instead" is `createReplacement`** with
+    `"target"` naming the creature, `"event": {"kind": "wouldDie", "object": {}}`,
+    `"replaceWith": {"kind": "effects", "effects": [{"kind": "exile", "target": {"kind": "triggered", "var": "object"}}]}`
+    and `"duration": "thisTurn"`.
 
 ## Worked examples
 
