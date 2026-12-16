@@ -16,7 +16,7 @@ function ZoneCount({ label, ids, names }: { label: string; ids: readonly number[
       <span className="font-data text-sm tabular-nums">{ids.length}</span>
     </span>
   );
-  if (ids.length === 0) return <span className="opacity-70">{count}</span>;
+  if (ids.length === 0) return count;
   return (
     <HoverCard openDelay={120} closeDelay={60}>
       <HoverCardTrigger asChild>
@@ -67,7 +67,7 @@ function Row({
   return (
     <div aria-label={label} role="group">
       {objects.length === 0 ? (
-        <p className="text-muted-foreground/70 flex h-9 items-center text-sm italic">{empty}</p>
+        <p className="text-muted-foreground flex h-9 items-center text-sm italic">{empty}</p>
       ) : (
         <div className="flex flex-wrap items-start gap-2">
           {objects.map((object) => (
