@@ -41,7 +41,10 @@ async function newDeck(page: Page, prefix: string): Promise<string> {
   await hydrated(page);
   await page.getByTestId('new-deck-name').fill(name);
   await page.getByTestId('new-deck').click();
-  await expect(page).toHaveURL(/\/catalogue$/);
+  // A server action writes the deck, then redirects to a route the dev server
+  // may be compiling for the first time: on a loaded machine that alone can
+  // outlast the five-second default.
+  await expect(page).toHaveURL(/\/catalogue$/, { timeout: 20_000 });
   await expect(page.getByTestId('deck-panel').getByTestId('deck-name')).toHaveValue(name);
   return name;
 }
@@ -113,7 +116,7 @@ test('a starter opens read-only, and a duplicate of it is editable', async ({ pa
   await hydrated(page);
   const starter = page.locator('[data-testid="deck-row"][data-deck-id="starter:cat-attack"]');
   await starter.getByRole('button', { name: 'Open' }).click();
-  await expect(page).toHaveURL(/\/catalogue$/);
+  await expect(page).toHaveURL(/\/catalogue$/, { timeout: 20_000 });
 
   const panel = page.getByTestId('deck-panel');
   await expect(panel.getByTestId('deck-name')).toHaveText('Cat Attack');
