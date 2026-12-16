@@ -46,3 +46,11 @@ data/benchmarks/**/game-*.json
 # run, and compile_missing_cards' agent bundles, which a Claude Code session fills in.
 data/decks/simulations/
 data/cards/review/bundles/
+
+# What `mtg-engine record` writes: hundreds of megabytes of training records,
+# rebuilt from a seed by the command in each weights file's `training` field.
+data/policies/datasets/
+
+# The training project's virtualenv and caches (uv recreates them).
+training/.venv/
+__pycache__/
