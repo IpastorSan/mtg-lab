@@ -20,33 +20,18 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "castingCost",
       "text": "As an additional cost to cast this spell, sacrifice a creature.",
-      "reason": "Additional casting costs exist only on `spell` abilities; a permanent spell has nowhere to carry one.",
-      "proposal": {
-        "name": "castingCost",
-        "description": "An ability kind carrying additional costs paid as a permanent spell is cast.",
-        "exampleParams": {
-          "kind": "castingCost",
-          "additionalCosts": [
-            {
-              "kind": "sacrifice",
-              "what": {
-                "kind": "var",
-                "name": "chosen"
-              },
-              "selector": {
-                "types": [
-                  "creature"
-                ],
-                "controller": {
-                  "kind": "you"
-                }
-              }
-            }
-          ]
+      "costs": [
+        {
+          "kind": "sacrifice",
+          "selector": {
+            "types": [
+              "creature"
+            ]
+          }
         }
-      }
+      ]
     },
     {
       "kind": "keyword",
@@ -109,13 +94,10 @@
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "As an additional cost to cast this spell, sacrifice a creature.: Additional casting costs exist only on `spell` abilities; a permanent spell has nowhere to carry one."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-80aa9b15",
     "schemaVersion": 2,
     "sourceHash": "bf9036c70c690654e51424571866a9fab382518369339e79fc12b2da7b9d6cc9"
   }

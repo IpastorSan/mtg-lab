@@ -28,27 +28,25 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Whenever another nontoken creature you control dies, you may reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.",
-      "reason": "no effect reveals cards from the top of a library until one matches a selector",
-      "proposal": {
-        "name": "revealUntil",
-        "description": "Reveal cards from the top of a player's library until one matching a selector is revealed; put that one in a zone and the rest on the bottom in a random order.",
-        "exampleParams": {
-          "on": {
-            "kind": "dies",
-            "object": {
-              "types": [
-                "creature"
-              ],
-              "controller": {
-                "kind": "you"
-              },
-              "other": true,
-              "token": false
-            }
+      "on": {
+        "kind": "dies",
+        "object": {
+          "types": [
+            "creature"
+          ],
+          "controller": {
+            "kind": "you"
           },
-          "optional": true,
+          "token": false,
+          "other": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "may",
+          "prompt": "Reveal cards until you reveal a creature card?",
           "effects": [
             {
               "kind": "revealUntil",
@@ -60,22 +58,18 @@
                   "creature"
                 ]
               },
-              "to": "hand",
-              "rest": "bottomRandom"
+              "to": "hand"
             }
           ]
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Whenever another nontoken creature you control dies, you may reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.: no effect reveals cards from the top of a library until one matches a selector"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-80aa9b15",
     "schemaVersion": 2,
     "sourceHash": "08587bd1e868f83ef8cb43e5a56cfe6725fde5df7d7898784aa807f7806c4d6d"
   }

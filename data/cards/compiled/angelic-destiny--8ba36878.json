@@ -88,42 +88,31 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "When enchanted creature dies, return this card to its owner's hand.",
-      "reason": "the trigger is expressible ({\"kind\": \"dies\", \"object\": {\"is\": {\"kind\": \"enchanted\"}}}), but the Aura is in the graveyard by the time it resolves and `self` names nothing once its source has changed zones (CR 400.7); returning 'this card' from there needs a way to follow the source to its new zone",
-      "proposal": {
-        "name": "followSource",
-        "description": "A Ref to the source's card in the zone it just moved to, for a leaves-the-battlefield trigger that brings the card itself back ('return this card to its owner's hand').",
-        "exampleParams": {
-          "kind": "triggered",
-          "on": {
-            "kind": "dies",
-            "object": {
-              "is": {
-                "kind": "enchanted"
-              }
-            }
-          },
-          "effects": [
-            {
-              "kind": "returnToHand",
-              "target": {
-                "kind": "followSource"
-              }
-            }
-          ]
+      "on": {
+        "kind": "dies",
+        "object": {
+          "is": {
+            "kind": "enchanted"
+          }
         }
-      }
+      },
+      "effects": [
+        {
+          "kind": "returnToHand",
+          "target": {
+            "kind": "followSource"
+          }
+        }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "When enchanted creature dies, return this card to its owner's hand.: the trigger is expressible ({\"kind\": \"dies\", \"object\": {\"is\": {\"kind\": \"enchanted\"}}}), but the Aura is in the graveyard by the time it resolves and `self` names nothing once its source has changed zones (CR 400.7); returning 'this card' from there needs a way to follow the source to its new zone"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p3-e16ea798",
+    "compilerVersion": "agent-p4-80aa9b15",
     "schemaVersion": 2,
     "sourceHash": "e287184f66c15a6e773c94d7f6e45d4bf0e38880f3fa92f3535f242d1ed51d22"
   }

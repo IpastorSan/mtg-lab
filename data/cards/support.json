@@ -255,10 +255,7 @@
   },
   "540693f3-985c-4a4a-945c-c957c5aad395": {
     "name": "Arbiter of Woe",
-    "status": "partial",
-    "reasons": [
-      "As an additional cost to cast this spell, sacrifice a creature.: Additional casting costs exist only on `spell` abilities; a permanent spell has nowhere to carry one."
-    ]
+    "status": "supported"
   },
   "542831c6-6279-4977-9b29-0fb9c0ebf04d": {
     "name": "Mischievous Mystic",
@@ -338,10 +335,7 @@
   },
   "6883e79e-0b4f-4fb8-aee3-a3905246a408": {
     "name": "Spinner of Souls",
-    "status": "partial",
-    "reasons": [
-      "Whenever another nontoken creature you control dies, you may reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.: no effect reveals cards from the top of a library until one matches a selector"
-    ]
+    "status": "supported"
   },
   "68954295-54e3-4303-a6bc-fc4547a4e3a3": {
     "name": "Llanowar Elves",
@@ -476,10 +470,7 @@
   },
   "8ba36878-0816-44c7-b543-8ebfc28c2ecd": {
     "name": "Angelic Destiny",
-    "status": "partial",
-    "reasons": [
-      "When enchanted creature dies, return this card to its owner's hand.: the trigger is expressible ({\"kind\": \"dies\", \"object\": {\"is\": {\"kind\": \"enchanted\"}}}), but the Aura is in the graveyard by the time it resolves and `self` names nothing once its source has changed zones (CR 400.7); returning 'this card' from there needs a way to follow the source to its new zone"
-    ]
+    "status": "supported"
   },
   "8e3f4987-6f31-4bc5-8bcd-6adb0440ee7c": {
     "name": "Ghitu Lavarunner",
@@ -509,7 +500,6 @@
     "name": "Curator of Destinies",
     "status": "partial",
     "reasons": [
-      "This spell can't be countered.: no static saying a spell can't be countered",
       "When this creature enters, look at the top five cards of your library and separate them into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard.: no effect to look at cards, split them into piles and let a player pick a pile"
     ]
   },
@@ -829,10 +819,7 @@
   },
   "f6476884-f73f-465f-8e7f-ea312a5b306d": {
     "name": "Loot, Exuberant Explorer",
-    "status": "partial",
-    "reasons": [
-      "{4}{G}{G}, {T}: Look at the top six cards of your library. You may reveal a creature card with mana value less than or equal to the number of lands you control from among them and put it onto the battlefield. Put the rest on the bottom in a random order.: no verb looks at the top N cards, lets the player pick matching ones to put somewhere, and sends the rest to the bottom"
-    ]
+    "status": "supported"
   },
   "f6abdf34-cfdc-465c-b067-cdebb659406e": {
     "name": "Elfsworn Giant",

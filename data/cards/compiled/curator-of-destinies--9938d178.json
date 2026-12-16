@@ -20,19 +20,14 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "static",
       "text": "This spell can't be countered.",
-      "reason": "no static saying a spell can't be countered",
-      "proposal": {
-        "name": "cantBeCountered",
-        "description": "Static that works on the stack: this spell can't be countered by spells or abilities.",
-        "exampleParams": {
-          "kind": "cantBeCountered",
-          "affects": {
-            "kind": "object",
-            "object": {
-              "kind": "self"
-            }
+      "effect": {
+        "kind": "cantBeCountered",
+        "affects": {
+          "kind": "object",
+          "object": {
+            "kind": "self"
           }
         }
       }
@@ -69,12 +64,11 @@
   "support": {
     "status": "partial",
     "reasons": [
-      "This spell can't be countered.: no static saying a spell can't be countered",
       "When this creature enters, look at the top five cards of your library and separate them into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard.: no effect to look at cards, split them into piles and let a player pick a pile"
     ]
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-80aa9b15",
     "schemaVersion": 2,
     "sourceHash": "1f4b993c842889f4a320d10c5a2ef7ca3c172893bebf731f6798e3cb5a79b188"
   }
