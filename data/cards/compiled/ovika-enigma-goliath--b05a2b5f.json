@@ -52,13 +52,24 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "Whenever you cast a noncreature spell, create X 1/1 red Phyrexian Goblin creature tokens, where X is the mana value of that spell. They gain haste until end of turn.",
-      "reason": "no Amount reads an object's mana value, and no Ref names the tokens just created",
-      "proposal": {
-        "name": "manaValueOf+createdTokens",
-        "description": "An Amount for the mana value of an object (here the triggering spell), and a binding for the tokens a createToken made so later effects can affect them.",
-        "exampleParams": {
+      "on": {
+        "kind": "spellCast",
+        "caster": {
+          "kind": "you"
+        },
+        "excludingTypes": [
+          "creature"
+        ]
+      },
+      "effects": [
+        {
+          "kind": "createToken",
+          "controller": {
+            "kind": "controller"
+          },
+          "token": "token:phyrexian-goblin",
           "count": {
             "kind": "manaValueOf",
             "object": {
@@ -66,28 +77,31 @@
               "var": "object"
             }
           },
-          "createToken": {
-            "bind": "made"
-          },
-          "then": {
-            "kind": "gainKeyword",
-            "target": {
-              "kind": "var",
-              "name": "made"
+          "bind": "made",
+          "effects": [
+            {
+              "kind": "gainKeyword",
+              "target": {
+                "kind": "var",
+                "name": "made"
+              },
+              "keywords": [
+                {
+                  "kind": "haste"
+                }
+              ],
+              "duration": "endOfTurn"
             }
-          }
+          ]
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "Whenever you cast a noncreature spell, create X 1/1 red Phyrexian Goblin creature tokens, where X is the mana value of that spell. They gain haste until end of turn.: no Amount reads an object's mana value, and no Ref names the tokens just created"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-c69bb18e",
     "schemaVersion": 2,
     "sourceHash": "d51c4d3d9d9942cb32c2835946e26db119be9cfe0a38198037308d03894458e7"
   }
