@@ -382,14 +382,14 @@ fn pay_additional() -> Decision {
     Decision::PayAdditional(IdsDecision { ids: Vec::new() })
 }
 
-/// Pay a cost with the abilities the request says pay it.
+/// Pay a cost with the request's first plan.
 ///
-/// The same answer the random pilot gives: since MTG-42 a `payMana` request
-/// carries `payable`, the solver's own plan, so which subset of a board's mana
-/// abilities pays `{1}{G}` is arithmetic the engine has already done. Reading it
-/// back is the only answer that cannot be refused.
+/// A `payMana` request carries whole payments (MTG-44), and the first is the
+/// solver's own, so which subset of a board's mana abilities pays `{1}{G}` is
+/// arithmetic the engine has already done. Reading it back is an answer that
+/// cannot be refused, and it taps what the auto-tapper would have tapped.
 fn pay_mana(request: &PayManaRequest) -> Decision {
-    Decision::pay_mana(&request.payable)
+    Decision::pay_mana(request.plans.first().map_or(&[][..], Vec::as_slice))
 }
 
 /// Choose as few cards as the request allows, from the front of the list.
@@ -686,12 +686,11 @@ mod tests {
                     player: PlayerId(0),
                     source: source(),
                     remaining: "{1}{G}".to_owned(),
-                    pool: String::new(),
                     options: vec![
                         Choice { id: "activate:10:0:G".to_owned(), text: "{G}".to_owned() },
                         Choice { id: "activate:11:0:G".to_owned(), text: "{G}".to_owned() },
                     ],
-                    payable: vec!["activate:10:0:G".to_owned(), "activate:11:0:G".to_owned()],
+                    plans: vec![vec!["activate:10:0:G".to_owned(), "activate:11:0:G".to_owned()]],
                 }),
                 vec!["activate:10:0:G".to_owned(), "activate:11:0:G".to_owned()],
             ),

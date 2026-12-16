@@ -270,7 +270,7 @@ export class LlmAgent implements PlayerAgent {
     // A question with nothing to choose from has one answer, and paying a
     // network round trip to be told so is the cost this whole package exists to
     // avoid. `autoAnswer` covers most of these when an autopilot is in front —
-    // `payMana` and `orderTriggers` with an empty list are the two it does not —
+    // a `payMana` with no plan and `orderTriggers` with an empty list are two it does not —
     // and a bare pilot has no autopilot in front of it at all, so this is the
     // floor rather than a patch over that gap.
     const schema = choiceSchema(request);

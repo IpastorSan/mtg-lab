@@ -125,6 +125,13 @@ pub struct PlayerSummary {
     pub hand: HandView,
     /// Their graveyard, oldest first; public information.
     pub graveyard: Vec<CardView>,
+    /// The mana floating in their pool, in Scryfall symbol notation
+    /// (`"{G}{G}{C}"`); left out while the pool is empty, which is almost
+    /// always. Shown for every player, and on the view rather than
+    /// on one request so that any prompt — a priority as much as a `payMana` —
+    /// can say what is floating.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pool: String,
     /// How many mulligans they took.
     pub mulligans: u32,
     /// Whether they have lost.
@@ -199,6 +206,7 @@ pub fn view_for(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> Playe
                 HandView::Hidden { count: player.hand.len() }
             },
             graveyard: views(cards, state, &player.graveyard),
+            pool: player.mana_pool.to_symbols(),
             mulligans: player.mulligans,
             has_lost: player.has_lost,
         })

@@ -102,13 +102,15 @@ impl Pilot for RandomPilot {
     }
 }
 
-/// Pay a cost with the set of abilities the request says pays it.
+/// Pay a cost with the request's first plan, the one the auto-tapper would
+/// have made.
 ///
-/// A list to read like any other here; [`engine::decision::PayManaRequest`] has
-/// the whole story, including why an empty `payable` is answered with rather
-/// than worked around.
+/// The first rather than a random one so that the generator is not drawn from
+/// here: a seed then plays the game it played before `payMana` carried plans,
+/// and the golden replay still holds. The *other* plans are exercised anyway —
+/// the fuzzer pays each one on every `payMana` request it meets.
 fn pay_mana(request: &PayManaRequest) -> Decision {
-    Decision::pay_mana(&request.payable)
+    Decision::pay_mana(request.plans.first().map_or(&[][..], Vec::as_slice))
 }
 
 /// Take one of the actions on offer, `pass` among them.
@@ -365,26 +367,29 @@ mod tests {
     }
 
     #[test]
-    fn a_cost_is_paid_with_what_the_request_says_pays_it() {
+    fn a_cost_is_paid_with_the_first_plan_the_request_offers() {
+        let ids = |ids: &[&str]| ids.iter().map(|it| (*it).to_owned()).collect::<Vec<_>>();
+        let plans = vec![
+            ids(&["activate:10:0:G", "activate:11:0:G"]),
+            ids(&["activate:11:0:G", "activate:12:0:W"]),
+        ];
         let request = DecisionRequest::PayMana(engine::decision::PayManaRequest {
             player: PlayerId(0),
             source: engine::state::ObjectRef { id: engine::state::ObjectId(1), zcc: 0 },
             remaining: "{1}{G}".to_owned(),
-            pool: String::new(),
             options: vec![
                 Choice { id: "activate:10:0:G".to_owned(), text: "{G}".to_owned() },
-                Choice { id: "activate:10:1:W".to_owned(), text: "{W}".to_owned() },
                 Choice { id: "activate:11:0:G".to_owned(), text: "{G}".to_owned() },
+                Choice { id: "activate:12:0:W".to_owned(), text: "{W}".to_owned() },
             ],
-            payable: vec!["activate:10:0:G".to_owned(), "activate:11:0:G".to_owned()],
+            plans: plans.clone(),
         });
         let mut rng = RngState::from_seed("mana");
         let Decision::PayMana(answer) = RandomPilot.decide(&request, &view(), &mut rng) else {
             panic!("a mana request gets a mana answer");
         };
-        // The third ability was offered and is not in the answer: nothing is
-        // tapped that the payment does not need.
-        assert_eq!(answer.ids, ["activate:10:0:G", "activate:11:0:G"]);
+        // A whole plan, never an assembled set, so never refused.
+        assert_eq!(answer.ids, plans[0]);
     }
 
     #[test]

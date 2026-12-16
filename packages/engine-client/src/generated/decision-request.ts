@@ -373,19 +373,19 @@ export interface PayAdditionalRequest {
 /**
  * Pay a mana cost by hand (MTG-16).
  *
- * The request carries the answer, like every other one: `payable` is a subset
- * of `options` that does pay `remaining`, worked out by the same solver the
- * auto-tapper uses ([`crate::mana::plan_for`]). Which mana abilities cover a
- * cost is arithmetic, and it used to be the one thing the protocol left to the
- * pilot — so a pilot with nothing to say tapped *everything* it was offered and
- * let the overpay float away. Now it answers `payable`, and a pilot that wants
- * different lands still has the whole `options` list to choose from, which is
- * the only reason this question is ever asked by hand.
+ * The request carries its answers, like every other one: `plans` are complete
+ * payments, each a set of `options` that pays `remaining`, found by the same
+ * solver the auto-tapper uses and checked by the same function payment uses
+ * ([`crate::mana::plans_for`]). Which mana abilities cover a cost is
+ * arithmetic, so a pilot picks a whole plan rather than assembling one, and an
+ * answer copied out of `plans` is one the engine cannot refuse.
  *
- * `payable` is empty exactly when the solver could find no payment at all. The
- * engine asks anyway then, because its solver is a greedy that is allowed to
- * refuse a cost it could in principle pay, and a pilot that can see further is
- * the escape hatch — but it is no longer promising an answer it does not have.
+ * The answer is still a list of ids, so the engine also takes any other set of
+ * `options` that pays — a scenario's `decide` step names lands that way — and
+ * refuses a set that does not, or that names one permanent twice.
+ *
+ * `plans` is never empty: when no set of the abilities on offer pays the cost,
+ * the engine does not ask.
  */
 export interface PayManaRequest {
   /**
@@ -393,26 +393,23 @@ export interface PayManaRequest {
    */
   options: Choice[];
   /**
-   * The ids, out of `options`, of one set of abilities that pays the cost.
+   * Complete payments to choose from, each the ids out of `options` to
+   * activate; at most [`crate::mana::MAX_PLANS`] of them.
    *
-   * Empty only when the solver found no payment; see the type's own docs.
+   * The first is the payment the auto-tapper would have made, when it found
+   * one; the rest tap no permanent the payment does not need, one plan per
+   * set of permanents, fewest sacrifices and fewest taps first.
    */
-  payable: string[];
+  plans: string[][];
   /**
    * Who is being asked.
    */
   player: PlayerId;
   /**
-   * The mana already floating in this player's pool, in the same notation.
-   *
-   * It pays first and needs no answer, so the abilities named below only have
-   * to cover what `remaining` asks for beyond it. Nothing else shows a pilot
-   * its own pool — a [`crate::view::PlayerView`] does not carry one — so an
-   * answer worked out without this would be guessing at the arithmetic.
-   */
-  pool: string;
-  /**
-   * What is left to pay, in Scryfall symbol notation.
+   * What the mana abilities still have to pay, in Scryfall symbol notation:
+   * the cost less what the mana floating in this player's pool covers, since
+   * floating mana pays first and needs no answer. The pool itself is on the
+   * view, as [`crate::view::PlayerSummary::pool`].
    */
   remaining: string;
   /**

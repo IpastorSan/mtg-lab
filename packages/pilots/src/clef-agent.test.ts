@@ -199,10 +199,10 @@ const EDGE_REQUESTS: readonly DecisionRequest[] = [
     kind: 'payMana',
     player: 0,
     source: { id: 1, zcc: 1 },
-    remaining: '{2}',
-    pool: '',
-    options: [choice('activate:1:0'), choice('activate:2:0')],
-    payable: [],
+    // The pool pays it all: one plan, and it taps nothing.
+    remaining: '',
+    options: [choice('activate:1:0:G'), choice('activate:2:0:G')],
+    plans: [[]],
   },
 ];
 
@@ -258,10 +258,9 @@ function legalityProblem(request: DecisionRequest, decision: Decision): string |
         : 'kind';
     case 'payMana':
       if (decision.kind !== 'payMana') return 'kind';
-      if (request.payable.length > 0 && decision.ids.join() !== request.payable.join()) {
-        return 'not the payable plan';
-      }
-      return within(decision.ids, request.options, 0, request.options.length);
+      return request.plans.some((plan) => plan.join() === decision.ids.join())
+        ? undefined
+        : 'not one of the plans';
     case 'orderTriggers':
       return decision.kind === 'orderTriggers'
         ? within(decision.ids, request.triggers, request.triggers.length, request.triggers.length)
@@ -486,12 +485,12 @@ describe('what it asks', () => {
     });
   });
 
-  it('answers payMana from payable without a call, and whatever needs no choice too', async () => {
+  it('answers payMana with its first plan without a call, and whatever needs no choice too', async () => {
     const classifier = stubClassifier(randomScript(Math.random));
     const agent = new ClefAgent({ classifier });
     expect(await decide(agent, sampleRequest('payMana'))).toEqual({
       kind: 'payMana',
-      ids: ['activate:11:0', 'activate:22:0'],
+      ids: ['activate:11:0:G'],
     });
     expect(planFor(sampleRequest('assignCombatDamage'))).toEqual({
       decision: autoPass(sampleRequest('assignCombatDamage')),

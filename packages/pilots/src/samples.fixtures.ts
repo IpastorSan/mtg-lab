@@ -340,13 +340,12 @@ export const SAMPLE_REQUESTS: readonly DecisionRequest[] = [
     kind: 'payMana',
     player: NORTH,
     source: BOLT_ON_STACK.object,
-    remaining: '{1}{G}',
-    pool: '',
+    remaining: '{G}',
     options: [
-      { id: 'activate:11:0', text: 'Forest: {T}: Add {G}.' },
-      { id: 'activate:22:0', text: 'Llanowar Elves: {T}: Add {G}.' },
+      { id: 'activate:11:0:G', text: '{G}' },
+      { id: 'activate:22:0:G', text: '{G}' },
     ],
-    payable: ['activate:11:0', 'activate:22:0'],
+    plans: [['activate:11:0:G'], ['activate:22:0:G']],
   },
   {
     kind: 'chooseCards',

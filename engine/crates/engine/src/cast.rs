@@ -76,7 +76,8 @@ use crate::interpreter::{eval_condition, is_permanent};
 use crate::keywords::abilities_of;
 use crate::mana::{
     ManaCost, ManaPlan, ManaSource, ManaSymbol, ManaTap, admitted, every_mana_source, letters,
-    mana_abilities, mana_sources, mana_sources_for, pay_with, plan_for, spend, symbols,
+    mana_abilities, mana_sources, mana_sources_for, pay_with, plan_for, plan_ids, plans_for, spend,
+    symbols,
 };
 use crate::state::{
     CardIndex, GameState, ManaPool, ObjectId, ObjectRef, Pending, PlayerId, QueuedTrigger, Zone,
@@ -1168,13 +1169,23 @@ pub fn advance_casting(
                 let cost = costs::with_mana(&cost, &leaves);
                 // One walk of the battlefield and one solve, whichever way this
                 // goes: the plan is what an automatic payment spends, and what a
-                // manual request hands over as its `payable` answer.
+                // manual request puts first among its `plans`.
                 let sources = casting_sources(cards, state, &casting)?;
                 let pool = state.player(casting.player).mana_pool;
                 let found = plan_for(pool, &sources, &cost, casting.x);
                 let automatic = if casting.manual { None } else { found.as_ref() };
                 let Some(plan) = automatic else {
-                    ask_for_mana(state, &casting, &cost, sources, pool, found.as_ref());
+                    // Asked by hand, or because the greedy missed a payment the
+                    // exhaustive search may still find. When that finds none
+                    // either, there is no answer to ask for.
+                    let plans = plans_for(pool, &sources, &cost, casting.x, found.as_ref());
+                    if plans.is_empty() {
+                        return Err(EngineError::IllegalDecision {
+                            id: cast_id(casting.object),
+                            reason: "that cost can no longer be paid".to_owned(),
+                        });
+                    }
+                    ask_for_mana(state, &casting, &cost, sources, pool, &plans);
                     return Ok(());
                 };
                 pay(cards, state, events, &casting, &cost, plan, &leaves)?;
@@ -1449,25 +1460,17 @@ fn remove_untargeted_trigger(
 
 /// Ask the player to tap for mana themselves.
 ///
-/// Takes the sources and the plan the [`CastStage::Pay`] arm already worked out
-/// rather than asking for them again: the same battlefield answered both
-/// questions a moment ago. `found` is what [`PayManaRequest::payable`] becomes —
-/// `None` there means the solver could not pay the cost, and the request says so
-/// by carrying no answer rather than by pretending to.
+/// Takes the sources and the plans the [`CastStage::Pay`] arm already worked
+/// out rather than asking for them again: the same battlefield answered both
+/// questions a moment ago.
 fn ask_for_mana(
     state: &mut GameState,
     casting: &Casting,
     cost: &ManaCost,
     sources: Vec<ManaSource>,
     pool: ManaPool,
-    found: Option<&ManaPlan>,
+    plans: &[ManaPlan],
 ) {
-    let payable = found.map_or_else(Vec::new, |plan| {
-        plan.taps
-            .iter()
-            .map(|tap| mana_ability_id(tap.source, tap.ability, &letters(&tap.produces)))
-            .collect()
-    });
     let options = sources
         .into_iter()
         .flat_map(|source| {
@@ -1481,10 +1484,9 @@ fn ask_for_mana(
     state.ask(DecisionRequest::PayMana(PayManaRequest {
         player: casting.player,
         source,
-        remaining: cost.to_symbols(),
-        pool: pool.to_symbols(),
+        remaining: cost.unpaid(pool, casting.x).to_symbols(),
         options,
-        payable,
+        plans: plans.iter().map(plan_ids).collect(),
     }));
 }
 

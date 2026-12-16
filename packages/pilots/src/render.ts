@@ -200,6 +200,11 @@ class Board {
     return this.resolve(ref)?.name ?? `#${String(ref.id)}`;
   }
 
+  /** The name of the object an option id names, e.g. `Forest` for `activate:11:0:G`. */
+  nameIn(id: string): string | undefined {
+    return this.#byId.get(objectIn(id) ?? -1)?.name;
+  }
+
   /** `Savannah Lions 2/1 [id=42]`. */
   choice(ref: ObjectRef): string {
     return `${this.label(ref)} [id=${String(ref.id)}]`;
@@ -333,19 +338,14 @@ function requestSections(request: DecisionRequest, board: Board): RequestSection
 
     case 'payMana':
       return {
-        message: `Pay ${request.remaining} for ${board.name(request.source)}`,
-        // Two facts a pilot cannot get anywhere else: a view carries no mana
-        // pool, and which abilities cover the cost is the engine's arithmetic.
-        // Both are printed rather than derived, which is the whole point of the
-        // request carrying them.
-        extra: [
-          ...(request.pool === '' ? [] : [`  Floating: ${request.pool}`]),
-          ...(request.payable.length === 0
-            ? []
-            : [`  The engine would tap: ${request.payable.join(', ')}`]),
-        ],
-        choices: request.options.map(choice),
-        respond: `ids=<id>,... — mana abilities to activate, together paying ${request.remaining}`,
+        // `remaining` is already the cost less what is floating, and every plan
+        // is a whole payment the engine checked: the arithmetic is done, and
+        // the choice left is which permanents to tap.
+        message: `Pay ${request.remaining === '' ? 'nothing more' : request.remaining} for ${board.name(request.source)}`,
+        choices: request.plans.map(
+          (plan, index) => `${payment(board, request.options, plan)} [plan=${String(index)}]`,
+        ),
+        respond: `plan=<n> — the number of the plan to pay with`,
       };
 
     case 'chooseCards':
@@ -448,6 +448,24 @@ function permanent(card: CardView): string {
   // Counters and the power/toughness a card *currently* has are the layer
   // system's answer; `CardView` grows them in M2 and they belong in `extras`.
   return extras.length === 0 ? name : `${name} (${extras.join(', ')})`;
+}
+
+/**
+ * One plan, as the permanents it taps: `Forest {G} + Llanowar Elves {G}`, or
+ * `nothing` when the pool pays it all.
+ *
+ * The mana each makes is the text the request gave its option; the name is the
+ * board's, found by the object the option id names.
+ */
+function payment(board: Board, options: readonly Choice[], plan: readonly string[]): string {
+  if (plan.length === 0) return 'nothing';
+  return plan
+    .map((id) => {
+      const text = options.find((it) => it.id === id)?.text ?? id;
+      const name = board.nameIn(id);
+      return name === undefined ? text : `${name} ${text}`;
+    })
+    .join(' + ');
 }
 
 /**

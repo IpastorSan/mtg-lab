@@ -334,6 +334,77 @@ describe('damage assignment is arithmetic the pilot can get wrong', () => {
   });
 });
 
+describe('a payment is one of the plans the engine checked', () => {
+  /** Three plans, the last one cracking a Treasure, as `plans_for` orders them. */
+  const request: Extract<DecisionRequest, { kind: 'payMana' }> = {
+    kind: 'payMana',
+    player: NORTH,
+    source: { id: 30, zcc: 1 },
+    remaining: '{1}{G}',
+    options: [
+      { id: 'activate:10:0:G', text: '{G}' },
+      { id: 'activate:11:0:G', text: '{G}' },
+      { id: 'activate:12:0:W', text: '{W}' },
+      ...['W', 'U', 'B', 'R', 'G'].map((mana) => ({
+        id: `activate:13:0:${mana}`,
+        text: `{${mana}}`,
+      })),
+    ],
+    plans: [
+      ['activate:10:0:G', 'activate:11:0:G'],
+      ['activate:10:0:G', 'activate:12:0:W'],
+      ['activate:10:0:G', 'activate:13:0:G'],
+    ],
+  };
+
+  /**
+   * Every answer the grammar can produce. The field is an integer with both
+   * bounds in the schema, so the answers are exactly the integers between
+   * them — read off the JSON Schema the API is given, not off the request.
+   */
+  function everyAnswer(schema: ReturnType<typeof schemaFor>): number[] {
+    const json = z.toJSONSchema(schema.schema) as {
+      properties?: Record<string, { type?: string; minimum?: number; maximum?: number }>;
+    };
+    const field = json.properties?.plan;
+    expect(field?.type).toBe('integer');
+    const { minimum = Number.NaN, maximum = Number.NaN } = field ?? {};
+    return Array.from({ length: maximum - minimum + 1 }, (_, index) => minimum + index);
+  }
+
+  it('can generate no answer that is not a whole plan', () => {
+    for (const asked of [request, sampleRequest('payMana')]) {
+      const schema = schemaFor(asked);
+      const answers = everyAnswer(schema);
+      expect(answers).toHaveLength(asked.plans.length);
+      for (const plan of answers) {
+        const decision = schema.read({ plan, reasoning: '' });
+        expect(decision.kind).toBe('payMana');
+        // Legal is what the engine was shown to take: one of its own plans,
+        // id for id, and nothing assembled out of `options`.
+        if (decision.kind === 'payMana') expect(asked.plans).toContainEqual(decision.ids);
+      }
+    }
+  });
+
+  it('refuses a plan number that was not offered, and a list of ids', () => {
+    const schema = schemaFor(request);
+    for (const plan of [-1, 3, 1.5]) {
+      expect(schema.schema.safeParse({ plan, reasoning: '' }).success, String(plan)).toBe(false);
+    }
+    expect(
+      schema.schema.safeParse({ ids: ['activate:10:0:G', 'activate:11:0:G'], reasoning: '' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('answers a payment the pool covers with the one plan that taps nothing', () => {
+    const schema = schemaFor({ ...request, remaining: '', plans: [[]] });
+    expect(everyAnswer(schema)).toEqual([0]);
+    expect(schema.read({ plan: 0, reasoning: '' })).toEqual({ kind: 'payMana', ids: [] });
+  });
+});
+
 describe('a bounded list is bounded', () => {
   it('will not generate too few or too many, because the length is in the grammar', () => {
     const schema = schemaFor(sampleRequest('bottomCards'));

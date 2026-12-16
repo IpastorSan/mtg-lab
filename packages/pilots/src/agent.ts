@@ -164,10 +164,10 @@ export class RandomAgent implements PlayerAgent {
         return { kind: 'payAdditional', ids: ids(this.#subset(request.options)) };
 
       case 'payMana':
-        // Not a random pick: a payment is one answer that either covers the cost
-        // or is refused, and `payable` is the set the engine's own solver found.
-        // A random agent has no opinion about which Forest a {G} comes from.
-        return { kind: 'payMana', ids: [...request.payable] };
+        // A random pick among the plans, never a random set of abilities: every
+        // plan is a whole payment the engine found and checked, so any of them
+        // is legal, and a subset of `options` mostly would not be.
+        return { kind: 'payMana', ids: [...this.#pick(request.plans)] };
 
       case 'chooseCards':
         return { kind: 'chooseCards', ids: this.#between(ids(request.choices), request) };
@@ -326,7 +326,7 @@ export function autoPass(request: DecisionRequest): Decision {
       return { kind: 'payAdditional', ids: [] };
 
     case 'payMana':
-      return { kind: 'payMana', ids: [...request.payable] };
+      return { kind: 'payMana', ids: [...(request.plans[0] ?? [])] };
 
     case 'arrangeCards':
       return { kind: 'arrangeCards', top: request.cards.map((it) => it.id), rest: [] };

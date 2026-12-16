@@ -144,6 +144,12 @@ describe('mana', () => {
     expect(line(rendered, 'Untapped lands:')).toBe('Untapped lands: 1');
   });
 
+  it('lists every plan of a payment, by the permanents it taps', () => {
+    expect(line(render(sampleRequest('payMana')), 'Choices')).toBe(
+      'Choices (2): Forest {G} [plan=0], Llanowar Elves {G} [plan=1]',
+    );
+  });
+
   it('says nothing about land drops when no land could be played anyway', () => {
     // Mid-combat, and with a spell on the stack: true but useless, and a prompt
     // pays by the token for every line in it.
@@ -181,7 +187,7 @@ describe('the respond hint', () => {
   it('carries the number an answer has to satisfy', () => {
     expect(line(render(sampleRequest('bottomCards')), 'Respond:')).toContain('exactly 1 of them');
     expect(line(render(sampleRequest('assignCombatDamage')), 'Respond:')).toContain('summing to 2');
-    expect(line(render(sampleRequest('payMana')), 'Respond:')).toContain('together paying {1}{G}');
+    expect(line(render(sampleRequest('payMana')), 'Respond:')).toContain('plan=<n>');
   });
 });
 

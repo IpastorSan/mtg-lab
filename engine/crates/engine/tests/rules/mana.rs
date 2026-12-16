@@ -53,7 +53,6 @@ fn a_player_who_declines_the_auto_tapper_is_asked_which_lands_to_use() {
     };
     assert_eq!(request.remaining, "{1}{W}{W}");
     assert_eq!(request.options.len(), 4, "every mana ability they could activate");
-    assert_eq!(request.pool, "", "and nothing floating towards it");
 
     // Named the way the request spells them, which is the only way it accepts.
     let chosen: Vec<String> = request.options.iter().take(3).map(|it| it.id.clone()).collect();
@@ -102,7 +101,9 @@ fn a_pay_mana_request_carries_a_set_that_pays_it() {
     let DecisionRequest::PayMana(request) = table.request() else {
         panic!("declining the auto-tapper asks for the mana");
     };
-    let payable = request.payable.clone();
+    // Two Forests are one kind of land, so there is one plan, not two.
+    assert_eq!(request.plans.len(), 1, "{:?}", request.plans);
+    let payable = request.plans[0].clone();
 
     // Three of the four abilities, not all four: the subset is what pays
     // {1}{W}{W}, and both Plains are in it because nothing else makes white.
@@ -152,6 +153,70 @@ fn one_source_cannot_be_tapped_twice_in_one_payment() {
         matches!(refused, Err(engine::EngineError::IllegalDecision { .. })),
         "a land taps once, whatever a pilot names"
     );
+}
+
+#[test]
+fn every_plan_a_pay_mana_request_offers_pays_exactly() {
+    let mut table = Table::new();
+    let captain = table.hand(YOU, CAPTAIN);
+    table.lands(YOU, PLAINS, 3);
+    table.lands(YOU, FOREST, 1);
+
+    table.act(&format!("{}:{CHOOSE_MANUALLY}", cast_id(captain)));
+    let DecisionRequest::PayMana(request) = table.request() else {
+        panic!("declining the auto-tapper asks for the mana");
+    };
+    // {1}{W}{W} out of three Plains and a Forest: the generic pip is the third
+    // Plains or the Forest, and the solver's choice comes first.
+    let plans = request.plans.clone();
+    assert_eq!(plans.len(), 2, "{plans:?}");
+    let forest = mana_ability_id(table.state.zones.battlefield[3], 0, "G");
+    assert!(!plans[0].contains(&forest), "the solver spends a basic it has more of: {plans:?}");
+    assert!(plans[1].contains(&forest), "{plans:?}");
+
+    for plan in &plans {
+        let state = paid_with(&table, plan);
+        assert_eq!(state.object(captain).zone, Zone::Stack, "{plan:?} casts it");
+        let tapped = state.zones.battlefield.iter().filter(|it| state.object(**it).tapped);
+        assert_eq!(tapped.count(), plan.len(), "{plan:?} taps what it names");
+        assert!(
+            state.player(YOU).mana_pool.is_empty(),
+            "{plan:?} pays the cost exactly, with nothing left floating"
+        );
+    }
+}
+
+#[test]
+fn floating_mana_is_on_the_view_and_off_what_remains_to_pay() {
+    let mut table = Table::new();
+    let captain = table.hand(YOU, CAPTAIN);
+    table.lands(YOU, PLAINS, 2);
+    table.lands(YOU, FOREST, 2);
+    table.state.player_mut(YOU).mana_pool.add(engine::mana::Mana::White, 1);
+
+    let view = engine::view_for(&table.cards, &table.state, YOU);
+    assert_eq!(view.players[YOU.0 as usize].pool, "{W}", "any prompt can say what is floating");
+
+    table.act(&format!("{}:{CHOOSE_MANUALLY}", cast_id(captain)));
+    let DecisionRequest::PayMana(request) = table.request() else {
+        panic!("declining the auto-tapper asks for the mana");
+    };
+    assert_eq!(request.remaining, "{1}{W}", "the floating {{W}} pays one white pip");
+    let plans = request.plans.clone();
+    assert!(plans.iter().all(|plan| plan.len() == 2), "two lands, not three: {plans:?}");
+    for plan in &plans {
+        let state = paid_with(&table, plan);
+        assert_eq!(state.object(captain).zone, Zone::Stack, "{plan:?} casts it");
+        assert!(state.player(YOU).mana_pool.is_empty(), "{plan:?} leaves nothing");
+    }
+}
+
+/// The game after answering the pending `payMana` with this plan, which the
+/// engine must take.
+fn paid_with(table: &Table, plan: &[String]) -> engine::GameState {
+    engine::advance(&table.cards, table.state.clone(), Some(engine::Decision::pay_mana(plan)))
+        .unwrap_or_else(|error| panic!("{plan:?} was refused: {error}"))
+        .state
 }
 
 /// Every tapped permanent on the battlefield.

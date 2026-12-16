@@ -221,13 +221,15 @@ export function autoAnswer(
         : undefined;
 
     case 'payMana':
-      // One mana ability on the board is one answer, and it is the engine's:
-      // `payable` is what its solver would tap, which is the same discipline
+      // One plan is one answer, and it is the engine's: every plan is a whole
+      // payment its solver found and checked, which is the same discipline
       // every other rule here follows — answer what cannot be got wrong, and
-      // never a set this pilot worked out for itself. Anything richer goes
-      // through, because declining the auto-tapper is something the agent asked
-      // for and taking it back here would be answering a different question.
-      return single(request.options, () => ({ kind: 'payMana', ids: [...request.payable] }));
+      // never a set this pilot worked out for itself. A real choice of plans
+      // goes through, because declining the auto-tapper is something the agent
+      // asked for and taking it back here would be answering a different question.
+      return request.plans.length === 1 && request.plans[0] !== undefined
+        ? answer({ kind: 'payMana', ids: [...request.plans[0]] }, 'single-option')
+        : undefined;
 
     case 'arrangeCards':
       return request.cards.length <= 1

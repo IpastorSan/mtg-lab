@@ -1,4 +1,4 @@
-//! The safety net: thousands of random games, and eleven things that must never
+//! The safety net: thousands of random games, and twelve things that must never
 //! stop being true.
 //!
 //! A rules engine has no oracle. Nobody can say what the right answer to turn 14
@@ -24,6 +24,7 @@
 //! | 9 | `advance(round-trip(state)) == advance(state)` | state that lives outside serde, so replays drift |
 //! | 10 | the game ends, and within the turn limit | a loop with no exit |
 //! | 11 | nothing panics | all of Rust's own |
+//! | 12 | every plan a `payMana` request offers is a payment the engine takes | a plan the solver proposed and the payer refuses, so a pilot copying it is refused |
 //!
 //! Number 9 is the expensive one — it serialises, deserialises and runs the
 //! whole call a second time — and it is also the one that protects every replay
@@ -283,7 +284,8 @@ pub fn invariants(cards: &CardIndex, step: &Transition<'_>) -> Result<(), String
     frames_match_pending(step.after)?;
     version_moves_forward(step)?;
     nothing_hidden_is_visible(cards, step.after)?;
-    a_round_trip_plays_the_same(cards, step)
+    a_round_trip_plays_the_same(cards, step)?;
+    every_offered_payment_is_taken(cards, step.after)
 }
 
 /// 1. No card is created or destroyed; only tokens and abilities are new.
@@ -560,6 +562,28 @@ fn a_round_trip_plays_the_same(cards: &CardIndex, step: &Transition<'_>) -> Resu
     }
     if replayed.events != step.events {
         return Err("advancing a round-tripped state produced different events".to_owned());
+    }
+    Ok(())
+}
+
+/// 12. Every plan a `payMana` request offers is a payment the engine takes.
+///
+/// The pilots answer with the first plan, so the others would never be played
+/// at all; paying each of them here, on a copy, is what lets "a pilot cannot
+/// produce a `payMana` answer the engine refuses" rest on a run rather than on
+/// a reading of [`engine::mana::plans_for`].
+fn every_offered_payment_is_taken(cards: &CardIndex, state: &GameState) -> Result<(), String> {
+    let Some(DecisionRequest::PayMana(request)) = state.pending.as_ref().map(|it| &it.request)
+    else {
+        return Ok(());
+    };
+    if request.plans.is_empty() {
+        return Err("a payMana request offered no plan to pay with".to_owned());
+    }
+    for plan in &request.plans {
+        advance(cards, state.clone(), Some(engine::Decision::pay_mana(plan))).map_err(|error| {
+            format!("the payMana plan {plan:?} for {} was refused: {error}", request.remaining)
+        })?;
     }
     Ok(())
 }

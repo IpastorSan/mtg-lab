@@ -30,7 +30,7 @@
  * | bottomCards          | one `choice`                                          | top `count` by probability      |
  * | chooseX              | one `choice` over the values (≤ 21 of them)           | argmax                          |
  * | payAdditional        | a `noul` per optional cost                            | the yeses                       |
- * | payMana              | none: `payable` is the engine's plan                  | `payable`                       |
+ * | payMana              | none: the first plan is the engine's                  | `plans[0]`                      |
  * | arrangeCards         | a `noul` per card (scry/surveil), `choice` for order  | yeses on top, by probability    |
  * | yesNo                | one `noul`                                            | yes ≥ 0.5                       |
  * | orderTriggers        | one `choice`                                          | ranked by probability           |
@@ -453,16 +453,11 @@ export function planFor(request: DecisionRequest): ClefPlan {
       );
 
     case 'payMana':
-      // `payable` is the engine's own solver over these same abilities, and it
-      // is the one plan the request carries — there is no second one to choose
-      // between. With no plan at all, offering every ability is the one answer
-      // that could still cover the cost.
-      return {
-        decision: {
-          kind: 'payMana',
-          ids: request.payable.length > 0 ? [...request.payable] : ids(request.options),
-        },
-      };
+      // The first plan is the engine's own solver over these same abilities —
+      // what the auto-tapper would have tapped — and every plan pays, so taking
+      // it needs no call and cannot be refused. Which of several lands to keep
+      // up is a question this pilot does not ask Clef yet.
+      return { decision: { kind: 'payMana', ids: [...(request.plans[0] ?? [])] } };
 
     case 'arrangeCards':
       return arrange(request);
