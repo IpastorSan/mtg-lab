@@ -37,7 +37,7 @@ before bumping it.
 | `packages/pilots`        | `PlayerAgent`: LLM pilots, autopilot, board renderer, blunder annotator       |
 | `packages/arena`         | benchmark orchestrator over bridge workers                                    |
 | `packages/deckbuilder`   | RAG retrieval, deck model, pi extension, Arena export                         |
-| `apps/web`               | Next.js 16 + shadcn UI: the card catalogue today, decks and benchmarks later  |
+| `apps/web`               | Next.js 16 + shadcn UI: catalogue, decks, chat, benchmarks, replays           |
 | `data/cards/`            | `compiled/`, `tests/`, `gaps/`, `support.json` — committed                    |
 | `data/tokens/`           | the hand-written token catalogue `createToken` names — committed              |
 | `data/cards.sqlite`      | the Standard pool, rebuilt by `pnpm cards build` — gitignored                 |
@@ -295,11 +295,58 @@ CLI, the deck builder and the UI share one implementation. Card art is hotlinked
 uncropped, with the artist credited in the card drawer; image optimisation is off on purpose
 (`next.config.ts` says why).
 
-The one thing it writes is decks. The deck panel's server actions (`src/app/actions/deck.ts`) wrap
+What it writes is decks, and the chat's sessions (below). The deck panel's server actions (`src/app/actions/deck.ts`) wrap
 `@mtg-lab/deckbuilder` and save `data/decks/built/<slug>.json` on every edit, so the page and the
 TUI agent edit the same files; the open deck rides in the `mtg-lab.deck` cookie.
 `MTG_LAB_DECKS_ROOT` moves where built decks are written — the e2e suite points it at a scratch
 directory so a test run never touches `data/decks/built/`.
+
+`/chat` is the deck builder in the browser: the conversation where the catalogue's grid would
+be and the same deck panel beside it. `POST /api/chat { message }` runs it and streams the
+answer back as NDJSON frames (`src/lib/chat/frames.ts`: text deltas, each tool call with a
+one-line summary and its result, `/deck` answers as notices, errors as messages, `deck` when
+the chat saved its deck); `GET /api/chat` answers the transcript so far, which is how a reload
+redraws it. Behind it, `src/lib/chat/sessions.ts` keeps one pi `createAgentSession` per
+browser, keyed by the `mtg-lab.chat` cookie (the pi session id), and loads
+`packages/deckbuilder/pi/index.ts` into it — the TUI's own extension, so the tools, `/deck
+new|load|show|save`, the prompt section and the `deck-building` skill are the same ones. It
+discovers nothing else (no user or project extensions, skills, context files or settings), has
+no `bash`/`edit`/`write`, and its `read` opens only the skill's directory, so nothing typed in
+the browser reaches `.env`. Sessions are pi session files under `data/chat/sessions/` (pi's
+auth and models files beside them in `data/chat/agent/`, all gitignored, all under
+`MTG_LAB_DECKS_ROOT` when it is set), so a chat survives a reload and a server restart.
+
+The chat's deck is the panel's deck, shared through the files: after every tool call the
+session's deck is saved to `data/decks/built/<slug>.json` if it changed, and the browser points
+the `mtg-lab.deck` cookie at it (`followChatDeck`); before every message, a panel deck that
+differs from the session's is loaded into it with `/deck load`. With no built deck open the
+chat starts one under a free name, as the panel's first "Add to deck" does.
+
+| Variable                  | What it does                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `MTG_LAB_CHAT_MODEL`      | the pi model, `provider/id`; default `openrouter/openai/gpt-5-nano`           |
+| `OPENROUTER_API_KEY`      | its key (`<PROVIDER>_API_KEY` for another provider): environment, then `.env` |
+| `MTG_SCRIPTED_MODEL_PORT` | with `MTG_LAB_CHAT_MODEL=scripted/scripted`, the stand-in model's port        |
+
+The key is read the way Clef's credentials are — the environment, else the nearest `.env`
+walking up — handed to pi and blanked out of every frame; with none, or a model pi does not
+know, the chat says so in the transcript. A real build costs about half a cent: on
+2026-12-16 GPT-5 nano built, simulated (10 games × 3 starters) and exported a legal mono-red
+sixty in ten calls for $0.005 (`docs/design/screenshots/chat.png`).
+
+`pnpm web e2e` drives the chat with no key: `playwright.config.ts` starts the deck builder's
+scripted stand-in (`packages/deckbuilder/scripts/scripted-model/server.ts`, port 3101) beside
+the dev server and sets `MTG_LAB_CHAT_MODEL=scripted/scripted`, which also loads the
+stand-in's `provider.ts`. `e2e/chat.spec.ts` sends `e2e.sh`'s request and checks the tool calls,
+the export under the suite's `MTG_LAB_DECKS_ROOT` and the panel, then the `/deck` commands, a
+reload and a panel edit reaching the chat. Those specs run as a second project, after the
+rest: the agent works in the dev server's own process, and the other specs' five-second waits
+miss while it does. To try the stand-in by hand:
+
+```bash
+node packages/deckbuilder/scripts/scripted-model/server.ts 3101 &
+MTG_LAB_CHAT_MODEL=scripted/scripted MTG_SCRIPTED_MODEL_PORT=3101 mise exec -- pnpm web dev
+```
 
 `apps/web/src/components/ui/` started as vanilla shadcn and now carries the brand pass: the class
 strings are ours, the Radix primitives and their data attributes are not — never fork a primitive to

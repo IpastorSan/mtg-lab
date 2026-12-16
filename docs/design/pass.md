@@ -172,6 +172,25 @@ gradient in a pseudo-element. It is now `--card-inset`, read by each Card slot a
 `ps-[var(--card-inset,1rem)]` and set to 2.75rem by `.identity-wash`: a variable consumed at
 the point of use cannot be overruled by a utility the way a competing padding can.
 
+### The chat takes the grid's place (MTG-31)
+
+`/chat` is the catalogue's skeleton (§ 5) with the conversation where the grid would be and
+the same deck panel on the right, over the same cookie: there is no second deck view to
+learn, and the panel's `+`/`−` still edit the deck the chat is building. Below `lg` the panel
+folds above the chat as it folds above the grid.
+
+The transcript is a document, set on one measure (`max-w-prose`): the speaker as an eyebrow
+over each message in Spectral, a `/deck` answer as Plex Mono behind a hairline, an error as a
+`--destructive` line with its icon, so it is never colour alone. A tool call is one line of
+Plex Mono — its name in `--foreground`, what it was asked in `--muted-foreground` — on a
+native `<details>`, which opens onto the full result without a primitive of our own. The input
+is the brief's `Input` beside a default `Button`, held at the foot of the column on paper so
+the grain does not stop under it. Nothing moves: no typing dots, no spinner — the button says
+`Answering…` until the run is over (§ 7). Model text is shown as written, markdown and all;
+rendering it is left for when a model's formatting is worth the parser.
+
+`docs/design/screenshots/chat.png` is a GPT-5 nano build in Plains.
+
 ### Components
 
 `components/ui/` is no longer prettier-ignored: the ignore existed so this pass could read a
@@ -230,7 +249,9 @@ that went grey at dusk would be a different identity.
 
 ## Checks
 
-- `pnpm web e2e` — 19 passed since MTG-40 added three on the search box (a paraphrase reaches a
+- `pnpm web e2e` — 32 passed since MTG-31 added three on the chat (a scripted build shown
+  in the panel and exported; `/deck` commands, a reload and a panel edit; an error drawn as a
+  message), after the replay viewer and the dashboard brought it to 29. 19 passed since MTG-40 added three on the search box (a paraphrase reaches a
   deathtouch card in the top ten, skipped on a pool with no vectors; an exact name stays first
   under either mode; the Ranks toggle and the drawer's RRF sum). Before that, 16 passed since MTG-41 added three on the deck panel (a legal sixty built by
   clicking, saved, exported and re-read through `fromArenaText`; a starter read-only and its
