@@ -194,7 +194,7 @@ Engine-side `DecisionRequest` kinds (Rust, serialised): `priority{options[{id:"c
 "land:17"|"activate:42:1"|"pass", text, kind, object, cost, needsTargets, timing}]}` (`kind` and
 `object` so a renderer does not have to parse the id back apart), `declareAttackers`,
 `declareBlockers`, `assignCombatDamage`, `chooseTargets{legal,min,max}`, `chooseMode`, `chooseX`,
-`payAdditional`, `payMana` (only if auto-tap declined/fails), `chooseCards{purpose}`,
+`payAdditional`, `payMana{remaining,options,plans}` (only if auto-tap declined/fails), `chooseCards{purpose}`,
 `arrangeCards{scry|surveil|order}`, `yesNo`, `orderTriggers`, `mulligan{keep|mulligan}`,
 `bottomCards{choices[{id:"card:17"}]}`. Ids are stable and human-readable; illegal ids return
 `illegal_decision`, the engine never guesses.
@@ -230,7 +230,7 @@ options so every answer is legal by construction — a `choice` over priority/mu
 options, a `noul` per creature for attackers and blockers plus a `choice` of attacker per blocker
 that may block several (asked in the same call; an under-crewed menace block is dropped), top-k by
 probability for fixed counts and clamped yeses for free ones, lethal-first damage with a trample
-yes/no, and `payMana` answered from `payable` without a call. Argmax by default, `sampleSeed` draws
+yes/no, and `payMana` answered with its first plan without a call. Argmax by default, `sampleSeed` draws
 from the probabilities. The decision log carries questions, probabilities, confidence, latency and
 cost. Recovery: a failed or 30 s call → `autoPass`, logged and counted; three in a row concede
 `pilot_error`; a 4xx the client will not retry (`ClefHttpError`) is a `PilotApiError` that stops the run. `arena run --pilot clef`

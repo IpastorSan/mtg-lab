@@ -198,7 +198,7 @@ mise exec -- cargo build --release --bin mtg-engine
 mise exec -- pnpm arena verify /tmp/bench --cards data/cards/compiled --quiet
 ```
 
-`fuzz` plays seeded random-pilot games and checks nine invariants after **every** `advance` — the
+`fuzz` plays seeded random-pilot games and checks twelve invariants after **every** `advance` — the
 table at the top of `arena/src/fuzz.rs` names each one and the bug it catches. A panic is a failure
 with its seed attached, not a crash. Seeds share nothing, so the range is divided across threads;
 the merged report does not depend on the thread count, which is why `--threads 1` reproduces any

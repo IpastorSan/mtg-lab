@@ -62,6 +62,23 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   then checks it with the same function payment uses. The override is the declared `payMana`
   decision rather than a `mana_plan` field on the answer: a player declines the auto-tapper with the
   option id `cast:<id>:manual`, and the engine also asks when the solver cannot find a plan.
+  **A `payMana` request carries its answers whole (MTG-44)**: `plans` lists complete payments,
+  each the option ids to activate and each checked with `spend`, so a pilot picks a plan instead of
+  assembling one, and an answer copied from `plans` cannot be refused. `mana::plans_for` builds the
+  list: the solver's own plan first (what the auto-tapper would have tapped), then the _minimal_
+  payments — no tap whose mana is all left over — found by an exhaustive depth-first search that
+  treats permanents with the same abilities as one kind (lowest id first, so two Forests never make
+  two plans), one plan per set of permanents, ordered by fewest sacrifices, fewest taps, least mana
+  left floating, then ids; at most `MAX_PLANS` (8), with a search budget of 20 000 nodes that no
+  starter board approaches. The answer keeps its shape (`ids`), so the engine still takes any other
+  set of offered abilities that pays — scenario `decide` steps and old recordings rely on it — and
+  the pilots migrated to `plans[0]` (greedy, random, policy via greedy, `auto_answer`, autopilot,
+  Clef) or to a plan index (the LLM's schema is `plan=<n>`). An empty search means nothing on
+  offer pays, so the engine refuses the cast as unpayable rather than ask a question with no
+  answer. `remaining` is the cost less the floating pool, and the pool itself is
+  `PlayerSummary.pool` on the view (omitted when empty), so every prompt can show it. The fuzzer
+  pays every plan of every `payMana` it meets on a copy (invariant 12), which is what the "never
+  refused" claim rests on.
   Tap/Untap/Sacrifice/Discard/PayLife/RemoveCounters/ExileFrom/Loyalty/OneOf; additional costs incl.
   optional kicker. A cost's choices — which `oneOf` alternative (a `chooseMode` with `mode:<n>`
   ids), which permanent a `sacrifice{selector}` takes, which cards a discard takes (`chooseCards`)
