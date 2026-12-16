@@ -1,0 +1,26 @@
+{
+  "deck": "Path of Power",
+  "opponent": "Might of the Legion",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-might-of-the-legion",
+  "games": 100,
+  "wins": 76,
+  "losses": 24,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.76,
+  "turns": {
+    "mean": 14.92,
+    "min": 9,
+    "max": 27
+  },
+  "decisions": 35069,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.844174778,
+  "failures": []
+}

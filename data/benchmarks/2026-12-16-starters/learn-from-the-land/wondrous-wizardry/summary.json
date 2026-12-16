@@ -1,0 +1,26 @@
+{
+  "deck": "Learn from the Land",
+  "opponent": "Wondrous Wizardry",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-wondrous-wizardry",
+  "games": 100,
+  "wins": 76,
+  "losses": 24,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.76,
+  "turns": {
+    "mean": 17.83,
+    "min": 9,
+    "max": 28
+  },
+  "decisions": 43057,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.602926442,
+  "failures": []
+}

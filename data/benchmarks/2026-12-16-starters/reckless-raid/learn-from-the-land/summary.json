@@ -1,0 +1,26 @@
+{
+  "deck": "Reckless Raid",
+  "opponent": "Learn from the Land",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-learn-from-the-land",
+  "games": 100,
+  "wins": 35,
+  "losses": 62,
+  "draws": 3,
+  "failed": 0,
+  "winRate": 0.35,
+  "turns": {
+    "mean": 20.22,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 48783,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.619840371,
+  "failures": []
+}

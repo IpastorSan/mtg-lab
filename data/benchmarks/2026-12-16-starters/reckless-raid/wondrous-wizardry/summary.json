@@ -1,0 +1,26 @@
+{
+  "deck": "Reckless Raid",
+  "opponent": "Wondrous Wizardry",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-wondrous-wizardry",
+  "games": 100,
+  "wins": 59,
+  "losses": 41,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.59,
+  "turns": {
+    "mean": 17.6,
+    "min": 11,
+    "max": 26
+  },
+  "decisions": 42225,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.701402635,
+  "failures": []
+}

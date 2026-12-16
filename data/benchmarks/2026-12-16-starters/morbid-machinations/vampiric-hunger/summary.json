@@ -1,0 +1,26 @@
+{
+  "deck": "Morbid Machinations",
+  "opponent": "Vampiric Hunger",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-vampiric-hunger",
+  "games": 100,
+  "wins": 54,
+  "losses": 45,
+  "draws": 1,
+  "failed": 0,
+  "winRate": 0.54,
+  "turns": {
+    "mean": 19.15,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 47660,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.135851342,
+  "failures": []
+}

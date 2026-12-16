@@ -1,0 +1,26 @@
+{
+  "deck": "Vampiric Hunger",
+  "opponent": "Wondrous Wizardry",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-wondrous-wizardry",
+  "games": 100,
+  "wins": 61,
+  "losses": 39,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.61,
+  "turns": {
+    "mean": 18.09,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 43985,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.862554502,
+  "failures": []
+}

@@ -1,0 +1,21 @@
+{
+  "games": 100,
+  "allowPartial": false,
+  "runnable": true,
+  "decks": [
+    {
+      "deck": "Graveyard Gifts",
+      "path": "data/decks/starters/graveyard-gifts.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Graveyard Gifts",
+      "path": "data/decks/starters/graveyard-gifts.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "deck": "Path of Power",
+  "opponent": "Graveyard Gifts",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-graveyard-gifts",
+  "games": 100,
+  "wins": 85,
+  "losses": 13,
+  "draws": 2,
+  "failed": 0,
+  "winRate": 0.85,
+  "turns": {
+    "mean": 16.75,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 39615,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.074083028,
+  "failures": []
+}

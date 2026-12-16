@@ -1,0 +1,26 @@
+{
+  "deck": "Morbid Machinations",
+  "opponent": "Morbid Machinations",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-morbid-machinations",
+  "games": 100,
+  "wins": 47,
+  "losses": 49,
+  "draws": 4,
+  "failed": 0,
+  "winRate": 0.47,
+  "turns": {
+    "mean": 20.23,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 49571,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.645527923,
+  "failures": []
+}

@@ -1,0 +1,26 @@
+{
+  "deck": "Reckless Raid",
+  "opponent": "Arcane Aerialists",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-arcane-aerialists",
+  "games": 100,
+  "wins": 35,
+  "losses": 65,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.35,
+  "turns": {
+    "mean": 18.73,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 45957,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.675113345,
+  "failures": []
+}

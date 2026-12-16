@@ -1,0 +1,26 @@
+{
+  "deck": "Vampiric Hunger",
+  "opponent": "Graveyard Gifts",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-graveyard-gifts",
+  "games": 100,
+  "wins": 77,
+  "losses": 20,
+  "draws": 3,
+  "failed": 0,
+  "winRate": 0.77,
+  "turns": {
+    "mean": 19.8,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 47998,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.942167463,
+  "failures": []
+}

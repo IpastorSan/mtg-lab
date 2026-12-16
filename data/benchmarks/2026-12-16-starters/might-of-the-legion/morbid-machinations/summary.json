@@ -1,0 +1,26 @@
+{
+  "deck": "Might of the Legion",
+  "opponent": "Morbid Machinations",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-morbid-machinations",
+  "games": 100,
+  "wins": 34,
+  "losses": 66,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.34,
+  "turns": {
+    "mean": 16.85,
+    "min": 9,
+    "max": 27
+  },
+  "decisions": 40497,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.844304107,
+  "failures": []
+}

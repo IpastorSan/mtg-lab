@@ -1,0 +1,26 @@
+{
+  "deck": "Might of the Legion",
+  "opponent": "Cat Attack",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-cat-attack",
+  "games": 100,
+  "wins": 50,
+  "losses": 47,
+  "draws": 3,
+  "failed": 0,
+  "winRate": 0.5,
+  "turns": {
+    "mean": 16.22,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 38875,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.465686173,
+  "failures": []
+}

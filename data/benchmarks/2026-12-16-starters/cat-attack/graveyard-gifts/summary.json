@@ -1,0 +1,26 @@
+{
+  "deck": "Cat Attack",
+  "opponent": "Graveyard Gifts",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-graveyard-gifts",
+  "games": 100,
+  "wins": 64,
+  "losses": 33,
+  "draws": 3,
+  "failed": 0,
+  "winRate": 0.64,
+  "turns": {
+    "mean": 18.49,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 44782,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.40667468,
+  "failures": []
+}

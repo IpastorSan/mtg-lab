@@ -1,0 +1,26 @@
+{
+  "deck": "Learn from the Land",
+  "opponent": "Morbid Machinations",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-morbid-machinations",
+  "games": 100,
+  "wins": 52,
+  "losses": 43,
+  "draws": 5,
+  "failed": 0,
+  "winRate": 0.52,
+  "turns": {
+    "mean": 19.91,
+    "min": 12,
+    "max": 30
+  },
+  "decisions": 48225,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.236815129,
+  "failures": []
+}

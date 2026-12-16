@@ -1,0 +1,26 @@
+{
+  "deck": "Vampiric Hunger",
+  "opponent": "Learn from the Land",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-learn-from-the-land",
+  "games": 100,
+  "wins": 44,
+  "losses": 55,
+  "draws": 1,
+  "failed": 0,
+  "winRate": 0.44,
+  "turns": {
+    "mean": 19.79,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 49008,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.28337626,
+  "failures": []
+}

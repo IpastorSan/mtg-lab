@@ -1,0 +1,26 @@
+{
+  "deck": "Reckless Raid",
+  "opponent": "Might of the Legion",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-might-of-the-legion",
+  "games": 100,
+  "wins": 49,
+  "losses": 51,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.49,
+  "turns": {
+    "mean": 17.13,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 40800,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.527131769,
+  "failures": []
+}

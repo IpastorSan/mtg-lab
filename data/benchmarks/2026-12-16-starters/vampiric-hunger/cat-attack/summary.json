@@ -1,0 +1,26 @@
+{
+  "deck": "Vampiric Hunger",
+  "opponent": "Cat Attack",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-cat-attack",
+  "games": 100,
+  "wins": 76,
+  "losses": 20,
+  "draws": 4,
+  "failed": 0,
+  "winRate": 0.76,
+  "turns": {
+    "mean": 17.51,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 43875,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.951063146,
+  "failures": []
+}

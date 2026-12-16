@@ -1,0 +1,26 @@
+{
+  "deck": "Morbid Machinations",
+  "opponent": "Arcane Aerialists",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-arcane-aerialists",
+  "games": 100,
+  "wins": 30,
+  "losses": 70,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.3,
+  "turns": {
+    "mean": 18.12,
+    "min": 12,
+    "max": 30
+  },
+  "decisions": 43887,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.556349651,
+  "failures": []
+}

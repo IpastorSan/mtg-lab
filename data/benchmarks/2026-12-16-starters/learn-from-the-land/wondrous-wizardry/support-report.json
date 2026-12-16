@@ -1,0 +1,21 @@
+{
+  "games": 100,
+  "allowPartial": false,
+  "runnable": true,
+  "decks": [
+    {
+      "deck": "Learn from the Land",
+      "path": "data/decks/starters/learn-from-the-land.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Wondrous Wizardry",
+      "path": "data/decks/starters/wondrous-wizardry.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    }
+  ]
+}

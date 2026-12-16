@@ -1,0 +1,21 @@
+{
+  "games": 100,
+  "allowPartial": false,
+  "runnable": true,
+  "decks": [
+    {
+      "deck": "Cat Attack",
+      "path": "data/decks/starters/cat-attack.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Vampiric Hunger",
+      "path": "data/decks/starters/vampiric-hunger.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    }
+  ]
+}

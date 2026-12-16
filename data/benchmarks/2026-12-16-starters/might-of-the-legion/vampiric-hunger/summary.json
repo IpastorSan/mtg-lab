@@ -1,0 +1,26 @@
+{
+  "deck": "Might of the Legion",
+  "opponent": "Vampiric Hunger",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-vampiric-hunger",
+  "games": 100,
+  "wins": 29,
+  "losses": 66,
+  "draws": 5,
+  "failed": 0,
+  "winRate": 0.29,
+  "turns": {
+    "mean": 18.35,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 46059,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.697716037,
+  "failures": []
+}

@@ -1,0 +1,21 @@
+{
+  "games": 100,
+  "allowPartial": false,
+  "runnable": true,
+  "decks": [
+    {
+      "deck": "Path of Power",
+      "path": "data/decks/starters/path-of-power.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    },
+    {
+      "deck": "Morbid Machinations",
+      "path": "data/decks/starters/morbid-machinations.json",
+      "cards": 60,
+      "runnable": true,
+      "stripped": []
+    }
+  ]
+}

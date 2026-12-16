@@ -1,0 +1,26 @@
+{
+  "deck": "Vampiric Hunger",
+  "opponent": "Path of Power",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-path-of-power",
+  "games": 100,
+  "wins": 40,
+  "losses": 59,
+  "draws": 1,
+  "failed": 0,
+  "winRate": 0.4,
+  "turns": {
+    "mean": 17.41,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 43328,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.10685208,
+  "failures": []
+}

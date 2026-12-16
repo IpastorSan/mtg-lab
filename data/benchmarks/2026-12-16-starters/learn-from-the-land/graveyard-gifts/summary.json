@@ -1,0 +1,26 @@
+{
+  "deck": "Learn from the Land",
+  "opponent": "Graveyard Gifts",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-graveyard-gifts",
+  "games": 100,
+  "wins": 86,
+  "losses": 13,
+  "draws": 1,
+  "failed": 0,
+  "winRate": 0.86,
+  "turns": {
+    "mean": 18.82,
+    "min": 13,
+    "max": 30
+  },
+  "decisions": 44664,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.695342914,
+  "failures": []
+}

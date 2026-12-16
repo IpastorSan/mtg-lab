@@ -1,0 +1,26 @@
+{
+  "deck": "Might of the Legion",
+  "opponent": "Wondrous Wizardry",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-wondrous-wizardry",
+  "games": 100,
+  "wins": 46,
+  "losses": 53,
+  "draws": 1,
+  "failed": 0,
+  "winRate": 0.46,
+  "turns": {
+    "mean": 16.79,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 39953,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.914773685,
+  "failures": []
+}

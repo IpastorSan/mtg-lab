@@ -1,0 +1,26 @@
+{
+  "deck": "Cat Attack",
+  "opponent": "Morbid Machinations",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-morbid-machinations",
+  "games": 100,
+  "wins": 35,
+  "losses": 63,
+  "draws": 2,
+  "failed": 0,
+  "winRate": 0.35,
+  "turns": {
+    "mean": 17.88,
+    "min": 8,
+    "max": 30
+  },
+  "decisions": 43995,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.916262622,
+  "failures": []
+}

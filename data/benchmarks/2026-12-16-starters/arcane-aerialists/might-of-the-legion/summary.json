@@ -1,0 +1,26 @@
+{
+  "deck": "Arcane Aerialists",
+  "opponent": "Might of the Legion",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-might-of-the-legion",
+  "games": 100,
+  "wins": 73,
+  "losses": 25,
+  "draws": 2,
+  "failed": 0,
+  "winRate": 0.73,
+  "turns": {
+    "mean": 18.04,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 43115,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.099521712,
+  "failures": []
+}

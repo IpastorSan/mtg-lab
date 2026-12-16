@@ -1,0 +1,26 @@
+{
+  "deck": "Vampiric Hunger",
+  "opponent": "Vampiric Hunger",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-vampiric-hunger",
+  "games": 100,
+  "wins": 52,
+  "losses": 44,
+  "draws": 4,
+  "failed": 0,
+  "winRate": 0.52,
+  "turns": {
+    "mean": 19.65,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 50695,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.161249786,
+  "failures": []
+}

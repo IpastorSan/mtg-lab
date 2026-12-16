@@ -1,0 +1,26 @@
+{
+  "deck": "Reckless Raid",
+  "opponent": "Graveyard Gifts",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-graveyard-gifts",
+  "games": 100,
+  "wins": 60,
+  "losses": 37,
+  "draws": 3,
+  "failed": 0,
+  "winRate": 0.6,
+  "turns": {
+    "mean": 19.8,
+    "min": 12,
+    "max": 30
+  },
+  "decisions": 48263,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.287123058,
+  "failures": []
+}

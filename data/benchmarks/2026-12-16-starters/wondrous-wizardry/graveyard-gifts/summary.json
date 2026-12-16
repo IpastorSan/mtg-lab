@@ -1,0 +1,26 @@
+{
+  "deck": "Wondrous Wizardry",
+  "opponent": "Graveyard Gifts",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-graveyard-gifts",
+  "games": 100,
+  "wins": 59,
+  "losses": 35,
+  "draws": 6,
+  "failed": 0,
+  "winRate": 0.59,
+  "turns": {
+    "mean": 20.68,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 49138,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 2.9860810410000003,
+  "failures": []
+}

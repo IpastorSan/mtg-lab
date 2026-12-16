@@ -1,0 +1,26 @@
+{
+  "deck": "Arcane Aerialists",
+  "opponent": "Path of Power",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-path-of-power",
+  "games": 100,
+  "wins": 37,
+  "losses": 63,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.37,
+  "turns": {
+    "mean": 15.99,
+    "min": 9,
+    "max": 26
+  },
+  "decisions": 39168,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.761166187,
+  "failures": []
+}

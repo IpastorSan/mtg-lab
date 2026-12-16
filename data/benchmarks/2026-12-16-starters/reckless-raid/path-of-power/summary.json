@@ -1,0 +1,26 @@
+{
+  "deck": "Reckless Raid",
+  "opponent": "Path of Power",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-path-of-power",
+  "games": 100,
+  "wins": 43,
+  "losses": 57,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.43,
+  "turns": {
+    "mean": 17.39,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 41857,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.439505311,
+  "failures": []
+}

@@ -1,0 +1,26 @@
+{
+  "deck": "Path of Power",
+  "opponent": "Wondrous Wizardry",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-wondrous-wizardry",
+  "games": 100,
+  "wins": 71,
+  "losses": 29,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.71,
+  "turns": {
+    "mean": 15.5,
+    "min": 10,
+    "max": 25
+  },
+  "decisions": 37135,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.3860329120000001,
+  "failures": []
+}

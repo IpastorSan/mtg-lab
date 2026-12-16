@@ -1,0 +1,26 @@
+{
+  "deck": "Graveyard Gifts",
+  "opponent": "Might of the Legion",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-might-of-the-legion",
+  "games": 100,
+  "wins": 38,
+  "losses": 58,
+  "draws": 4,
+  "failed": 0,
+  "winRate": 0.38,
+  "turns": {
+    "mean": 19.07,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 44658,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.985490724,
+  "failures": []
+}

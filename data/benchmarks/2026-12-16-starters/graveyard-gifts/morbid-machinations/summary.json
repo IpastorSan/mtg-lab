@@ -1,0 +1,26 @@
+{
+  "deck": "Graveyard Gifts",
+  "opponent": "Morbid Machinations",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-morbid-machinations",
+  "games": 100,
+  "wins": 24,
+  "losses": 73,
+  "draws": 3,
+  "failed": 0,
+  "winRate": 0.24,
+  "turns": {
+    "mean": 19.6,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 46436,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.8433575800000002,
+  "failures": []
+}

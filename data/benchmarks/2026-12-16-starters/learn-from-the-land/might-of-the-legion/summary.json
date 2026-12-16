@@ -1,0 +1,26 @@
+{
+  "deck": "Learn from the Land",
+  "opponent": "Might of the Legion",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-might-of-the-legion",
+  "games": 100,
+  "wins": 77,
+  "losses": 23,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.77,
+  "turns": {
+    "mean": 17.37,
+    "min": 9,
+    "max": 27
+  },
+  "decisions": 41005,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.805082964,
+  "failures": []
+}

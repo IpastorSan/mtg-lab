@@ -1,0 +1,26 @@
+{
+  "deck": "Arcane Aerialists",
+  "opponent": "Vampiric Hunger",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-vampiric-hunger",
+  "games": 100,
+  "wins": 58,
+  "losses": 39,
+  "draws": 3,
+  "failed": 0,
+  "winRate": 0.58,
+  "turns": {
+    "mean": 19.15,
+    "min": 10,
+    "max": 30
+  },
+  "decisions": 48135,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.182351253,
+  "failures": []
+}

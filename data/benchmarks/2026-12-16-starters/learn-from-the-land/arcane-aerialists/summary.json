@@ -1,0 +1,26 @@
+{
+  "deck": "Learn from the Land",
+  "opponent": "Arcane Aerialists",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-arcane-aerialists",
+  "games": 100,
+  "wins": 36,
+  "losses": 58,
+  "draws": 6,
+  "failed": 0,
+  "winRate": 0.36,
+  "turns": {
+    "mean": 19.52,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 47718,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.245565223,
+  "failures": []
+}

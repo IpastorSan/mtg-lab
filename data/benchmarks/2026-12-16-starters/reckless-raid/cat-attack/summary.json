@@ -1,0 +1,26 @@
+{
+  "deck": "Reckless Raid",
+  "opponent": "Cat Attack",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-cat-attack",
+  "games": 100,
+  "wins": 70,
+  "losses": 28,
+  "draws": 2,
+  "failed": 0,
+  "winRate": 0.7,
+  "turns": {
+    "mean": 18.71,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 46565,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.639271732,
+  "failures": []
+}

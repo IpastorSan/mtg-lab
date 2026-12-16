@@ -1,0 +1,26 @@
+{
+  "deck": "Wondrous Wizardry",
+  "opponent": "Cat Attack",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-cat-attack",
+  "games": 100,
+  "wins": 48,
+  "losses": 52,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.48,
+  "turns": {
+    "mean": 15.29,
+    "min": 9,
+    "max": 27
+  },
+  "decisions": 37039,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.613630969,
+  "failures": []
+}

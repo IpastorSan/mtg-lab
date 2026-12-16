@@ -1,0 +1,26 @@
+{
+  "deck": "Cat Attack",
+  "opponent": "Path of Power",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-path-of-power",
+  "games": 100,
+  "wins": 25,
+  "losses": 74,
+  "draws": 1,
+  "failed": 0,
+  "winRate": 0.25,
+  "turns": {
+    "mean": 15.79,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 38447,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.655661353,
+  "failures": []
+}

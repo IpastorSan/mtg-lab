@@ -1,0 +1,26 @@
+{
+  "deck": "Morbid Machinations",
+  "opponent": "Path of Power",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-path-of-power",
+  "games": 100,
+  "wins": 41,
+  "losses": 58,
+  "draws": 1,
+  "failed": 0,
+  "winRate": 0.41,
+  "turns": {
+    "mean": 16.86,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 40413,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.700775488,
+  "failures": []
+}

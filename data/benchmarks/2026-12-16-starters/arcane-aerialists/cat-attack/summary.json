@@ -1,0 +1,26 @@
+{
+  "deck": "Arcane Aerialists",
+  "opponent": "Cat Attack",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-cat-attack",
+  "games": 100,
+  "wins": 73,
+  "losses": 27,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.73,
+  "turns": {
+    "mean": 17.62,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 43547,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.915505903,
+  "failures": []
+}

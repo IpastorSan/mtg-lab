@@ -1,0 +1,26 @@
+{
+  "deck": "Graveyard Gifts",
+  "opponent": "Arcane Aerialists",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-arcane-aerialists",
+  "games": 100,
+  "wins": 15,
+  "losses": 84,
+  "draws": 1,
+  "failed": 0,
+  "winRate": 0.15,
+  "turns": {
+    "mean": 19.03,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 45290,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.445571614,
+  "failures": []
+}

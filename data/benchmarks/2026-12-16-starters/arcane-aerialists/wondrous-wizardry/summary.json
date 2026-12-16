@@ -1,0 +1,26 @@
+{
+  "deck": "Arcane Aerialists",
+  "opponent": "Wondrous Wizardry",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-wondrous-wizardry",
+  "games": 100,
+  "wins": 71,
+  "losses": 29,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.71,
+  "turns": {
+    "mean": 17.82,
+    "min": 12,
+    "max": 28
+  },
+  "decisions": 43276,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 2.271620825,
+  "failures": []
+}

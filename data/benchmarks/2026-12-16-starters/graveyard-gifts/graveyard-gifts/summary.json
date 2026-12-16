@@ -1,0 +1,26 @@
+{
+  "deck": "Graveyard Gifts",
+  "opponent": "Graveyard Gifts",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-graveyard-gifts",
+  "games": 100,
+  "wins": 46,
+  "losses": 40,
+  "draws": 14,
+  "failed": 0,
+  "winRate": 0.46,
+  "turns": {
+    "mean": 23.29,
+    "min": 13,
+    "max": 30
+  },
+  "decisions": 54840,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 3.023937497,
+  "failures": []
+}

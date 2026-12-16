@@ -1,0 +1,26 @@
+{
+  "deck": "Path of Power",
+  "opponent": "Path of Power",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-path-of-power",
+  "games": 100,
+  "wins": 46,
+  "losses": 50,
+  "draws": 4,
+  "failed": 0,
+  "winRate": 0.46,
+  "turns": {
+    "mean": 17.1,
+    "min": 11,
+    "max": 30
+  },
+  "decisions": 40663,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.675092225,
+  "failures": []
+}

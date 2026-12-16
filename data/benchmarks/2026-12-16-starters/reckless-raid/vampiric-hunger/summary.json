@@ -1,0 +1,26 @@
+{
+  "deck": "Reckless Raid",
+  "opponent": "Vampiric Hunger",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-vampiric-hunger",
+  "games": 100,
+  "wins": 48,
+  "losses": 50,
+  "draws": 2,
+  "failed": 0,
+  "winRate": 0.48,
+  "turns": {
+    "mean": 19.73,
+    "min": 9,
+    "max": 30
+  },
+  "decisions": 49818,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 0.571842504,
+  "failures": []
+}

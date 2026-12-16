@@ -1,0 +1,26 @@
+{
+  "deck": "Wondrous Wizardry",
+  "opponent": "Morbid Machinations",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-morbid-machinations",
+  "games": 100,
+  "wins": 37,
+  "losses": 63,
+  "draws": 0,
+  "failed": 0,
+  "winRate": 0.37,
+  "turns": {
+    "mean": 18.27,
+    "min": 11,
+    "max": 27
+  },
+  "decisions": 44015,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.5830585209999999,
+  "failures": []
+}

@@ -1,0 +1,26 @@
+{
+  "deck": "Arcane Aerialists",
+  "opponent": "Arcane Aerialists",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-arcane-aerialists",
+  "games": 100,
+  "wins": 39,
+  "losses": 45,
+  "draws": 16,
+  "failed": 0,
+  "winRate": 0.39,
+  "turns": {
+    "mean": 22.15,
+    "min": 12,
+    "max": 30
+  },
+  "decisions": 55201,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.515879382,
+  "failures": []
+}

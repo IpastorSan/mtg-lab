@@ -1,0 +1,26 @@
+{
+  "deck": "Learn from the Land",
+  "opponent": "Learn from the Land",
+  "pilot": "greedy",
+  "opponentPilot": "greedy",
+  "seed": "benchmark-learn-from-the-land",
+  "games": 100,
+  "wins": 45,
+  "losses": 48,
+  "draws": 7,
+  "failed": 0,
+  "winRate": 0.45,
+  "turns": {
+    "mean": 21.01,
+    "min": 12,
+    "max": 30
+  },
+  "decisions": 50865,
+  "costUsd": 0.0,
+  "costPerGameUsd": 0.0,
+  "pilotErrors": 0,
+  "cardsHash": "3c426833fb07def6",
+  "turnLimit": 30,
+  "seconds": 1.179363082,
+  "failures": []
+}
