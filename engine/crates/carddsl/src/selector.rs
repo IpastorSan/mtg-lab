@@ -195,6 +195,11 @@ pub struct ObjectSelector {
     /// Whether it came under its controller's control this turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entered_this_turn: Option<bool>,
+    /// Whether it was put into the graveyard it is in this turn: "creature
+    /// card from a graveyard that was put there this turn". Only ever true of a
+    /// card in a graveyard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub put_into_graveyard_this_turn: Option<bool>,
     /// Something it must be attached to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attached_to: Option<Ref>,

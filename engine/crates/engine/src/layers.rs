@@ -1060,6 +1060,9 @@ fn matches_own_fields(
         || selector
             .entered_this_turn
             .is_some_and(|it| it != (object.entered_turn == Some(state.turn.number)))
+        || selector
+            .put_into_graveyard_this_turn
+            .is_some_and(|it| it != (object.graveyard_turn == Some(state.turn.number)))
     {
         return Ok(false);
     }

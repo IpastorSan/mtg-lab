@@ -172,6 +172,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     `{"kind": "castFromLibraryTop", "players": {"kind": "you"}, "spells": {"types": ["creature"]}}`;
     "You can spend mana of any type to cast creature spells" is `spendManaAsAnyType` with the
     same two fields.
+38. **A token copy is `createTokenCopy`.** "Create a token that's a copy of it, except it's a
+    Nightmare in addition to its other types" is
+    `{"kind": "createTokenCopy", "of": <the ref>, "controller": {"kind": "controller"}, "addSubtypes": ["Nightmare"]}`.
+    "A card that was put there this turn" is the selector field `"putIntoGraveyardThisTurn": true`.
 
 ## Worked examples
 

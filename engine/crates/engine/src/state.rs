@@ -147,6 +147,10 @@ pub struct GameObject {
     pub attachments: Vec<ObjectRef>,
     /// The turn it came under its controller's control; `None` off the battlefield.
     pub entered_turn: Option<u32>,
+    /// The turn it was put into the graveyard it is in; `None` anywhere else,
+    /// and for a card that started the game there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub graveyard_turn: Option<u32>,
     /// Its timestamp, which orders continuous effects (CR 613.7).
     pub timestamp: u64,
     /// Values an ability asked this object to remember, such as a chosen color.
@@ -1062,6 +1066,7 @@ impl GameState {
             attached_to: None,
             attachments: Vec::new(),
             entered_turn: (zone == Zone::Battlefield).then_some(self.turn.number),
+            graveyard_turn: None,
             timestamp,
             memory: BTreeMap::new(),
             token,
@@ -1143,6 +1148,7 @@ impl GameState {
             object.memory.insert(crate::frames::KICKED_KEY.to_owned(), kicked);
         }
         object.entered_turn = (to == Zone::Battlefield).then_some(turn);
+        object.graveyard_turn = (to == Zone::Graveyard).then_some(turn);
         from
     }
 }

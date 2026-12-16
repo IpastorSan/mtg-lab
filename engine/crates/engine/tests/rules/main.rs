@@ -31,6 +31,7 @@ mod selectors;
 mod state_based;
 mod static_rules;
 mod support;
+mod token_copies;
 mod triggers;
 mod turn_structure;
 mod up_to;

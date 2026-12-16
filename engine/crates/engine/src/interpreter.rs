@@ -126,6 +126,7 @@ impl Run<'_> {
             Effect::ExileTopMayPlay(it) => self.exile_top_may_play(it),
             Effect::LookAtTop(it) => self.look_at_top_take(it),
             Effect::CreateToken(it) => self.create_tokens(it),
+            Effect::CreateTokenCopy(it) => self.create_token_copy(it),
 
             // --- cards, life and mana ---
             Effect::Draw(it) => self.draw(it),
@@ -599,6 +600,44 @@ impl Run<'_> {
                     GameEvent::TokenCreated { object, controller: player },
                 );
             }
+        }
+        Ok(Flow::Next)
+    }
+
+    /// CR 707.2: create a token that is a copy of an object.
+    ///
+    /// The token is the original's card with the token flag set, which is
+    /// what its copiable values are. The added subtypes are a floating effect
+    /// on it for good rather than a layer-1 exception: nothing in the pool sets
+    /// a token's subtypes afterwards, where the two would differ.
+    fn create_token_copy(
+        &mut self,
+        it: &carddsl::effect::CreateTokenCopy,
+    ) -> Result<Flow, EngineError> {
+        let Some(original) = self.objects(&it.of)?.first().copied() else {
+            return Ok(Flow::Next);
+        };
+        let card = self.state.object(original).card.clone();
+        for player in self.players(&it.controller)? {
+            let id = self.state.add_object(card.clone(), player, Zone::Battlefield, true);
+            if !it.add_subtypes.is_empty() {
+                let effect = StaticEffect::AddTypes(AddTypes {
+                    affects: everything(),
+                    types: Vec::new(),
+                    subtypes: it.add_subtypes.clone(),
+                });
+                let token = vec![self.state.object(id).reference()];
+                let effect = Continuous::Static { effect: Box::new(effect) };
+                self.push_floating(token, Vec::new(), effect, Duration::Permanent);
+            }
+            crate::replacements::entering(self.cards, self.state, id)?;
+            let object = self.state.object(id).reference();
+            events::emit(
+                self.cards,
+                self.state,
+                self.events,
+                GameEvent::TokenCreated { object, controller: player },
+            );
         }
         Ok(Flow::Next)
     }

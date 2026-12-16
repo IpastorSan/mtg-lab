@@ -150,6 +150,12 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   (CR 609.4b) is priced as the same cost with every coloured, hybrid and mono-hybrid pip turned
   into `{1}` — mana of any type is exactly what a generic pip asks for — worked out as the spell is
   announced, like a cost modification, and kept on the cast as `any_mana_type`.
+- `createTokenCopy{of, controller, addSubtypes}` (CR 707.2) makes a token whose card key is the
+  original's — a card in a graveyard copies as well as a permanent — and gives it `addSubtypes` with
+  a permanent floating type-adding effect rather than a layer-1 exception (CR 707.9b); the two only
+  differ under an effect that later sets the token's subtypes, which nothing in the pool does. The
+  selector field `putIntoGraveyardThisTurn` reads `GameObject.graveyard_turn`, set whenever an
+  object is moved into a graveyard and cleared when it leaves.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

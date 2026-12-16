@@ -547,6 +547,10 @@ impl Walk {
                 self.reference(&format!("{path}.controller"), &it.controller);
                 self.amount(&format!("{path}.count"), &it.count);
             }
+            Effect::CreateTokenCopy(it) => {
+                self.reference(&format!("{path}.of"), &it.of);
+                self.reference(&format!("{path}.controller"), &it.controller);
+            }
             Effect::Draw(it)
             | Effect::Mill(it)
             | Effect::GainLife(it)

@@ -143,6 +143,7 @@ pub fn new_game(cards: &CardIndex, config: GameConfig) -> GameState {
                 attached_to: None,
                 attachments: Vec::new(),
                 entered_turn: None,
+                graveyard_turn: None,
                 timestamp: 0,
                 memory: crate::frames::Env::new(),
                 token: false,

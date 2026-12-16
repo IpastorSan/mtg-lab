@@ -3,7 +3,7 @@ source: engine/crates/arena/tests/golden_replay.rs
 expression: result
 ---
 {
-  "finalStateHash": "1d325849aa03701e",
+  "finalStateHash": "f61395a7c4c11a5e",
   "eventCount": 1369,
   "result": {
     "winner": 1,

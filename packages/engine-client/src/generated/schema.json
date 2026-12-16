@@ -2379,6 +2379,45 @@
           },
           {
             "additionalProperties": false,
+            "description": "Create a token that is a copy of an object (CR 707.2), with exceptions.",
+            "properties": {
+              "addSubtypes": {
+                "description": "Subtypes the copy has in addition to the original's, e.g. `\"Nightmare\"`.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "controller": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "Who gets the token."
+              },
+              "kind": {
+                "const": "createTokenCopy",
+                "type": "string"
+              },
+              "of": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Ref"
+                  }
+                ],
+                "description": "What is copied."
+              }
+            },
+            "required": [
+              "kind",
+              "of",
+              "controller"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "A player draws cards.",
             "properties": {
               "amount": {
@@ -4184,6 +4223,13 @@
               }
             ],
             "description": "A comparison its power must satisfy."
+          },
+          "putIntoGraveyardThisTurn": {
+            "description": "Whether it was put into the graveyard it is in this turn: \"creature\ncard from a graveyard that was put there this turn\". Only ever true of a\ncard in a graveyard.",
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "self": {
             "description": "`true` matches only the source itself — the \"this creature\" in \"when this\ncreature enters\", \"whenever this creature attacks\" or \"when this creature\ndies\". The mirror of `other`; never both on one selector, and never on a\nspell, which has no permanent to be.",

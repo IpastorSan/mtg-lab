@@ -908,6 +908,21 @@ export type Effect =
     }
   | {
       /**
+       * Subtypes the copy has in addition to the original's, e.g. `"Nightmare"`.
+       */
+      addSubtypes?: string[];
+      /**
+       * Who gets the token.
+       */
+      controller: Ref;
+      kind: "createTokenCopy";
+      /**
+       * What is copied.
+       */
+      of: Ref;
+    }
+  | {
+      /**
        * How much, or how many.
        */
       amount: Amount;
@@ -2252,6 +2267,12 @@ export interface ObjectSelector {
    * A comparison its power must satisfy.
    */
   power?: Comparison | null;
+  /**
+   * Whether it was put into the graveyard it is in this turn: "creature
+   * card from a graveyard that was put there this turn". Only ever true of a
+   * card in a graveyard.
+   */
+  putIntoGraveyardThisTurn?: boolean | null;
   /**
    * `true` matches only the source itself — the "this creature" in "when this
    * creature enters", "whenever this creature attacks" or "when this creature

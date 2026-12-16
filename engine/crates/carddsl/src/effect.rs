@@ -79,6 +79,8 @@ pub enum Effect {
     LookAtTop(LookAtTop),
     /// Create token copies of a token definition.
     CreateToken(CreateToken),
+    /// Create a token that is a copy of an object (CR 707.2), with exceptions.
+    CreateTokenCopy(CreateTokenCopy),
 
     // --- cards, life and mana ---
     /// A player draws cards.
@@ -186,6 +188,7 @@ impl Effect {
             Self::RevealUntil(_) => "revealUntil",
             Self::LookAtTop(_) => "lookAtTop",
             Self::CreateToken(_) => "createToken",
+            Self::CreateTokenCopy(_) => "createTokenCopy",
             Self::Draw(_) => "draw",
             Self::Discard(_) => "discard",
             Self::Mill(_) => "mill",
@@ -446,6 +449,24 @@ pub struct CreateToken {
     /// Whether they arrive tapped.
     #[serde(default, skip_serializing_if = "crate::is_false")]
     pub tapped: bool,
+}
+
+/// Create a token that's a copy of an object.
+///
+/// The copy takes the object's card as it is printed (CR 707.2), wherever the
+/// object is — a card in a graveyard is copied as well as a permanent — and
+/// `addSubtypes` is the "except it's a Nightmare in addition to its other
+/// types" exception, which is part of what the copy is (CR 707.9b).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CreateTokenCopy {
+    /// What is copied.
+    pub of: Ref,
+    /// Who gets the token.
+    pub controller: Ref,
+    /// Subtypes the copy has in addition to the original's, e.g. `"Nightmare"`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub add_subtypes: Vec<String>,
 }
 
 /// A player, and how many.

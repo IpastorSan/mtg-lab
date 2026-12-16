@@ -218,6 +218,14 @@ Create token copies of a token definition.
 - `tapped?`: `boolean` — Whether they arrive tapped.
 - `token`: `string` — The key of the token definition, e.g. `"token:food"`. Tokens are hand-written [`crate::card::CardDef`]s in `data/tokens/`, not something the compiler invents, so that "a Food token" means exactly one thing across every card that makes one.
 
+### `createTokenCopy`
+
+Create a token that is a copy of an object (CR 707.2), with exceptions.
+
+- `addSubtypes?`: list of `string` — Subtypes the copy has in addition to the original's, e.g. `"Nightmare"`.
+- `controller`: `Ref` — Who gets the token.
+- `of`: `Ref` — What is copied.
+
 ### `draw`
 
 A player draws cards.
@@ -1198,6 +1206,7 @@ Every field is optional and all of them must hold, so `{}` matches every object 
 - `named?`: `any` — The exact card name it must have.
 - `other?`: `any` — `true` excludes the source itself — the "other" in "other creatures you control".
 - `power?`: `Comparison` — A comparison its power must satisfy.
+- `putIntoGraveyardThisTurn?`: `any` — Whether it was put into the graveyard it is in this turn: "creature card from a graveyard that was put there this turn". Only ever true of a card in a graveyard.
 - `self?`: `any` — `true` matches only the source itself — the "this creature" in "when this creature enters", "whenever this creature attacks" or "when this creature dies". The mirror of `other`; never both on one selector, and never on a spell, which has no permanent to be.
 - `subtypes?`: list of `string` — Subtypes it must all have, spelled as Scryfall spells them ("Goblin").
 - `supertypes?`: list of `Supertype` — Supertypes it must all have: `basic` for "basic land card".
