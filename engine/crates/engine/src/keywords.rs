@@ -25,25 +25,23 @@
 //! The alternative — a flag consulted in five places — is how a rules engine
 //! grows corners that only one of the five knows about.
 //!
-//! # Prowess is not here
+//! # Prowess is the third
 //!
-//! `docs/engine-design.md` lists prowess among the keywords the engine expands
-//! into a trigger. v1 of the DSL has no `prowess` keyword, so there is nothing
-//! to expand: the compiler writes it as the trigger it is — `spellCast` with
-//! `excludingTypes: [creature]`, pumping `self` `+1/+1` until end of turn — and
-//! the engine runs that like any other triggered ability. The deviation is
-//! recorded in the design doc rather than papered over with a keyword the schema
-//! does not have.
+//! Prowess is a keyword the engine expands into the trigger it stands for —
+//! `spellCast` with `excludingTypes: [creature]`, pumping `self` `+1/+1` until
+//! end of turn — exactly as ward is, so a card only has to say the word.
 
 use carddsl::ability::{Ability, ActivatedAbility, TriggeredAbility};
+use carddsl::amount::{Amount, ConstAmount};
 use carddsl::card::{CardDef, CardType};
 use carddsl::cost::Cost;
-use carddsl::effect::{Attach, CounterSpell, Effect};
+use carddsl::duration::Duration;
+use carddsl::effect::{Attach, CounterSpell, Effect, PumpPt};
 use carddsl::keyword::Keyword;
 use carddsl::selector::{
     ObjectSelector, ObjectTarget, PlayerSelector, Ref, TargetSpec, TriggeredRef, Zone,
 };
-use carddsl::trigger::{TRIGGERED_OBJECT, TargetedEvent, TriggerEvent};
+use carddsl::trigger::{SpellEvent, TRIGGERED_OBJECT, TargetedEvent, TriggerEvent};
 
 use crate::decision::Timing;
 
@@ -63,6 +61,7 @@ pub fn abilities_of(card: &CardDef) -> Vec<Ability> {
         match &it.keyword {
             Keyword::Equip(equip) => abilities.push(equip_ability(&equip.cost)),
             Keyword::Ward(ward) => abilities.push(ward_trigger(&ward.cost)),
+            Keyword::Prowess => abilities.push(prowess_trigger()),
             _ => {}
         }
     }
@@ -137,6 +136,36 @@ fn ward_trigger(cost: &[Cost]) -> Ability {
         })],
         zones: vec![Zone::Battlefield],
     })
+}
+
+/// Prowess: "whenever you cast a noncreature spell, this creature gets +1/+1
+/// until end of turn" (CR 702.108a).
+fn prowess_trigger() -> Ability {
+    Ability::Triggered(TriggeredAbility {
+        modal: None,
+        text: "Prowess (+1/+1 until end of turn when you cast a noncreature spell)".to_owned(),
+        on: TriggerEvent::SpellCast(SpellEvent {
+            caster: PlayerSelector::You,
+            spell: ObjectSelector::default(),
+            excluding_types: vec![CardType::Creature],
+        }),
+        condition: None,
+        intervening_if: None,
+        optional: false,
+        targets: Vec::new(),
+        effects: vec![Effect::PumpPt(PumpPt {
+            target: Ref::This,
+            power: one(),
+            toughness: one(),
+            duration: Duration::EndOfTurn,
+        })],
+        zones: vec![Zone::Battlefield],
+    })
+}
+
+/// The +1 prowess gives.
+const fn one() -> Amount {
+    Amount::Const(ConstAmount { value: 1 })
 }
 
 #[cfg(test)]

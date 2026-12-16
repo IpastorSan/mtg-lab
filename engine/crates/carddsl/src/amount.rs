@@ -179,6 +179,9 @@ pub enum CounterKind {
     /// A shield counter.
     #[serde(rename = "shield")]
     Shield,
+    /// An incubation counter, which a card counts up to make something.
+    #[serde(rename = "incubation")]
+    Incubation,
 }
 
 /// A comparison an `ObjectSelector` or a condition applies to a number.

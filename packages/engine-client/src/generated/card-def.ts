@@ -181,7 +181,7 @@ export type Ability =
 /**
  * A keyword ability the engine implements natively.
  *
- * Most are flags combat and legality code reads. The last four carry a
+ * Most are flags combat and legality code reads. The ones with a struct carry a
  * parameter, which is the only reason this is a tagged enum rather than a
  * string.
  */
@@ -255,6 +255,9 @@ export type Keyword =
        */
       cost: Cost[];
       kind: "ward";
+    }
+  | {
+      kind: "prowess";
     }
   | {
       kind: "affinity";
@@ -506,7 +509,7 @@ export type Amount =
  * The names are the ones printed on cards, so the compiler can copy them
  * straight out of the oracle text.
  */
-export type CounterKind = "+1/+1" | "-1/-1" | "loyalty" | "charge" | "stun" | "shield";
+export type CounterKind = "+1/+1" | "-1/-1" | "loyalty" | "charge" | "stun" | "shield" | "incubation";
 /**
  * Which way a division rounds.
  */

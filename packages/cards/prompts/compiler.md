@@ -113,6 +113,8 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
 22. **"Doesn't untap" and "can't be countered" are statics about `self`.** "This creature doesn't
     untap during your untap step" is `doesntUntap` and "This spell can't be countered" is
     `cantBeCountered`, each with `"affects": {"kind": "object", "object": {"kind": "self"}}`.
+23. **Prowess is a keyword**, `{"kind": "prowess"}`; never write its trigger out. Incubation
+    counters are the counter kind `incubation`.
 
 ## Worked examples
 

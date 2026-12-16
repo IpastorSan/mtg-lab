@@ -1117,7 +1117,7 @@ Every object matching a selector.
 
 A keyword ability the engine implements natively.
 
-Most are flags combat and legality code reads. The last four carry a parameter, which is the only reason this is a tagged enum rather than a string.
+Most are flags combat and legality code reads. The ones with a struct carry a parameter, which is the only reason this is a tagged enum rather than a string.
 
 ### `flying`
 
@@ -1198,6 +1198,10 @@ An optional additional cost paid as the spell is cast.
 Taxes an opponent who targets this permanent.
 
 - `cost`: list of `Cost` — The tax; the targeting spell or ability is countered unless it is paid.
+
+### `prowess`
+
+Whenever its controller casts a noncreature spell, it gets +1/+1 until end of turn (CR 702.108).
 
 ### `affinity`
 
@@ -1281,6 +1285,7 @@ The names are the ones printed on cards, so the compiler can copy them straight 
 - `"charge"` — A charge counter.
 - `"stun"` — A stun counter.
 - `"shield"` — A shield counter.
+- `"incubation"` — An incubation counter, which a card counts up to make something.
 
 ## Delay
 

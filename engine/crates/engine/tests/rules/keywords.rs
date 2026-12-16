@@ -164,3 +164,39 @@ fn a_kicker_nobody_can_afford_is_not_offered() {
 
     assert_eq!(table.state.player(THEM).life, 18, "unkicked, it deals two");
 }
+
+#[test]
+fn prowess_pumps_for_a_noncreature_spell_until_end_of_turn() {
+    // CR 702.108a.
+    let mut table = Table::new();
+    let monk = crate::support::test_creature(
+        "test:monk",
+        1,
+        1,
+        vec![carddsl::ability::Ability::Keyword(carddsl::ability::KeywordAbility {
+            text: "Prowess".to_owned(),
+            keyword: carddsl::keyword::Keyword::Prowess,
+        })],
+    );
+    let monk = table.define(monk);
+    let monk = table.board(crate::support::YOU, &monk);
+    let gift = crate::support::test_instant(
+        "test:gift",
+        Vec::new(),
+        vec![carddsl::effect::Effect::GainLife(carddsl::effect::PlayerAmount {
+            player: carddsl::selector::Ref::Controller,
+            amount: crate::support::amount(1),
+        })],
+    );
+    let gift = table.define(gift);
+    let gift = table.hand(crate::support::YOU, &gift);
+    let bear = table.hand(crate::support::YOU, "fixture:grizzly-bears");
+    table.lands(crate::support::YOU, "fixture:forest", 2);
+
+    table.cast(gift).resolve();
+    assert_eq!(table.pt(monk), (2, 2));
+    table.cast(bear).resolve();
+    assert_eq!(table.pt(monk), (2, 2), "a creature spell is not one");
+    table.next_turn();
+    assert_eq!(table.pt(monk), (1, 1));
+}

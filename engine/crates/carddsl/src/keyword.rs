@@ -12,7 +12,7 @@ use crate::selector::ObjectSelector;
 
 /// A keyword ability the engine implements natively.
 ///
-/// Most are flags combat and legality code reads. The last four carry a
+/// Most are flags combat and legality code reads. The ones with a struct carry a
 /// parameter, which is the only reason this is a tagged enum rather than a
 /// string.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -54,6 +54,9 @@ pub enum Keyword {
     Kicker(Kicker),
     /// Taxes an opponent who targets this permanent.
     Ward(Ward),
+    /// Whenever its controller casts a noncreature spell, it gets +1/+1 until
+    /// end of turn (CR 702.108).
+    Prowess,
     /// "Affinity for Cats": this spell costs {1} less for each permanent its
     /// caster controls that matches (CR 702.41).
     Affinity(Affinity),

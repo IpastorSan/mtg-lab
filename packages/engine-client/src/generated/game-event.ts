@@ -546,7 +546,7 @@ export type ObjectId = number;
  * The names are the ones printed on cards, so the compiler can copy them
  * straight out of the oracle text.
  */
-export type CounterKind = "+1/+1" | "-1/-1" | "loyalty" | "charge" | "stun" | "shield";
+export type CounterKind = "+1/+1" | "-1/-1" | "loyalty" | "charge" | "stun" | "shield" | "incubation";
 /**
  * Why a player lost.
  */

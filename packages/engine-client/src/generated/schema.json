@@ -1595,6 +1595,11 @@
             "const": "shield",
             "description": "A shield counter.",
             "type": "string"
+          },
+          {
+            "const": "incubation",
+            "description": "An incubation counter, which a card counts up to make something.",
+            "type": "string"
           }
         ],
         "title": "CounterKind"
@@ -3170,7 +3175,7 @@
         "title": "Effect"
       },
       "Keyword": {
-        "description": "A keyword ability the engine implements natively.\n\nMost are flags combat and legality code reads. The last four carry a\nparameter, which is the only reason this is a tagged enum rather than a\nstring.",
+        "description": "A keyword ability the engine implements natively.\n\nMost are flags combat and legality code reads. The ones with a struct carry a\nparameter, which is the only reason this is a tagged enum rather than a\nstring.",
         "oneOf": [
           {
             "description": "Can only be blocked by creatures with flying or reach.",
@@ -3440,6 +3445,19 @@
             "required": [
               "kind",
               "cost"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Whenever its controller casts a noncreature spell, it gets +1/+1 until\nend of turn (CR 702.108).",
+            "properties": {
+              "kind": {
+                "const": "prowess",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
             ],
             "type": "object"
           },
@@ -7602,6 +7620,11 @@
           {
             "const": "shield",
             "description": "A shield counter.",
+            "type": "string"
+          },
+          {
+            "const": "incubation",
+            "description": "An incubation counter, which a card counts up to make something.",
             "type": "string"
           }
         ],
