@@ -770,6 +770,11 @@ export interface PlayerSummary {
    */
   library: number;
   /**
+   * The top card of their library, in your own summary only, while a
+   * static ability lets you look at it or cast from it.
+   */
+  libraryTop?: CardView | null;
+  /**
    * Life total.
    */
   life: number;

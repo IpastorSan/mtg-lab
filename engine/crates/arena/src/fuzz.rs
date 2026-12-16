@@ -20,7 +20,7 @@
 //! | 5 | mana pools are empty across a step boundary | CR 500.4 not running, i.e. free mana |
 //! | 6 | `frames` is empty whenever `pending` is `None` | a resolution parked with nobody to resume it |
 //! | 7 | `version` never goes backwards, and moves whenever an event does | a mutation that skipped `events::emit` |
-//! | 8 | `view_for(P1)` names nothing in a hidden zone, past what its own scry or search shows it | the redaction leaking a hand or a library |
+//! | 8 | `view_for(P1)` names nothing in a hidden zone, past what its own scry or search shows it and the library top a static lets it see | the redaction leaking a hand or a library |
 //! | 9 | `advance(round-trip(state)) == advance(state)` | state that lives outside serde, so replays drift |
 //! | 10 | the game ends, and within the turn limit | a loop with no exit |
 //! | 11 | nothing panics | all of Rust's own |
@@ -490,7 +490,7 @@ fn version_moves_forward(step: &Transition<'_>) -> Result<(), String> {
 fn nothing_hidden_is_visible(cards: &CardIndex, state: &GameState) -> Result<(), String> {
     for viewer in state.players.iter().map(|it| it.id) {
         let view = view_for(cards, state, viewer);
-        let mut hidden = hidden_from(state, viewer);
+        let mut hidden = hidden_from(cards, state, viewer);
         if let Some(request) = &view.pending {
             for shown in shown_by(request) {
                 hidden.remove(&shown);
@@ -505,6 +505,7 @@ fn nothing_hidden_is_visible(cards: &CardIndex, state: &GameState) -> Result<(),
         }
         for player in &view.players {
             named.extend(player.graveyard.iter().map(|it| it.object.id));
+            named.extend(player.library_top.iter().map(|it| it.object.id));
             if let HandView::Cards { cards } = &player.hand {
                 named.extend(cards.iter().map(|it| it.object.id));
             }
@@ -565,12 +566,20 @@ fn ended_in_time(result: &GameOutcome) -> Result<(), String> {
 }
 
 /// The objects in a zone this viewer may not see.
-fn hidden_from(state: &GameState, viewer: PlayerId) -> BTreeSet<ObjectId> {
+///
+/// The top of their own library is theirs to see while a static ability lets
+/// them look at it or cast from it.
+fn hidden_from(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> BTreeSet<ObjectId> {
     let mut hidden = BTreeSet::new();
     for player in &state.players {
         hidden.extend(player.library.iter().copied());
         if player.id != viewer {
             hidden.extend(player.hand.iter().copied());
+        }
+    }
+    if engine::layers::sees_library_top(cards, state, viewer).unwrap_or(false) {
+        if let Some(top) = state.player(viewer).library.first() {
+            hidden.remove(top);
         }
     }
     hidden

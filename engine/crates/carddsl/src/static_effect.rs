@@ -83,6 +83,27 @@ pub enum StaticEffect {
     /// its other costs": read off the card while it is in its owner's
     /// graveyard, the way flashback is.
     CastFromGraveyard(CastFromGraveyard),
+    /// The affected players may look at the top card of their library any
+    /// time.
+    LookAtTopOfLibrary(PlayerRule),
+    /// The affected players may cast spells matching `spells` from the top of
+    /// their library; they see that card while they may.
+    CastFromLibraryTop(PlayerSpells),
+    /// The affected players may spend mana as though it were mana of any type
+    /// to cast spells matching `spells` (CR 609.4b).
+    SpendManaAsAnyType(PlayerSpells),
+}
+
+/// A permission some players have for some spells.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct PlayerSpells {
+    /// Which players it is for.
+    pub players: PlayerSelector,
+    /// Which spells: "creature spells" is `{"types": ["creature"]}`. Matched
+    /// against the card wherever it is cast from.
+    #[serde(default)]
+    pub spells: ObjectSelector,
 }
 
 /// This card may be cast from its owner's graveyard, paying more.

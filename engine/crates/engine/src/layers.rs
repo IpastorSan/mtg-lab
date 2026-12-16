@@ -464,6 +464,8 @@ pub enum PlayerRule {
     AdditionalLandDrop,
     /// They can't gain life.
     CantGainLife,
+    /// They may look at the top card of their library any time.
+    LookAtTopOfLibrary,
 }
 
 /// How many static abilities impose this rule on a player.
@@ -486,7 +488,8 @@ pub fn player_rule(
         let AppliedKind::Static(effect) = applied.effect else { continue };
         let players = match (effect, rule) {
             (StaticEffect::AdditionalLandDrop(it), PlayerRule::AdditionalLandDrop)
-            | (StaticEffect::CantGainLife(it), PlayerRule::CantGainLife) => &it.players,
+            | (StaticEffect::CantGainLife(it), PlayerRule::CantGainLife)
+            | (StaticEffect::LookAtTopOfLibrary(it), PlayerRule::LookAtTopOfLibrary) => &it.players,
             _ => continue,
         };
         if is_player(state, applied.scope(), players, player) {
@@ -494,6 +497,69 @@ pub fn player_rule(
         }
     }
     Ok(count)
+}
+
+/// A permission a static ability gives a player for some spells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpellPermission {
+    /// They may cast it from the top of their library.
+    CastFromLibraryTop,
+    /// They may spend mana as though it were mana of any type on it.
+    SpendManaAsAnyType,
+}
+
+/// Whether a static ability gives this player this permission, for this spell
+/// when one is named, or for some spell at all when none is.
+///
+/// The spell is matched as a card wherever it is, the way a cost modification
+/// matches the card being cast.
+///
+/// # Errors
+///
+/// As [`is_restricted`].
+pub fn spell_permission(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+    permission: SpellPermission,
+    spell: Option<ObjectId>,
+) -> Result<bool, EngineError> {
+    for applied in &battlefield_effects(cards, state)? {
+        let AppliedKind::Static(effect) = applied.effect else { continue };
+        let ((StaticEffect::CastFromLibraryTop(it), SpellPermission::CastFromLibraryTop)
+        | (StaticEffect::SpendManaAsAnyType(it), SpellPermission::SpendManaAsAnyType)) =
+            (effect, permission)
+        else {
+            continue;
+        };
+        let scope = applied.scope();
+        if !is_player(state, scope, &it.players, player) {
+            continue;
+        }
+        match spell {
+            None => return Ok(true),
+            Some(spell) if matches_fields(cards, state, scope, &it.spells, spell, false)? => {
+                return Ok(true);
+            }
+            Some(_) => {}
+        }
+    }
+    Ok(false)
+}
+
+/// Whether a player may see the top card of their own library: they may look
+/// at it, or they may cast from it, which they could not choose to do blind.
+///
+/// # Errors
+///
+/// As [`is_restricted`].
+pub fn sees_library_top(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+) -> Result<bool, EngineError> {
+    Ok(player_rule(cards, state, player, PlayerRule::LookAtTopOfLibrary)? > 0
+        || spell_permission(cards, state, player, SpellPermission::CastFromLibraryTop, None)?)
 }
 
 /// The maximum hand size a player has at cleanup (CR 402.2).
@@ -794,7 +860,10 @@ fn affects_of(effect: AppliedKind<'_>) -> Option<&Affected> {
         | StaticEffect::AdditionalLandDrop(_)
         | StaticEffect::MaxHandSize(_)
         | StaticEffect::CantGainLife(_)
-        | StaticEffect::CastFromGraveyard(_) => None,
+        | StaticEffect::CastFromGraveyard(_)
+        | StaticEffect::LookAtTopOfLibrary(_)
+        | StaticEffect::CastFromLibraryTop(_)
+        | StaticEffect::SpendManaAsAnyType(_) => None,
     }
 }
 

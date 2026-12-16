@@ -166,6 +166,12 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     `additionalCosts` hold
     `{"kind": "removeCountersAmong", "selector": {"types": ["creature"]}, "amount": {"kind": "const", "value": 6}}`;
     leave `counter` out when any kind of counter will do.
+37. **The top of your library has three statics.** "You may look at the top card of your library
+    any time" is `{"kind": "lookAtTopOfLibrary", "players": {"kind": "you"}}`; "You may cast
+    creature spells from the top of your library" is
+    `{"kind": "castFromLibraryTop", "players": {"kind": "you"}, "spells": {"types": ["creature"]}}`;
+    "You can spend mana of any type to cast creature spells" is `spendManaAsAnyType` with the
+    same two fields.
 
 ## Worked examples
 

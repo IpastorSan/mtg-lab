@@ -15,7 +15,8 @@
 //! What is public in Magic is public here: the battlefield, both graveyards,
 //! exile, life totals, hand *sizes*, library *sizes*. What is hidden is hidden
 //! from everyone, including its owner — a player does not know the order of
-//! their own library either.
+//! their own library either, save the top card while a static ability lets
+//! them look at it.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -116,6 +117,10 @@ pub struct PlayerSummary {
     pub poison: u32,
     /// How many cards are in their library. The order is nobody's business.
     pub library: usize,
+    /// The top card of their library, in your own summary only, while a
+    /// static ability lets you look at it or cast from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub library_top: Option<CardView>,
     /// Their hand: the cards if it is yours, the count if it is not.
     pub hand: HandView,
     /// Their graveyard, oldest first; public information.
@@ -187,6 +192,7 @@ pub fn view_for(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> Playe
             life: player.life,
             poison: player.poison,
             library: player.library.len(),
+            library_top: library_top(cards, state, player.id, viewer),
             hand: if player.id == viewer {
                 HandView::Cards { cards: views(cards, state, &player.hand) }
             } else {
@@ -223,6 +229,20 @@ pub fn view_for(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> Playe
             .map(|it| it.request.clone()),
         result: state.result.clone(),
     }
+}
+
+/// The top card of a library, if the viewer is its owner and may see it.
+fn library_top(
+    cards: &CardIndex,
+    state: &GameState,
+    owner: PlayerId,
+    viewer: PlayerId,
+) -> Option<CardView> {
+    if owner != viewer || !crate::layers::sees_library_top(cards, state, owner).unwrap_or(false) {
+        return None;
+    }
+    let top = state.player(owner).library.first()?;
+    Some(view_of(cards, state, state.object(*top)))
 }
 
 /// Project a combat onto what everybody may see.

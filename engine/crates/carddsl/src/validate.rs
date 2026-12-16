@@ -716,7 +716,12 @@ impl Walk {
                     self.amount(&format!("{path}.size"), size);
                 }
             }
-            StaticEffect::AdditionalLandDrop(_) | StaticEffect::CantGainLife(_) => {}
+            StaticEffect::AdditionalLandDrop(_)
+            | StaticEffect::CantGainLife(_)
+            | StaticEffect::LookAtTopOfLibrary(_) => {}
+            StaticEffect::CastFromLibraryTop(it) | StaticEffect::SpendManaAsAnyType(it) => {
+                self.selector(&format!("{path}.spells"), &it.spells);
+            }
             StaticEffect::CastFromGraveyard(it) => {
                 self.costs(&format!("{path}.additionalCosts"), &it.additional_costs);
             }

@@ -2080,6 +2080,37 @@ export type StaticEffect =
        */
       additionalCosts?: Cost[];
       kind: "castFromGraveyard";
+    }
+  | {
+      kind: "lookAtTopOfLibrary";
+      /**
+       * Which players this applies to.
+       */
+      players: PlayerSelector;
+    }
+  | {
+      kind: "castFromLibraryTop";
+      /**
+       * Which players it is for.
+       */
+      players: PlayerSelector;
+      /**
+       * Which spells: "creature spells" is `{"types": ["creature"]}`. Matched
+       * against the card wherever it is cast from.
+       */
+      spells?: ObjectSelector;
+    }
+  | {
+      kind: "spendManaAsAnyType";
+      /**
+       * Which players it is for.
+       */
+      players: PlayerSelector;
+      /**
+       * Which spells: "creature spells" is `{"types": ["creature"]}`. Matched
+       * against the card wherever it is cast from.
+       */
+      spells?: ObjectSelector;
     };
 /**
  * What a static ability applies to.

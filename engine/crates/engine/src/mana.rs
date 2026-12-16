@@ -181,6 +181,24 @@ pub struct ManaCost {
 }
 
 impl ManaCost {
+    /// The same cost for a player who may spend mana as though it were mana
+    /// of any type (CR 609.4b): every pip that asks for a kind of mana asks for
+    /// one mana of any kind instead, which is what a generic `{1}` is.
+    #[must_use]
+    pub fn of_any_type(&self) -> Self {
+        let symbols = self
+            .symbols
+            .iter()
+            .map(|symbol| match *symbol {
+                ManaSymbol::Colored { .. }
+                | ManaSymbol::Hybrid { .. }
+                | ManaSymbol::MonoHybrid { .. } => ManaSymbol::Generic { amount: 1 },
+                other => other,
+            })
+            .collect();
+        Self { symbols }
+    }
+
     /// Parse a cost in Scryfall notation: `"{2}{W}{W}"`, `"{W/U}"`, `"{2/W}"`.
     ///
     /// An empty string is a cost of nothing, which is what a land has.

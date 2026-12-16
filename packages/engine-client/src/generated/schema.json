@@ -5572,6 +5572,93 @@
               "kind"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The affected players may look at the top card of their library any\ntime.",
+            "properties": {
+              "kind": {
+                "const": "lookAtTopOfLibrary",
+                "type": "string"
+              },
+              "players": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/PlayerSelector"
+                  }
+                ],
+                "description": "Which players this applies to."
+              }
+            },
+            "required": [
+              "kind",
+              "players"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The affected players may cast spells matching `spells` from the top of\ntheir library; they see that card while they may.",
+            "properties": {
+              "kind": {
+                "const": "castFromLibraryTop",
+                "type": "string"
+              },
+              "players": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/PlayerSelector"
+                  }
+                ],
+                "description": "Which players it is for."
+              },
+              "spells": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "default": {},
+                "description": "Which spells: \"creature spells\" is `{\"types\": [\"creature\"]}`. Matched\nagainst the card wherever it is cast from."
+              }
+            },
+            "required": [
+              "kind",
+              "players"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The affected players may spend mana as though it were mana of any type\nto cast spells matching `spells` (CR 609.4b).",
+            "properties": {
+              "kind": {
+                "const": "spendManaAsAnyType",
+                "type": "string"
+              },
+              "players": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/PlayerSelector"
+                  }
+                ],
+                "description": "Which players it is for."
+              },
+              "spells": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  }
+                ],
+                "default": {},
+                "description": "Which spells: \"creature spells\" is `{\"types\": [\"creature\"]}`. Matched\nagainst the card wherever it is cast from."
+              }
+            },
+            "required": [
+              "kind",
+              "players"
+            ],
+            "type": "object"
           }
         ],
         "title": "StaticEffect"
@@ -11228,6 +11315,17 @@
             "description": "How many cards are in their library. The order is nobody's business.",
             "minimum": 0,
             "type": "integer"
+          },
+          "libraryTop": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CardView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The top card of their library, in your own summary only, while a\nstatic ability lets you look at it or cast from it."
           },
           "life": {
             "description": "Life total.",

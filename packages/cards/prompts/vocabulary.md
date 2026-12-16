@@ -610,6 +610,26 @@ The affected permanents don't untap during their controller's untap step (CR 502
 
 - `additionalCosts?`: list of `Cost` — Paid on top of its mana cost and any additional cost it prints.
 
+### `lookAtTopOfLibrary`
+
+The affected players may look at the top card of their library any time.
+
+- `players`: `PlayerSelector` — Which players this applies to.
+
+### `castFromLibraryTop`
+
+The affected players may cast spells matching `spells` from the top of their library; they see that card while they may.
+
+- `players`: `PlayerSelector` — Which players it is for.
+- `spells?`: `ObjectSelector` — Which spells: "creature spells" is `{"types": ["creature"]}`. Matched against the card wherever it is cast from.
+
+### `spendManaAsAnyType`
+
+The affected players may spend mana as though it were mana of any type to cast spells matching `spells` (CR 609.4b).
+
+- `players`: `PlayerSelector` — Which players it is for.
+- `spells?`: `ObjectSelector` — Which spells: "creature spells" is `{"types": ["creature"]}`. Matched against the card wherever it is cast from.
+
 ## TriggerEvent
 
 What a triggered ability watches for.

@@ -127,6 +127,10 @@ pub struct Casting {
     /// says it may be, paying that permission's costs on top of its own.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub from_graveyard: bool,
+    /// Whether its caster may spend mana as though it were mana of any type on
+    /// it (CR 609.4b), worked out as it is announced, like `cost_delta`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub any_mana_type: bool,
 }
 
 /// Where a spell is cast from, as far as what it costs is concerned.
@@ -273,7 +277,39 @@ fn total_cost(card: &CardDef, casting: &Casting) -> Result<ManaCost, EngineError
             }
         }
     }
-    Ok(taxed(cost, casting.cost_delta))
+    let cost = taxed(cost, casting.cost_delta);
+    Ok(if casting.any_mana_type { cost.of_any_type() } else { cost })
+}
+
+/// What a spell costs to cast from where it is: printed or flashback, taxed,
+/// and with its colours let go when its caster may spend any type on it.
+fn spell_cost(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+    card: &CardDef,
+    id: ObjectId,
+    via: Via,
+) -> Result<ManaCost, EngineError> {
+    let delta = layers::cost_modification(cards, state, player, id)?;
+    let cost = taxed(base_cost(card, via)?, delta);
+    Ok(if any_mana_type(cards, state, player, id)? { cost.of_any_type() } else { cost })
+}
+
+/// Whether this player may spend mana as though it were any type on this spell.
+fn any_mana_type(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+    spell: ObjectId,
+) -> Result<bool, EngineError> {
+    layers::spell_permission(
+        cards,
+        state,
+        player,
+        layers::SpellPermission::SpendManaAsAnyType,
+        Some(spell),
+    )
 }
 
 /// Add or take away generic mana, never below the coloured pips (CR 601.2f).
@@ -536,8 +572,7 @@ pub fn options(
         if !timing_allows(state, player, timing) {
             continue;
         }
-        let delta = layers::cost_modification(cards, state, player, id)?;
-        let cost = taxed(base_cost(card, via)?, delta);
+        let cost = spell_cost(cards, state, player, card, id, via)?;
         let pool = state.player(player).mana_pool;
         let sources = spell_sources(cards, state, &every, &sources, id);
         let sources = sources.as_ref();
@@ -643,7 +678,12 @@ fn castable(cards: &CardIndex, state: &GameState, player: PlayerId) -> Vec<(Obje
     });
     let hand = zones.hand.iter().map(|id| (*id, Via::Hand));
     let permitted = layers::may_play(state, player).into_iter().map(|id| (id, Via::Hand));
-    hand.chain(from_graveyard).chain(permitted).collect()
+    let top = zones.library.first().copied().filter(|id| {
+        let permission = layers::SpellPermission::CastFromLibraryTop;
+        layers::spell_permission(cards, state, player, permission, Some(*id)).unwrap_or(false)
+    });
+    let top = top.map(|id| (id, Via::Hand));
+    hand.chain(from_graveyard).chain(permitted).chain(top).collect()
 }
 
 /// The sources that may pay for one spell: the unrestricted ones, unless a
@@ -959,11 +999,14 @@ pub fn begin(
             id
         }
     };
-    let cost_delta = match action.ability {
+    let (cost_delta, any_mana_type) = match action.ability {
         // A cost-modifying static is written about the card a spell is cast
         // from, so it is read while the card is still there (CR 601.2f).
-        None => layers::cost_modification(cards, state, player, action.object)?,
-        Some(_) => 0,
+        None => (
+            layers::cost_modification(cards, state, player, action.object)?,
+            any_mana_type(cards, state, player, action.object)?,
+        ),
+        Some(_) => (0, false),
     };
     state.casting = Some(Casting {
         player,
@@ -977,6 +1020,7 @@ pub fn begin(
         trigger: false,
         flashback,
         from_graveyard: from_graveyard && !flashback,
+        any_mana_type,
     });
     advance_casting(cards, state, events)
 }
@@ -1029,6 +1073,7 @@ pub(crate) fn begin_trigger(
         trigger: true,
         flashback: false,
         from_graveyard: false,
+        any_mana_type: false,
     });
     advance_casting(cards, state, events)
 }

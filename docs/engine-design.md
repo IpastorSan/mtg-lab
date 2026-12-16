@@ -142,6 +142,14 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   unchanged. `removeCountersAmong{selector, counter?, amount}` is the cost that takes counters
   from any of the payer's matching permanents; with more counters than it needs it asks a
   `chooseCards` with the `removeCounters` purpose, one choice per counter (`counter:<n>`).
+- Three statics open the top of a library to its owner. `lookAtTopOfLibrary{players}` puts the
+  top card in that player's own `PlayerSummary.libraryTop` (nobody else's view changes, and the
+  fuzzer's redaction invariant allows exactly that card). `castFromLibraryTop{players, spells}`
+  offers the top card among the priority options when it matches `spells`, and also shows it, since
+  a player cannot choose to cast a card they cannot see. `spendManaAsAnyType{players, spells}`
+  (CR 609.4b) is priced as the same cost with every coloured, hybrid and mono-hybrid pip turned
+  into `{1}` — mana of any type is exactly what a generic pip asks for — worked out as the spell is
+  announced, like a cost modification, and kept on the cast as `any_mana_type`.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the
