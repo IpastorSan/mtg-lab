@@ -1648,7 +1648,12 @@ pub fn eval_condition(
         }
         // Whether the spell being resolved was kicked is written into its memory
         // as it was cast, and the frame inherited it (CR 601.2b).
-        Condition::WasKicked => Ok(number_in_env(env, KICKED_KEY) != 0),
+        // A kicked spell keeps the answer in its own memory, and so does the
+        // permanent it becomes; its enters trigger reads it from there.
+        Condition::WasKicked => Ok(number_in_env(env, KICKED_KEY) != 0
+            || scope
+                .source
+                .is_some_and(|id| number_in_env(&state.object(id).memory, KICKED_KEY) != 0)),
         Condition::IsYourTurn => Ok(state.turn.active == scope.controller),
         Condition::Phase(it) => Ok(crate::triggers::step_matches(state, it.step)
             && layers::is_player(state, scope, &it.whose, state.turn.active)),

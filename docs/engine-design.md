@@ -78,7 +78,9 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   read off the spell's own card by `counter_spell`, since a spell's statics do not apply from the
   stack the way a permanent's do from the battlefield.
 - Hexproof from a quality (CR 702.11d) is a keyword with a selector, matched against the targeting
-  spell or the permanent an ability comes from, as the card it is where it is. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  spell or the permanent an ability comes from, as the card it is where it is.
+- A kicked permanent spell carries its `kicked` memory onto the battlefield, the one thing a zone
+  change keeps (CR 702.33d), so "when this enters, if it was kicked" reads it off its source. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,

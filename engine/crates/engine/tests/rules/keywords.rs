@@ -243,3 +243,72 @@ fn hexproof_from_instants_stops_only_an_opponents_instants() {
     table.cast(sorcery).target(theirs).resolve();
     assert!(table.state.object(theirs).tapped);
 }
+
+/// A {G} 2/2 with kicker {2}: "When this creature enters, if it was kicked, you
+/// gain 3 life."
+fn healer(table: &mut Table) -> engine::state::ObjectId {
+    use carddsl::ability::{Ability, KeywordAbility, TriggeredAbility};
+    let mut card = crate::support::test_creature(
+        "test:healer",
+        2,
+        2,
+        vec![
+            Ability::Keyword(KeywordAbility {
+                text: "Kicker {2}".to_owned(),
+                keyword: carddsl::keyword::Keyword::Kicker(carddsl::keyword::Kicker {
+                    cost: vec![carddsl::cost::Cost::Mana(carddsl::cost::ManaCost {
+                        mana: "{2}".to_owned(),
+                    })],
+                }),
+            }),
+            Ability::Triggered(TriggeredAbility {
+                modal: None,
+                text: "When this creature enters, if it was kicked, you gain 3 life.".to_owned(),
+                on: carddsl::trigger::TriggerEvent::EntersBattlefield(
+                    carddsl::trigger::ObjectEvent {
+                        object: carddsl::selector::ObjectSelector {
+                            this: Some(true),
+                            ..carddsl::selector::ObjectSelector::default()
+                        },
+                    },
+                ),
+                condition: None,
+                intervening_if: Some(carddsl::condition::Condition::WasKicked),
+                optional: false,
+                targets: Vec::new(),
+                effects: vec![carddsl::effect::Effect::GainLife(carddsl::effect::PlayerAmount {
+                    player: carddsl::selector::Ref::Controller,
+                    amount: crate::support::amount(3),
+                })],
+                zones: Vec::new(),
+            }),
+        ],
+    );
+    card.printed.mana_cost = Some("{G}".to_owned());
+    let key = table.define(card);
+    table.hand(YOU, &key)
+}
+
+#[test]
+fn a_kicked_permanent_remembers_it_was_kicked() {
+    let mut table = Table::new();
+    let healer = healer(&mut table);
+    table.lands(YOU, FOREST, 3);
+    table.cast(healer);
+    let DecisionRequest::PayAdditional(request) = table.request() else {
+        panic!("three lands pay {{G}} and the kicker");
+    };
+    let kicker = request.options[0].id.clone();
+    table.answer(&Decision::PayAdditional(engine::decision::IdsDecision { ids: vec![kicker] }));
+    table.resolve();
+    assert_eq!(table.state.player(YOU).life, 23, "CR 702.33d: the permanent was kicked");
+}
+
+#[test]
+fn an_unkicked_permanent_does_not() {
+    let mut table = Table::new();
+    let healer = healer(&mut table);
+    table.lands(YOU, FOREST, 1);
+    table.cast(healer).resolve();
+    assert_eq!(table.state.player(YOU).life, 20);
+}

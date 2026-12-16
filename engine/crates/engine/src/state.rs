@@ -1077,7 +1077,16 @@ impl GameState {
         object.damage = 0;
         object.deathtouch_damaged = false;
         object.counters.clear();
+        // A permanent spell that resolves remembers whether it was kicked: "if
+        // it was kicked" on an enters trigger reads the permanent, which is the
+        // spell's continuation (CR 702.33d). Nothing else survives the move.
+        let kicked = (from == Zone::Stack && to == Zone::Battlefield)
+            .then(|| object.memory.remove(crate::frames::KICKED_KEY))
+            .flatten();
         object.memory = BTreeMap::new();
+        if let Some(kicked) = kicked {
+            object.memory.insert(crate::frames::KICKED_KEY.to_owned(), kicked);
+        }
         object.entered_turn = (to == Zone::Battlefield).then_some(turn);
         from
     }
