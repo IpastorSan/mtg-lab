@@ -218,7 +218,11 @@ contract + board-reading guide; messages = last 12 decisions as compact pairs + 
 a "Card reference" section that only grows. Recovery constants from mage-bench: 120 s timeout →
 auto-pass + context reset, 3 in a row → concede `pilot_error`; 20 turns without a state-advancing
 call = stall → auto-pass. Known failure modes to test: mulligan yes/no confusion, wrong parameter
-shape, illegal menace blocks, misreading P/T after counters; no personalities.
+shape, illegal menace blocks, misreading P/T after counters; no personalities. With no Anthropic
+key on this machine, `--pilot llm` (MTG-29) flies it on `openrouter/openai/gpt-5-nano` through
+`openRouterPilotClient` (`src/openrouter.ts`): the same Messages call translated into one chat
+completion with the choice schema as a non-strict `json_schema` response format, low reasoning
+effort, and room for 8192 output tokens because reasoning tokens count against it.
 
 `ClefAgent` (MTG-46, `src/clef-agent.ts`): the decision-model pilot, **Jev-compatible**. Cloudflare's
 Clef (`clef-flash` on Workers AI, $0.038 per M input tokens, no output) reads one text and answers up
@@ -254,9 +258,26 @@ seeds after 46 generations (73 minutes), the strongest pilot that needs no model
 from the TS arena (the bridge has no method that runs a native pilot), so there is no policy vs
 Clef number. Feature layout, record and weight formats: `docs/engine-design.md` § Policy pilot.
 
-Blunder annotator (`packages/pilots/analysis`): one decision per call, outcome withheld, board from
-two turn cycles back + action log, JSON `null | {severity: questionable|minor|moderate|major,
-description, action_taken, better_line}`. Label source for Phase 5.
+Blunder annotator (`packages/pilots/src/analysis/`, MTG-29): one decision per call, outcome
+withheld, board from two turn cycles back + action log, JSON `null | {severity:
+minor|major|game-losing, description, action_taken, better_line}`. Label source for Phase 5.
+`arena annotate <run-dir>` replays each game file to every decision a reviewed pilot made itself —
+the autopilot's answers (`autoAnswer(…, 'endStep')`, the seats' default) are left out, and so is
+`random` unless `--pilot` names it — and asks the reviewer once per decision, `--sample N` spread
+evenly over each game. The prompt is the seat's view at the start of the turn four turns back
+(`renderBoard`), the events since as that seat saw them (an opponent's draw is "a card"), the
+pilot's own render of the decision with a fresh card reference, and the answer in words; the
+rubric is `prompts/annotator.md`, versioned like the pilot's. The answer is OpenRouter structured
+output (`{"blunder": null | {…}}`), checked again by zod, one retry with the error attached, a
+second failure logged with no verdict. Results: `game-<i>.annotations.json` beside each game,
+`blunders` (per pilot: reviewed, failed, counts and rate per 100 by severity, cost) in the run's
+`summary.json`, and `annotations.md` with every major and game-losing blunder. `--max-cost` (default
+$1) stops new calls once spent. The reviewer is **GPT-5 nano** at its default (medium) reasoning:
+on a 10-decision sanity check (2026-12-16) GPT-5 nano, GPT-5 mini and Grok 4.3 all answered valid
+JSON 10/10, at $0.0029, $0.0062 and $0.0051 a decision; nano was the cheapest, and its verdicts
+agreed with Grok's on the one clear blunder, where mini flagged land-before-spell plays the rubric
+calls correct. Nano at `--effort low` was five times cheaper ($0.0006) and missed that blunder, so
+the default stays medium. Results so far: `data/benchmarks/2026-12-16-blunders/`.
 
 ## Package: arena (TS orchestrator) + `engine/crates/arena` (native)
 

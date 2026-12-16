@@ -269,6 +269,20 @@ changes what a game does, regenerate it with
 `cargo test -p arena --test golden_replay -- --ignored regenerate` and read the diff: a hash that
 moves on its own is a rules change, a decision list that changes shape is a protocol change.
 
+`pnpm arena annotate <run-dir>` is the blunder review of a TS-arena run (`docs/plan.md` §
+Blunder annotator): it replays every `game-*.json` under the directory to each decision a pilot
+made itself, asks a reviewer model through OpenRouter whether it was a blunder, and writes
+`game-<i>.annotations.json` beside each game, a `blunders` index per pilot into `summary.json` and
+`annotations.md`. It needs `OPENROUTER_API_KEY` (environment or `.env`) and the cards the run was
+played with, since a replay is refused on any other card set:
+
+```bash
+mise exec -- pnpm arena annotate data/benchmarks/<run> --sample 10 --max-cost 0.5 [--pilot llm]
+mise exec -- pnpm arena compare --decks <a.json>,<b.json> --pilots llm,greedy --games 1 --max-cost 1
+```
+
+`--pilot llm` is `LlmAgent` on GPT-5 nano through OpenRouter, the same key; `--max-cost` caps both.
+
 ## The web app
 
 `apps/web` is a Next.js 16 App Router app (React 19, Tailwind 4, shadcn `radix-nova`). The root
