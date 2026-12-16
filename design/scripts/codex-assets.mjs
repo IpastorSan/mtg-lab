@@ -381,6 +381,11 @@ const PICKS = {
   'frame-panel-mountain': 'v1',
   'frame-hero-forest': 'v1',
   'frame-panel-forest': 'v2',
+  'portrait-random': 'v1',
+  'portrait-clef': 'v1',
+  'portrait-policy': 'v1',
+  'portrait-selfplay': 'v1',
+  'portrait-llm': 'v1',
 };
 
 // ---------------------------------------------------------------- generate
@@ -542,7 +547,17 @@ async function chromaKey(path, chroma, { centre = false } = {}) {
       ? g > 90 && g > 1.35 * Math.max(r, b)
       : Math.min(r, b) > 90 && Math.min(r, b) > 1.35 * g;
   };
+  // The fill may only walk ground-coloured pixels: the chroma at any lightness, or the near-white
+  // it fades into. Without this it walks a painterly soft edge straight into a face.
+  const groundish = (i) => {
+    const r = data[i * 3];
+    const g = data[i * 3 + 1];
+    const b = data[i * 3 + 2];
+    if (Math.min(r, g, b) > 225) return true;
+    return chroma === 'green' ? g > 1.15 * Math.max(r, b) : Math.min(r, b) > 1.15 * g;
+  };
   const step = (i, j) =>
+    groundish(j) &&
     Math.abs(data[i * 3] - data[j * 3]) +
       Math.abs(data[i * 3 + 1] - data[j * 3 + 1]) +
       Math.abs(data[i * 3 + 2] - data[j * 3 + 2]) <
