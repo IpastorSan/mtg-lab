@@ -481,10 +481,7 @@
   },
   "9938d178-0ce6-45c0-b317-fd5c54231579": {
     "name": "Curator of Destinies",
-    "status": "partial",
-    "reasons": [
-      "When this creature enters, look at the top five cards of your library and separate them into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard.: no effect to look at cards, split them into piles and let a player pick a pile"
-    ]
+    "status": "supported"
   },
   "994db177-03f5-43dd-bf7b-2994e8d430d3": {
     "name": "Volcanic Dragon",

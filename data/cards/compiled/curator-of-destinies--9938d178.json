@@ -40,35 +40,39 @@
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "triggered",
       "text": "When this creature enters, look at the top five cards of your library and separate them into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard.",
-      "reason": "no effect to look at cards, split them into piles and let a player pick a pile",
-      "proposal": {
-        "name": "separatePiles",
-        "description": "Look at the top N cards of a library; one player separates them into two piles (optionally one face down), another picks a pile; the picked pile and the other each go to a zone.",
-        "exampleParams": {
-          "count": 5,
-          "separator": {
+      "on": {
+        "kind": "entersBattlefield",
+        "object": {
+          "self": true
+        }
+      },
+      "effects": [
+        {
+          "kind": "separatePiles",
+          "player": {
             "kind": "controller"
+          },
+          "count": {
+            "kind": "const",
+            "value": 5
           },
           "chooser": {
             "kind": "opponent"
           },
-          "faceDownPile": true,
+          "faceDown": true,
           "chosenTo": "hand",
           "otherTo": "graveyard"
         }
-      }
+      ]
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "When this creature enters, look at the top five cards of your library and separate them into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard.: no effect to look at cards, split them into piles and let a player pick a pile"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p4-80aa9b15",
+    "compilerVersion": "agent-p4-e743f85a",
     "schemaVersion": 2,
     "sourceHash": "1f4b993c842889f4a320d10c5a2ef7ca3c172893bebf731f6798e3cb5a79b188"
   }

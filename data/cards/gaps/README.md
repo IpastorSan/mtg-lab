@@ -8,4 +8,4 @@ be played.
 
 | Waiting | Cards | Gap | What it would do |
 | --- | --- | --- | --- |
-| 1 | 1 | `separatePiles` | Look at the top N cards of a library; one player separates them into two piles (optionally one face down), another picks a pile; the picked pile and the other each go to a zone. |
+| — | — | — | every line of every compiled card is expressible |
