@@ -19,12 +19,12 @@
  * committed fixtures.
  */
 
-import { readdirSync, statSync, type Stats } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { readCached } from '../file-cache';
 import type { GameSummary } from '../replay/game-file';
-import { gameSummaryOf } from '../replay/read-summary';
+import { GAME_FILE, PATH_SEGMENT, gameSummaryOf } from '../replay/read-summary';
 import {
   isComparison,
   parseComparison,
@@ -50,8 +50,6 @@ export interface RunRoots {
 
 export type RunSource = keyof RunRoots;
 
-const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-const GAME_FILE = /^game-(\d+)\.json$/;
 /** The URL segment that puts a run under the simulations root. */
 const SIMULATIONS = 'simulations';
 
@@ -170,7 +168,7 @@ export interface RunProblem {
 function subdirectories(dir: string): string[] {
   try {
     return readdirSync(dir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && SEGMENT.test(entry.name))
+      .filter((entry) => entry.isDirectory() && PATH_SEGMENT.test(entry.name))
       .map((entry) => entry.name)
       .sort();
   } catch {
@@ -191,10 +189,6 @@ function gameFiles(dir: string): { index: number; file: string }[] {
       return match === null ? [] : [{ index: Number(match[1]), file: join(dir, name) }];
     })
     .sort((a, b) => a.index - b.index);
-}
-
-function rootOf(roots: RunRoots, source: RunSource): string {
-  return roots[source];
 }
 
 // --- Games ----------------------------------------------------------------------
@@ -282,17 +276,18 @@ function droppedOf(support: SupportReport | null, deck: string): number | null {
 }
 
 function deckRun(roots: RunRoots, ref: RunRef, withGames: boolean): DeckRun | null {
-  const root = rootOf(roots, ref.source);
+  const root = roots[ref.source];
   const dir = join(root, ref.name);
   const opponents: OpponentDir[] = [];
   const problems: string[] = [];
   for (const name of subdirectories(dir)) {
     const summaryFile = join(dir, name, 'summary.json');
     const summary = readCached(summaryFile, 'match-summary', parseMatchSummary);
+    // A directory with no summary is not a match (a deck builder's scratch,
+    // a comparison's `games/`); one with a broken summary is worth saying.
+    if (summary === null) continue;
     if (typeof summary === 'string') {
-      // A directory with no summary is not a match (a deck builder's scratch,
-      // a comparison's `games/`); one with a broken summary is worth saying.
-      if (statOf(summaryFile) !== null) problems.push(`${name}: ${summary}`);
+      problems.push(`${name}: ${summary}`);
       continue;
     }
     const support = readCached(
@@ -331,10 +326,10 @@ function deckRun(roots: RunRoots, ref: RunRef, withGames: boolean): DeckRun | nu
     deck: first.summary.deck,
     pilot: first.summary.pilot,
     opponentPilot: first.summary.opponentPilot,
-    seed: runSeed(first.summary),
+    seed: (typeof facts === 'string' ? null : facts?.seed) ?? runSeed(first.summary),
     turnLimit: first.summary.turnLimit,
     cardsHash: first.summary.cardsHash,
-    startedAt: (typeof facts === 'string' ? null : facts.startedAt) ?? dateOf(ref.name, dir),
+    startedAt: (typeof facts === 'string' ? null : facts?.startedAt) ?? dateOf(ref.name, dir),
     total,
     meanTurns:
       finished === 0
@@ -351,16 +346,8 @@ function deckRun(roots: RunRoots, ref: RunRef, withGames: boolean): DeckRun | nu
   };
 }
 
-function statOf(file: string): Stats | null {
-  try {
-    return statSync(file);
-  } catch {
-    return null;
-  }
-}
-
 /**
- * The run's seed. Every writer names a match's seed after the run's and the
+ * The run's seed when no `run.json` says it. Every writer names a match's seed after the run's and the
  * opponent (`benchmark-cat-attack`, `deckbuilder-cat-attack`), so the run's is
  * what is left without the opponent; a seed that does not follow it is shown whole.
  */
@@ -373,8 +360,11 @@ function runSeed(summary: MatchSummary): string {
 function dateOf(name: string, dir: string): string | null {
   const named = /^(\d{4}-\d{2}-\d{2})/.exec(name);
   if (named?.[1] !== undefined) return named[1];
-  const stats = statOf(dir);
-  return stats === null ? null : stats.mtime.toISOString();
+  try {
+    return statSync(dir).mtime.toISOString();
+  } catch {
+    return null;
+  }
 }
 
 // --- Reading a run --------------------------------------------------------------
@@ -385,16 +375,13 @@ function dateOf(name: string, dir: string): string | null {
  * needs for its turn-limit draws; the index does without.
  */
 function runAt(roots: RunRoots, ref: RunRef, withGames: boolean): Run | string | null {
-  const summaryFile = join(rootOf(roots, ref.source), ref.name, 'summary.json');
-  const comparison = readCached(summaryFile, 'comparison', (value) =>
-    isComparison(value) ? parseComparison(value) : null,
+  const comparison = readCached(
+    join(roots[ref.source], ref.name, 'summary.json'),
+    'comparison',
+    (value) => (isComparison(value) ? parseComparison(value) : null),
   );
-  if (typeof comparison === 'string') {
-    if (statOf(summaryFile) !== null) return comparison;
-  } else if (comparison !== null) {
-    return compareRun(ref, comparison);
-  }
-  return deckRun(roots, ref, withGames);
+  if (typeof comparison === 'string') return comparison;
+  return comparison === null ? deckRun(roots, ref, withGames) : compareRun(ref, comparison);
 }
 
 function listing(run: Run): RunListing {
@@ -438,7 +425,7 @@ export function listRuns(roots: RunRoots): { runs: RunListing[]; problems: RunPr
   const runs: RunListing[] = [];
   const problems: RunProblem[] = [];
   for (const source of ['benchmarks', 'simulations'] as const) {
-    for (const name of subdirectories(rootOf(roots, source))) {
+    for (const name of subdirectories(roots[source])) {
       const ref = refOf(source, name);
       const run = runAt(roots, ref, false);
       if (typeof run === 'string') problems.push({ ref, problem: run });
@@ -457,7 +444,8 @@ export function readBenchmark(
   roots: RunRoots,
   segments: readonly string[],
 ): Run | MatchupGames | string | null {
-  if (segments.length === 0 || !segments.every((segment) => SEGMENT.test(segment))) return null;
+  if (segments.length === 0 || !segments.every((segment) => PATH_SEGMENT.test(segment)))
+    return null;
   const [head, ...tail] = segments;
   const [source, name, rest] =
     head === SIMULATIONS
@@ -479,7 +467,7 @@ export function readBenchmark(
     (it) => rest.length === depth && it.segments.slice(-depth).join('/') === rest.join('/'),
   );
   if (matchup === undefined) return null;
-  const games = gamesIn(source, rootOf(roots, source), gameDir, matchup.deck);
+  const games = gamesIn(source, roots[source], gameDir, matchup.deck);
   return {
     kind: 'matchup',
     run,

@@ -1,25 +1,14 @@
 import Link from 'next/link';
 
-import type { GameRow, MatchupGames } from '@/lib/benchmarks/read';
+import type { MatchupGames } from '@/lib/benchmarks/read';
 import { percent, record, winRate } from '@/lib/benchmarks/report';
 import { costText, total } from '@/lib/replay/describe';
 import { cn } from '@/lib/utils';
 
-import { RecordBar } from './record-bar';
-import { Num, RunHeader, SectionHead, benchmarkHref } from './run-parts';
+import { resultText } from '@/components/replay/game-heading';
 
-const TH = 'eyebrow py-1.5 font-normal';
-const TD = 'font-data py-2 text-right tabular-nums';
-
-function outcomeText(game: GameRow): string {
-  if (game.summary === null || game.outcome === null) return '';
-  if (game.outcome === 'drawn') {
-    return game.summary.reason === 'turnLimit'
-      ? 'Draw · turn limit'
-      : `Draw · ${game.summary.reason}`;
-  }
-  return game.outcome === 'won' ? 'Won' : 'Lost';
-}
+import { OUTCOME_FILL, RecordBar } from './record-bar';
+import { Num, RunHeader, SectionHead, benchmarkHref, TD, TH } from './run-parts';
 
 /** One matchup and every game of it on disk, each opening in the replay viewer. */
 export function MatchupView({ page }: { page: MatchupGames }) {
@@ -110,8 +99,20 @@ export function MatchupView({ page }: { page: MatchupGames }) {
                     ) : (
                       <>
                         <td className="py-2 pe-3">
-                          <OutcomeMark outcome={game.outcome} />
-                          {outcomeText(game)}
+                          {game.outcome !== null && (
+                            <span
+                              aria-hidden
+                              className={cn(
+                                'me-2 inline-block h-2 w-3 rounded-[2px]',
+                                OUTCOME_FILL[game.outcome],
+                              )}
+                            />
+                          )}
+                          {game.outcome === 'drawn'
+                            ? resultText(game.summary)
+                            : game.outcome === 'won'
+                              ? 'Won'
+                              : 'Lost'}
                         </td>
                         <td className={TD}>{game.summary.turns}</td>
                         <td className={TD}>{game.summary.finalLife.map(total).join(' · ')}</td>
@@ -133,15 +134,4 @@ export function MatchupView({ page }: { page: MatchupGames }) {
       </section>
     </main>
   );
-}
-
-/** The record bar's colour for one game, beside the word that says it. */
-function OutcomeMark({ outcome }: { outcome: GameRow['outcome'] }) {
-  const fill =
-    outcome === 'won'
-      ? 'bg-(--mtg-u-text)'
-      : outcome === 'lost'
-        ? 'bg-(--mtg-r-text)'
-        : 'bg-(--mtg-c)';
-  return <span aria-hidden className={cn('me-2 inline-block h-2 w-3 rounded-[2px]', fill)} />;
 }

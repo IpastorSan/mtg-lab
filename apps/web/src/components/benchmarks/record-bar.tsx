@@ -16,14 +16,21 @@ import { cn } from '@/lib/utils';
  * and the counts are always printed beside the bar, so the colour never says
  * anything alone.
  */
+/** The fill of each outcome, for a bar segment or a single game's mark. */
+export const OUTCOME_FILL = {
+  won: 'bg-(--mtg-u-text)',
+  drawn: 'bg-(--mtg-c)',
+  lost: 'bg-(--mtg-r-text)',
+} as const;
+
 const SEGMENTS = [
-  { key: 'wins', label: 'won', className: 'bg-(--mtg-u-text)' },
-  { key: 'draws', label: 'drawn', className: 'bg-(--mtg-c)' },
-  { key: 'losses', label: 'lost', className: 'bg-(--mtg-r-text)' },
+  { key: 'wins', label: 'won', className: OUTCOME_FILL.won },
+  { key: 'draws', label: 'drawn', className: OUTCOME_FILL.drawn },
+  { key: 'losses', label: 'lost', className: OUTCOME_FILL.lost },
   { key: 'failed', label: 'did not finish', className: 'border border-dashed border-foreground' },
 ] as const;
 
-export function describeTally(tally: Tally): string {
+function describeTally(tally: Tally): string {
   const parts = SEGMENTS.filter(({ key }) => key !== 'failed' || tally.failed > 0).map(
     ({ key, label }) => `${String(tally[key])} ${label}`,
   );

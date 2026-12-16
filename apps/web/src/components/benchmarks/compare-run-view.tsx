@@ -4,11 +4,8 @@ import { costText } from '@/lib/replay/describe';
 import { cn } from '@/lib/utils';
 
 import { RecordCell, RecordLegend } from './record-bar';
-import { MatchupTable, Num, RunHeader, RunNote, SectionHead, dayOf } from './run-parts';
+import { MatchupTable, Num, RunHeader, RunNote, SectionHead, dayOf, TD, TH } from './run-parts';
 import { WinRateMatrix } from './win-rate-matrix';
-
-const TH = 'eyebrow py-1.5 font-normal';
-const TD = 'font-data py-2 text-right tabular-nums';
 
 /** `arena compare`'s report: the matrix, the pairs, what each pilot cost, then every match. */
 export function CompareRunView({ run }: { run: CompareRun }) {

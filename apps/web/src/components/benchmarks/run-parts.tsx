@@ -96,7 +96,10 @@ export function SectionHead({ title, meta }: { title: string; meta?: ReactNode }
   );
 }
 
-const TH = 'eyebrow py-1.5 font-normal';
+/** A column head: the small-caps label register, as the brief's tables set it. */
+export const TH = 'eyebrow py-1.5 font-normal';
+/** A number cell: the data face, right-aligned on tabular figures so decimals line up. */
+export const TD = 'font-data py-2 text-right tabular-nums';
 
 /**
  * Matchups as rows: who, the record as a bar with its counts, the rate, the
@@ -143,19 +146,15 @@ export function MatchupTable({
             >
               {showDeck && <td className="py-2 pe-3">{it.deck}</td>}
               <td className="py-2 pe-3">{it.opponent}</td>
-              <td className="font-data py-2 text-right tabular-nums">{it.games}</td>
+              <td className={TD}>{it.games}</td>
               <td className="py-2 ps-4 pe-3">
                 <RecordCell tally={it} />
               </td>
-              <td className="font-data py-2 text-right tabular-nums">{percent(winRate(it))}</td>
-              <td className="font-data py-2 text-right tabular-nums">{it.meanTurns.toFixed(1)}</td>
-              {turnLimit && (
-                <td className="font-data py-2 text-right tabular-nums">
-                  {it.turnLimitDraws ?? '—'}
-                </td>
-              )}
+              <td className={TD}>{percent(winRate(it))}</td>
+              <td className={TD}>{it.meanTurns.toFixed(1)}</td>
+              {turnLimit && <td className={TD}>{it.turnLimitDraws ?? '—'}</td>}
               {dropped && (
-                <td className="font-data py-2 text-right tabular-nums">
+                <td className={TD}>
                   {it.dropped === null
                     ? '—'
                     : showDeck
@@ -163,9 +162,7 @@ export function MatchupTable({
                       : it.dropped.opponent}
                 </td>
               )}
-              {cost && (
-                <td className="font-data py-2 text-right tabular-nums">{costText(it.costUsd)}</td>
-              )}
+              {cost && <td className={TD}>{costText(it.costUsd)}</td>}
               <td className="py-2 ps-3 text-right whitespace-nowrap">
                 <Link
                   href={benchmarkHref(it.segments)}

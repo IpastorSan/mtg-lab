@@ -20,21 +20,23 @@ const handle = globalThis as typeof globalThis & {
 };
 
 /**
- * `parse` applied to the file's JSON, or the reason it could not be: a
- * sentence, never a throw. `kind` keeps two readings of one file apart.
+ * `parse` applied to the file's JSON, the sentence saying why it could not be
+ * (never a throw), or `null` when there is no such file — which a caller
+ * usually reads as "not this kind of run" rather than as a fault. `kind` keeps
+ * two readings of one file apart.
  */
 export function readCached<T>(
   file: string,
   kind: string,
   parse: (value: unknown) => T,
-): T | string {
+): T | string | null {
   const cache = (handle.__mtgLabFileCache ??= new Map<string, Cached>());
   let stamp: string;
   try {
     const stats = statSync(file);
     stamp = `${String(stats.mtimeMs)}:${String(stats.size)}`;
   } catch {
-    return `${file} does not exist`;
+    return null;
   }
   const key = `${kind}:${file}`;
   const cached = cache.get(key);

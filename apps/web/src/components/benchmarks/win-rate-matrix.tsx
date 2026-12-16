@@ -13,7 +13,7 @@ const MAX_MIX = 60;
  * it cinnabar, deeper the further from even. The same two pigments in every
  * theme, so a cell means the same thing under every light.
  */
-export function heat(rate: number): string {
+function heat(rate: number): string {
   const strength = Math.round(Math.min(1, Math.abs(rate - 0.5) * 2) * MAX_MIX);
   const pigment = rate >= 0.5 ? 'var(--mtg-u)' : 'var(--mtg-r)';
   return `color-mix(in oklab, ${pigment} ${String(strength)}%, var(--card))`;

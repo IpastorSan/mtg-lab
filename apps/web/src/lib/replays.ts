@@ -22,7 +22,7 @@ import { join } from 'node:path';
 
 import { parseGameFile, type GameFile, type GameSummary } from './replay/game-file';
 import { fallbackName, type CardInfo, type CardLookup } from './replay/describe';
-import { gameSummaryOf } from './replay/read-summary';
+import { GAME_FILE, PATH_SEGMENT, gameSummaryOf } from './replay/read-summary';
 import { repoRoot, storeOptions } from './decks';
 import { queryCard } from './pool';
 
@@ -51,8 +51,6 @@ export function sourceDir(source: ReplaySource): string {
   return SOURCES[source].dir();
 }
 
-const GAME_FILE = /^game-(\d+)\.json$/;
-const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 /** Deep enough for `<run>/<opponent>/game-<i>.json`, with room for one more level. */
 const MAX_DEPTH = 4;
 
@@ -91,7 +89,11 @@ function walk(source: ReplaySource, root: string, relative: string[], groups: Re
         summary: typeof summary === 'string' ? null : summary,
         problem: typeof summary === 'string' ? summary : null,
       });
-    } else if (entry.isDirectory() && SEGMENT.test(entry.name) && relative.length < MAX_DEPTH) {
+    } else if (
+      entry.isDirectory() &&
+      PATH_SEGMENT.test(entry.name) &&
+      relative.length < MAX_DEPTH
+    ) {
       walk(source, root, [...relative, entry.name], groups);
     }
   }
@@ -128,7 +130,8 @@ export interface LoadedReplay {
 export function readReplay(segments: readonly string[]): LoadedReplay | null {
   const [source, ...rest] = segments;
   if (source === undefined || !(source in SOURCES) || rest.length === 0) return null;
-  if (rest.length > MAX_DEPTH + 1 || !rest.every((segment) => SEGMENT.test(segment))) return null;
+  if (rest.length > MAX_DEPTH + 1 || !rest.every((segment) => PATH_SEGMENT.test(segment)))
+    return null;
   const name = `${rest.at(-1) ?? ''}.json`;
   if (!GAME_FILE.test(name)) return null;
 

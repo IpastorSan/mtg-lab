@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 
-import { benchmarkHref, dayOf } from '@/components/benchmarks/run-parts';
+import { TH, benchmarkHref, dayOf } from '@/components/benchmarks/run-parts';
 import { Badge } from '@/components/ui/badge';
 import { listRuns } from '@/lib/benchmarks';
 import { costText } from '@/lib/replay/describe';
@@ -13,7 +13,6 @@ export const metadata: Metadata = {
 };
 
 const KINDS = { compare: 'Pilot comparison', deck: 'Deck run' } as const;
-const TH = 'eyebrow py-1.5 font-normal';
 
 /**
  * Every benchmark run on this machine, newest first: the pilot comparisons and

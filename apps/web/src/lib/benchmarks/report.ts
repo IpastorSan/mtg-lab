@@ -72,7 +72,6 @@ export interface Comparison {
   readonly cardsHash: string;
   readonly droppedCards: Readonly<Record<string, number>>;
   readonly startedAt: string;
-  readonly seconds: number;
   readonly totalCostUsd: number;
   readonly skippedMatches: number;
   readonly stoppedBecause: string | null;
@@ -88,7 +87,6 @@ export interface MatchSummary extends Tally {
   readonly pilot: string;
   readonly opponentPilot: string;
   readonly seed: string;
-  readonly winRate: number;
   readonly meanTurns: number;
   readonly costUsd: number;
   readonly cardsHash: string;
@@ -99,22 +97,20 @@ export interface MatchSummary extends Tally {
 export interface StrippedCard {
   readonly name: string;
   readonly count: number;
-  readonly reason: string;
 }
 
 /** What each deck of a match had to drop to be played. */
 export interface SupportReport {
-  readonly allowPartial: boolean;
   readonly decks: readonly {
     readonly deck: string;
-    readonly cards: number;
     readonly runnable: boolean;
     readonly stripped: readonly StrippedCard[];
   }[];
 }
 
-/** `arena run`'s `run.json`: only what a match summary does not repeat — when it started. */
+/** `arena run`'s `run.json`: the run's own seed and when it started, which no match summary says. */
 export interface RunFacts {
+  readonly seed: string | null;
   readonly startedAt: string | null;
 }
 
@@ -192,7 +188,6 @@ export function parseComparison(value: unknown): Comparison {
       }),
     ),
     startedAt: text(report, 'startedAt', what),
-    seconds: num(report, 'seconds', what),
     totalCostUsd: num(report, 'totalCostUsd', what),
     skippedMatches: num(report, 'skippedMatches', what),
     stoppedBecause: typeof stopped === 'string' ? stopped : null,
@@ -255,7 +250,6 @@ export function parseMatchSummary(value: unknown): MatchSummary {
     pilot: text(summary, 'pilot', what),
     opponentPilot: text(summary, 'opponentPilot', what),
     seed: text(summary, 'seed', what),
-    winRate: num(summary, 'winRate', what),
     meanTurns: num(turns, 'mean', `${what}'s turns`),
     costUsd: num(summary, 'costUsd', what),
     cardsHash: text(summary, 'cardsHash', what),
@@ -268,20 +262,17 @@ export function parseSupportReport(value: unknown): SupportReport {
   const what = 'the support report';
   const report = object(value, what);
   return {
-    allowPartial: report['allowPartial'] === true,
     decks: list(report, 'decks', what).map((item, index) => {
       const at = `deck ${String(index + 1)} of the support report`;
       const deck = object(item, at);
       return {
         deck: text(deck, 'deck', at),
-        cards: num(deck, 'cards', at),
         runnable: deck['runnable'] === true,
         stripped: list(deck, 'stripped', at).map((card) => {
           const entry = object(card, `a card ${at} dropped`);
           return {
             name: text(entry, 'name', at),
             count: num(entry, 'count', at),
-            reason: text(entry, 'reason', at),
           };
         }),
       };
@@ -292,7 +283,11 @@ export function parseSupportReport(value: unknown): SupportReport {
 /** Read `arena run`'s `run.json` for what the match summaries do not carry. */
 export function parseRunFacts(value: unknown): RunFacts {
   const run = object(value, 'run.json');
-  return { startedAt: typeof run['startedAt'] === 'string' ? run['startedAt'] : null };
+  const maybe = (key: string): string | null => {
+    const value = run[key];
+    return typeof value === 'string' ? value : null;
+  };
+  return { seed: maybe('seed'), startedAt: maybe('startedAt') };
 }
 
 // --- Arithmetic ---------------------------------------------------------------
