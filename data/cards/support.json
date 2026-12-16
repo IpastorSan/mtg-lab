@@ -1,10 +1,7 @@
 {
   "01635d21-aeda-4754-9d94-68fcd0cd6556": {
     "name": "Quilled Greatwurm",
-    "status": "partial",
-    "reasons": [
-      "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.: no permission to cast a card from the graveyard, and no cost that removes counters from among several permanents"
-    ]
+    "status": "supported"
   },
   "01f06642-015f-40b4-a940-af576ad9e82c": {
     "name": "Goblin Gathering",

@@ -8,7 +8,6 @@ be played.
 
 | Waiting | Cards | Gap | What it would do |
 | --- | --- | --- | --- |
-| 1 | 1 | `castFromGraveyard` | A static on the card letting its owner cast it from the graveyard with an additional cost; plus a removeCounters cost spread over permanents matching a selector. |
 | 1 | 1 | `castFromZone` | Static: the affected players may cast spells matching a selector from the top of their library (or another zone). |
 | 1 | 1 | `createTokenCopy` | Create a token that is a copy of an object (card or permanent), with optional added types/subtypes; plus an ObjectSelector field `putIntoGraveyardThisTurn`. |
 | 1 | 1 | `lookAtTopOfLibrary` | Static: the affected players may look at the top card of their library at any time. |

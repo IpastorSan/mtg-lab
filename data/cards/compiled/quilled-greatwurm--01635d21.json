@@ -60,40 +60,32 @@
       ]
     },
     {
-      "kind": "unsupported",
+      "kind": "static",
       "text": "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.",
-      "reason": "no permission to cast a card from the graveyard, and no cost that removes counters from among several permanents",
-      "proposal": {
-        "name": "castFromGraveyard",
-        "description": "A static on the card letting its owner cast it from the graveyard with an additional cost; plus a removeCounters cost spread over permanents matching a selector.",
-        "exampleParams": {
-          "zone": "graveyard",
-          "additionalCosts": [
-            {
-              "kind": "removeCounters",
-              "amount": 6,
-              "from": {
-                "controller": {
-                  "kind": "you"
-                },
-                "types": [
-                  "creature"
-                ]
-              }
+      "effect": {
+        "kind": "castFromGraveyard",
+        "additionalCosts": [
+          {
+            "kind": "removeCountersAmong",
+            "selector": {
+              "types": [
+                "creature"
+              ]
+            },
+            "amount": {
+              "kind": "const",
+              "value": 6
             }
-          ]
-        }
+          }
+        ]
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.: no permission to cast a card from the graveyard, and no cost that removes counters from among several permanents"
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-ffb9213b",
     "schemaVersion": 2,
     "sourceHash": "d519410be1e26191ff9c70b3db6c87b80a4ee7c4c4c588e3e50cc91a7893aeaa"
   }

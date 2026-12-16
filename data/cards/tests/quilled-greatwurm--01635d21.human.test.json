@@ -1,0 +1,88 @@
+{
+  "name": "Quilled Greatwurm is cast from the graveyard by removing six counters from among creatures",
+  "card": "01635d21-aeda-4754-9d94-68fcd0cd6556",
+  "setup": {
+    "players": [
+      {
+        "graveyard": [
+          {
+            "card": "01635d21-aeda-4754-9d94-68fcd0cd6556",
+            "label": "wurm"
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "big",
+            "counters": [
+              {
+                "counter": "+1/+1",
+                "count": 4
+              }
+            ]
+          },
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "small",
+            "counters": [
+              {
+                "counter": "+1/+1",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "wurm"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "wurm",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "counters",
+      "card": "big",
+      "counter": "+1/+1",
+      "count": 0
+    },
+    {
+      "kind": "counters",
+      "card": "small",
+      "counter": "+1/+1",
+      "count": 0
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}
