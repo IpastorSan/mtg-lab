@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 const SECTIONS = [
   { href: '/catalogue', label: 'Catalogue' },
   { href: '/decks', label: 'Decks' },
+  { href: '/benchmarks', label: 'Benchmarks' },
   { href: '/replays', label: 'Replays' },
 ] as const;
 
@@ -16,9 +17,8 @@ const SECTIONS = [
  * 2px `--primary` underline and goes to `--foreground`, the others stay muted —
  * two signals, so the current section survives with colour removed.
  *
- * Benchmarks is named and dead until MTG-31: naming it is how the catalogue
- * reads as one view of a bigger thing, and a link that goes nowhere is worse
- * than a word that says it is not ready.
+ * Benchmarks sits before Replays because that is the way a reader goes: from
+ * how a deck did to the game that shows why.
  */
 export function SectionNav() {
   const pathname = usePathname();
@@ -43,14 +43,6 @@ export function SectionNav() {
           </Link>
         );
       })}
-      <span
-        aria-disabled="true"
-        title="Not built yet"
-        className="eyebrow flex cursor-not-allowed items-baseline gap-1.5 border-b-2 border-transparent py-2.5"
-      >
-        Benchmarks
-        <span className="font-data text-[10px] opacity-70">soon</span>
-      </span>
     </nav>
   );
 }
