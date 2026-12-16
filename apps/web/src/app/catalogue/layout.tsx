@@ -1,8 +1,6 @@
-import { cookies } from 'next/headers';
-
 import { DeckPanel } from '@/components/deck/deck-panel';
 import { DeckProvider } from '@/components/deck/deck-provider';
-import { CURRENT_DECK_COOKIE, deckView, parseDeckId, readDeck } from '@/lib/decks';
+import { openDeckView } from '@/lib/decks';
 
 /**
  * The catalogue's frame: the filter rail, the grid and the deck panel in one
@@ -19,11 +17,8 @@ import { CURRENT_DECK_COOKIE, deckView, parseDeckId, readDeck } from '@/lib/deck
  * to know the same answer without being handed it.
  */
 export default async function CatalogueLayout({ children }: LayoutProps<'/catalogue'>) {
-  const id = parseDeckId((await cookies()).get(CURRENT_DECK_COOKIE)?.value);
-  const deck = id === null ? null : readDeck(id);
-
   return (
-    <DeckProvider view={id === null || deck === null ? null : deckView(deck, id)}>
+    <DeckProvider view={await openDeckView()}>
       <div className="flex flex-col gap-6 px-4 py-6 lg:flex-row">
         {children}
         <DeckPanel />

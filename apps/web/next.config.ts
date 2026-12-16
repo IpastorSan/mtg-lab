@@ -21,8 +21,15 @@ const nextConfig: NextConfig = {
    * cards package. `sqlite-vec` has to be named too: the search finds its
    * native library with `import.meta.resolve`, which a bundled copy does not
    * have, and the cards package is bundled all the same, workspace links not
-   * counting as the external packages this list is for. */
-  serverExternalPackages: ['@mtg-lab/cards', '@mtg-lab/deckbuilder', 'sqlite-vec'],
+   * counting as the external packages this list is for. The pi SDK loads the
+   * deck builder's extension from its TypeScript source at run time, which
+   * only works from the package's real files, never from a bundle. */
+  serverExternalPackages: [
+    '@earendil-works/pi-coding-agent',
+    '@mtg-lab/cards',
+    '@mtg-lab/deckbuilder',
+    'sqlite-vec',
+  ],
 
   /* There is one view in this app, so `/` is not a landing page — it is the
    * catalogue under a shorter name. Redirecting here rather than rendering a

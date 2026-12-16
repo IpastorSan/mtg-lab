@@ -34,6 +34,8 @@ import {
   type StoreOptions,
 } from '@mtg-lab/deckbuilder';
 
+import { cookies } from 'next/headers';
+
 import type { DeckCard, DeckView } from './deck-view';
 import { queryDeckPool } from './pool';
 import { repoFile } from './repo';
@@ -190,4 +192,11 @@ export function deckView(deck: Deck, id: DeckId): DeckView {
       .map((found) => ({ message: found.message, error: found.severity === 'error' })),
     arenaText: toArenaText(deck),
   };
+}
+
+/** The deck the `mtg-lab.deck` cookie has open, as the panel draws it, or `null` for none. */
+export async function openDeckView(): Promise<DeckView | null> {
+  const id = parseDeckId((await cookies()).get(CURRENT_DECK_COOKIE)?.value);
+  const deck = id === null ? null : readDeck(id);
+  return id === null || deck === null ? null : deckView(deck, id);
 }

@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
     "@mtg-lab/cards": "workspace:*",
     "@mtg-lab/deckbuilder": "workspace:*",
     "@mtg-lab/engine-client": "workspace:*",

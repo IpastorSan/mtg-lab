@@ -18,6 +18,14 @@ import { E2E_DECKS_ROOT } from './e2e/decks-root';
  */
 const PORT = 3100;
 
+/**
+ * The chat runs against the deck builder's scripted stand-in model
+ * (`packages/deckbuilder/scripts/scripted-model/server.ts`), the one its own
+ * e2e uses: no key, no cost, the same tool path. It listens here, and the app
+ * is told to talk to it as `scripted/scripted`.
+ */
+const SCRIPTED_MODEL_PORT = 3101;
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -29,13 +37,27 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: `pnpm run dev --port ${String(PORT)}`,
-    url: `http://localhost:${String(PORT)}/catalogue`,
-    reuseExistingServer: false,
-    // Decks the suite builds are saved here, never into `data/decks/built/`;
-    // benchmarks are read from the fixture runs `global-setup.ts` writes.
-    env: { MTG_LAB_DECKS_ROOT: E2E_DECKS_ROOT, MTG_LAB_BENCHMARKS_DIR: E2E_BENCHMARKS_DIR },
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `node ../../packages/deckbuilder/scripts/scripted-model/server.ts ${String(SCRIPTED_MODEL_PORT)}`,
+      // Any request gets a scripted answer, a GET included, which is all the wait needs.
+      url: `http://127.0.0.1:${String(SCRIPTED_MODEL_PORT)}/`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `pnpm run dev --port ${String(PORT)}`,
+      url: `http://localhost:${String(PORT)}/catalogue`,
+      reuseExistingServer: false,
+      // Decks the suite builds — the chat's included, with its sessions — are
+      // saved here, never into `data/`; benchmarks are read from the fixture
+      // runs `global-setup.ts` writes.
+      env: {
+        MTG_LAB_DECKS_ROOT: E2E_DECKS_ROOT,
+        MTG_LAB_BENCHMARKS_DIR: E2E_BENCHMARKS_DIR,
+        MTG_LAB_CHAT_MODEL: 'scripted/scripted',
+        MTG_SCRIPTED_MODEL_PORT: String(SCRIPTED_MODEL_PORT),
+      },
+      timeout: 120_000,
+    },
+  ],
 });

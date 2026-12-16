@@ -160,6 +160,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@earendil-works/pi-coding-agent':
+        specifier: 1.8.0
+        version: 1.8.0(@modelcontextprotocol/sdk@1.30.0(zod@4.6.5))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.2)(zod@4.6.5)
       '@mtg-lab/cards':
         specifier: workspace:*
         version: link:../../packages/cards

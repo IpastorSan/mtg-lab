@@ -162,6 +162,19 @@ export async function renameDeck(form: FormData): Promise<ActionResult> {
   return undefined;
 }
 
+/**
+ * Point the panel at the deck the chat just saved, and redraw it. The chat's
+ * stream cannot set a cookie once its body has started, so the chat panel asks
+ * here when a `deck` frame arrives; an id that is already open only refreshes.
+ */
+export async function followChatDeck(value: string): Promise<void> {
+  const id = parseDeckId(value);
+  if (id?.kind !== 'built' || readDeck(id) === null) return;
+  const current = await currentId();
+  if (current?.kind !== 'built' || current.slug !== id.slug) await open(id);
+  refresh();
+}
+
 /** Delete a built deck, closing it if it was the open one. */
 export async function deleteDeck(form: FormData): Promise<void> {
   const id = idFrom(form);

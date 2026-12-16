@@ -47,6 +47,9 @@ data/benchmarks/**/game-*.json
 data/decks/simulations/
 data/cards/review/bundles/
 
+# The web chat's pi sessions (one JSONL per browser) and pi's auth/models files for it.
+data/chat/
+
 # What `mtg-engine record` writes: hundreds of megabytes of training records,
 # rebuilt from a seed by the command in each weights file's `training` field.
 data/policies/datasets/
