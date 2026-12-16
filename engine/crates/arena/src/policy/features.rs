@@ -196,11 +196,21 @@ pub struct CardTable {
 
 impl CardTable {
     /// Read the facts of every card in the index.
+    ///
+    /// Several definitions can share a name (the token catalogue has more than
+    /// one Beast, Cat and Goblin), and the index is a `HashMap` whose order
+    /// changes from one process to the next. Walking it in key order and
+    /// keeping the first of a name makes the choice the same every run — when
+    /// it followed the hash order, a sampled run with the same seed could come
+    /// out differently.
     #[must_use]
     pub fn new(cards: &CardIndex) -> Self {
-        let by_name = cards
-            .values()
-            .map(|card| {
+        let mut keyed: Vec<_> = cards.iter().collect();
+        // Descending, because `collect` keeps the last of a name it is given.
+        keyed.sort_unstable_by(|left, right| right.0.cmp(left.0));
+        let by_name = keyed
+            .into_iter()
+            .map(|(_, card)| {
                 let mut facts = CardFacts {
                     mana_value: count(card.printed.mana_value as usize),
                     ..CardFacts::default()
@@ -755,6 +765,28 @@ mod tests {
         // update docs/engine-design.md § Policy pilot, and retrain.
         assert_eq!(STATE_DIM, 22 + 18 + 7 * 38 + 5);
         assert_eq!(OPTION_DIM, 13 + 2 * 38 + 9);
+    }
+
+    #[test]
+    fn a_name_two_cards_share_reads_the_first_by_key_whatever_the_hash_order() {
+        let cards = fixtures().expect("the fixtures load");
+        let mut defs: Vec<_> = cards.values().cloned().collect();
+        defs.sort_by_key(|it| it.printed.mana_value);
+        let (cheap, mut dear) = (defs[0].clone(), defs[defs.len() - 1].clone());
+        assert_ne!(cheap.printed.mana_value, dear.printed.mana_value);
+        dear.name.clone_from(&cheap.name);
+        let alone = engine::state::CardIndex::from([("token:a".to_owned(), cheap.clone())]);
+        let expected = CardTable::new(&alone).facts(&cheap.name).cloned();
+        assert!(expected.is_some());
+        // Insert in both orders: the table must not depend on which came first.
+        for order in [["a", "b"], ["b", "a"]] {
+            let mut index = engine::state::CardIndex::default();
+            for key in order {
+                let def = if key == "a" { cheap.clone() } else { dear.clone() };
+                index.insert(format!("token:{key}"), def);
+            }
+            assert_eq!(CardTable::new(&index).facts(&cheap.name).cloned(), expected);
+        }
     }
 
     #[test]
