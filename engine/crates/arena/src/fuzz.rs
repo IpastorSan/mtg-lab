@@ -491,7 +491,17 @@ fn version_moves_forward(step: &Transition<'_>) -> Result<(), String> {
 fn nothing_hidden_is_visible(cards: &CardIndex, state: &GameState) -> Result<(), String> {
     for viewer in state.players.iter().map(|it| it.id) {
         let view = view_for(cards, state, viewer);
-        let mut hidden = hidden_from(cards, state, viewer);
+        let mut hidden = hidden_from(state, viewer);
+        // The top of their own library, which the view shows only while a
+        // static lets them see it — and never anybody else's, or any other card.
+        let own_top = state.player(viewer).library.first();
+        for player in view.players.iter().filter(|it| it.id == viewer) {
+            if let Some(top) =
+                player.library_top.as_ref().filter(|it| Some(&it.object.id) == own_top)
+            {
+                hidden.remove(&top.object.id);
+            }
+        }
         if let Some(request) = &view.pending {
             for shown in shown_by(request) {
                 hidden.remove(&shown);
@@ -506,7 +516,6 @@ fn nothing_hidden_is_visible(cards: &CardIndex, state: &GameState) -> Result<(),
         }
         for player in &view.players {
             named.extend(player.graveyard.iter().map(|it| it.object.id));
-            named.extend(player.library_top.iter().map(|it| it.object.id));
             if let HandView::Cards { cards } = &player.hand {
                 named.extend(cards.iter().map(|it| it.object.id));
             }
@@ -567,20 +576,12 @@ fn ended_in_time(result: &GameOutcome) -> Result<(), String> {
 }
 
 /// The objects in a zone this viewer may not see.
-///
-/// The top of their own library is theirs to see while a static ability lets
-/// them look at it or cast from it.
-fn hidden_from(cards: &CardIndex, state: &GameState, viewer: PlayerId) -> BTreeSet<ObjectId> {
+fn hidden_from(state: &GameState, viewer: PlayerId) -> BTreeSet<ObjectId> {
     let mut hidden = BTreeSet::new();
     for player in &state.players {
         hidden.extend(player.library.iter().copied());
         if player.id != viewer {
             hidden.extend(player.hand.iter().copied());
-        }
-    }
-    if engine::layers::sees_library_top(cards, state, viewer).unwrap_or(false) {
-        if let Some(top) = state.player(viewer).library.first() {
-            hidden.remove(top);
         }
     }
     hidden

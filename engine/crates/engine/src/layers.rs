@@ -558,8 +558,19 @@ pub fn sees_library_top(
     state: &GameState,
     player: PlayerId,
 ) -> Result<bool, EngineError> {
-    Ok(player_rule(cards, state, player, PlayerRule::LookAtTopOfLibrary)? > 0
-        || spell_permission(cards, state, player, SpellPermission::CastFromLibraryTop, None)?)
+    // One walk for both statics: this is asked for every view that is built.
+    for applied in &battlefield_effects(cards, state)? {
+        let AppliedKind::Static(effect) = applied.effect else { continue };
+        let players = match effect {
+            StaticEffect::LookAtTopOfLibrary(it) => &it.players,
+            StaticEffect::CastFromLibraryTop(it) => &it.players,
+            _ => continue,
+        };
+        if is_player(state, applied.scope(), players, player) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The maximum hand size a player has at cleanup (CR 402.2).

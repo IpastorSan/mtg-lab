@@ -243,3 +243,18 @@ pub enum CompareOp {
     /// Greater than or equal to.
     Ge,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::CounterKind;
+
+    #[test]
+    fn a_counter_kind_is_named_as_the_wire_spells_it() {
+        use CounterKind::{
+            Charge, Incubation, Loyalty, MinusOneMinusOne, PlusOnePlusOne, Shield, Stun,
+        };
+        for kind in [PlusOnePlusOne, MinusOneMinusOne, Loyalty, Charge, Stun, Shield, Incubation] {
+            assert_eq!(serde_json::to_value(kind).unwrap(), kind.name(), "{kind:?}");
+        }
+    }
+}

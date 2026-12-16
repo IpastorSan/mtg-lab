@@ -736,8 +736,9 @@ fn may_pay_for(
     let Some(Ability::Activated(activated)) = card.abilities.get(ability.index) else {
         return false;
     };
+    // Only a restricted ability is asked, and a restricted ability has one.
     let Some(only) = carddsl::effect::AddMana::restriction(&activated.effects) else {
-        return true;
+        return false;
     };
     let scope = crate::frames::Scope::new(Some(source), state.object(source).controller);
     crate::layers::matches_fields(cards, state, scope, only, spell, false).unwrap_or(false)

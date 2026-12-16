@@ -608,16 +608,16 @@ impl Run<'_> {
         let second: Vec<ObjectId> =
             looked.iter().copied().filter(|id| !first.contains(id)).collect();
 
+        // The names the separator was shown, so the two questions agree.
         let describe = |pile: &[ObjectId], hidden: bool, label: &str| -> String {
             if hidden {
                 return format!("The {label} pile ({} card(s))", pile.len());
             }
-            let names: Vec<String> = pile
+            let names: Vec<&str> = looked
                 .iter()
-                .map(|id| {
-                    let key = &self.state.object(*id).card;
-                    self.cards.get(key).map_or_else(|| key.clone(), |card| card.name.clone())
-                })
+                .zip(&choices)
+                .filter(|(id, _)| pile.contains(id))
+                .map(|(_, choice)| choice.text.as_str())
                 .collect();
             if names.is_empty() {
                 format!("The {label} pile (empty)")
@@ -632,24 +632,17 @@ impl Run<'_> {
             Choice { id: mode_id(0), text: describe(&first, it.face_down, first_label) },
             Choice { id: mode_id(1), text: describe(&second, false, second_label) },
         ];
-        let request = DecisionRequest::ChooseMode(crate::decision::ChooseModeRequest {
-            player: chooser,
-            source,
-            options,
-            min: 1,
-            max: 1,
-        });
-        let Some(answer) = self.ask("choice", request) else { return Ok(Flow::Parked) };
-        let (chosen, other) = match &answer {
-            Decision::ChooseMode(it) if it.ids == [mode_id(0)] => (first, second),
-            Decision::ChooseMode(it) if it.ids == [mode_id(1)] => (second, first),
-            Decision::ChooseMode(it) => {
-                return Err(EngineError::IllegalDecision {
-                    id: it.ids.join(","),
-                    reason: "choose one of the two piles".to_owned(),
-                });
-            }
-            other => return Err(EngineError::UnexpectedDecision { got: other.kind().to_owned() }),
+        let request =
+            crate::decision::ChooseModeRequest { player: chooser, source, options, min: 1, max: 1 };
+        let Some(answer) = self.ask("choice", DecisionRequest::ChooseMode(request.clone())) else {
+            return Ok(Flow::Parked);
+        };
+        let Decision::ChooseMode(answer) = &answer else {
+            return Err(EngineError::UnexpectedDecision { got: answer.kind().to_owned() });
+        };
+        let (chosen, other) = match crate::cast::modes_in(&request, &answer.ids)?.as_slice() {
+            [0] => (first, second),
+            _ => (second, first),
         };
         for id in chosen {
             events::move_zone(self.cards, self.state, self.events, id, it.chosen_to);
@@ -687,14 +680,7 @@ impl Run<'_> {
                 if it.tapped {
                     self.state.object_mut(id).tapped = true;
                 }
-                crate::replacements::entering(self.cards, self.state, id)?;
-                let object = self.state.object(id).reference();
-                events::emit(
-                    self.cards,
-                    self.state,
-                    self.events,
-                    GameEvent::TokenCreated { object, controller: player },
-                );
+                self.token_entered(id, player)?;
             }
         }
         if !it.effects.is_empty() {
@@ -733,16 +719,23 @@ impl Run<'_> {
                 let effect = Continuous::Static { effect: Box::new(effect) };
                 self.push_floating(token, Vec::new(), effect, Duration::Permanent);
             }
-            crate::replacements::entering(self.cards, self.state, id)?;
-            let object = self.state.object(id).reference();
-            events::emit(
-                self.cards,
-                self.state,
-                self.events,
-                GameEvent::TokenCreated { object, controller: player },
-            );
+            self.token_entered(id, player)?;
         }
         Ok(Flow::Next)
+    }
+
+    /// What every new token goes through once it is on the battlefield: the
+    /// replacements that apply to entering, and the event its triggers watch.
+    fn token_entered(&mut self, id: ObjectId, controller: PlayerId) -> Result<(), EngineError> {
+        crate::replacements::entering(self.cards, self.state, id)?;
+        let object = self.state.object(id).reference();
+        events::emit(
+            self.cards,
+            self.state,
+            self.events,
+            GameEvent::TokenCreated { object, controller },
+        );
+        Ok(())
     }
 
     // --- cards, life and mana --------------------------------------------------

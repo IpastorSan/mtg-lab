@@ -277,38 +277,46 @@ fn total_cost(card: &CardDef, casting: &Casting) -> Result<ManaCost, EngineError
             }
         }
     }
-    let cost = taxed(cost, casting.cost_delta);
-    Ok(if casting.any_mana_type { cost.of_any_type() } else { cost })
+    Ok(priced(cost, casting.cost_delta, casting.any_mana_type))
 }
 
-/// What a spell costs to cast from where it is: printed or flashback, taxed,
-/// and with its colours let go when its caster may spend any type on it.
+/// A cost with the board's say in it: taxed or discounted, and with its
+/// colours let go when its caster may spend mana of any type on it.
+fn priced(cost: ManaCost, delta: i32, any_mana_type: bool) -> ManaCost {
+    let cost = taxed(cost, delta);
+    if any_mana_type { cost.of_any_type() } else { cost }
+}
+
+/// What a spell costs to cast from where it is, priced as [`total_cost`]
+/// will price it once it is announced. `any_type_here` says whether any
+/// static lets this player spend mana as any type at all, so the per-spell
+/// question is only asked when one does.
 fn spell_cost(
     cards: &CardIndex,
     state: &GameState,
     player: PlayerId,
-    card: &CardDef,
-    id: ObjectId,
-    via: Via,
+    (card, id, via): (&CardDef, ObjectId, Via),
+    any_type_here: bool,
 ) -> Result<ManaCost, EngineError> {
     let delta = layers::cost_modification(cards, state, player, id)?;
-    let cost = taxed(base_cost(card, via)?, delta);
-    Ok(if any_mana_type(cards, state, player, id)? { cost.of_any_type() } else { cost })
+    let any = any_type_here && any_mana_type(cards, state, player, Some(id))?;
+    Ok(priced(base_cost(card, via)?, delta, any))
 }
 
-/// Whether this player may spend mana as though it were any type on this spell.
+/// Whether this player may spend mana as though it were any type on this
+/// spell, or on some spell when none is named.
 fn any_mana_type(
     cards: &CardIndex,
     state: &GameState,
     player: PlayerId,
-    spell: ObjectId,
+    spell: Option<ObjectId>,
 ) -> Result<bool, EngineError> {
     layers::spell_permission(
         cards,
         state,
         player,
         layers::SpellPermission::SpendManaAsAnyType,
-        Some(spell),
+        spell,
     )
 }
 
@@ -562,7 +570,15 @@ pub fn options(
     // One walk of the battlefield for the whole list: the board cannot change
     // while a player is being asked what they want to do.
     let every = every_mana_source(cards, state, player)?;
-    let sources = admitted(cards, state, every.clone(), None);
+    // Restricted mana is rare: only when some is on the board does each spell
+    // need its own list, and only then is the whole list kept to sort from.
+    let restricted = every.iter().any(|it| it.abilities.iter().any(|ability| ability.restricted));
+    let (sources, every) = if restricted {
+        (admitted(cards, state, every.clone(), None), Some(every))
+    } else {
+        (every, None)
+    };
+    let any_type_here = any_mana_type(cards, state, player, None)?;
     for (id, via) in castable(cards, state, player) {
         let card = state.card_of(cards, id)?;
         if card.printed.types.contains(&CardType::Land) {
@@ -572,10 +588,10 @@ pub fn options(
         if !timing_allows(state, player, timing) {
             continue;
         }
-        let cost = spell_cost(cards, state, player, card, id, via)?;
+        let cost = spell_cost(cards, state, player, (card, id, via), any_type_here)?;
         let pool = state.player(player).mana_pool;
-        let sources = spell_sources(cards, state, &every, &sources, id);
-        let sources = sources.as_ref();
+        let for_spell = every.as_ref().map(|it| admitted(cards, state, it.clone(), Some(id)));
+        let sources = for_spell.as_deref().unwrap_or(&sources);
         let Some(plan) = plan_for(pool, sources, &cost, 0) else {
             continue;
         };
@@ -684,23 +700,6 @@ fn castable(cards: &CardIndex, state: &GameState, player: PlayerId) -> Vec<(Obje
     });
     let top = top.map(|id| (id, Via::Hand));
     hand.chain(from_graveyard).chain(permitted).chain(top).collect()
-}
-
-/// The sources that may pay for one spell: the unrestricted ones, unless a
-/// mana ability whose mana only some spells may use is among `every`, in
-/// which case they are sorted out for this spell (CR 106.6).
-fn spell_sources<'a>(
-    cards: &CardIndex,
-    state: &GameState,
-    every: &[ManaSource],
-    unrestricted: &'a [ManaSource],
-    spell: ObjectId,
-) -> std::borrow::Cow<'a, [ManaSource]> {
-    if every.iter().any(|it| it.abilities.iter().any(|ability| ability.restricted)) {
-        std::borrow::Cow::Owned(admitted(cards, state, every.to_vec(), Some(spell)))
-    } else {
-        std::borrow::Cow::Borrowed(unrestricted)
-    }
 }
 
 /// When a card may be cast: instants and anything with flash, any time.
@@ -1004,7 +1003,7 @@ pub fn begin(
         // from, so it is read while the card is still there (CR 601.2f).
         None => (
             layers::cost_modification(cards, state, player, action.object)?,
-            any_mana_type(cards, state, player, action.object)?,
+            any_mana_type(cards, state, player, Some(action.object))?,
         ),
         Some(_) => (0, false),
     };
