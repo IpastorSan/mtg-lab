@@ -289,6 +289,9 @@ pub fn invariants(cards: &CardIndex, step: &Transition<'_>) -> Result<(), String
 }
 
 /// 1. No card is created or destroyed; only tokens and abilities are new.
+///
+/// A delayed trigger is an ability too: it has no `ability` index to point at
+/// because it *is* its program, so a stack object with a program counts.
 fn conservation(step: &Transition<'_>) -> Result<(), String> {
     for (id, before) in step.before.objects.iter().enumerate() {
         let after = step.after.objects.get(id).ok_or_else(|| {
@@ -302,9 +305,9 @@ fn conservation(step: &Transition<'_>) -> Result<(), String> {
         }
     }
     for new in step.after.objects.iter().skip(step.before.objects.len()) {
-        if !new.token && new.ability.is_none() {
+        if !new.token && new.ability.is_none() && new.program.is_none() {
             return Err(format!(
-                "a card appeared out of nowhere: object {} is `{}`, neither a token nor an ability",
+                "a card appeared out of nowhere: object {} is `{}`, neither a token, an ability nor a delayed trigger",
                 new.id.0, new.card
             ));
         }
