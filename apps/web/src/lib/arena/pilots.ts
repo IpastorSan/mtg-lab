@@ -17,10 +17,10 @@
 
 import type { PortraitId } from '@/components/codex/portrait';
 
-import type { CompareRun, Run, RunRef } from '../benchmarks/read';
+import { startedAtOf, type CompareRun, type Run, type RunRef } from '../benchmarks/read';
 import { slug, sumTallies, winRate, type Tally } from '../benchmarks/report';
 import { fitRatings } from './elo';
-import type { BlunderIndex, SelfPlayFinal } from './sources';
+import type { SelfPlayFinal } from './sources';
 
 /** What the Arena calls a pilot, and whose bust it wears. */
 export interface Character {
@@ -73,7 +73,6 @@ export interface Duel extends Tally {
 /** Everything the Arena reads. */
 export interface ArenaSources {
   readonly runs: readonly Run[];
-  readonly blunders: readonly { readonly ref: RunRef; readonly index: BlunderIndex }[];
   readonly selfPlay: readonly { readonly name: string; readonly final: SelfPlayFinal }[];
 }
 
@@ -175,10 +174,6 @@ function pilotsIn(run: Run): string[] {
   return run.kind === 'compare' ? [...run.report.pilots] : [run.pilot, run.opponentPilot];
 }
 
-function startedAt(run: Run): string {
-  return (run.kind === 'compare' ? run.report.startedAt : run.startedAt) ?? '';
-}
-
 /**
  * Every pilot the files name, as a character sheet, highest rating first, the
  * unrated after them by name. A pilot is "named" by sitting in a run or a duel.
@@ -209,11 +204,10 @@ export function pilotSheets(sources: ArenaSources): PilotSheet[] {
     const results = compares.flatMap((run) =>
       run.report.pilotResults.filter((it) => it.pilot === id),
     );
-    const reviews = sources.blunders.flatMap(({ index }) => {
-      const review = index.get(id);
+    const reviews = compares.flatMap((run) => {
+      const review = run.report.blunders?.get(id);
       return review === undefined ? [] : [review];
     });
-    const decisions = reviews.reduce((sum, it) => sum + it.decisions, 0);
     const rank = ranked.findIndex(([name]) => name === id);
     return {
       id,
@@ -232,17 +226,16 @@ export function pilotSheets(sources: ArenaSources): PilotSheet[] {
           over: it.games,
         })),
       ),
-      blundersPer100:
-        decisions === 0
-          ? null
-          : {
-              value: (reviews.reduce((sum, it) => sum + it.blunders, 0) / decisions) * 100,
-              over: decisions,
-            },
+      blundersPer100: measured(
+        reviews.map((it) => ({
+          value: it.decisions === 0 ? 0 : (it.blunders / it.decisions) * 100,
+          over: it.decisions,
+        })),
+      ),
       duels: own,
       runs: sources.runs
         .filter((run) => pilotsIn(run).includes(id))
-        .sort((a, b) => startedAt(b).localeCompare(startedAt(a))),
+        .sort((a, b) => (startedAtOf(b) ?? '').localeCompare(startedAtOf(a) ?? '')),
     };
   });
   return sheets.sort(

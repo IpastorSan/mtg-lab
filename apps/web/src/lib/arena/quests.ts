@@ -10,71 +10,46 @@
  * Pure: the runs come in already read.
  */
 
-import type { DeckRun, Run, RunRef } from '../benchmarks/read';
+import {
+  shortfallOf,
+  type DeckRun,
+  type Run,
+  type RunRef,
+  type Shortfall,
+} from '../benchmarks/read';
 import { slug, winRate, type Tally } from '../benchmarks/report';
 
-/** A run that is not finished, and how far it got. */
-export interface Quest {
+/** A run that is not finished, how far it got and what it has cost. */
+export interface Quest extends Shortfall {
   readonly ref: RunRef;
-  readonly kind: Run['kind'];
   /** The pilots of a comparison, the deck of a deck run. */
   readonly title: string;
-  /** What is missing, in a phrase. */
-  readonly reason: string;
   /** Why it stopped, when the run says. */
   readonly stoppedBecause: string | null;
-  readonly done: number;
-  readonly planned: number;
   readonly costUsd: number;
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
-}
-
-/**
- * The runs that are partial or interrupted, in the order given.
- *
- * A comparison plans every ordered deck pair for every pilot pair, at the
- * pair's `gamesPerDeckPair`; what it has done is the games it counted. A deck
- * run plans the games its summaries count; done is those that finished.
- */
+/** The runs that are partial or interrupted (`shortfallOf`), in the order given. */
 export function questsOf(runs: readonly Run[]): Quest[] {
   return runs.flatMap((run): Quest[] => {
-    if (run.kind === 'compare') {
-      const { report } = run;
-      const allDeckPairs = report.decks.length * (report.decks.length - 1);
-      const planned = report.pairs.reduce((sum, it) => sum + allDeckPairs * it.gamesPerDeckPair, 0);
-      const done = report.pairs.reduce((sum, it) => sum + it.games, 0);
-      if (report.skippedMatches === 0 && done >= planned) return [];
-      return [
-        {
-          ref: run.ref,
-          kind: 'compare',
-          title: report.pilots.join(' · '),
-          reason:
-            report.skippedMatches > 0
-              ? `${plural(report.skippedMatches, 'match', 'matches')} not played`
-              : `${plural(planned - done, 'game', 'games')} not played`,
-          stoppedBecause: report.stoppedBecause,
-          done,
-          planned,
-          costUsd: report.totalCostUsd,
-        },
-      ];
-    }
-    if (run.total.failed === 0) return [];
+    const shortfall = shortfallOf(run);
+    if (shortfall === null) return [];
     return [
-      {
-        ref: run.ref,
-        kind: 'deck',
-        title: run.deck,
-        reason: `${plural(run.total.failed, 'game', 'games')} did not finish`,
-        stoppedBecause: null,
-        done: run.total.games - run.total.failed,
-        planned: run.total.games,
-        costUsd: run.costUsd,
-      },
+      run.kind === 'compare'
+        ? {
+            ...shortfall,
+            ref: run.ref,
+            title: run.report.pilots.join(' · '),
+            stoppedBecause: run.report.stoppedBecause,
+            costUsd: run.report.totalCostUsd,
+          }
+        : {
+            ...shortfall,
+            ref: run.ref,
+            title: run.deck,
+            stoppedBecause: null,
+            costUsd: run.costUsd,
+          },
     ];
   });
 }
@@ -102,7 +77,7 @@ export interface Campaign {
   readonly bosses: readonly Boss[];
 }
 
-export function campaignOf(run: DeckRun): Campaign {
+function campaignOf(run: DeckRun): Campaign {
   return {
     ref: run.ref,
     deck: run.deck,

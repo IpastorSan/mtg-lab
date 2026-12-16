@@ -154,7 +154,6 @@ describe('over the fixture runs', () => {
     expect(questsOf(sources.runs)).toEqual([
       {
         ref: expect.objectContaining({ name: '2026-12-15-pilots' }) as unknown,
-        kind: 'compare',
         title: 'greedy · random · clef',
         reason: '58 matches not played',
         stoppedBecause: expect.stringContaining('429') as unknown,
@@ -172,7 +171,7 @@ describe('over the fixture runs', () => {
     const broken = { ...run, total: { ...run.total, failed: 2 } };
     expect(questsOf([broken])).toMatchObject([
       {
-        kind: 'deck',
+        title: 'Cat Attack',
         reason: '2 games did not finish',
         done: run.total.games - 2,
         planned: run.total.games,

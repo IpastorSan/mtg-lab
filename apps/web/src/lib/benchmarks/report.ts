@@ -78,7 +78,17 @@ export interface Comparison {
   readonly pairs: readonly PairResult[];
   readonly pilotResults: readonly PilotResult[];
   readonly matches: readonly MatchRow[];
+  /** `arena annotate`'s blunder index, per pilot reviewed; `null` for a run never annotated. */
+  readonly blunders: BlunderIndex | null;
 }
+
+/** One pilot's review: decisions looked at, and the blunders found in them (every severity). */
+export interface PilotBlunders {
+  readonly decisions: number;
+  readonly blunders: number;
+}
+
+export type BlunderIndex = ReadonlyMap<string, PilotBlunders>;
 
 /** One match of a deck against one opponent. */
 export interface MatchSummary extends Tally {
@@ -116,18 +126,18 @@ export interface RunFacts {
 
 // --- Checking -----------------------------------------------------------------
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
-function isRecord(value: unknown): value is Json {
+export function isRecord(value: unknown): value is Json {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function object(value: unknown, what: string): Json {
+export function object(value: unknown, what: string): Json {
   if (!isRecord(value)) throw new Error(`${what} is not a JSON object`);
   return value;
 }
 
-function num(record: Json, key: string, what: string): number {
+export function num(record: Json, key: string, what: string): number {
   const value = record[key];
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new Error(`${what} has no number \`${key}\``);
@@ -135,7 +145,7 @@ function num(record: Json, key: string, what: string): number {
   return value;
 }
 
-function text(record: Json, key: string, what: string): string {
+export function text(record: Json, key: string, what: string): string {
   const value = record[key];
   if (typeof value !== 'string') throw new Error(`${what} has no string \`${key}\``);
   return value;
@@ -154,7 +164,7 @@ function strings(record: Json, key: string, what: string): string[] {
   });
 }
 
-function tally(record: Json, what: string): Tally {
+export function tally(record: Json, what: string): Tally {
   return {
     games: num(record, 'games', what),
     wins: num(record, 'wins', what),
@@ -162,6 +172,28 @@ function tally(record: Json, what: string): Tally {
     draws: num(record, 'draws', what),
     failed: num(record, 'failed', what),
   };
+}
+
+/**
+ * The `blunders` index `arena annotate` writes into a comparison
+ * (`packages/arena/src/annotate.ts`): per pilot, the decisions reviewed and the
+ * blunders found, every severity added up — the `per100.total` the annotator
+ * prints, kept as counts so runs can be added together.
+ */
+function parseBlunderIndex(index: Json): BlunderIndex {
+  const pilots = object(index['pilots'], 'the blunder index’s pilots');
+  return new Map(
+    Object.entries(pilots).map(([pilot, entry]) => {
+      const what = `the blunder index for ${pilot}`;
+      const review = object(entry, what);
+      const counts = Object.values(object(review['blunders'], `${what}’s blunders`));
+      const blunders = counts.reduce<number>(
+        (sum, count) => sum + (typeof count === 'number' && Number.isFinite(count) ? count : 0),
+        0,
+      );
+      return [pilot, { decisions: num(review, 'decisions', what), blunders }];
+    }),
+  );
 }
 
 /** Is this `summary.json` a comparison rather than one match? */
@@ -191,6 +223,7 @@ export function parseComparison(value: unknown): Comparison {
     totalCostUsd: num(report, 'totalCostUsd', what),
     skippedMatches: num(report, 'skippedMatches', what),
     stoppedBecause: typeof stopped === 'string' ? stopped : null,
+    blunders: isRecord(report['blunders']) ? parseBlunderIndex(report['blunders']) : null,
     pairs: list(report, 'pairs', what).map((item, index) => {
       const at = `pair ${String(index + 1)}`;
       const pair = object(item, at);
@@ -326,13 +359,23 @@ export type MatrixCell =
       readonly allDeckPairs: number;
     };
 
+/** Every ordered pair of different decks: what a comparison plays per pilot pair. */
+export function deckPairsOf(report: Comparison): number {
+  return report.decks.length * (report.decks.length - 1);
+}
+
+/** Games a comparison counted, over every pilot pair. */
+export function gamesOf(report: Comparison): number {
+  return report.pairs.reduce((sum, pair) => sum + pair.games, 0);
+}
+
 /**
  * The win-rate matrix `arena compare` prints: rows and columns in the order the
  * pilots were named, each cell the row pilot's wins over all its games against
  * the column pilot — the pair's counts read from whichever side the row is.
  */
 export function winRateMatrix(report: Comparison): MatrixCell[][] {
-  const allDeckPairs = report.decks.length * (report.decks.length - 1);
+  const allDeckPairs = deckPairsOf(report);
   return report.pilots.map((row) =>
     report.pilots.map((column): MatrixCell => {
       if (row === column) return { kind: 'self' };

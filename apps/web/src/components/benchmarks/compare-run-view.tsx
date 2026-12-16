@@ -1,5 +1,5 @@
 import type { CompareRun } from '@/lib/benchmarks/read';
-import { percent, record, sumTallies } from '@/lib/benchmarks/report';
+import { deckPairsOf, percent, record, sumTallies } from '@/lib/benchmarks/report';
 import { costText } from '@/lib/replay/describe';
 import { cn } from '@/lib/utils';
 
@@ -10,12 +10,12 @@ import { WinRateMatrix } from './win-rate-matrix';
 /** `arena compare`'s report: the matrix, the pairs, what each pilot cost, then every match. */
 export function CompareRunView({ run }: { run: CompareRun }) {
   const { report } = run;
-  const allDeckPairs = report.decks.length * (report.decks.length - 1);
+  const allDeckPairs = deckPairsOf(report);
   const dropped = Object.entries(report.droppedCards);
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-8">
       <RunHeader
-        back={{ href: '/benchmarks', label: 'Benchmarks' }}
+        back={{ href: '/benchmarks', label: 'Arena' }}
         eyebrow={`Pilot comparison · ${dayOf(report.startedAt)}`}
         title={report.pilots.join(', ')}
         facts={[

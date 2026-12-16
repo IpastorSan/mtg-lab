@@ -31,6 +31,8 @@ import { readCached } from '../file-cache';
 import type { GameSummary } from '../replay/game-file';
 import { GAME_FILE, PATH_SEGMENT, gameSummaryOf } from '../replay/read-summary';
 import {
+  deckPairsOf,
+  gamesOf,
   isComparison,
   parseComparison,
   parseMatchSummary,
@@ -392,39 +394,80 @@ function runAt(roots: RunRoots, ref: RunRef, withGames: boolean): Run | string |
   return comparison === null ? deckRun(roots, ref, withGames) : compareRun(ref, comparison);
 }
 
-function listing(run: Run): RunListing {
+/** When a run started, when anything says. */
+export function startedAtOf(run: Run): string | null {
+  return run.kind === 'compare' ? run.report.startedAt : run.startedAt;
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${String(count)} ${count === 1 ? one : many}`;
+}
+
+/** How far a run that stopped short got: what is missing, games done and planned. */
+export interface Shortfall {
+  readonly reason: string;
+  readonly done: number;
+  readonly planned: number;
+}
+
+/**
+ * What a run did not play, or `null` for a whole run. A comparison plans every
+ * ordered deck pair for every pilot pair at the pair's `gamesPerDeckPair`, and
+ * has done the games it counted; a deck run plans the games its summaries
+ * count, and has done the ones that finished.
+ */
+export function shortfallOf(run: Run): Shortfall | null {
   if (run.kind === 'compare') {
     const { report } = run;
-    const games = report.pairs.reduce((sum, pair) => sum + pair.games, 0);
+    const all = deckPairsOf(report);
+    const planned = report.pairs.reduce((sum, it) => sum + all * it.gamesPerDeckPair, 0);
+    const done = gamesOf(report);
+    if (report.skippedMatches === 0 && done >= planned) return null;
+    return {
+      reason:
+        report.skippedMatches > 0
+          ? `${plural(report.skippedMatches, 'match', 'matches')} not played`
+          : `${plural(planned - done, 'game', 'games')} not played`,
+      done,
+      planned,
+    };
+  }
+  const { failed, games } = run.total;
+  if (failed === 0) return null;
+  return {
+    reason: `${plural(failed, 'game', 'games')} did not finish`,
+    done: games - failed,
+    planned: games,
+  };
+}
+
+function listing(run: Run): RunListing {
+  const incomplete = shortfallOf(run)?.reason ?? null;
+  const startedAt = startedAtOf(run);
+  if (run.kind === 'compare') {
+    const { report } = run;
     return {
       ref: run.ref,
       kind: 'compare',
       title: report.pilots.join(' · '),
       detail: `${String(report.decks.length)} decks, every ordered pair`,
-      startedAt: report.startedAt,
-      games,
+      startedAt,
+      games: gamesOf(report),
       costUsd: report.totalCostUsd,
       smokeTest: run.smokeTest,
-      incomplete:
-        report.skippedMatches === 0
-          ? null
-          : `${String(report.skippedMatches)} ${report.skippedMatches === 1 ? 'match' : 'matches'} not played`,
+      incomplete,
     };
   }
-  const opponents = run.matchups.length;
   return {
     ref: run.ref,
     kind: 'deck',
     title: run.deck,
-    detail: `${run.pilot} vs ${run.opponentPilot}, ${String(opponents)} ${opponents === 1 ? 'opponent' : 'opponents'}`,
-    startedAt: run.startedAt,
+    detail: `${run.pilot} vs ${run.opponentPilot}, ${plural(run.matchups.length, 'opponent', 'opponents')}`,
+    startedAt,
     games: run.total.games,
     costUsd: run.costUsd,
     smokeTest: run.smokeTest,
-    incomplete:
-      run.total.failed === 0
-        ? null
-        : `${String(run.total.failed)} ${run.total.failed === 1 ? 'game' : 'games'} did not finish`,
+    incomplete,
   };
 }
 
