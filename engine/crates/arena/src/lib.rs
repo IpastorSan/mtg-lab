@@ -15,6 +15,7 @@
 //! | [`deck`] | decklists into sixty cards the engine can play |
 //! | [`pilot`] | the `Pilot` trait, and one that answers at random |
 //! | [`greedy`] | the pilot that plays the obvious line, for free opponents |
+//! | [`policy`] | a trained network as a pilot, and the dataset it learns from |
 //! | [`run`] | one game, from the shuffle to the last state-based action |
 //! | [`fuzz`] | the invariants, and thousands of games to check them against |
 //! | [`replay`] | a recorded game, played again, and proved identical |
@@ -34,11 +35,13 @@ pub mod deck;
 pub mod fuzz;
 pub mod greedy;
 pub mod pilot;
+pub mod policy;
 pub mod replay;
 pub mod run;
 
 pub use crate::greedy::{GreedyPilot, greedy_pilots};
 pub use crate::pilot::{Pilot, RandomPilot, random_pilots};
+pub use crate::policy::PolicyPilot;
 pub use crate::replay::{ReplayRequest, ReplayResult, replay};
 pub use crate::run::{GameOutcome, GameRecord, RunError, arena_rules, run_game};
 pub use engine::SupportStatus;

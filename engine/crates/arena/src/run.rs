@@ -32,6 +32,7 @@
 
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Instant;
 
 use engine::advance::{DeckConfig, GameConfig, advance, new_game};
@@ -45,6 +46,7 @@ use thiserror::Error;
 
 use crate::deck::{MatchDeck, not_whole, support_report};
 use crate::pilot::{Pilot, for_seat};
+use crate::policy::{Policy, PolicyPilot};
 
 /// How many calls to `advance` one game may take before it is called stuck.
 ///
@@ -357,23 +359,33 @@ pub const MATCH_TURN_LIMIT: u32 = 30;
 /// An enum rather than a `Box<dyn Pilot>` in the options, because a match builds
 /// one pilot *per game* on whichever thread plays it: a trait object would have
 /// to be `Send` and cloneable, and "how to make one" is the thing the caller
-/// actually means.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// actually means. The policy's network rides in an `Arc`, so building a pilot
+/// per game shares one copy of the weights rather than loading them again.
+#[derive(Debug, Clone)]
 pub enum PilotKind {
     /// [`crate::RandomPilot`]: picks out of what it was offered.
     Random,
     /// [`crate::GreedyPilot`]: curves out, attacks and blocks.
     Greedy,
+    /// [`crate::policy::PolicyPilot`]: a trained network.
+    Policy {
+        /// The network and the card facts its features read.
+        policy: Arc<Policy>,
+        /// Zero for argmax; above zero, a softmax draw at this temperature.
+        temperature: f32,
+    },
 }
 
 impl PilotKind {
     /// A fresh pilot of this kind.
     #[must_use]
-    pub fn build(self) -> Box<dyn Pilot> {
+    pub fn build(&self) -> Box<dyn Pilot> {
         match self {
             Self::Random => Box::new(crate::pilot::RandomPilot),
             Self::Greedy => Box::new(crate::greedy::GreedyPilot),
+            Self::Policy { policy, temperature } => {
+                Box::new(PolicyPilot::new(Arc::clone(policy), *temperature))
+            }
         }
     }
 
@@ -383,7 +395,7 @@ impl PilotKind {
     /// `agents[].name` in a game file and `pilot` in the summary cannot come to
     /// disagree with `Pilot::name`.
     #[must_use]
-    pub fn name(self) -> &'static str {
+    pub fn name(&self) -> &'static str {
         self.build().name()
     }
 }
@@ -400,9 +412,9 @@ pub struct MatchOptions<'a> {
     /// The opponent.
     pub deck_b: &'a MatchDeck,
     /// Who flies the subject deck.
-    pub pilot_a: PilotKind,
+    pub pilot_a: &'a PilotKind,
     /// Who flies the opponent.
-    pub pilot_b: PilotKind,
+    pub pilot_b: &'a PilotKind,
     /// How many games to play.
     pub games: usize,
     /// The match seed; game `i` is played on [`crate::game_seed`] of it.
@@ -415,6 +427,10 @@ pub struct MatchOptions<'a> {
     pub allow_partial: bool,
     /// Where `game-<i>.json`, `summary.json` and `support-report.json` go.
     pub out_dir: &'a Path,
+    /// Whether to write `game-<i>.json` at all. A game file carries every event
+    /// and is hundreds of kilobytes, so a run that only wants the win rate —
+    /// an evaluation of thousands of games, a speed measurement — skips them.
+    pub game_files: bool,
 }
 
 /// What one match came to. `packages/arena`'s `MatchSummary`, field for field.
@@ -700,9 +716,11 @@ fn play_and_write(
         outcome: Ok(record.result.clone()),
         decisions: record.decisions.len(),
     };
-    let names = [first_pilot.name(), second_pilot.name()];
-    let file = game_file(record, cards_hash, options.turn_limit, names);
-    write_json(&options.out_dir.join(format!("game-{index}.json")), &file)?;
+    if options.game_files {
+        let names = [first_pilot.name(), second_pilot.name()];
+        let file = game_file(record, cards_hash, options.turn_limit, names);
+        write_json(&options.out_dir.join(format!("game-{index}.json")), &file)?;
+    }
     Ok(outline)
 }
 
@@ -860,14 +878,15 @@ mod tests {
             &MatchOptions {
                 deck_a: &decks[0],
                 deck_b: &decks[1],
-                pilot_a: PilotKind::Greedy,
-                pilot_b: PilotKind::Greedy,
+                pilot_a: &PilotKind::Greedy,
+                pilot_b: &PilotKind::Greedy,
                 games,
                 seed: "match-test",
                 threads,
                 turn_limit: MATCH_TURN_LIMIT,
                 allow_partial: false,
                 out_dir: dir,
+                game_files: true,
             },
         )
         .expect("a match of whole fixture decks runs")
@@ -1017,14 +1036,15 @@ mod tests {
         let options = MatchOptions {
             deck_a: &decks[0],
             deck_b: &decks[1],
-            pilot_a: PilotKind::Greedy,
-            pilot_b: PilotKind::Random,
+            pilot_a: &PilotKind::Greedy,
+            pilot_b: &PilotKind::Random,
             games: 2,
             seed: "partial",
             threads: 2,
             turn_limit: MATCH_TURN_LIMIT,
             allow_partial: false,
             out_dir: &dir,
+            game_files: true,
         };
         let refused = run_match(&cards, &options).expect_err("a stripped deck is refused");
         assert!(refused.to_string().contains("Llanowar Elves"), "{refused}");
@@ -1056,14 +1076,15 @@ mod tests {
             &MatchOptions {
                 deck_a: &decks[0],
                 deck_b: &decks[1],
-                pilot_a: PilotKind::Greedy,
-                pilot_b: PilotKind::Greedy,
+                pilot_a: &PilotKind::Greedy,
+                pilot_b: &PilotKind::Greedy,
                 games: 0,
                 seed: "none",
                 threads: 1,
                 turn_limit: MATCH_TURN_LIMIT,
                 allow_partial: true,
                 out_dir: &dir,
+                game_files: true,
             },
         )
         .expect_err("a match needs a game");

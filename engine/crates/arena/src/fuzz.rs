@@ -48,8 +48,7 @@ use engine::view::HandView;
 use engine::view_for;
 use serde::{Deserialize, Serialize};
 
-use crate::pilot::random_pilots;
-use crate::run::{GameOutcome, GameRecord, Transition, arena_rules, run_game_watching};
+use crate::run::{GameOutcome, GameRecord, PilotKind, Transition, arena_rules, run_game_watching};
 
 /// The turn a fuzz game is called a draw on.
 ///
@@ -121,7 +120,7 @@ impl FuzzReport {
 /// draw only gets to eventually.
 #[must_use]
 pub fn fuzz(cards: &CardIndex, decks: &[DeckConfig], label: &str, seeds: usize) -> FuzzReport {
-    fuzz_range(cards, &deck_pairs(decks), label, 0..seeds)
+    fuzz_range(cards, &deck_pairs(decks), label, 0..seeds, &PilotKind::Random)
 }
 
 /// The same, with the seed range split across `threads` worker threads.
@@ -136,6 +135,10 @@ pub fn fuzz(cards: &CardIndex, decks: &[DeckConfig], label: &str, seeds: usize) 
 /// `std::thread` rather than rayon on purpose: the rayon fan-out belongs to the
 /// match runner (MTG-35), and a fuzz run does not need a work-stealing pool to
 /// divide a range of integers in equal parts.
+///
+/// `pilot` flies both seats. The random one is the fuzzer's own; any other is
+/// the invariants held up against a pilot that plays like somebody — the
+/// policy pilot's "legal games" claim is this run with `--pilot policy`.
 #[must_use]
 pub fn fuzz_on(
     cards: &CardIndex,
@@ -143,6 +146,7 @@ pub fn fuzz_on(
     label: &str,
     seeds: usize,
     threads: usize,
+    pilot: &PilotKind,
 ) -> FuzzReport {
     let pairs = deck_pairs(decks);
     let threads = threads.clamp(1, seeds.max(1));
@@ -152,7 +156,7 @@ pub fn fuzz_on(
             .map(|worker| {
                 let range = (worker * chunk).min(seeds)..((worker + 1) * chunk).min(seeds);
                 let pairs = &pairs;
-                scope.spawn(move || fuzz_range(cards, pairs, label, range))
+                scope.spawn(move || fuzz_range(cards, pairs, label, range, pilot))
             })
             .collect();
         workers
@@ -180,6 +184,7 @@ fn fuzz_range(
     pairs: &[(DeckConfig, DeckConfig)],
     label: &str,
     seeds: std::ops::Range<usize>,
+    pilot: &PilotKind,
 ) -> FuzzReport {
     let mut report = FuzzReport::default();
     if pairs.is_empty() {
@@ -188,7 +193,7 @@ fn fuzz_range(
     for index in seeds {
         let (left, right) = &pairs[index % pairs.len()];
         let seed = format!("{label}-{index}");
-        match fuzz_seed(cards, vec![left.clone(), right.clone()], &seed) {
+        match fuzz_seed_with(cards, vec![left.clone(), right.clone()], &seed, pilot) {
             Ok(record) => report.record(&record),
             Err(failure) => report.failures.push(failure),
         }
@@ -207,6 +212,20 @@ pub fn fuzz_seed(
     decks: Vec<DeckConfig>,
     seed: &str,
 ) -> Result<GameRecord, FuzzFailure> {
+    fuzz_seed_with(cards, decks, seed, &PilotKind::Random)
+}
+
+/// The same, with `pilot` in both seats.
+///
+/// # Errors
+///
+/// As [`fuzz_seed`].
+pub fn fuzz_seed_with(
+    cards: &CardIndex,
+    decks: Vec<DeckConfig>,
+    seed: &str,
+    pilot: &PilotKind,
+) -> Result<GameRecord, FuzzFailure> {
     let names: Vec<String> = decks.iter().map(|it| it.name.clone()).collect();
     let failed =
         |problem: String| FuzzFailure { seed: seed.to_owned(), decks: names.clone(), problem };
@@ -216,7 +235,7 @@ pub fn fuzz_seed(
             cards,
             decks,
             seed,
-            &mut random_pilots(2),
+            &mut [pilot.build(), pilot.build()],
             arena_rules(TURN_LIMIT),
             &mut |transition| invariants(cards, transition),
         )
@@ -701,7 +720,7 @@ mod tests {
         // threads has to fail on one, or nobody can reproduce it.
         let (cards, decks) = table();
         let alone = fuzz(&cards, &decks, "threads", 6);
-        let together = fuzz_on(&cards, &decks, "threads", 6, 4);
+        let together = fuzz_on(&cards, &decks, "threads", 6, 4, &crate::run::PilotKind::Random);
         assert_eq!(alone, together);
     }
 

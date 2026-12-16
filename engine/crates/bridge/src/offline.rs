@@ -1,9 +1,11 @@
 //! The subcommands that play games instead of answering JSON-RPC.
 //!
-//! `mtg-engine fuzz`, `mtg-engine run-match` and `mtg-engine replay` are the
-//! shell's way into [`arena`]: the first hunts for bugs, the second plays a deck
-//! against its opponents and writes the benchmark directory down, the third
-//! proves a recorded game still comes out the same. All three are thin — they
+//! `mtg-engine fuzz`, `mtg-engine run-match`, `mtg-engine record` and
+//! `mtg-engine replay` are the shell's way into [`arena`]: the first hunts for
+//! bugs, the second plays a deck against its opponents and writes the benchmark
+//! directory down, the third writes a teacher's answers down as a policy's
+//! training set, the fourth proves a recorded game still comes out the same.
+//! All four are thin — they
 //! read a flag, call one function in `arena` and print what it gave back —
 //! because the rules and the invariants belong in a library the bridge's
 //! `replay` method can call too, not in a `main`.
@@ -19,11 +21,14 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Instant;
 
 use arena::cards::{self, PathError};
 use arena::deck::{self, LoadedDeck, MatchDeck};
 use arena::fuzz::{self, FuzzReport};
+use arena::policy::Policy;
+use arena::policy::record::{DatasetSummary, RecordOptions};
 use arena::replay::{ReplayRequest, replay};
 use arena::run::{MatchOptions, MatchSummary, PilotKind};
 use carddsl::Scenario;
@@ -45,34 +50,59 @@ pub enum DeckSource {
     Starters,
 }
 
-/// Play `seeds` random-pilot games, checking every invariant, and report.
-pub fn fuzz(
-    seeds: usize,
-    source: DeckSource,
-    cards_dir: Option<&Path>,
-    decks_dir: &Path,
-    threads: Option<usize>,
-) -> ExitCode {
-    let cards = match load_cards(cards_dir) {
+/// Every dial `mtg-engine fuzz` takes.
+#[derive(Debug, clap::Args)]
+pub struct FuzzArgs {
+    /// How many games to play.
+    #[arg(long, default_value_t = 100)]
+    pub seeds: usize,
+    /// Which decks to play them with.
+    #[arg(long, value_enum, default_value_t = DeckSource::Fixtures)]
+    pub decks: DeckSource,
+    /// A directory of compiled card files; the engine's fixtures otherwise.
+    #[arg(long)]
+    pub cards: Option<PathBuf>,
+    /// Where the starter decklists are, for `--decks starters`.
+    #[arg(long, default_value_os_t = default_decks_dir())]
+    pub decks_dir: PathBuf,
+    /// How many threads to play on; every core when absent, 1 to reproduce.
+    #[arg(long)]
+    pub threads: Option<usize>,
+    /// Who flies both seats: the random pilot unless another is to be checked.
+    #[arg(long, value_enum, default_value_t = PilotName::Random)]
+    pub pilot: PilotName,
+    /// The policy's weights, for `--pilot policy`.
+    #[command(flatten)]
+    pub policy: PolicyArgs,
+}
+
+/// Play `seeds` seeded games, checking every invariant, and report.
+pub fn fuzz(args: &FuzzArgs) -> ExitCode {
+    let cards = match load_cards(args.cards.as_deref()) {
         Ok(cards) => cards,
         Err(error) => return fail(&error.to_string()),
     };
-    let decks = match decks_for(source, &cards, decks_dir) {
+    let decks = match decks_for(args.decks, &cards, &args.decks_dir) {
         Ok(decks) => decks,
         Err(message) => return fail(&message),
     };
-    let threads = threads.unwrap_or_else(default_threads);
+    let [pilot] = match pilot_kinds([args.pilot], &args.policy, &cards) {
+        Ok(kinds) => kinds,
+        Err(message) => return fail(&message),
+    };
+    let (seeds, threads) = (args.seeds, args.threads.unwrap_or_else(default_threads));
     println!(
-        "fuzzing {seeds} seed(s) over {} deck(s) and {} card(s) on {threads} thread(s)",
+        "fuzzing {seeds} seed(s) over {} deck(s) and {} card(s) on {threads} thread(s), {} pilots",
         decks.len(),
-        cards.len()
+        cards.len(),
+        pilot.name()
     );
     for deck in &decks {
         println!("  {} ({} cards)", deck.name, deck.cards.len());
     }
 
     let started = Instant::now();
-    let report = fuzz::fuzz_on(&cards, &decks, "fuzz", seeds, threads);
+    let report = fuzz::fuzz_on(&cards, &decks, "fuzz", seeds, threads, &pilot);
     print_report(&report, started.elapsed().as_secs_f64());
 
     if report.failures.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
@@ -89,16 +119,51 @@ pub enum PilotName {
     Random,
     /// Curves out, attacks when it is safe, blocks to kill.
     Greedy,
+    /// A trained network, from `--policy <weights.json>`.
+    Policy,
 }
 
-impl PilotName {
-    /// The arena's own name for this pilot.
-    const fn kind(self) -> PilotKind {
-        match self {
-            Self::Random => PilotKind::Random,
-            Self::Greedy => PilotKind::Greedy,
-        }
+/// Where a policy pilot's weights come from, and how it picks.
+///
+/// Flattened into every subcommand that takes `--pilot`, so the three spell the
+/// two flags the same way.
+#[derive(Debug, Clone, clap::Args)]
+pub struct PolicyArgs {
+    /// The weights file `--pilot policy` flies with (`data/policies/*.json`).
+    #[arg(long)]
+    pub policy: Option<PathBuf>,
+    /// Zero picks the best-scoring answer; above zero, a softmax draw.
+    #[arg(long, default_value_t = 0.0)]
+    pub temperature: f32,
+}
+
+/// The arena's pilots for these names, loading the weights at most once.
+///
+/// One load shared by both seats and every game: the `Arc` inside
+/// [`PilotKind::Policy`] is what each game's pilot clones.
+fn pilot_kinds<const N: usize>(
+    names: [PilotName; N],
+    args: &PolicyArgs,
+    cards: &CardIndex,
+) -> Result<[PilotKind; N], String> {
+    let mut policy = None;
+    if names.contains(&PilotName::Policy) {
+        let Some(path) = args.policy.as_deref() else {
+            return Err("--pilot policy needs --policy <weights.json>".to_owned());
+        };
+        let source =
+            fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
+        let loaded = Policy::from_json(&source, cards)
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        policy = Some(Arc::new(loaded));
     }
+    Ok(names.map(|name| match (name, &policy) {
+        (PilotName::Random, _) => PilotKind::Random,
+        (PilotName::Greedy, _) | (PilotName::Policy, None) => PilotKind::Greedy,
+        (PilotName::Policy, Some(policy)) => {
+            PilotKind::Policy { policy: Arc::clone(policy), temperature: args.temperature }
+        }
+    }))
 }
 
 /// Every dial `mtg-engine run-match` takes.
@@ -120,6 +185,9 @@ pub struct MatchArgs {
     /// Who flies the opponent; the same as `--pilot` when absent.
     #[arg(long, value_enum)]
     pub opponent_pilot: Option<PilotName>,
+    /// The policy's weights, for either pilot flag naming `policy`.
+    #[command(flatten)]
+    pub policy: PolicyArgs,
     /// How many games to play against each opponent.
     #[arg(long, default_value_t = 20)]
     pub games: usize,
@@ -144,6 +212,10 @@ pub struct MatchArgs {
     /// Play even with decks the engine cannot play whole, and say so.
     #[arg(long)]
     pub allow_partial: bool,
+    /// Write only the summaries, not a `game-<i>.json` per game: for win
+    /// rates over thousands of games, where the event logs are gigabytes.
+    #[arg(long)]
+    pub summary_only: bool,
 }
 
 /// Play a deck against one opponent or against the Standard starters.
@@ -166,8 +238,11 @@ pub fn run_match(args: &MatchArgs) -> ExitCode {
     };
     let threads = args.threads.unwrap_or_else(default_threads);
 
-    let pilot = args.pilot.kind();
-    let opponent_pilot = args.opponent_pilot.unwrap_or(args.pilot).kind();
+    let names = [args.pilot, args.opponent_pilot.unwrap_or(args.pilot)];
+    let [pilot, opponent_pilot] = match pilot_kinds(names, &args.policy, &cards) {
+        Ok(kinds) => kinds,
+        Err(message) => return fail(&message),
+    };
     println!(
         "{} ({}) as {} vs {} opponent(s) as {}",
         subject.loaded.deck.name,
@@ -194,14 +269,15 @@ pub fn run_match(args: &MatchArgs) -> ExitCode {
         let options = MatchOptions {
             deck_a: &subject,
             deck_b: &opponent,
-            pilot_a: pilot,
-            pilot_b: opponent_pilot,
+            pilot_a: &pilot,
+            pilot_b: &opponent_pilot,
             games: args.games,
             seed: &format!("{}-{slug}", args.seed),
             threads,
             turn_limit: args.turn_limit,
             allow_partial: args.allow_partial,
             out_dir: &args.out.join(&slug),
+            game_files: !args.summary_only,
         };
         match arena::run::run_match(&cards, &options) {
             Ok(summary) => summaries.push(summary),
@@ -282,6 +358,102 @@ fn print_match_table(summaries: &[MatchSummary], args: &MatchArgs, seconds: f64)
     if failed > 0 {
         eprintln!("{failed} game(s) did not finish — see summary.json");
     }
+}
+
+/// Every dial `mtg-engine record` takes.
+#[derive(Debug, clap::Args)]
+pub struct RecordArgs {
+    /// Which decks to play; every ordered pair of them in turn.
+    #[arg(long, value_enum, default_value_t = DeckSource::Starters)]
+    pub decks: DeckSource,
+    /// A directory of compiled card files; the engine's fixtures otherwise.
+    #[arg(long)]
+    pub cards: Option<PathBuf>,
+    /// Where the starter decklists are, for `--decks starters`.
+    #[arg(long, default_value_os_t = default_decks_dir())]
+    pub decks_dir: PathBuf,
+    /// The teacher: whose answers are written down.
+    #[arg(long, value_enum, default_value_t = PilotName::Greedy)]
+    pub pilot: PilotName,
+    /// Who sits across; the teacher again (both seats recorded) when absent.
+    #[arg(long, value_enum)]
+    pub opponent_pilot: Option<PilotName>,
+    /// The policy's weights, for either pilot flag naming `policy`.
+    #[command(flatten)]
+    pub policy: PolicyArgs,
+    /// How many games to play.
+    #[arg(long, default_value_t = 1000)]
+    pub games: usize,
+    /// The run seed; every game seed follows from it.
+    #[arg(long, default_value = "record")]
+    pub seed: String,
+    /// How many games to play at once; every core when absent.
+    #[arg(long)]
+    pub threads: Option<usize>,
+    /// The turn a game is called a draw on.
+    #[arg(long, default_value_t = arena::run::MATCH_TURN_LIMIT)]
+    pub turn_limit: u32,
+    /// Where `dataset.json` and `records.bin` go.
+    #[arg(long)]
+    pub out: PathBuf,
+}
+
+/// Play teacher games and write every question it answered as a record.
+///
+/// Partial decks are played as they are: a dataset is not a benchmark, and the
+/// stripped cards are named above the run like everywhere else.
+pub fn record(args: &RecordArgs) -> ExitCode {
+    let cards = match load_cards(args.cards.as_deref()) {
+        Ok(cards) => cards,
+        Err(error) => return fail(&error.to_string()),
+    };
+    let decks = match decks_for(args.decks, &cards, &args.decks_dir) {
+        Ok(decks) => decks,
+        Err(message) => return fail(&message),
+    };
+    let names = [args.pilot, args.opponent_pilot.unwrap_or(args.pilot)];
+    let [teacher, opponent] = match pilot_kinds(names, &args.policy, &cards) {
+        Ok(kinds) => kinds,
+        Err(message) => return fail(&message),
+    };
+    let threads = args.threads.unwrap_or_else(default_threads);
+    println!(
+        "recording {} game(s) of {} against {} over {} deck(s) on {threads} thread(s)",
+        args.games,
+        teacher.name(),
+        opponent.name(),
+        decks.len()
+    );
+    let options = RecordOptions {
+        decks: &decks,
+        teacher: &teacher,
+        opponent: &opponent,
+        games: args.games,
+        seed: &args.seed,
+        threads,
+        turn_limit: args.turn_limit,
+        out_dir: &args.out,
+    };
+    match arena::policy::record::record(&cards, &options) {
+        Ok(summary) => {
+            print_dataset(&summary);
+            println!("written to {}", args.out.display());
+            ExitCode::SUCCESS
+        }
+        Err(error) => fail(&error.to_string()),
+    }
+}
+
+/// What a recording came to, in a few lines.
+fn print_dataset(summary: &DatasetSummary) {
+    println!(
+        "{} game(s) ({} failed), {} record(s), {:.0} games/s",
+        summary.games, summary.failed, summary.records, summary.games_per_second
+    );
+    for (kind, count) in &summary.by_kind {
+        println!("  {count} × {kind}");
+    }
+    println!("{} won {} of its {} game(s)", summary.teacher, summary.teacher_wins, summary.games);
 }
 
 /// Re-run a recorded decision list and print the hash it came to.

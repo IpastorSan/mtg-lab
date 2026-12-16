@@ -8,7 +8,7 @@
 //! read (`illegal_decision`, `unknown_game`, `invalid_card`, `unsupported_card`),
 //! never as a panic or a dropped connection.
 //!
-//! Seven subcommands work today. `serve` is the bridge itself ([`server`]).
+//! Eight subcommands work today. `serve` is the bridge itself ([`server`]).
 //! `schema` prints the JSON Schema bundle ([`schema`]) that generates the
 //! TypeScript types and steers the compiler's structured output — the same
 //! bundle the bridge's `schema` method returns, so an offline pipeline and a
@@ -27,7 +27,9 @@
 //! offline form of the bridge's `run_scenario`, and the same function behind
 //! both. `run-match` plays a deck against one opponent or against every Standard
 //! starter with the native pilots, writing the benchmark directory `pnpm arena
-//! verify` reads.
+//! verify` reads, and `record` plays teacher games and writes every question
+//! the teacher answered as a training record for the policy pilot. All three
+//! game-playing subcommands take `--pilot policy --policy <weights.json>`.
 //!
 //! # Rust idiom this crate leans on: parse, don't validate
 //!
@@ -76,24 +78,10 @@ enum Command {
     },
     /// Play games between two decks with native pilots, and write them down.
     RunMatch(offline::MatchArgs),
-    /// Play seeded random-pilot games, looking for panics and rule violations.
-    Fuzz {
-        /// How many games to play.
-        #[arg(long, default_value_t = 100)]
-        seeds: usize,
-        /// Which decks to play them with.
-        #[arg(long, value_enum, default_value_t = offline::DeckSource::Fixtures)]
-        decks: offline::DeckSource,
-        /// A directory of compiled card files; the engine's fixtures otherwise.
-        #[arg(long)]
-        cards: Option<PathBuf>,
-        /// Where the starter decklists are, for `--decks starters`.
-        #[arg(long, default_value_os_t = offline::default_decks_dir())]
-        decks_dir: PathBuf,
-        /// How many threads to play on; every core when absent, 1 to reproduce.
-        #[arg(long)]
-        threads: Option<usize>,
-    },
+    /// Play seeded games, random pilots by default, looking for panics and rule violations.
+    Fuzz(offline::FuzzArgs),
+    /// Play teacher games and write its answers down as a policy's training set.
+    Record(offline::RecordArgs),
     /// Re-run a recorded decision list and compare the final state hash.
     Replay {
         /// The replay request JSON: `{ cardsHash, seed, decks, decisions }`.
@@ -119,9 +107,8 @@ fn main() -> ExitCode {
         Command::Serve => serve(),
         Command::Schema { vocabulary } => print_schema(*vocabulary),
         Command::ValidateCard { path } => validate_card(path),
-        Command::Fuzz { seeds, decks, cards, decks_dir, threads } => {
-            offline::fuzz(*seeds, *decks, cards.as_deref(), decks_dir, *threads)
-        }
+        Command::Fuzz(args) => offline::fuzz(args),
+        Command::Record(args) => offline::record(args),
         Command::Replay { path, cards } => offline::replay_file(path, cards.as_deref()),
         Command::TestCards { dir, cards } => offline::test_cards(dir, cards),
         Command::RunMatch(args) => offline::run_match(args),
@@ -223,6 +210,32 @@ mod tests {
     #[test]
     fn a_match_needs_a_deck_an_opponent_and_somewhere_to_write() {
         Cli::try_parse_from(["mtg-engine", "run-match"]).expect_err("the three are required");
+    }
+
+    #[test]
+    fn record_teaches_with_greedy_over_the_starters_by_default() {
+        let cli = Cli::try_parse_from(["mtg-engine", "record", "--out", "/tmp/dataset"])
+            .expect("record parses");
+        let Command::Record(args) = cli.command else { panic!("wrong subcommand") };
+        assert_eq!(args.pilot, offline::PilotName::Greedy);
+        assert_eq!(args.decks, offline::DeckSource::Starters);
+        assert_eq!(args.policy.policy, None);
+    }
+
+    #[test]
+    fn fuzz_takes_a_policy_pilot_and_its_weights() {
+        let cli = Cli::try_parse_from([
+            "mtg-engine",
+            "fuzz",
+            "--pilot",
+            "policy",
+            "--policy",
+            "data/policies/greedy-v1.json",
+        ])
+        .expect("fuzz parses");
+        let Command::Fuzz(args) = cli.command else { panic!("wrong subcommand") };
+        assert_eq!(args.pilot, offline::PilotName::Policy);
+        assert!(args.policy.policy.is_some());
     }
 
     #[test]
