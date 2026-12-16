@@ -1,0 +1,47 @@
+{
+  "name": "Vizier of the Menagerie casts a white creature off the top of the library with a Forest",
+  "card": "4f890d42-e4f1-4eed-aa6c-718865de8927",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "4f890d42-e4f1-4eed-aa6c-718865de8927"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          }
+        ],
+        "library": [
+          {
+            "card": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+            "label": "lions"
+          },
+          {
+            "card": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "kind": "cast",
+      "card": "lions"
+    },
+    {
+      "kind": "resolveStack"
+    }
+  ],
+  "expect": [
+    {
+      "kind": "zone",
+      "card": "lions",
+      "zone": "battlefield"
+    },
+    {
+      "kind": "stackEmpty"
+    }
+  ]
+}

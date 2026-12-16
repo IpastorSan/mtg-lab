@@ -225,12 +225,7 @@
   },
   "4f890d42-e4f1-4eed-aa6c-718865de8927": {
     "name": "Vizier of the Menagerie",
-    "status": "partial",
-    "reasons": [
-      "You may look at the top card of your library any time.: No static that reveals the top of a library to its owner.",
-      "You may cast creature spells from the top of your library.: No static that lets cards be cast from a zone other than the hand.",
-      "You can spend mana of any type to cast creature spells.: No static that relaxes mana-payment colour requirements."
-    ]
+    "status": "supported"
   },
   "4fb9c040-c684-4ba8-970e-58313af5584a": {
     "name": "Wildwood Patrol",

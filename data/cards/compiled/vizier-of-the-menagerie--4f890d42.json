@@ -21,72 +21,51 @@
   },
   "abilities": [
     {
-      "kind": "unsupported",
+      "kind": "static",
       "text": "You may look at the top card of your library any time.",
-      "reason": "No static that reveals the top of a library to its owner.",
-      "proposal": {
-        "name": "lookAtTopOfLibrary",
-        "description": "Static: the affected players may look at the top card of their library at any time.",
-        "exampleParams": {
-          "kind": "lookAtTopOfLibrary",
-          "players": {
-            "kind": "you"
-          }
+      "effect": {
+        "kind": "lookAtTopOfLibrary",
+        "players": {
+          "kind": "you"
         }
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "static",
       "text": "You may cast creature spells from the top of your library.",
-      "reason": "No static that lets cards be cast from a zone other than the hand.",
-      "proposal": {
-        "name": "castFromZone",
-        "description": "Static: the affected players may cast spells matching a selector from the top of their library (or another zone).",
-        "exampleParams": {
-          "kind": "castFromZone",
-          "players": {
-            "kind": "you"
-          },
-          "zone": "libraryTop",
-          "selector": {
-            "types": [
-              "creature"
-            ]
-          }
+      "effect": {
+        "kind": "castFromLibraryTop",
+        "players": {
+          "kind": "you"
+        },
+        "spells": {
+          "types": [
+            "creature"
+          ]
         }
       }
     },
     {
-      "kind": "unsupported",
+      "kind": "static",
       "text": "You can spend mana of any type to cast creature spells.",
-      "reason": "No static that relaxes mana-payment colour requirements.",
-      "proposal": {
-        "name": "spendManaAsAnyType",
-        "description": "Static: the affected players may spend mana as though it were mana of any type to cast spells matching a selector.",
-        "exampleParams": {
-          "kind": "spendManaAsAnyType",
-          "players": {
-            "kind": "you"
-          },
-          "spells": {
-            "types": [
-              "creature"
-            ]
-          }
+      "effect": {
+        "kind": "spendManaAsAnyType",
+        "players": {
+          "kind": "you"
+        },
+        "spells": {
+          "types": [
+            "creature"
+          ]
         }
       }
     }
   ],
   "support": {
-    "status": "partial",
-    "reasons": [
-      "You may look at the top card of your library any time.: No static that reveals the top of a library to its owner.",
-      "You may cast creature spells from the top of your library.: No static that lets cards be cast from a zone other than the hand.",
-      "You can spend mana of any type to cast creature spells.: No static that relaxes mana-payment colour requirements."
-    ]
+    "status": "supported"
   },
   "meta": {
-    "compilerVersion": "agent-p2-d3c60f4d",
+    "compilerVersion": "agent-p4-3c910fbd",
     "schemaVersion": 2,
     "sourceHash": "f1618c22a73cef509c36c5677cdcd128eaef5819a6ed7c679a6711ada1f228fb"
   }
