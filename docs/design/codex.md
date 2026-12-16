@@ -289,5 +289,7 @@ newest deck that is not one of its own bosses. Run directories may be grouped on
 - Camp, the home page, and `Milestone` (the one big effect) are MTG-64.
 - MTG-59's art is partial: the Greedy and Deckwright portraits, the starter emblems, the rank
   crests and the seal are still to be painted, so those draw their CSS fallback.
-- Every screenshot above predates the painted frames and portraits; retake them with
-  `scripts/screenshots.mjs` once the art set is whole.
+- `codex-`, `arena-`, `pilot-` and `replay-<land>.png` were retaken on 2026-12-16 with the art
+  as it stands (backdrops, sigils, frames, five portraits); `loadout-`, `advisor-`, `catalogue-`
+  and `benchmarks-<land>.png` predate it. Retake all of them with `scripts/screenshots.mjs` once
+  the art set is whole.
