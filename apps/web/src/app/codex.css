@@ -400,17 +400,18 @@
       0 1px 3px rgb(0 0 0 / 0.45);
   }
 
-  /* A route that lays its own frames over the land puts `data-shell="bare"` on
-     its <main>, and the shell's hero frame steps aside: no fill, no border, no
-     studs. Every word on such a page must then sit in a Frame of its own. */
-  .frame-hero:has(> [data-shell='bare']) {
+  /* A route that lays its own frames over the land puts `data-shell="open"` on
+     its root (the hero frame's direct child), and the shell's hero frame steps
+     aside: no fill, no border, no studs. Every word on such a page must then
+     sit in a Frame of its own. The Arena, Replays, Codex, Decks and Chat do. */
+  .frame-hero:has(> [data-shell='open']) {
     background: none;
     border-color: transparent;
     border-image: none;
     box-shadow: none;
   }
 
-  .frame-hero:has(> [data-shell='bare'])::before {
+  .frame-hero:has(> [data-shell='open'])::before {
     display: none;
   }
 

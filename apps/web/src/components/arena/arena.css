@@ -2,23 +2,11 @@
  * The Arena's own materials: panels laid out over the land, a title plaque
  * hung on each, and the starters' boss emblems.
  *
- * Opening the layout is local to this route. The shell (`layout.tsx`) puts
- * every route in one hero frame; a page whose root carries
- * `data-shell="open"` turns that frame into a bare box, so the backdrop shows
- * between the page's own framed panels. Every panel is still an opaque
- * surface, and no text sits outside one.
+ * The page's root carries `data-shell="open"`, so the shell's hero frame
+ * steps aside (`app/codex.css`) and the backdrop shows between the page's own
+ * framed panels. Every panel is still an opaque surface, and no text sits
+ * outside one.
  * ========================================================================= */
-
-.frame-hero:has(> [data-shell='open']) {
-  background: transparent;
-  border-color: transparent;
-  border-image: none;
-  box-shadow: none;
-}
-
-.frame-hero:has(> [data-shell='open'])::before {
-  display: none;
-}
 
 /* A framed panel with its title on a plaque across the top edge. */
 .arena-panel {

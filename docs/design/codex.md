@@ -150,10 +150,9 @@ and border transitions, cut to nothing by the reduced-motion rule in `tokens.css
 
 ## Replays: the battle chronicle (MTG-62)
 
-`/replays/<path>` is the first route to step out of the shell's hero frame. A route does that by
-putting `data-shell="bare"` on its `<main>`: one rule in `codex.css`
-(`.frame-hero:has(> [data-shell='bare'])`) turns the hero frame's fill, border and studs off, for
-any redesigned screen to reuse. The replay then lays its own `Frame`s over the land — the
+`/replays/<path>` steps out of the shell's hero frame, as every redesigned screen does: its
+`<main>` carries `data-shell="open"`, and the one rule in `codex.css`
+(`.frame-hero:has(> [data-shell='open'])`) turns the hero frame's fill, border and studs off. The replay then lays its own `Frame`s over the land — the
 heading, the turn pad, each seat, the turn bar, and three panels in the aside (controls and
 decision, the chronicle log, the stack) — and every word on the page is inside one of them. Its
 own CSS is `components/replay/chronicle.css`, which only the viewer imports.
@@ -191,8 +190,7 @@ own CSS is `components/replay/chronicle.css`, which only the viewer imports.
 ## The Codex, the Loadout and the Advisor
 
 Catalogue, Decks and Chat (MTG-63) lay out panels of their own instead of sitting in the hero
-frame. A route opts out with a class on its root, kept in the route rather than in the shell: the
-root carries `.codex-open`, and `.frame-hero:has(> .codex-open)` (`app/codex-inventory.css`)
+frame. Their root is `CodexScreen`, which carries `data-shell="open"`, so the same `codex.css` rule
 drops the hero frame's fill, border and studs, so the land shows in the gaps between the route's
 panels and nothing reads on it. Each panel is a `CodexPanel` (`components/codex/codex-panel.tsx`):
 a `panel`-weight frame with its title on a plaque hung across the top edge (`PanelTitle`).
@@ -249,9 +247,8 @@ run index last as "All runs". Each pilot has a page at `/benchmarks/pilots/<pilo
 cell opens the row pilot's page at the column pilot (`#vs-<pilot>`), where each line of the record
 names the file it came from.
 
-**Panels on the land.** The route opts out of the shell's one hero frame locally:
-its `<main data-shell="open">` matches `.frame-hero:has(> [data-shell='open'])` in
-`components/arena/arena.css`, which makes that frame a bare box, and the page draws its own framed
+**Panels on the land.** Its `<main data-shell="open">` steps the shell's hero frame aside (the
+`codex.css` rule above), and the page draws its own framed
 panels (`ArenaPanel`: a `Frame` with its title on a plaque across the top edge). No shell code
 changed. Text still sits only on panel surfaces; `e2e/arena.spec.ts` runs axe over it in all five
 lands.

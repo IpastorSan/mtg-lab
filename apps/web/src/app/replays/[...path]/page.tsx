@@ -18,7 +18,7 @@ export const metadata: Metadata = {
  * One game file from disk, played back as a chronicle. The server reads the
  * file, its review if `arena annotate` wrote one, and which intent icons the
  * art manifest has, and looks the cards up in the pool; the viewer does the
- * rest in the browser. `data-shell="bare"` lets the land show between the panels
+ * rest in the browser. `data-shell="open"` lets the land show between the panels
  * (`app/codex.css`), so everything here sits in a Frame.
  */
 export default async function ReplayPage({
@@ -46,7 +46,7 @@ export default async function ReplayPage({
 
   const requested = Number((await searchParams)[FRAME_PARAM]);
   return (
-    <main data-shell="bare" className="mx-auto max-w-[96rem] space-y-5 py-2">
+    <main data-shell="open" className="mx-auto max-w-[96rem] space-y-5 py-2">
       <Frame weight="panel" className="frame-card space-y-3 px-5 py-4">
         <nav className="text-sm">
           <Link href="/replays" className="text-muted-foreground hover:text-foreground">

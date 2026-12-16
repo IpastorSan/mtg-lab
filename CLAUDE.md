@@ -379,8 +379,8 @@ is a copy written by `apps/web/scripts/sync-tokens.mjs`, and `next build` runs i
 
 The shell (`layout.tsx`) puts the land's `Backdrop` and `Embers` canvas behind every page and each
 route inside one hero `Frame`; a route that lays out framed panels of its own (Catalogue, Decks
-and Chat, with `CodexPanel`) marks its root `.codex-open` and the hero frame steps back, so the land
-shows between them. Text only ever sits on opaque panels. The Codex components and their
+and Chat, Arena, Replays) puts `data-shell="open"` on its root (`CodexScreen` does) and the
+hero frame steps back, so the land shows between them. Text only ever sits on opaque panels. The Codex components and their
 CSS are `src/components/codex/` and `src/app/codex.css`. Their painted art (MTG-59) lives in
 `public/art/codex/` with a `manifest.json`; `src/lib/codex/manifest.ts` turns it into `--art-*`
 CSS variables in `<head>`, and every component draws a CSS fallback for a file the manifest does

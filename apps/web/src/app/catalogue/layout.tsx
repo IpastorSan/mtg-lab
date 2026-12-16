@@ -20,9 +20,9 @@ import { openDeckView } from '@/lib/decks';
 export default async function CatalogueLayout({ children }: LayoutProps<'/catalogue'>) {
   return (
     <DeckProvider view={await openDeckView()}>
-      {/* `.codex-open`: the rail, the grid and the loadout are framed panels of
+      {/* `CodexScreen` opens the layout: the rail, the grid and the loadout are framed panels of
           their own, and the shell's hero frame steps back so the land shows
-          between them (`codex-inventory.css`). */}
+          between them (`data-shell="open"`, `codex.css`). */}
       <CodexScreen>
         {children}
         <DeckPanel />

@@ -11,23 +11,6 @@
  * ========================================================================= */
 
 @layer components {
-  /* ---------------------------------------------------------------------------
-   * The open layout. The shell puts every route in one hero frame; a route that
-   * lays out panels of its own marks its root `.codex-open`, and the hero frame
-   * around it steps back — no fill, no border, no studs — so the land shows in
-   * the gaps between the route's panels. Nothing reads in those gaps.
-   * ------------------------------------------------------------------------- */
-  .frame-hero:has(> .codex-open) {
-    background: none;
-    border-color: transparent;
-    border-image-source: none;
-    box-shadow: none;
-  }
-
-  .frame-hero:has(> .codex-open)::before {
-    display: none;
-  }
-
   /* A framed panel with its title on a plaque hung across the top edge, the
      way the concept frames hang "Opponents" and "Ladder". The panel's top
      padding leaves the plaque's lower half room. */

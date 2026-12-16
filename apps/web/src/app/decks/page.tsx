@@ -33,7 +33,7 @@ export const metadata: Metadata = {
  * under it.
  *
  * Opening a deck sets the cookie the catalogue reads and goes there, since the
- * catalogue is where a deck is edited. `.codex-open` steps the shell's hero
+ * catalogue is where a deck is edited. `CodexScreen` steps the shell's hero
  * frame back, so the land shows between the two panels.
  */
 export default async function DecksPage() {
