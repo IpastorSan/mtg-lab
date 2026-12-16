@@ -188,6 +188,41 @@ own CSS is `components/replay/chronicle.css`, which only the viewer imports.
   (won by turn 6), Long war (20 turns or more) — then each seat's blunders by severity when the
   game was reviewed.
 
+## The Codex, the Loadout and the Advisor
+
+Catalogue, Decks and Chat (MTG-63) lay out panels of their own instead of sitting in the hero
+frame. A route opts out with a class on its root, kept in the route rather than in the shell: the
+root carries `.codex-open`, and `.frame-hero:has(> .codex-open)` (`app/codex-inventory.css`)
+drops the hero frame's fill, border and studs, so the land shows in the gaps between the route's
+panels and nothing reads on it. Each panel is a `CodexPanel` (`components/codex/codex-panel.tsx`):
+a `panel`-weight frame with its title on a plaque hung across the top edge (`PanelTitle`).
+
+- **Codex** (`/catalogue`): three panels — Index (the filter rail), Codex (the grid), Loadout.
+  Each filter section is headed by a bookmark tab sticking out of the rail's edge (on `lg` and
+  up); a section with filters on carries their count and a set stone. The colour filter shows the
+  gem sigils (colourless, which has no gem, keeps its chip). A text tile is an inventory slot:
+  its rarity as a small rhombus in the rarity's metal beside the words (`RarityGem`; never the
+  set symbol, never a coloured tile) and the owned count as a stack plate. The art view puts both
+  under the caption, off the image. The drawer is a hero frame floating clear of the edges. The
+  same filters, URL parameters and views as before.
+- **Loadout** (the deck panel, beside the Codex and the Advisor, and whole on `/decks` as
+  `DeckPanel wide`): the cards shelved by mana value (`loadoutRows`, 0 to 6+, then lands), each
+  shelf a socket with the mana value and count beside its slots; the counts by kind on one line;
+  the curve as a spell-slot bar; the colours as gems; the last simulation as a stat bar plus a
+  line (games, starters, pilot, this list or an earlier one, a link to the run in the Arena),
+  read from what `simulate_deck` left under `data/decks/simulations/<slug>/` through the
+  benchmarks reader; the Arena export as a sealed scroll. On `/decks` the rack of decks is the
+  second panel.
+- **Advisor** (`/chat`): the deck builder as the Deckwright — `Portrait id="advisor"` (the
+  initial until MTG-59's bust lands), its lines as dialogue boxes under its name, the visitor's
+  set in from the other side, each tool call a chip saying what it is doing ("Consulting the
+  codex", "Playing it against the starters") that opens onto the result as before, and two
+  openers as dialogue choices that fill the box.
+
+Mana costs stay text everywhere (`ManaCost`). `e2e/codex.spec.ts` holds these pieces in Plains and
+Swamp, with axe's contrast rule over the Loadout and the Advisor; `e2e/chat.spec.ts` checks the
+chips and the simulation line after a scripted build.
+
 ## Screenshots
 
 `docs/design/screenshots/v2/<route>-<land>.png`, 1440×900, reduced motion, against
@@ -251,4 +286,14 @@ newest deck that is not one of its own bosses. Run directories may be grouped on
 
 - The other per-screen redesigns (MTG-62..64) arrange panels so more of the land shows; until
   then the backdrop is visible around the one hero frame.
+
+`codex-`, `loadout-` and `advisor-<land>.png` (MTG-63) were taken with no art at all (every
+component on its CSS fallback), named with the script's `name=/route` form and started from a
+storage state (`SCREENSHOT_STATE`) whose deck and chat were made with the scripted stand-in
+model against a scratch `MTG_LAB_DECKS_ROOT`.
+
+## Left for later
+
+- The per-screen redesigns of Arena, Replays and Camp (MTG-61, 62, 64) arrange their panels so
+  more of the land shows; until then those routes sit in the one hero frame.
 - `Milestone` (the one big effect) comes with Camp (MTG-64's phase), not here.
