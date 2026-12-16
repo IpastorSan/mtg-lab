@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { ReplayOpener } from '@/components/replay/replay-opener';
+import { intentArt } from '@/lib/replay/intent-art';
 
 export const metadata: Metadata = {
   title: 'Open a replay · mtg-lab',
@@ -15,7 +16,7 @@ export default function OpenReplayPage() {
           ‹ Replays
         </Link>
       </nav>
-      <ReplayOpener />
+      <ReplayOpener intentArt={intentArt()} />
     </main>
   );
 }

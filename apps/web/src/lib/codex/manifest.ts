@@ -99,7 +99,8 @@ export function parseManifest(value: unknown): ArtEntry[] {
   return list.flatMap(([raw, key]) => entryOf(raw, key) ?? []);
 }
 
-function stemOf(file: string): string {
+/** A file name without its extension: `intent-cast.svg` → `intent-cast`. */
+export function stemOf(file: string): string {
   return file.slice(0, file.lastIndexOf('.'));
 }
 

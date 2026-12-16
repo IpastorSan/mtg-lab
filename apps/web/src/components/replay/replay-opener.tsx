@@ -6,6 +6,7 @@ import { lookUpReplayCards } from '@/app/actions/replay';
 import { GameHeading } from '@/components/replay/game-heading';
 import { ReplayViewer } from '@/components/replay/replay-viewer';
 import type { CardLookup } from '@/lib/replay/describe';
+import type { Intent } from '@/lib/replay/intent';
 import { parseGameFile, summarize, type GameFile } from '@/lib/replay/game-file';
 import { cn } from '@/lib/utils';
 
@@ -15,7 +16,7 @@ type Opened = { name: string; game: GameFile; cards: CardLookup };
  * A game file from anywhere on this machine, chosen or dropped here. It is
  * read in the browser; the server only names its cards.
  */
-export function ReplayOpener() {
+export function ReplayOpener({ intentArt }: { intentArt: readonly Intent[] }) {
   const [opened, setOpened] = useState<Opened | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,7 +79,12 @@ export function ReplayOpener() {
       {opened !== null && (
         <>
           <GameHeading summary={summarize(opened.game)} where={`Opened file · ${opened.name}`} />
-          <ReplayViewer key={opened.name} game={opened.game} cards={opened.cards} />
+          <ReplayViewer
+            key={opened.name}
+            game={opened.game}
+            cards={opened.cards}
+            intentArt={intentArt}
+          />
         </>
       )}
     </div>

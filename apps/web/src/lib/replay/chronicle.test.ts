@@ -119,8 +119,7 @@ describe('joinAnnotations', () => {
   });
 
   it('ranks severities', () => {
-    expect(worse(null, 'minor')).toBe('minor');
-    expect(worse('major', null)).toBe('major');
+    expect(worse(undefined, 'minor')).toBe('minor');
     expect(worse('game-losing', 'minor')).toBe('game-losing');
     expect(worse('minor', 'major')).toBe('major');
   });

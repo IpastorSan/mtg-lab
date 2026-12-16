@@ -20,6 +20,7 @@ import 'server-only';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { joinAnnotations, type GameReview } from './replay/annotations';
 import { parseGameFile, type GameFile, type GameSummary } from './replay/game-file';
 import { fallbackName, type CardInfo, type CardLookup } from './replay/describe';
 import { GAME_FILE, PATH_SEGMENT, gameSummaryOf } from './replay/read-summary';
@@ -124,6 +125,12 @@ export interface LoadedReplay {
   readonly label: string;
   /** Where it was read from, relative to its source. */
   readonly file: string;
+  /**
+   * The review in `game-<i>.annotations.json` beside it (`arena annotate`),
+   * joined onto its decisions, or `null` when the game was never reviewed or
+   * nothing in the review matches it.
+   */
+  readonly review: GameReview | null;
 }
 
 /** The game under these URL segments, or `null` when there is none. */
@@ -149,7 +156,23 @@ export function readReplay(segments: readonly string[]): LoadedReplay | null {
     cards: lookUpCards(game.decks.flatMap((deck) => deck.cards)),
     label: known.label,
     file: [...rest.slice(0, -1), name].join('/'),
+    review: reviewOf(game, file.replace(/\.json$/, '.annotations.json')),
   };
+}
+
+/**
+ * A game's review, read fresh like the game itself: the join depends on both
+ * files, so a cache keyed on the review alone could pair it with an old game.
+ */
+function reviewOf(game: GameFile, file: string): GameReview | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null; // Not reviewed, or a review that does not parse: the replay is the same.
+  }
+  const review = joinAnnotations(game, value);
+  return review.byDecision.size === 0 ? null : review;
 }
 
 /**

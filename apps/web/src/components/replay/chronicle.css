@@ -1,0 +1,198 @@
+/* ===========================================================================
+ * The replay as a battle chronicle (MTG-62): framed zones over the land, life
+ * as gems, intent tokens, blunder marks. Imported by the viewer only, so none
+ * of it reaches another route.
+ *
+ * The Codex rule holds here too: ornament on edges and behind the page, text
+ * only on flat, opaque panels (`--card`, `--background`, `--secondary`).
+ * ========================================================================= */
+
+/* The one cut the life gem and the activate token share. */
+:root {
+  --cut-octagon: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+
+@layer components {
+  /* -------------------------------------------------------------------------
+   * The active seat: its frame glows in the land's light and carries an
+   * "Active" plaque — two signals, so it reads without colour.
+   * ----------------------------------------------------------------------- */
+  .seat-frame[data-active] {
+    box-shadow:
+      0 0 0 2px var(--glow),
+      0 0 24px var(--glow),
+      0 12px 32px rgb(0 0 0 / 0.32);
+  }
+
+  /* -------------------------------------------------------------------------
+   * Life gem: a cut octagon in the land's metal around a flat card-coloured
+   * table the total is written on. Never a circle.
+   * ----------------------------------------------------------------------- */
+  .life-gem {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--life-gem-size, 4.75rem);
+    aspect-ratio: 1;
+    clip-path: var(--cut-octagon);
+    background: linear-gradient(
+      155deg,
+      var(--metal-highlight),
+      var(--metal) 42%,
+      var(--metal-shadow) 100%
+    );
+    color: var(--card-foreground);
+  }
+
+  .life-gem::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    clip-path: var(--cut-octagon);
+    background: var(--card);
+  }
+
+  .life-gem > * {
+    position: relative;
+  }
+
+  .life-gem-wrap[data-active] {
+    filter: drop-shadow(0 0 10px var(--glow));
+  }
+
+  /* -------------------------------------------------------------------------
+   * Intent tokens: one cut per intent in the land's metal around a flat
+   * secondary face carrying a letter, until the painted icon
+   * (`--art-intent-<intent>`) is in the manifest and replaces the lot.
+   * ----------------------------------------------------------------------- */
+  .intent {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--intent-size, 1.5rem);
+    aspect-ratio: 1;
+    clip-path: var(--intent-cut);
+    background: var(--metal);
+    font-family: var(--font-display);
+    font-size: calc(var(--intent-size, 1.5rem) * 0.42);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--secondary-foreground);
+  }
+
+  .intent::before {
+    content: '';
+    position: absolute;
+    inset: 1.5px;
+    clip-path: var(--intent-cut);
+    background: var(--secondary);
+  }
+
+  .intent > span {
+    position: relative;
+  }
+
+  .intent[data-painted] {
+    clip-path: none;
+    background: var(--intent-art) center / contain no-repeat;
+  }
+
+  .intent[data-painted]::before {
+    display: none;
+  }
+
+  .intent-attack {
+    --intent-cut: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    --intent-art: var(--art-intent-attack, none);
+  }
+
+  .intent-block {
+    --intent-cut: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+    --intent-art: var(--art-intent-block, none);
+  }
+
+  .intent-cast {
+    --intent-cut: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+    --intent-art: var(--art-intent-cast, none);
+  }
+
+  .intent-activate {
+    --intent-cut: var(--cut-octagon);
+    --intent-art: var(--art-intent-activate, none);
+  }
+
+  .intent-pass {
+    --intent-cut: inset(8% round 22%);
+    --intent-art: var(--art-intent-pass, none);
+  }
+
+  .intent-mulligan {
+    --intent-cut: polygon(50% 0, 100% 100%, 0 100%);
+    --intent-art: var(--art-intent-mulligan, none);
+  }
+
+  .intent-mulligan > span {
+    top: 0.18em;
+  }
+
+  /* -------------------------------------------------------------------------
+   * Blunder marks, in chess's annotation marks — ?! minor, ? major, ?? game-
+   * losing — so severity is a glyph and a label before it is a colour.
+   * ----------------------------------------------------------------------- */
+  .blunder-mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) * 0.6);
+    background: var(--card);
+    color: var(--card-foreground);
+    font-family: var(--font-data);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+  }
+
+  .blunder-mark[data-severity='major'] {
+    border-color: var(--destructive);
+    color: var(--destructive);
+  }
+
+  .blunder-mark[data-severity='game-losing'] {
+    border-color: var(--destructive);
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+  }
+
+  /* -------------------------------------------------------------------------
+   * The chronicle log: one line per decision of the turn; the open one is
+   * lit like a current tab, with a bar on its edge as its second signal.
+   * ----------------------------------------------------------------------- */
+  .chronicle-entry {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: calc(var(--radius) * 0.5);
+    padding: 0.25rem 0.375rem;
+    text-align: start;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    transition: background-color 150ms ease;
+  }
+
+  .chronicle-entry[aria-current='step'] {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+
+  .chronicle-entry:not([aria-current]):hover {
+    background: color-mix(in oklab, var(--secondary) 60%, transparent);
+  }
+}

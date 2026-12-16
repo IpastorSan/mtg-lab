@@ -1,9 +1,11 @@
 'use client';
 
+import { Frame } from '@/components/codex/frame';
+import { Plaque } from '@/components/codex/plaque';
 import { CardChip } from '@/components/replay/card-chip';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import type { Board, ObjectState } from '@/lib/replay/board';
-import { signed, type CardLookup, type Namer } from '@/lib/replay/describe';
+import { signed, total, type CardLookup, type Namer } from '@/lib/replay/describe';
 import { cn } from '@/lib/utils';
 
 /** A zone kept face up beside the board: its count, and its cards on hover. */
@@ -86,7 +88,56 @@ function Row({
 }
 
 /**
- * One side of the table. The top seat is drawn mirrored — hand at the edge,
+ * A seat's life as a cut gem: the total large on a flat face, what this
+ * decision changed beside it, struck through once the seat has lost. The
+ * active seat's gem glows; the "Active" plaque beside it says the same in words.
+ */
+function LifeGem({
+  seat,
+  life,
+  delta,
+  lost,
+  active,
+}: {
+  seat: number;
+  life: number;
+  delta: number;
+  lost: boolean;
+  active: boolean;
+}) {
+  return (
+    <p
+      className="life-gem-wrap flex items-center gap-1.5"
+      data-active={active ? '' : undefined}
+      data-testid={`life-${String(seat)}`}
+      data-life={life}
+    >
+      <span className="sr-only">Life </span>
+      <span className="life-gem">
+        <span
+          className={cn(
+            'font-display text-3xl leading-none tabular-nums',
+            lost && 'text-destructive line-through',
+          )}
+        >
+          {total(life)}
+        </span>
+      </span>
+      <span
+        className={cn(
+          'font-data w-7 text-xs tabular-nums',
+          delta < 0 ? 'text-destructive' : 'text-foreground',
+        )}
+      >
+        {delta === 0 ? '' : signed(delta)}
+      </span>
+    </p>
+  );
+}
+
+/**
+ * One side of the table, in its own frame over the land, glowing while it is
+ * the seat's turn. The top seat is drawn mirrored — hand at the edge,
  * lands, then creatures facing the middle — so the two armies meet across the
  * turn bar the way they do across a real table.
  */
@@ -124,44 +175,33 @@ export function SeatBoard({
     .filter((object): object is ObjectState => object !== undefined);
   const exile = board.exile.filter((id) => board.objects.get(id)?.owner === seat);
 
+  const active = board.active === seat && board.turn > 0;
   const header = (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-      <div className="min-w-0">
-        <p className="eyebrow">
-          Seat {seat + 1} · {pilot}
-          {board.active === seat && board.turn > 0 && (
-            <span className="text-foreground"> · active</span>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="flex min-w-0 items-center gap-4">
+        <LifeGem
+          seat={seat}
+          life={life}
+          delta={delta}
+          lost={state?.lost === true}
+          active={active}
+        />
+        <div className="min-w-0 space-y-1">
+          <p className="eyebrow">
+            Seat {seat + 1} · {pilot}
+          </p>
+          <h2 className="truncate text-xl">{names.seat(seat)}</h2>
+          {active && (
+            <Plaque current data-testid={`active-${String(seat)}`}>
+              Active
+            </Plaque>
           )}
-        </p>
-        <h2 className="truncate text-xl">{names.seat(seat)}</h2>
+        </div>
       </div>
       <div className="text-muted-foreground flex items-baseline gap-4">
         <ZoneCount label="Library" ids={board.libraries[seat] ?? []} names={names} />
         <ZoneCount label="Graveyard" ids={board.graveyards[seat] ?? []} names={names} />
         <ZoneCount label="Exile" ids={exile} names={names} />
-        <p
-          className="flex items-baseline gap-2"
-          data-testid={`life-${String(seat)}`}
-          data-life={life}
-        >
-          <span className="eyebrow">Life</span>
-          <span
-            className={cn(
-              'font-display text-3xl leading-none tabular-nums',
-              state?.lost === true ? 'text-destructive line-through' : 'text-foreground',
-            )}
-          >
-            {life}
-          </span>
-          <span
-            className={cn(
-              'font-data w-7 text-xs tabular-nums',
-              delta < 0 ? 'text-destructive' : 'text-foreground',
-            )}
-          >
-            {delta === 0 ? '' : signed(delta)}
-          </span>
-        </p>
       </div>
     </div>
   );
@@ -201,10 +241,13 @@ export function SeatBoard({
   );
 
   return (
-    <section
+    <Frame
+      weight="panel"
+      role="region"
       data-testid={`seat-${String(seat)}`}
+      data-active={active ? '' : undefined}
       aria-label={`Seat ${String(seat + 1)}, ${names.seat(seat)}`}
-      className="space-y-3"
+      className="seat-frame frame-card space-y-3 p-4"
     >
       {header}
       {mirrored ? (
@@ -220,6 +263,6 @@ export function SeatBoard({
           {handRow}
         </>
       )}
-    </section>
+    </Frame>
   );
 }

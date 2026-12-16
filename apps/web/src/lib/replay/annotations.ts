@@ -14,7 +14,7 @@
  * because it is a review of some other game (an older run, a file renamed
  * beside the wrong game) and a mark on the wrong decision is worse than none.
  */
-import type { GameFile } from './game-file';
+import { isRecord, type GameFile } from './game-file';
 
 /** How bad a blunder is, mildest first (`SEVERITIES` in `packages/pilots`). */
 export const SEVERITIES = ['minor', 'major', 'game-losing'] as const;
@@ -37,6 +37,8 @@ export interface Blunder {
 /** What the reviewer said about one decision: `null` when it found nothing wrong. */
 export interface Review {
   readonly decision: number;
+  /** The seat that made the decision. */
+  readonly seat: number;
   readonly blunder: Blunder | null;
 }
 
@@ -45,10 +47,6 @@ export interface GameReview {
   readonly model: string;
   /** Reviews by decision index; only reviews with a verdict. */
   readonly byDecision: ReadonlyMap<number, Review>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function text(value: unknown): string {
@@ -89,16 +87,14 @@ export function joinAnnotations(game: GameFile, value: unknown): GameReview {
     }
     const blunder = blunderOf(entry['verdict']);
     if (blunder === undefined) continue; // A failed review says nothing either way.
-    byDecision.set(index, { decision: index, blunder });
+    byDecision.set(index, { decision: index, seat: recorded.player, blunder });
   }
   return { model: text(file['model']) || 'unknown model', byDecision };
 }
 
-/** The worse of two severities; `null` is none. */
-export function worse(a: Severity | null, b: Severity | null): Severity | null {
-  if (a === null) return b;
-  if (b === null) return a;
-  return SEVERITIES.indexOf(a) >= SEVERITIES.indexOf(b) ? a : b;
+/** The worse of two severities; `undefined` is none so far. */
+export function worse(a: Severity | undefined, b: Severity): Severity {
+  return a !== undefined && SEVERITIES.indexOf(a) >= SEVERITIES.indexOf(b) ? a : b;
 }
 
 /** Every blunder in a review, in decision order. */

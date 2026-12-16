@@ -1,5 +1,7 @@
 'use client';
 
+import { BlunderMark } from '@/components/replay/marks';
+import type { Severity } from '@/lib/replay/annotations';
 import type { TurnMark } from '@/lib/replay/timeline';
 import { cn } from '@/lib/utils';
 
@@ -9,23 +11,32 @@ import { cn } from '@/lib/utils';
  * changed. A click on a column goes to that turn's first decision.
  *
  * The seat whose turn it was is underlined in its column, so the pad also says
- * who was on the play without another row.
+ * who was on the play without another row. A reviewed game marks each turn
+ * that holds a blunder with the worst one's mark, under the totals.
  */
 export function LifePad({
   turns,
   seats,
   current,
   onTurn,
+  blunders = new Map(),
 }: {
   turns: readonly TurnMark[];
   seats: readonly string[];
   current: number;
   onTurn: (turn: number) => void;
+  /** The worst blunder in each turn that has one. */
+  blunders?: ReadonlyMap<number, Severity>;
 }) {
   const played = turns.filter((mark) => mark.turn > 0);
   return (
     <nav aria-label="Turns" className="flex items-stretch gap-3">
-      <div className="flex shrink-0 flex-col justify-end gap-1 pb-1.5">
+      <div
+        className={cn(
+          'flex shrink-0 flex-col justify-end gap-1',
+          blunders.size > 0 ? 'pb-8' : 'pb-1.5',
+        )}
+      >
         {seats.map((seat, index) => (
           <span key={`${seat}-${String(index)}`} className="eyebrow max-w-36 truncate leading-5">
             {seat}
@@ -36,6 +47,7 @@ export function LifePad({
         {played.map((mark, column) => {
           const previous = turns[column]?.lifeAfter ?? [];
           const selected = mark.turn === current;
+          const worst = blunders.get(mark.turn);
           return (
             <li key={mark.turn} className="border-border border-l first:border-l-0">
               <button
@@ -74,6 +86,11 @@ export function LifePad({
                     </span>
                   );
                 })}
+                {blunders.size > 0 && (
+                  <span className="flex h-5 items-center" data-testid="turn-blunders">
+                    {worst !== undefined && <BlunderMark severity={worst} />}
+                  </span>
+                )}
               </button>
             </li>
           );

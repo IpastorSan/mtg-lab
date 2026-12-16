@@ -32,24 +32,19 @@ export interface Badge {
 }
 
 /** Per seat: whether it ever lost life, and its worst deficit against the seat across. */
-interface LifeStory {
-  readonly lostLife: boolean[];
-  readonly worstGap: number[];
-}
-
-function lifeStory(game: GameFile): LifeStory {
+function lifeStory(game: GameFile) {
   const board = emptyBoard(game);
-  const seats = board.seats.length;
-  const lostLife = Array.from({ length: seats }, () => false);
-  const worstGap = Array.from({ length: seats }, () => 0);
+  const life = board.seats.map((seat) => seat.life);
+  const lostLife = life.map(() => false);
+  const worstGap = life.map(() => 0);
   for (const event of game.events) {
-    const before = board.seats.map((seat) => seat.life);
     applyEvent(board, event);
     board.seats.forEach((seat, index) => {
-      if (seat.life < (before[index] ?? seat.life)) lostLife[index] = true;
+      if (seat.life < (life[index] ?? seat.life)) lostLife[index] = true;
+      life[index] = seat.life;
     });
-    if (seats === 2) {
-      const [a = 0, b = 0] = board.seats.map((seat) => seat.life);
+    if (life.length === 2) {
+      const [a = 0, b = 0] = life;
       worstGap[0] = Math.max(worstGap[0] ?? 0, b - a);
       worstGap[1] = Math.max(worstGap[1] ?? 0, a - b);
     }
