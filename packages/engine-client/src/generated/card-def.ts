@@ -1772,6 +1772,20 @@ export type StaticEffect =
        * Which players this applies to.
        */
       players: PlayerSelector;
+    }
+  | {
+      /**
+       * Which objects this applies to.
+       */
+      affects: Affected;
+      kind: "doesntUntap";
+    }
+  | {
+      /**
+       * Which objects this applies to.
+       */
+      affects: Affected;
+      kind: "cantBeCountered";
     };
 /**
  * What a static ability applies to.

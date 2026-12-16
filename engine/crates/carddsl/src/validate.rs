@@ -607,6 +607,8 @@ impl Walk {
             | StaticEffect::CantBlock(it)
             | StaticEffect::MustAttack(it)
             | StaticEffect::EntersTapped(it)
+            | StaticEffect::DoesntUntap(it)
+            | StaticEffect::CantBeCountered(it)
             | StaticEffect::HasFlash(it) => {
                 self.affected(&format!("{path}.affects"), &it.affects);
             }

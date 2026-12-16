@@ -73,6 +73,12 @@ pub enum StaticEffect {
     MaxHandSize(MaxHandSize),
     /// The affected players can't gain life.
     CantGainLife(PlayerRule),
+    /// The affected permanents don't untap during their controller's untap step
+    /// (CR 502.3).
+    DoesntUntap(Restriction),
+    /// "This spell can't be countered" (CR 101.2): read off the spell itself,
+    /// so `affects` is `{"kind": "object", "object": {"kind": "self"}}`.
+    CantBeCountered(Restriction),
 }
 
 /// Add to power and toughness.

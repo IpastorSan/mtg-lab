@@ -73,7 +73,10 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   card being cast, wherever it is, with its `condition` asked then. An activated ability's
   `limit{times, per: game|turn}` (CR 602.5b) is counted in the permanent's own memory, so a
   permanent that changes zones starts counting again (CR 400.7). Affinity (CR 702.41) is a keyword
-  with a selector, read by the same function as the card's own cost statics. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
+  with a selector, read by the same function as the card's own cost statics.
+- `doesntUntap` (CR 502.3) is a restriction the untap step reads; `cantBeCountered` (CR 101.2) is
+  read off the spell's own card by `counter_spell`, since a spell's statics do not apply from the
+  stack the way a permanent's do from the battlefield. A basic land's mana ability is intrinsic (CR 305.6) and engine-owned; any other
   mana ability has to say what it adds in its oracle line, until v1 of the DSL has an `AddMana` verb
   to read instead.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,

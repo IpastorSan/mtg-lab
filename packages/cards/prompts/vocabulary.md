@@ -526,6 +526,18 @@ The affected players can't gain life.
 
 - `players`: `PlayerSelector` — Which players this applies to.
 
+### `doesntUntap`
+
+The affected permanents don't untap during their controller's untap step (CR 502.3).
+
+- `affects`: `Affected` — Which objects this applies to.
+
+### `cantBeCountered`
+
+"This spell can't be countered" (CR 101.2): read off the spell itself, so `affects` is `{"kind": "object", "object": {"kind": "self"}}`.
+
+- `affects`: `Affected` — Which objects this applies to.
+
 ## TriggerEvent
 
 What a triggered ability watches for.

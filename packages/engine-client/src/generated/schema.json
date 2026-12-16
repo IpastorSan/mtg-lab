@@ -4972,6 +4972,52 @@
               "players"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The affected permanents don't untap during their controller's untap step\n(CR 502.3).",
+            "properties": {
+              "affects": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Affected"
+                  }
+                ],
+                "description": "Which objects this applies to."
+              },
+              "kind": {
+                "const": "doesntUntap",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "affects"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "\"This spell can't be countered\" (CR 101.2): read off the spell itself,\nso `affects` is `{\"kind\": \"object\", \"object\": {\"kind\": \"self\"}}`.",
+            "properties": {
+              "affects": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Affected"
+                  }
+                ],
+                "description": "Which objects this applies to."
+              },
+              "kind": {
+                "const": "cantBeCountered",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "affects"
+            ],
+            "type": "object"
           }
         ],
         "title": "StaticEffect"

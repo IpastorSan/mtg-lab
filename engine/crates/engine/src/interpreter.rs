@@ -1313,7 +1313,7 @@ pub(crate) fn counter_spell(
     events: &mut Vec<GameEvent>,
     id: ObjectId,
 ) {
-    if state.object(id).zone != Zone::Stack {
+    if state.object(id).zone != Zone::Stack || cant_be_countered(cards, state, id) {
         return;
     }
     let object = state.object(id).reference();
@@ -1324,6 +1324,21 @@ pub(crate) fn counter_spell(
     } else {
         events::move_zone(cards, state, events, id, Zone::Graveyard);
     }
+}
+
+/// "This spell can't be countered" (CR 101.2), printed on the spell itself.
+///
+/// A spell's statics do not apply from the stack the way a permanent's do
+/// from the battlefield, so this one is read off the card directly.
+fn cant_be_countered(cards: &CardIndex, state: &GameState, id: ObjectId) -> bool {
+    if state.object(id).ability.is_some() {
+        return false;
+    }
+    state.card_of(cards, id).is_ok_and(|card| {
+        card.abilities.iter().any(|ability| {
+            matches!(ability, carddsl::ability::Ability::Static(it) if matches!(it.effect, StaticEffect::CantBeCountered(_)))
+        })
+    })
 }
 
 /// CR 701.8: put a card from a hand into its owner's graveyard.

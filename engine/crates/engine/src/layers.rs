@@ -307,6 +307,8 @@ pub fn is_summoning_sick(
 /// [`Characteristics`] — CR 613.1 puts them outside the layer system entirely.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Restricted {
+    /// It doesn't untap in its controller's untap step (CR 502.3).
+    Untapping,
     /// It can't attack (CR 506.3c).
     Attacking,
     /// It can't block (CR 509.1a).
@@ -334,7 +336,8 @@ pub fn is_restricted(
         let stops = match (effect, what) {
             (StaticEffect::CantAttack(_), Restricted::Attacking)
             | (StaticEffect::CantBlock(_), Restricted::Blocking)
-            | (StaticEffect::MustAttack(_), Restricted::MustAttack) => true,
+            | (StaticEffect::MustAttack(_), Restricted::MustAttack)
+            | (StaticEffect::DoesntUntap(_), Restricted::Untapping) => true,
             // "Can't be blocked by anything at all" is the empty selector, which
             // is the only shape of it a legality check can answer on its own.
             (StaticEffect::CantBeBlockedBy(it), Restricted::Blockable) => {
@@ -781,6 +784,8 @@ fn affects_of(effect: AppliedKind<'_>) -> Option<&Affected> {
         | StaticEffect::CantBlock(it)
         | StaticEffect::MustAttack(it)
         | StaticEffect::EntersTapped(it)
+        | StaticEffect::DoesntUntap(it)
+        | StaticEffect::CantBeCountered(it)
         | StaticEffect::HasFlash(it) => Some(&it.affects),
         StaticEffect::CostModification(_)
         | StaticEffect::AdditionalLandDrop(_)

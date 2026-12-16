@@ -963,6 +963,12 @@ fn untap_step(cards: &CardIndex, state: &mut GameState, events: &mut Vec<GameEve
             let object = state.object(*id);
             object.controller == active && object.tapped
         })
+        // CR 502.3: "doesn't untap during your untap step" is a static ability
+        // the step reads; a card the index lost untaps, as it always did.
+        .filter(|id| {
+            !crate::layers::is_restricted(cards, state, *id, crate::layers::Restricted::Untapping)
+                .unwrap_or(false)
+        })
         .collect();
     for id in tapped {
         events::set_tapped(cards, state, events, id, false);

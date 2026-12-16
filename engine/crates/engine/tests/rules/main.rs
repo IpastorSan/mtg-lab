@@ -26,6 +26,7 @@ mod modes;
 mod replacements;
 mod selectors;
 mod state_based;
+mod static_rules;
 mod support;
 mod triggers;
 mod up_to;

@@ -110,6 +110,9 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
 21. **Affinity is a keyword with a selector.** "Affinity for Cats" is
     `{"kind": "affinity", "selector": {"subtypes": ["Cat"]}}`; the engine counts the caster's own
     permanents, so the selector names neither zone nor controller.
+22. **"Doesn't untap" and "can't be countered" are statics about `self`.** "This creature doesn't
+    untap during your untap step" is `doesntUntap` and "This spell can't be countered" is
+    `cantBeCountered`, each with `"affects": {"kind": "object", "object": {"kind": "self"}}`.
 
 ## Worked examples
 
