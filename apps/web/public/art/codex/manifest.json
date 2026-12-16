@@ -228,6 +228,206 @@
       "alt": "Green sigil, a emerald step-cut"
     },
     {
+      "id": "frame-hero-plains",
+      "kind": "frame",
+      "weight": "hero",
+      "land": "plains",
+      "file": "frame-hero-plains.webp",
+      "bytes": 45738,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 151,
+        "right": 145,
+        "bottom": 151,
+        "left": 145
+      },
+      "band": 71,
+      "fill": false,
+      "label": "codex-frame-hero-plains-v1",
+      "alt": "Ornate ivory white marble with fine gold filigree frame"
+    },
+    {
+      "id": "frame-panel-plains",
+      "kind": "frame",
+      "weight": "panel",
+      "land": "plains",
+      "file": "frame-panel-plains.webp",
+      "bytes": 20506,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 88,
+        "right": 88,
+        "bottom": 88,
+        "left": 88
+      },
+      "band": 27,
+      "fill": false,
+      "label": "codex-frame-panel-plains-v2",
+      "alt": "Slim ivory white marble with fine gold filigree frame"
+    },
+    {
+      "id": "frame-hero-island",
+      "kind": "frame",
+      "weight": "hero",
+      "land": "island",
+      "file": "frame-hero-island.webp",
+      "bytes": 20622,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 67,
+        "right": 67,
+        "bottom": 67,
+        "left": 67
+      },
+      "band": 66,
+      "fill": false,
+      "label": "codex-frame-hero-island-v1",
+      "alt": "Ornate dark slate stone with fine silver filigree frame"
+    },
+    {
+      "id": "frame-panel-island",
+      "kind": "frame",
+      "weight": "panel",
+      "land": "island",
+      "file": "frame-panel-island.webp",
+      "bytes": 21076,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 118,
+        "right": 118,
+        "bottom": 118,
+        "left": 118
+      },
+      "band": 42,
+      "fill": false,
+      "label": "codex-frame-panel-island-v2",
+      "alt": "Slim dark slate stone with fine silver filigree frame"
+    },
+    {
+      "id": "frame-hero-swamp",
+      "kind": "frame",
+      "weight": "hero",
+      "land": "swamp",
+      "file": "frame-hero-swamp.webp",
+      "bytes": 36020,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 140,
+        "right": 140,
+        "bottom": 140,
+        "left": 140
+      },
+      "band": 50,
+      "fill": false,
+      "label": "codex-frame-hero-swamp-v1",
+      "alt": "Ornate polished black obsidian inlaid with carved bone frame"
+    },
+    {
+      "id": "frame-panel-swamp",
+      "kind": "frame",
+      "weight": "panel",
+      "land": "swamp",
+      "file": "frame-panel-swamp.webp",
+      "bytes": 14940,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 42,
+        "right": 41,
+        "bottom": 42,
+        "left": 41
+      },
+      "band": 39,
+      "fill": false,
+      "label": "codex-frame-panel-swamp-v1",
+      "alt": "Slim polished black obsidian inlaid with carved bone frame"
+    },
+    {
+      "id": "frame-hero-mountain",
+      "kind": "frame",
+      "weight": "hero",
+      "land": "mountain",
+      "file": "frame-hero-mountain.webp",
+      "bytes": 36948,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 135,
+        "right": 135,
+        "bottom": 135,
+        "left": 135
+      },
+      "band": 51,
+      "fill": false,
+      "label": "codex-frame-hero-mountain-v1",
+      "alt": "Ornate black basalt with hammered bronze fittings frame"
+    },
+    {
+      "id": "frame-panel-mountain",
+      "kind": "frame",
+      "weight": "panel",
+      "land": "mountain",
+      "file": "frame-panel-mountain.webp",
+      "bytes": 18540,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 56,
+        "right": 56,
+        "bottom": 56,
+        "left": 56
+      },
+      "band": 55,
+      "fill": false,
+      "label": "codex-frame-panel-mountain-v1",
+      "alt": "Slim black basalt with hammered bronze fittings frame"
+    },
+    {
+      "id": "frame-hero-forest",
+      "kind": "frame",
+      "weight": "hero",
+      "land": "forest",
+      "file": "frame-hero-forest.webp",
+      "bytes": 43144,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 153,
+        "right": 153,
+        "bottom": 153,
+        "left": 153
+      },
+      "band": 54,
+      "fill": false,
+      "label": "codex-frame-hero-forest-v1",
+      "alt": "Ornate mossy grey stone and dark carved wood wrapped in bronze vines frame"
+    },
+    {
+      "id": "frame-panel-forest",
+      "kind": "frame",
+      "weight": "panel",
+      "land": "forest",
+      "file": "frame-panel-forest.webp",
+      "bytes": 35634,
+      "width": 512,
+      "height": 512,
+      "slice": {
+        "top": 153,
+        "right": 153,
+        "bottom": 153,
+        "left": 153
+      },
+      "band": 49,
+      "fill": false,
+      "label": "codex-frame-panel-forest-v2",
+      "alt": "Slim mossy grey stone and dark carved wood wrapped in bronze vines frame"
+    },
+    {
       "id": "intent-attack",
       "kind": "intent",
       "intent": "attack",

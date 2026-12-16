@@ -3,25 +3,34 @@
  * apps/web/public/art/codex/, its manifest.json, and the contact sheets. docs/design/art-bible.md
  * is the prose behind the prompts below; keep the two in step.
  *
- *   node design/scripts/codex-assets.mjs generate [id|set ...]   # spends money, through fal-lib
+ *   node design/scripts/codex-assets.mjs [--provider openrouter|fal] generate [id|set ...]
+ *   node design/scripts/codex-assets.mjs usage                   # OpenRouter spend vs the ledger
  *   node design/scripts/codex-assets.mjs process                 # candidates -> public/art/codex
  *   node design/scripts/codex-assets.mjs sheets                  # contact sheets -> docs/design
  *
  * `generate` with no argument generates every asset that has no candidate yet; with ids
  * (`portrait-greedy`) or set names (`portraits`) it rolls one new variant of each, so a reroll is
  * `generate portrait-greedy`. Candidates land in design/candidates/codex/ (gitignored) as
- * `<id>-v<n>.png`, plus `<id>-v<n>-cut.png` where the background is removed. PICKS below records
- * which variant ships; `process` reads only the picks, so it is free and deterministic.
+ * `<id>-v<n>.png`; cut-outs are painted on a flat chroma ground that `process` keys out. PICKS
+ * below records which variant ships; `process` reads only the picks, so it is free and deterministic.
  *
  * Consistency comes from references, not a LoRA: every painted asset is a Nano Banana Pro edit
  * fed the approved golden frames (design/candidates/concepts/codex-*, gitignored; regenerate with
  * concepts-lands.mjs). The backdrops and the sigils ARE the golden frames, cleaned and cut.
  * Intent icons are hand-drawn SVG (design/art/codex-intent/). Prompt rules: brief.md § 0.
  */
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fal } from '@fal-ai/client';
 import sharp from 'sharp';
-import { call, download, ensureKey, spentUsd } from './fal-lib.mjs';
+import {
+  call,
+  callOpenRouterImage,
+  download,
+  ensureKey,
+  LEDGER,
+  openRouterUsage,
+  spentUsd,
+} from './fal-lib.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const GOLDEN = process.env.CODEX_GOLDEN ?? `${ROOT}design/candidates/concepts/`;
@@ -29,9 +38,12 @@ const CAND = `${ROOT}design/candidates/codex/`;
 const OUT = `${ROOT}apps/web/public/art/codex/`;
 const SHEETS = `${ROOT}docs/design/screenshots/v2/`;
 
-const EDIT = 'fal-ai/nano-banana-pro/edit';
-const CUTOUT = 'recraft/remove-background';
-const PRICE = { [EDIT]: 0.15, [CUTOUT]: 0.01 };
+/**
+ * Nano Banana Pro either way. fal ran out of balance during MTG-59, so OpenRouter is the default;
+ * `--provider fal` gives the same model through fal's edit endpoint.
+ */
+const MODELS = { fal: 'fal-ai/nano-banana-pro/edit', openrouter: 'google/gemini-3-pro-image' };
+const USD_PER_IMAGE = 0.15; // reserved per call; OpenRouter settles with the measured token cost
 
 const LANDS = ['plains', 'island', 'swamp', 'mountain', 'forest'];
 
@@ -55,6 +67,15 @@ const DARK_GROUND =
   'set against a plain, flat, smooth dark charcoal-grey background with nothing else in it, ' +
   'no floor, no props, no vignette pattern';
 
+/**
+ * Cut-outs (frames, portraits, crests, the seal) are painted on a flat chroma ground and keyed out
+ * locally by `process`: no background-removal model, so either provider gives the same pipeline.
+ */
+const CHROMA_GROUND = (chroma) =>
+  `set against one flat, perfectly uniform ${chroma === 'green' ? 'pure green (#00FF00)' : 'pure magenta (#FF00FF)'} ` +
+  'background with no texture, gradient, glow, shadow or floor, like a studio chroma-key screen; ' +
+  `no ${chroma} anywhere on the subject itself`;
+
 /** What each land's panels are made of: the same words the golden Arena mocks were made with. */
 const MATERIAL = {
   plains: { stuff: 'ivory white marble with fine gold filigree', gem: 'pearl-white hexagonal crystals' },
@@ -71,7 +92,6 @@ const MATERIAL = {
  * Frames are keyed out of a flat chroma colour. Green everywhere except the forest, whose moss
  * and emeralds would key out with it; magenta there.
  */
-const CHROMA = { green: [0, 255, 0], magenta: [255, 0, 255] };
 const chromaFor = (land) => (land === 'forest' ? 'magenta' : 'green');
 
 const framePrompt = (land, weight) => {
@@ -79,17 +99,22 @@ const framePrompt = (land, weight) => {
   const key = chromaFor(land) === 'green' ? 'pure green (#00FF00)' : 'pure magenta (#FF00FF)';
   const body =
     weight === 'hero'
-      ? `A heavy, richly ornamented frame: the border band is about one tenth of the image width, ` +
-        `each corner carries an elaborate filigree ornament with one small ${m.gem.replace(/s$/, '')} ` +
-        `set in it`
+      ? `A heavy, richly ornamented frame: the border band is about one twelfth of the image ` +
+        `width, each corner carries a large, elaborate, highly detailed sculpted filigree ornament ` +
+        `that reaches about one fifth of the way along each side, with one small ` +
+        `${m.gem.replace(/s$/, '')} set in it`
       : `A slim, refined frame: the border band is about one twenty-fifth of the image width, ` +
-        `each corner carries a small restrained filigree flourish, no gems`;
+        `each corner carries a crisp filigree flourish reaching about one eighth of the way along ` +
+        `each side, no gems`;
   return (
     `${REFS_ONLY} Paint one empty rectangular ornamental frame for a game interface panel, made of ` +
-    `${m.stuff}. ${body}. Front-on orthographic view, flat even lighting, no cast shadow, ` +
+    `${m.stuff}. ${body}. The band is a bevelled moulding with a bright polished metal inlay ` +
+    `line along its inner and outer edges, so it reads clearly against a dark interface. ` +
+    `Front-on orthographic view, flat even lighting, no cast shadow, ` +
     `perfectly symmetrical left to right and top to bottom. The four straight sides between the ` +
     `corners are plain continuous mouldings of constant width with no ornament in their middle, ` +
-    `so the frame can be stretched to any size. The frame touches the edges of the image. ` +
+    `so the frame can be stretched to any size. The frame fills the whole square canvas, its ` +
+    `outer edge touching all four edges of the image. ` +
     `Everything inside the frame and everything outside it is one flat, perfectly uniform ${key} ` +
     `colour with no texture, gradient, glow or shadow. ${LEGAL}`
   );
@@ -100,14 +125,14 @@ const PERSONAS = {
     title: 'Greedy the Quartermaster',
     desc:
       'Greedy the Quartermaster, a portly, grinning goblin quartermaster with sharp ears, a ' +
-      'brass-buttoned bottle-green coat, a jeweller’s loupe on a chain, coin pouches on a ' +
+      'brass-buttoned oxblood coat, a jeweller’s loupe on a chain, coin pouches on a ' +
       'bandolier and a heavy ledger clutched to his chest, warm gold coin-glint on his face',
   },
   random: {
     title: 'Random the Fool',
     desc:
-      'Random the Fool, a mischievous halfling trickster in a patchwork motley hood of mismatched ' +
-      'colours, one eyebrow raised in a lopsided grin, juggling three bone dice and a tiny brass ' +
+      'Random the Fool, a mischievous halfling trickster in a patchwork motley hood of ochre, crimson and ' +
+      'blue, one eyebrow raised in a lopsided grin, juggling three bone dice and a tiny brass ' +
       'top that hang in the air around their hands',
   },
   clef: {
@@ -150,7 +175,8 @@ const PERSONAS = {
 const portraitPrompt = (p) =>
   `${REFS_ONLY} Paint a single original character bust portrait: ${p.desc}. Head and shoulders, ` +
   `three-quarter view, the head in the upper third of the frame, shoulders cut by the bottom ` +
-  `edge, cool moonlight from the upper left and a warm rim light, ${DARK_GROUND}. ${STYLE}. ` +
+  `edge, cool moonlight from the upper left and a warm rim light, ${CHROMA_GROUND('green')}. ` +
+  `${STYLE}. ` +
   `An original character, not any existing franchise character. ${LEGAL}`;
 
 /** The ten decks of the Standard tier in data/decks/starters/README.md, by file slug. */
@@ -236,13 +262,14 @@ const crestPrompt = (metal) =>
   `${REFS_ONLY} Paint a single rank crest badge for a game interface: an upright emblem built ` +
   `around one tall kite-shaped faceted gemstone in a mount of ${metal}, two swept metal wings ` +
   `rising from its sides and a small laurel sprig beneath it. Centred, front-on, evenly lit, ` +
-  `crisp silhouette, ${DARK_GROUND}. Rendered as a painted fantasy game UI ornament. ${LEGAL}`;
+  `crisp silhouette, ${CHROMA_GROUND('green')}. Rendered as a painted fantasy game UI ornament. ` +
+  LEGAL;
 
 const SEAL =
   `${REFS_ONLY} Paint a single victory seal for a game interface: a thick seal of dark bronze-gold ` +
   `wax with an irregular, dripped edge, impressed with two crossed swords inside a laurel wreath, ` +
   `two short silver-grey ribbon tails hanging beneath it. Centred, front-on, evenly lit, ` +
-  `${DARK_GROUND}. Rendered as a painted fantasy game UI ornament. ${LEGAL}`;
+  `${CHROMA_GROUND('green')}. Rendered as a painted fantasy game UI ornament. ${LEGAL}`;
 
 /**
  * Intent icons are drawn by hand as 24×24 SVG in design/art/codex-intent/, one solid
@@ -288,11 +315,10 @@ function assets() {
       list.push({
         id: `frame-${weight}-${land}`,
         set: 'frames',
-        model: EDIT,
         prompt: framePrompt(land, weight),
         refs: [`codex-${land}-arena.png`, `codex-${land}-backdrop.png`],
         aspect: '1:1',
-        cutout: false,
+        chroma: chromaFor(land),
         alt: `${weight === 'hero' ? 'Ornate' : 'Slim'} ${MATERIAL[land].stuff} frame`,
       });
     }
@@ -301,11 +327,10 @@ function assets() {
     list.push({
       id: `portrait-${key}`,
       set: 'portraits',
-      model: EDIT,
       prompt: portraitPrompt(p),
       refs: ['codex-plains-arena.png', 'codex-island-arena.png', 'codex-island-backdrop.png'],
       aspect: '3:4',
-      cutout: true,
+      chroma: 'green',
       alt: `Portrait of ${p.title}`,
     });
   }
@@ -313,11 +338,9 @@ function assets() {
     list.push({
       id: `emblem-${slug}`,
       set: 'emblems',
-      model: EDIT,
       prompt: emblemPrompt(s),
       refs: ['codex-island-backdrop.png', 'codex-mountain-backdrop.png', 'codex-plains-arena.png'],
       aspect: '1:1',
-      cutout: false,
       alt: `Emblem of the ${s.name} starter deck: ${s.desc.split(',')[0]}`,
     });
   }
@@ -325,22 +348,20 @@ function assets() {
     list.push({
       id: `crest-${rank}`,
       set: 'crests',
-      model: EDIT,
       prompt: crestPrompt(metal),
       refs: ['codex-sigils.png', 'codex-island-arena.png'],
       aspect: '1:1',
-      cutout: true,
+      chroma: 'green',
       alt: `${rank[0].toUpperCase()}${rank.slice(1)} rank crest`,
     });
   }
   list.push({
     id: 'seal',
     set: 'crests',
-    model: EDIT,
     prompt: SEAL,
     refs: ['codex-sigils.png', 'codex-island-arena.png'],
     aspect: '1:1',
-    cutout: true,
+    chroma: 'green',
     alt: 'Victory seal: crossed swords in a laurel wreath',
   });
   return list;
@@ -349,7 +370,18 @@ function assets() {
 /**
  * Which candidate ships. Every rejected variant is in docs/design/assets.md with its reason.
  */
-const PICKS = {};
+const PICKS = {
+  'frame-panel-island': 'v2',
+  'frame-hero-plains': 'v1',
+  'frame-panel-plains': 'v2',
+  'frame-hero-island': 'v1',
+  'frame-hero-swamp': 'v1',
+  'frame-panel-swamp': 'v1',
+  'frame-hero-mountain': 'v1',
+  'frame-panel-mountain': 'v1',
+  'frame-hero-forest': 'v1',
+  'frame-panel-forest': 'v2',
+};
 
 // ---------------------------------------------------------------- generate
 
@@ -363,39 +395,83 @@ function variants(id) {
     .map((m) => Number(m[1]));
 }
 
+let provider = 'openrouter';
+let fresh = false;
+
+const references = new Map();
+/** A golden frame as a 1600-wide JPEG: carries the style as well as the 2K PNG, at a tenth the size. */
+function referenceJpeg(name) {
+  if (!references.has(name)) {
+    references.set(name, sharp(`${GOLDEN}${name}`).resize(1600).jpeg({ quality: 88 }).toBuffer());
+  }
+  return references.get(name);
+}
+
 const uploaded = new Map();
-async function referenceUrl(name) {
+function falReference(name) {
   if (!uploaded.has(name)) {
     ensureKey();
-    // A 1600-wide JPEG carries the style as well as the 2K PNG, and uploads in a tenth the time.
-    const jpg = await sharp(`${GOLDEN}${name}`).resize(1600).jpeg({ quality: 88 }).toBuffer();
-    uploaded.set(name, fal.storage.upload(new Blob([jpg], { type: 'image/jpeg' })));
+    uploaded.set(
+      name,
+      referenceJpeg(name).then((jpg) => fal.storage.upload(new Blob([jpg], { type: 'image/jpeg' }))),
+    );
   }
   return uploaded.get(name);
 }
 
-async function cutout(label, imageUrl, path) {
-  const data = await call(
-    CUTOUT,
-    { image_url: imageUrl, output_format: 'png' },
-    { label, usd: PRICE[CUTOUT], prompt: 'remove background' },
-  );
-  await download(data.image.url, path);
-}
-
+const claimed = new Map();
 async function generateOne(a) {
-  const n = Math.max(0, ...variants(a.id)) + 1;
+  // The variant number is taken before the slow call, so two rerolls of one id in a run differ.
+  const n = Math.max(0, ...variants(a.id), ...(claimed.get(a.id) ?? [])) + 1;
+  claimed.set(a.id, [...(claimed.get(a.id) ?? []), n]);
   const label = `codex-${a.id}-v${n}`;
-  const image_urls = await Promise.all(a.refs.map(referenceUrl));
-  const data = await call(
-    EDIT,
-    { prompt: a.prompt, image_urls, aspect_ratio: a.aspect, resolution: '1K', output_format: 'png' },
-    { label, usd: PRICE[EDIT], prompt: a.prompt },
-  );
-  const url = data.images?.[0]?.url;
-  if (!url) throw new Error(`${label}: no image in ${JSON.stringify(data).slice(0, 200)}`);
-  await download(url, `${CAND}${a.id}-v${n}.png`);
-  if (a.cutout) await cutout(`${label}-cut`, url, `${CAND}${a.id}-v${n}-cut.png`);
+  const path = `${CAND}${a.id}-v${n}.png`;
+  if (provider === 'fal') {
+    const image_urls = await Promise.all(a.refs.map(falReference));
+    const data = await call(
+      MODELS.fal,
+      { prompt: a.prompt, image_urls, aspect_ratio: a.aspect, resolution: '1K', output_format: 'png' },
+      { label, usd: USD_PER_IMAGE, prompt: a.prompt },
+    );
+    const url = data.images?.[0]?.url;
+    if (!url) throw new Error(`${label}: no image in ${JSON.stringify(data).slice(0, 200)}`);
+    await download(url, path);
+  } else {
+    const images = await Promise.all(a.refs.map(referenceJpeg));
+    const request = () =>
+      callOpenRouterImage(
+      MODELS.openrouter,
+      {
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: a.prompt },
+              ...images.map((jpg) => ({
+                type: 'image_url',
+                image_url: { url: `data:image/jpeg;base64,${jpg.toString('base64')}` },
+              })),
+            ],
+          },
+        ],
+        image_config: { aspect_ratio: a.aspect },
+      },
+      { label, usd: USD_PER_IMAGE, prompt: a.prompt },
+    );
+    // OpenRouter holds back an in-flight budget per request and answers 402 `in_flight_budget_
+    // exhausted` while it is used up; that is not billed, so wait for the others and go again.
+    let bytes;
+    for (let tries = 0; !bytes; tries += 1) {
+      try {
+        bytes = await request();
+      } catch (error) {
+        if (tries >= 6 || !String(error.message).includes('in_flight_budget')) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 20_000));
+      }
+    }
+    // Normalise whatever comes back (PNG, JPEG or WebP) to PNG, so `process` reads one format.
+    await sharp(bytes).png().toFile(path);
+  }
   return label;
 }
 
@@ -423,42 +499,99 @@ async function generate(wanted) {
     wanted.length === 0
       ? all.filter((a) => variants(a.id).length === 0)
       : all.filter((a) => wanted.includes(a.id) || wanted.includes(a.set));
-  console.log(`generating ${jobs.length}: ${jobs.map((a) => a.id).join(', ')}`);
-  for (const r of await pool(jobs, 4, generateOne)) {
+  console.log(`generating ${jobs.length} on ${provider}: ${jobs.map((a) => a.id).join(', ')}`);
+  for (const r of await pool(jobs, provider === 'openrouter' ? 2 : 4, generateOne)) {
     if (r.ok) console.log(`  ${r.value}`);
     else console.error(`  FAILED ${r.item.id}:`, r.error);
   }
   console.log(`ledger total: $${spentUsd().toFixed(2)}`);
 }
 
+/** Reconcile: the key's own spend against what the ledger settled for OpenRouter calls. */
+async function usage() {
+  let ledger = 0;
+  const settled = new Map();
+  for (const line of readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean)) {
+    const r = JSON.parse(line);
+    if (r.provider === 'openrouter' && r.phase === 'settle') settled.set(r.attempt, r.usd);
+  }
+  for (const usd of settled.values()) ledger += usd;
+  console.log(`openrouter key usage: $${(await openRouterUsage()).toFixed(4)}`);
+  console.log(`ledger, openrouter calls: $${ledger.toFixed(4)} over ${settled.size} calls`);
+}
+
 // ---------------------------------------------------------------- process
 
-/** Alpha from distance to the chroma colour, with the key's spill pulled out of the edge. */
-async function chromaKey(path, chroma) {
-  const [kr, kg, kb] = CHROMA[chroma];
+/**
+ * Key the painted ground out. The model never paints a flat chroma screen: the ground drifts from
+ * the asked-for green into white in a soft gradient. So the ground is found two ways and both are
+ * taken: (1) a flood fill from the image border (and the centre, for frames) that walks any smooth
+ * gradient but stops at a painted edge, and (2) every pixel whose hue is plainly the chroma colour,
+ * which catches pockets the fill cannot reach (between filigree, under an arm). The subject's
+ * boundary is feathered and the chroma's spill pulled out of it.
+ */
+async function chromaKey(path, chroma, { centre = false } = {}) {
   const { data, info } = await sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const out = Buffer.alloc(info.width * info.height * 4);
-  for (let i = 0, o = 0; i < data.length; i += 3, o += 4) {
-    let r = data[i];
-    let g = data[i + 1];
-    let b = data[i + 2];
-    const d = Math.hypot(r - kr, g - kg, b - kb);
-    const a = Math.max(0, Math.min(1, (d - 90) / 110));
-    if (a < 1) {
-      // Despill: the key channel may not exceed the other two where the edge is mixed.
-      if (chroma === 'green') g = Math.min(g, Math.max(r, b));
-      else {
-        const cap = g;
-        r = Math.min(r, Math.max(cap, b * 0.6));
-        b = Math.min(b, Math.max(cap, r * 0.6));
+  const { width: w, height: h } = info;
+  const n = w * h;
+  const hue = (i) => {
+    const r = data[i * 3];
+    const g = data[i * 3 + 1];
+    const b = data[i * 3 + 2];
+    return chroma === 'green'
+      ? g > 90 && g > 1.35 * Math.max(r, b)
+      : Math.min(r, b) > 90 && Math.min(r, b) > 1.35 * g;
+  };
+  const step = (i, j) =>
+    Math.abs(data[i * 3] - data[j * 3]) +
+      Math.abs(data[i * 3 + 1] - data[j * 3 + 1]) +
+      Math.abs(data[i * 3 + 2] - data[j * 3 + 2]) <
+    18;
+  const ground = new Uint8Array(n);
+  const stack = [];
+  const seed = (i) => {
+    if (!ground[i]) {
+      ground[i] = 1;
+      stack.push(i);
+    }
+  };
+  for (let x = 0; x < w; x += 1) seed(x), seed((h - 1) * w + x);
+  for (let y = 0; y < h; y += 1) seed(y * w), seed(y * w + w - 1);
+  if (centre) seed((h >> 1) * w + (w >> 1));
+  while (stack.length > 0) {
+    const i = stack.pop();
+    const x = i % w;
+    for (const j of [i - w, i + w, x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1]) {
+      if (j >= 0 && j < n && !ground[j] && step(i, j)) {
+        ground[j] = 1;
+        stack.push(j);
       }
     }
-    out[o] = r;
-    out[o + 1] = g;
-    out[o + 2] = b;
-    out[o + 3] = Math.round(a * 255);
   }
-  return sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } });
+  for (let i = 0; i < n; i += 1) if (hue(i)) ground[i] = 1;
+  const out = Buffer.alloc(n * 4);
+  for (let i = 0; i < n; i += 1) {
+    let r = data[i * 3];
+    let g = data[i * 3 + 1];
+    let b = data[i * 3 + 2];
+    let a = ground[i] ? 0 : 255;
+    if (!ground[i]) {
+      const x = i % w;
+      const edge = [i - w, i + w, x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1].some(
+        (j) => j >= 0 && j < n && ground[j],
+      );
+      if (edge) a = 140;
+      // Despill: green may not exceed the other two channels on a subject painted on green; on
+      // magenta only the boundary's pink fringe is pulled, since bronze and red are legitimately r-high.
+      if (chroma === 'green') g = Math.min(g, Math.max(r, b) + 12);
+      else if (edge && Math.min(r, b) > g + 20) b = Math.min(b, g + 12);
+    }
+    out[i * 4] = r;
+    out[i * 4 + 1] = g;
+    out[i * 4 + 2] = b;
+    out[i * 4 + 3] = a;
+  }
+  return sharp(out, { raw: { width: w, height: h, channels: 4 } });
 }
 
 /** Four-way mirror of the top-left quadrant: symmetry exact by construction, so nine-slice holds. */
@@ -495,12 +628,18 @@ function sliceOf({ buffer, width: w, height: h }) {
   const settle = (mass, n) => {
     const mid = mass(Math.floor(n / 2) - 1);
     let last = 0;
-    for (let i = 0; i < n / 2; i += 1) if (Math.abs(mass(i) - mid) > 0.12 * mid + 1) last = i;
+    for (let i = 0; i < n / 2; i += 1) if (Math.abs(mass(i) - mid) > 0.03 * mid + 0.5) last = i;
     return last + 2;
   };
+  // The band: the first opaque run down the middle column, past any feathered outer edge.
+  let top = 0;
+  while (top < h / 2 && alpha(Math.floor(w / 2), top) <= 0.5) top += 1;
   let band = 0;
-  while (band < h / 2 && alpha(Math.floor(w / 2), band) > 0.5) band += 1;
-  return { x: settle(colMass, w), y: settle(rowMass, h), band };
+  while (top + band < h / 2 && alpha(Math.floor(w / 2), top + band) > 0.5) band += 1;
+  // Vines and the like can run the whole edge, so no point settles; a corner is capped at 30%
+  // of the side, which leaves the middle 40% to stretch.
+  const cap = (v, n) => Math.min(v, Math.floor(n * 0.3));
+  return { x: cap(settle(colMass, w), w), y: cap(settle(rowMass, h), h), band: top + band };
 }
 
 /**
@@ -577,9 +716,12 @@ async function processAll() {
     for (const width of [2560, 1280]) {
       const base = sharp(src).extract(crop).resize(width, Math.round((width * 9) / 16));
       const file = `backdrop-${land}-${width}.webp`;
-      await webp(base.clone(), width === 1280 ? 72 : 76).toFile(`${OUT}${file}`);
       const avif = `backdrop-${land}-${width}.avif`;
-      await base.clone().avif({ quality: 50, effort: 4 }).toFile(`${OUT}${avif}`);
+      // The AVIF encode is most of process's minute; the source never changes, so `--fresh` redoes it.
+      if (fresh || !existsSync(`${OUT}${avif}`)) {
+        await webp(base.clone(), width === 1280 ? 72 : 76).toFile(`${OUT}${file}`);
+        await base.clone().avif({ quality: 50, effort: 4 }).toFile(`${OUT}${avif}`);
+      }
       files.push({ ...fileInfo(file), width, height: Math.round((width * 9) / 16), avif: fileInfo(avif) });
     }
     for (const f of files) {
@@ -635,7 +777,7 @@ async function processAll() {
     const v = picked(a);
     if (!v) continue;
     const land = a.id.split('-')[2];
-    const keyed = await chromaKey(`${CAND}${a.id}-${v}.png`, chromaFor(land));
+    const keyed = await chromaKey(`${CAND}${a.id}-${v}.png`, chromaFor(land), { centre: true });
     const trimmed = sharp(await keyed.png().trim({ threshold: 1 }).toBuffer())
       .resize(512, 512, { fit: 'fill' })
       .ensureAlpha();
@@ -666,7 +808,11 @@ async function processAll() {
     if (!v) continue;
     const file = `${a.id}.webp`;
     await webp(
-      sharp(`${CAND}${a.id}-${v}-cut.png`).resize(512, 683, { fit: 'cover', position: 'top' }),
+      sharp(await (await chromaKey(`${CAND}${a.id}-${v}.png`, a.chroma)).png().toBuffer()).resize(
+        512,
+        683,
+        { fit: 'cover', position: 'top' },
+      ),
       84,
     ).toFile(`${OUT}${file}`);
     add({
@@ -704,7 +850,8 @@ async function processAll() {
     const v = picked(a);
     if (!v) continue;
     const file = `${a.id}.webp`;
-    const trimmed = await sharp(`${CAND}${a.id}-${v}-cut.png`).trim({ threshold: 1 }).toBuffer();
+    const keyed = await (await chromaKey(`${CAND}${a.id}-${v}.png`, a.chroma)).png().toBuffer();
+    const trimmed = await sharp(keyed).trim({ threshold: 1 }).toBuffer();
     await webp(
       sharp(trimmed).resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }),
       88,
@@ -821,7 +968,7 @@ async function sheets() {
   const frames = [];
   for (const f of of('frame')) {
     frames.push(p(f));
-    frames.push(await nineSlice(p(f), f.slice, 720, 300));
+    frames.push(await nineSlice(p(f), f.slice, 720, Math.max(300, f.slice.top * 2 + 60)));
   }
   await sheet('frames', frames, 4, 360, 220, { r: 40, g: 46, b: 58, alpha: 1 });
   await sheet('portraits', of('portrait').map(p), 7, 240, 320);
@@ -838,11 +985,25 @@ async function sheets() {
 
 // ---------------------------------------------------------------- main
 
-const [command, ...rest] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const at = argv.indexOf('--provider');
+if (at >= 0) {
+  provider = argv[at + 1];
+  argv.splice(at, 2);
+  if (!(provider in MODELS)) throw new Error(`--provider must be one of ${Object.keys(MODELS)}`);
+}
+if (argv.includes('--fresh')) {
+  fresh = true;
+  argv.splice(argv.indexOf('--fresh'), 1);
+}
+const [command, ...rest] = argv;
 if (command === 'generate') await generate(rest);
+else if (command === 'usage') await usage();
 else if (command === 'process') await processAll();
 else if (command === 'sheets') await sheets();
 else {
-  console.error('usage: codex-assets.mjs generate [id|set ...] | process | sheets');
+  console.error(
+    'usage: codex-assets.mjs [--provider openrouter|fal] generate [id|set ...] | usage | process | sheets',
+  );
   process.exit(2);
 }

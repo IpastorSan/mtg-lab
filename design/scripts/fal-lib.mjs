@@ -1,5 +1,6 @@
 /**
- * The only module here that spends money. Every fal call goes through `call()`.
+ * The only module here that spends money. Every fal call goes through `call()`, every
+ * OpenRouter image call through `callOpenRouterImage()`; both write the same ledger.
  *
  * Pattern borrowed from prototypes/video-generation/scripts/fal.mjs: an append-only
  * fsynced JSONL ledger, `reserve` written before the request and `settle` after, so a
@@ -98,4 +99,85 @@ export async function download(url, path) {
   const bytes = Buffer.from(await (await fetch(url)).arrayBuffer());
   await writeFile(path, bytes);
   return bytes.length;
+}
+
+// ---------------------------------------------------------------- OpenRouter
+
+/**
+ * The same ledger and cap for image models on OpenRouter (MTG-59, when the fal balance ran out).
+ * OpenRouter bills per token, not per image: `usd` is reserved as an estimate and the settle
+ * record carries the response's own `usage.cost` when it reports one. The key is the repo's
+ * OPENROUTER_API_KEY (environment, else the nearest .env walking up), never written anywhere.
+ */
+let openRouterKey;
+function readOpenRouterKey() {
+  if (openRouterKey) return openRouterKey;
+  openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  let dir = new URL('../../', import.meta.url).pathname.replace(/\/$/, '');
+  while (!openRouterKey && dir !== '/' && dir !== '') {
+    const env = `${dir}/.env`;
+    if (existsSync(env)) {
+      const line = readFileSync(env, 'utf8')
+        .split('\n')
+        .find((l) => l.startsWith('OPENROUTER_API_KEY='));
+      openRouterKey = line?.slice('OPENROUTER_API_KEY='.length).trim().replace(/^["']|["']$/g, '');
+    }
+    dir = dirname(dir);
+  }
+  if (!openRouterKey) throw new Error('OPENROUTER_API_KEY is not set and no .env has it');
+  return openRouterKey;
+}
+
+/** One chat-completions call with images out. Returns the bytes of the first image. */
+export async function callOpenRouterImage(model, body, { label, usd, prompt }) {
+  const key = readOpenRouterKey();
+  const spent = spentUsd();
+  if (spent + usd > MAX_SPEND_USD) {
+    throw new Error(
+      `Budget halt: $${spent.toFixed(2)} spent, "${label}" ~$${usd.toFixed(2)}, ceiling $${MAX_SPEND_USD.toFixed(2)}.`,
+    );
+  }
+  const attempt = crypto.randomUUID();
+  const record = { attempt, provider: 'openrouter', label };
+  append({ ...record, phase: 'reserve', model, usd, prompt });
+  let response;
+  let json = {};
+  try {
+    response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, modalities: ['image', 'text'], usage: { include: true }, ...body }),
+    });
+    json = await response.json().catch(() => ({}));
+  } catch (error) {
+    append({ ...record, phase: 'settle', ok: false, status: null, usd });
+    throw error;
+  }
+  const url = json.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  const cost = typeof json.usage?.cost === 'number' ? json.usage.cost : null;
+  if (!response.ok || !url) {
+    // A 4xx is not billed; a 200 with no image may still have spent tokens.
+    const billed = response.ok ? (cost ?? usd) : response.status >= 500 ? usd : 0;
+    append({ ...record, phase: 'settle', ok: false, status: response.status, usd: billed });
+    throw new Error(
+      `[${label}] openrouter ${response.status}: ${JSON.stringify(json.error ?? json.choices?.[0]?.message?.content ?? json).slice(0, 400)}`,
+    );
+  }
+  append({
+    ...record,
+    phase: 'settle',
+    ok: true,
+    usd: cost ?? usd,
+    measured: cost !== null,
+    generationId: json.id ?? null,
+  });
+  return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+}
+
+/** What the key has spent in total, as OpenRouter reports it (lags ~30 s). */
+export async function openRouterUsage() {
+  const r = await fetch('https://openrouter.ai/api/v1/auth/key', {
+    headers: { Authorization: `Bearer ${readOpenRouterKey()}` },
+  });
+  return (await r.json()).data.usage;
 }
