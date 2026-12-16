@@ -824,8 +824,8 @@ async function processAll() {
     const file = `${a.id}.webp`;
     await webp(
       sharp(await (await chromaKey(`${CAND}${a.id}-${v}.png`, a.chroma)).png().toBuffer()).resize(
-        512,
-        683,
+        288,
+        384,
         { fit: 'cover', position: 'top' },
       ),
       84,
@@ -836,8 +836,8 @@ async function processAll() {
       pilot: a.id.slice('portrait-'.length),
       title: PERSONAS[a.id.slice('portrait-'.length)].title,
       ...fileInfo(file),
-      width: 512,
-      height: 683,
+      width: 288,
+      height: 384,
       transparent: true,
       label: `codex-${a.id}-${v}`,
       alt: a.alt,
