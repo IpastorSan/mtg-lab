@@ -2581,6 +2581,17 @@
                   }
                 ],
                 "description": "Whose pool it goes in."
+              },
+              "spendOnly": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ObjectSelector"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "\"Spend this mana only to cast an Angel spell\": the spells it may pay\nfor (CR 106.6). Only on a mana ability, which the engine taps while it\npays for a spell; matched against the spell wherever it is cast from."
               }
             },
             "required": [

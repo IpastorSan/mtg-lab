@@ -165,3 +165,72 @@ fn tapped(table: &Table) -> Vec<ObjectId> {
         .filter(|it| table.state.object(*it).tapped)
         .collect()
 }
+
+/// "{T}: Add {W}. Spend this mana only to cast an Angel spell." on a land, so
+/// that it is never summoning sick.
+fn angel_shrine(table: &mut Table) -> ObjectId {
+    use carddsl::ability::{Ability, ActivatedAbility};
+    use carddsl::card::CardType;
+    use carddsl::cost::Cost;
+    use carddsl::effect::{AddMana, Effect};
+    use carddsl::selector::{ObjectSelector, Ref};
+    let ability = Ability::Activated(ActivatedAbility {
+        text: "{T}: Add {W}. Spend this mana only to cast an Angel spell.".to_owned(),
+        costs: vec![Cost::Tap],
+        targets: Vec::new(),
+        effects: vec![Effect::AddMana(AddMana {
+            player: Ref::Controller,
+            mana: "{W}".to_owned(),
+            spend_only: Some(ObjectSelector {
+                subtypes: vec!["Angel".to_owned()],
+                ..ObjectSelector::default()
+            }),
+        })],
+        modal: None,
+        is_mana_ability: true,
+        limit: None,
+        zones: Vec::new(),
+    });
+    let key = table.define(crate::support::test_card(
+        "test:angel-shrine",
+        "Land",
+        vec![CardType::Land],
+        vec![ability],
+    ));
+    table.board(YOU, &key)
+}
+
+/// A one-mana white creature, an Angel or not.
+fn one_drop(table: &mut Table, key: &str, angel: bool) -> ObjectId {
+    let mut card = crate::support::test_creature(key, 1, 1, Vec::new());
+    card.printed.mana_cost = Some("{W}".to_owned());
+    card.printed.mana_value = 1;
+    if angel {
+        card.printed.subtypes = vec!["Angel".to_owned()];
+    }
+    let key = table.define(card);
+    table.hand(YOU, &key)
+}
+
+#[test]
+fn restricted_mana_pays_only_for_the_spells_it_names() {
+    // CR 106.6: "spend this mana only to cast an Angel spell".
+    let mut table = Table::new();
+    let shrine = angel_shrine(&mut table);
+    let angel = one_drop(&mut table, "test:little-angel", true);
+    let squire = one_drop(&mut table, "test:little-squire", false);
+
+    assert!(!table.can(&cast_id(squire)), "the shrine's mana is not for a non-Angel");
+    assert!(table.can(&cast_id(angel)));
+    table.cast(angel);
+    assert_eq!(table.zone(angel), Some(Zone::Stack));
+    assert!(table.state.object(shrine).tapped);
+}
+
+#[test]
+fn restricted_mana_is_never_offered_for_anything_but_a_spell() {
+    let mut table = Table::new();
+    angel_shrine(&mut table);
+    let sources = engine::mana::mana_sources(&table.cards, &table.state, YOU).expect("sources");
+    assert!(sources.is_empty(), "nothing but an Angel spell may spend it");
+}

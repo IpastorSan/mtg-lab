@@ -130,6 +130,12 @@ gives determinism, serialisation, replay, snapshots, parallel games and pilot in
   `firstTimeEachTurn` is kept in turn memory as the object and the ability that fired, so
   "attacks for the first time each turn" does not fire again in the extra combat, and a
   permanent that changes zones is a new object that may fire again (CR 400.7).
+- `addMana.spendOnly` (CR 106.6) is a selector on a mana ability's mana: such an ability is a
+  mana source only while a spell it admits is being paid for (`mana::mana_sources_for`), never
+  for an ability, a ward or an "unless pays". Mana abilities make mana only while paying, and the
+  solver taps one only for a pip the pool cannot already cover, so restricted mana never floats
+  and the pool carries no tags; an `addMana` with `spendOnly` that resolves outside a mana
+  ability is refused as not implemented rather than added untagged.
 - SBAs (CR 704): life/poison/empty-library loss, toughness ≤ 0, lethal/deathtouch damage,
   indestructible, illegal attachments, legend rule, planeswalker 0 loyalty, +1/+1 vs −1/−1
   annihilation, tokens off the battlefield, simultaneous loss = draw. The legend rule keeps the

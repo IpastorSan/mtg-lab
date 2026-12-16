@@ -495,6 +495,22 @@ pub struct AddMana {
     /// keeps every mana an ability can produce in one string the parser already
     /// has to read.
     pub mana: String,
+    /// "Spend this mana only to cast an Angel spell": the spells it may pay
+    /// for (CR 106.6). Only on a mana ability, which the engine taps while it
+    /// pays for a spell; matched against the spell wherever it is cast from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spend_only: Option<ObjectSelector>,
+}
+
+impl AddMana {
+    /// The `spendOnly` of the first `addMana` among these effects that has one.
+    #[must_use]
+    pub fn restriction(effects: &[Effect]) -> Option<&ObjectSelector> {
+        effects.iter().find_map(|effect| match effect {
+            Effect::AddMana(it) => it.spend_only.as_ref(),
+            _ => None,
+        })
+    }
 }
 
 /// Change power and toughness for a while.

@@ -737,6 +737,15 @@ impl Run<'_> {
     /// first half; the auto-tapper, which is what actually spends a Treasure,
     /// picks the colour the cost needs (see [`crate::mana::mana_abilities`]).
     fn add_mana(&mut self, it: &carddsl::effect::AddMana) -> Result<Flow, EngineError> {
+        // Restricted mana is only ever made while paying for a spell it may be
+        // spent on (see `crate::mana::mana_sources_for`), so the pool never
+        // has to remember what it was for. A resolution that makes some would
+        // need that memory, and does not get it silently.
+        if it.spend_only.is_some() {
+            return Err(EngineError::NotImplemented {
+                what: "addMana with spendOnly outside a mana ability".to_owned(),
+            });
+        }
         let produced: Vec<crate::mana::Mana> = crate::mana::produced_options(&it.mana)
             .into_iter()
             .filter_map(|group| group.first().copied())

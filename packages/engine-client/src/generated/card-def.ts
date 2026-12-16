@@ -988,6 +988,12 @@ export type Effect =
        * Whose pool it goes in.
        */
       player: Ref;
+      /**
+       * "Spend this mana only to cast an Angel spell": the spells it may pay
+       * for (CR 106.6). Only on a mana ability, which the engine taps while it
+       * pays for a spell; matched against the spell wherever it is cast from.
+       */
+      spendOnly?: ObjectSelector | null;
     }
   | {
       /**

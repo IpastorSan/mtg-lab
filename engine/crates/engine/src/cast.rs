@@ -75,8 +75,8 @@ use crate::frames::{Env, EnvValue, FLASHBACK_KEY, Frame, KICKED_KEY, Scope, X_KE
 use crate::interpreter::{eval_condition, is_permanent};
 use crate::keywords::abilities_of;
 use crate::mana::{
-    ManaCost, ManaPlan, ManaSource, ManaSymbol, ManaTap, auto_tap, letters, mana_abilities,
-    mana_sources, pay_with, plan_for, spend, symbols,
+    ManaCost, ManaPlan, ManaSource, ManaSymbol, ManaTap, admitted, every_mana_source, letters,
+    mana_abilities, mana_sources, mana_sources_for, pay_with, plan_for, spend, symbols,
 };
 use crate::state::{
     CardIndex, GameState, ManaPool, ObjectId, ObjectRef, Pending, PlayerId, QueuedTrigger, Zone,
@@ -483,7 +483,8 @@ pub fn options(
     let mut options = Vec::new();
     // One walk of the battlefield for the whole list: the board cannot change
     // while a player is being asked what they want to do.
-    let sources = mana_sources(cards, state, player)?;
+    let every = every_mana_source(cards, state, player)?;
+    let sources = admitted(cards, state, every.clone(), None);
     // CR 702.34a: a card with flashback may also be cast from its owner's
     // graveyard, for the flashback cost.
     let player_zones = state.player(player);
@@ -505,12 +506,14 @@ pub fn options(
         let delta = layers::cost_modification(cards, state, player, id)?;
         let cost = taxed(base_cost(card, flashback)?, delta);
         let pool = state.player(player).mana_pool;
-        let Some(plan) = plan_for(pool, &sources, &cost, 0) else {
+        let sources = spell_sources(cards, state, &every, &sources, id);
+        let sources = sources.as_ref();
+        let Some(plan) = plan_for(pool, sources, &cost, 0) else {
             continue;
         };
         let additional = spell_costs(card, flashback);
         if !additional.is_empty() {
-            let budget = costs::Budget { base: cost, x: 0, pool, sources: &sources };
+            let budget = costs::Budget { base: cost, x: 0, pool, sources };
             let paying = costs::Payer {
                 cards,
                 state,
@@ -589,6 +592,23 @@ pub fn options(
         }
     }
     Ok(options)
+}
+
+/// The sources that may pay for one spell: the unrestricted ones, unless a
+/// mana ability whose mana only some spells may use is among `every`, in
+/// which case they are sorted out for this spell (CR 106.6).
+fn spell_sources<'a>(
+    cards: &CardIndex,
+    state: &GameState,
+    every: &[ManaSource],
+    unrestricted: &'a [ManaSource],
+    spell: ObjectId,
+) -> std::borrow::Cow<'a, [ManaSource]> {
+    if every.iter().any(|it| it.abilities.iter().any(|ability| ability.restricted)) {
+        std::borrow::Cow::Owned(admitted(cards, state, every.to_vec(), Some(spell)))
+    } else {
+        std::borrow::Cow::Borrowed(unrestricted)
+    }
 }
 
 /// When a card may be cast: instants and anything with flash, any time.
@@ -748,6 +768,20 @@ fn other_costs(card: &CardDef, casting: &Casting) -> Vec<Cost> {
     }
 }
 
+/// What may pay for this cast: a spell's own sources include the mana that
+/// may only be spent on spells like it (CR 106.6); an ability's do not.
+fn casting_sources(
+    cards: &CardIndex,
+    state: &GameState,
+    casting: &Casting,
+) -> Result<Vec<ManaSource>, EngineError> {
+    if casting.ability.is_none() && !casting.trigger {
+        mana_sources_for(cards, state, casting.player, casting.object)
+    } else {
+        mana_sources(cards, state, casting.player)
+    }
+}
+
 /// Where a cast keeps its answers to the questions its costs asked: the stack
 /// object's memory, under `cost:<where in the cost>`.
 const COST_PREFIX: &str = "cost:";
@@ -760,7 +794,7 @@ fn cost_step(
     card: &CardDef,
     base: &ManaCost,
 ) -> Result<costs::Step, EngineError> {
-    let sources = mana_sources(cards, state, casting.player)?;
+    let sources = casting_sources(cards, state, casting)?;
     let budget = costs::Budget {
         base: base.clone(),
         x: casting.x,
@@ -1030,7 +1064,7 @@ pub fn advance_casting(
                 // One walk of the battlefield and one solve, whichever way this
                 // goes: the plan is what an automatic payment spends, and what a
                 // manual request hands over as its `payable` answer.
-                let sources = mana_sources(cards, state, casting.player)?;
+                let sources = casting_sources(cards, state, &casting)?;
                 let pool = state.player(casting.player).mana_pool;
                 let found = plan_for(pool, &sources, &cost, casting.x);
                 let automatic = if casting.manual { None } else { found.as_ref() };
@@ -1187,7 +1221,9 @@ fn ask_for_x(
     let mut max = 0;
     // The largest `{X}` the player could pay for, found by trying: the solver is
     // the only thing that knows what their lands can do.
-    while auto_tap(cards, state, casting.player, cost, max + 1)?.is_some() {
+    let sources = casting_sources(cards, state, casting)?;
+    let pool = state.player(casting.player).mana_pool;
+    while plan_for(pool, &sources, cost, max + 1).is_some() {
         max += 1;
     }
     let source = state.object(casting.object).reference();
@@ -1217,7 +1253,9 @@ fn ask_for_additional(
     let Some(cost_parts) = kicker_of(card) else { return Ok(false) };
     let with_kicker = Casting { kicked: true, ..casting.clone() };
     let cost = total_cost(card, &with_kicker)?;
-    if auto_tap(cards, state, casting.player, &cost, casting.x)?.is_none() {
+    let sources = casting_sources(cards, state, casting)?;
+    let pool = state.player(casting.player).mana_pool;
+    if plan_for(pool, &sources, &cost, casting.x).is_none() {
         return Ok(false);
     }
     let source = state.object(casting.object).reference();

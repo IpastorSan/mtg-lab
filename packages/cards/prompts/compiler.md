@@ -157,6 +157,10 @@ missing, in one line>, "proposal": {...}}`. A card is more useful half-compiled 
     "Whenever this creature attacks for the first time each turn" is an `attacks` trigger on
     `{"self": true}` with `"firstTimeEachTurn": true`. "After this phase, there is an additional
     combat phase" is `{"kind": "additionalCombatPhase"}`.
+35. **"Spend this mana only to cast an Angel spell" is the `addMana`'s `spendOnly`**, a selector
+    for the spell: `{"kind": "addMana", "player": {"kind": "controller"}, "mana": "{W}",
+"spendOnly": {"subtypes": ["Angel"]}}` inside the mana ability, which keeps the whole line as
+    its `text`.
 
 ## Worked examples
 

@@ -274,6 +274,7 @@ Add mana to a player's pool.
 
 - `mana`: `string` — What is added, in Scryfall symbol notation, e.g. `"{G}{G}"` or `"{C}"`. "One mana of any color" is the five-way hybrid `"{W/U/B/R/G}"`, which is the symbol set's own way of writing a choice between colours — a Treasure token says exactly that. Spelling it as a symbol rather than as a flag keeps every mana an ability can produce in one string the parser already has to read.
 - `player`: `Ref` — Whose pool it goes in.
+- `spendOnly?`: `ObjectSelector` — "Spend this mana only to cast an Angel spell": the spells it may pay for (CR 106.6). Only on a mana ability, which the engine taps while it pays for a spell; matched against the spell wherever it is cast from.
 
 ### `pumpPt`
 

@@ -550,7 +550,12 @@ impl Walk {
             | Effect::Scry(it)
             | Effect::Surveil(it) => self.player_and_amount(path, &it.player, &it.amount),
             Effect::Discard(it) => self.player_and_amount(path, &it.player, &it.amount),
-            Effect::AddMana(it) => self.reference(&format!("{path}.player"), &it.player),
+            Effect::AddMana(it) => {
+                self.reference(&format!("{path}.player"), &it.player);
+                if let Some(only) = &it.spend_only {
+                    self.selector(&format!("{path}.spendOnly"), only);
+                }
+            }
             Effect::PumpPt(it) => {
                 self.reference(&format!("{path}.target"), &it.target);
                 self.amount(&format!("{path}.power"), &it.power);

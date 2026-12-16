@@ -39,6 +39,14 @@
 //! fallback for a card compiled before the verb existed — fenced in the same way
 //! it always was, to an ability the compiler already flagged as a mana ability.
 //!
+//! # Mana that may only pay for some spells
+//!
+//! "Spend this mana only to cast an Angel spell" (CR 106.6) is decided by who
+//! is asking for sources rather than by the pool: [`mana_sources`] leaves such
+//! an ability out, and [`mana_sources_for`] puts it in for a spell it admits.
+//! The engine only makes a mana ability's mana while paying, so it is spent on
+//! the spell it was made for and the pool never has to carry a tag.
+//!
 //! # "One mana of any color" is several abilities
 //!
 //! A Treasure's `{W/U/B/R/G}` is one ability with five ways to use it, and the
@@ -424,6 +432,10 @@ pub struct ManaAbility {
     /// Whether using it sacrifices the permanent, as a Treasure's does.
     #[serde(default)]
     pub sacrifices: bool,
+    /// Whether its mana may only pay for some spells ("spend this mana only to
+    /// cast an Angel spell"); the card's `addMana` says which.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restricted: bool,
 }
 
 /// The default of [`ManaAbility::taps`]: every mana ability in the pool taps.
@@ -450,6 +462,7 @@ pub fn mana_abilities(card: &CardDef) -> Result<Vec<ManaAbility>, EngineError> {
             produces: vec![mana],
             taps: true,
             sacrifices: false,
+            restricted: false,
         }]);
     }
     let mut abilities = Vec::new();
@@ -473,8 +486,9 @@ pub fn mana_abilities(card: &CardDef) -> Result<Vec<ManaAbility>, EngineError> {
                 what: format!("mana ability `{}`", activated.text),
             });
         }
+        let restricted = carddsl::effect::AddMana::restriction(&activated.effects).is_some();
         for produces in options {
-            abilities.push(ManaAbility { index, produces, taps, sacrifices });
+            abilities.push(ManaAbility { index, produces, taps, sacrifices, restricted });
         }
     }
     Ok(abilities)
@@ -638,13 +652,86 @@ pub struct ManaPlan {
     pub taps: Vec<ManaTap>,
 }
 
-/// Every untapped permanent this player could tap for mana right now.
+/// Every untapped permanent this player could tap for mana right now, to pay
+/// for anything at all.
+///
+/// A mana ability whose mana may only be spent on some spells is left out: it
+/// is [`mana_sources_for`]'s, which knows what is being paid for.
 ///
 /// # Errors
 ///
 /// [`EngineError::UnknownCard`] if a permanent on the battlefield is missing
 /// from the card index.
 pub fn mana_sources(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+) -> Result<Vec<ManaSource>, EngineError> {
+    Ok(admitted(cards, state, every_mana_source(cards, state, player)?, None))
+}
+
+/// The same, to pay for one spell: a restricted mana ability is in when the
+/// spell is one its mana may be spent on (CR 106.6).
+///
+/// # Errors
+///
+/// As [`mana_sources`].
+pub fn mana_sources_for(
+    cards: &CardIndex,
+    state: &GameState,
+    player: PlayerId,
+    spell: ObjectId,
+) -> Result<Vec<ManaSource>, EngineError> {
+    Ok(admitted(cards, state, every_mana_source(cards, state, player)?, Some(spell)))
+}
+
+/// Keep the abilities whose mana may pay for this spell — or for anything,
+/// when there is no spell — and the sources that still have one.
+#[must_use]
+pub fn admitted(
+    cards: &CardIndex,
+    state: &GameState,
+    mut sources: Vec<ManaSource>,
+    spell: Option<ObjectId>,
+) -> Vec<ManaSource> {
+    for source in &mut sources {
+        let object = source.object;
+        source.abilities.retain(|ability| {
+            !ability.restricted
+                || spell.is_some_and(|spell| may_pay_for(cards, state, object, ability, spell))
+        });
+    }
+    sources.retain(|it| !it.abilities.is_empty());
+    sources
+}
+
+/// Whether a restricted ability's mana may be spent on this spell: its
+/// `spendOnly`, matched against the spell's printed card wherever it is.
+fn may_pay_for(
+    cards: &CardIndex,
+    state: &GameState,
+    source: ObjectId,
+    ability: &ManaAbility,
+    spell: ObjectId,
+) -> bool {
+    let Ok(card) = state.card_of(cards, source) else { return false };
+    let Some(Ability::Activated(activated)) = card.abilities.get(ability.index) else {
+        return false;
+    };
+    let Some(only) = carddsl::effect::AddMana::restriction(&activated.effects) else {
+        return true;
+    };
+    let scope = crate::frames::Scope::new(Some(source), state.object(source).controller);
+    crate::layers::matches_fields(cards, state, scope, only, spell, false).unwrap_or(false)
+}
+
+/// Every untapped permanent this player could tap for mana, restricted
+/// abilities and all.
+///
+/// # Errors
+///
+/// As [`mana_sources`].
+pub fn every_mana_source(
     cards: &CardIndex,
     state: &GameState,
     player: PlayerId,
@@ -881,6 +968,7 @@ mod tests {
         ManaSource {
             object: ObjectId(id),
             abilities: vec![ManaAbility {
+                restricted: false,
                 index: 0,
                 produces: vec![mana],
                 taps: true,
