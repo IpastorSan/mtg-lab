@@ -262,7 +262,10 @@ fn one_of(
             let source = payer
                 .source
                 .or(payer.spell)
-                .map_or(ObjectRef { id: ObjectId(0), zcc: 0 }, |id| state.object(id).reference());
+                // No object at all: an id no object can have, never a real card's.
+                .map_or(ObjectRef { id: ObjectId(u32::MAX), zcc: u32::MAX }, |id| {
+                    state.object(id).reference()
+                });
             let request = DecisionRequest::ChooseMode(ChooseModeRequest {
                 player: payer.player,
                 source,

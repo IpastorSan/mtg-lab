@@ -781,6 +781,7 @@ pub struct UnlessPays {
     pub player: Ref,
     /// What it would cost them.
     pub cost: Vec<Cost>,
-    /// What happens if they do not.
+    /// What happens if they do not pay, for `unlessPays`; if they do, for
+    /// `mayPay`.
     pub effects: Vec<Effect>,
 }

@@ -139,6 +139,15 @@ pub(crate) fn scan(
 /// watching from there. Hands and libraries are left out — nothing in v1 of the
 /// DSL triggers from one, and walking two sixty-card libraries per event is a
 /// cost with nothing on the other side of it.
+fn watchers(state: &GameState) -> Vec<ObjectId> {
+    let mut found = state.zones.battlefield.clone();
+    found.extend(state.zones.stack.iter().copied());
+    for player in &state.players {
+        found.extend(player.graveyard.iter().copied());
+    }
+    found
+}
+
 /// The triggered abilities a permanent has only because something granted
 /// them: its characteristics' abilities, less the ones its card prints.
 fn granted_triggers(cards: &CardIndex, world: &GameState, id: ObjectId) -> Vec<TriggeredAbility> {
@@ -158,15 +167,6 @@ fn granted_triggers(cards: &CardIndex, world: &GameState, id: ObjectId) -> Vec<T
             _ => None,
         })
         .collect()
-}
-
-fn watchers(state: &GameState) -> Vec<ObjectId> {
-    let mut found = state.zones.battlefield.clone();
-    found.extend(state.zones.stack.iter().copied());
-    for player in &state.players {
-        found.extend(player.graveyard.iter().copied());
-    }
-    found
 }
 
 /// Whether the ability is watching from a zone its source was actually in.

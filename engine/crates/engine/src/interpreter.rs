@@ -486,10 +486,11 @@ impl Run<'_> {
                 chosen_objects(&answer, &choices, most, most)?
             };
             let affected = chosen.iter().map(|id| self.state.object(*id).reference()).collect();
-            let scope = self.scope;
-            self.scope.controller = player;
             self.push_floating(affected, Vec::new(), Continuous::MayPlay, it.duration);
-            self.scope = scope;
+            // The permission is the player's, whoever's effect made it.
+            if let Some(floating) = self.state.effects.last_mut() {
+                floating.controller = player;
+            }
         }
         Ok(Flow::Next)
     }
@@ -1792,17 +1793,11 @@ pub fn eval_amount(
             .first()
             .map_or(0, |id| state.object(*id).counters(it.counter))),
         Amount::PowerOf(it) => match last_known(state, scope, env, &it.object) {
-            Some(id) => match state.object(id).last_known {
-                Some(it) if state.object(id).zone != Zone::Battlefield => Ok(it.power),
-                _ => Ok(characteristics(cards, state, id)?.power),
-            },
+            Some(id) => Ok(power_toughness(cards, state, id)?.0),
             None => Ok(0),
         },
         Amount::ToughnessOf(it) => match last_known(state, scope, env, &it.object) {
-            Some(id) => match state.object(id).last_known {
-                Some(it) if state.object(id).zone != Zone::Battlefield => Ok(it.toughness),
-                _ => Ok(characteristics(cards, state, id)?.toughness),
-            },
+            Some(id) => Ok(power_toughness(cards, state, id)?.1),
             None => Ok(0),
         },
         Amount::Life(it) => Ok(players_of(state, scope, env, &it.player)?
@@ -1829,7 +1824,22 @@ pub fn eval_amount(
 }
 
 /// The number bound in an environment under one key; nothing bound is zero.
-fn number_in_env(env: &Env, key: &str) -> i32 {
+/// An object's power and toughness: as it last was on the battlefield when it
+/// has left (only an object that left carries `last_known`), as it is now
+/// otherwise.
+fn power_toughness(
+    cards: &CardIndex,
+    state: &GameState,
+    id: ObjectId,
+) -> Result<(i32, i32), EngineError> {
+    if let Some(it) = state.object(id).last_known {
+        return Ok((it.power, it.toughness));
+    }
+    let it = characteristics(cards, state, id)?;
+    Ok((it.power, it.toughness))
+}
+
+pub(crate) fn number_in_env(env: &Env, key: &str) -> i32 {
     match env.get(key) {
         Some(EnvValue::Number { value }) => *value,
         _ => 0,

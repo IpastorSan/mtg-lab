@@ -189,10 +189,10 @@ fn kicker_of(card: &CardDef) -> Option<Vec<Cost>> {
 }
 
 /// What casting this card with flashback costs, if it has flashback.
-fn flashback_of(card: &CardDef) -> Option<Vec<Cost>> {
+fn flashback_of(card: &CardDef) -> Option<&[Cost]> {
     card.abilities.iter().find_map(|ability| match ability {
         Ability::Keyword(it) => match &it.keyword {
-            Keyword::Flashback(flashback) => Some(flashback.cost.clone()),
+            Keyword::Flashback(flashback) => Some(flashback.cost.as_slice()),
             _ => None,
         },
         _ => None,
@@ -213,7 +213,7 @@ fn mana_of(costs: &[Cost]) -> Result<ManaCost, EngineError> {
 /// The mana a spell costs before kicker and taxes: its own, or its flashback.
 fn base_cost(card: &CardDef, flashback: bool) -> Result<ManaCost, EngineError> {
     match flashback_of(card).filter(|_| flashback) {
-        Some(costs) => mana_of(&costs),
+        Some(costs) => mana_of(costs),
         None => mana_cost_of(card, None),
     }
 }
@@ -662,10 +662,7 @@ fn activation_keys(index: usize) -> [String; 3] {
 /// a creature that leaves and comes back may activate "only once" again.
 fn activations(state: &GameState, id: ObjectId, index: usize) -> (i32, i32) {
     let memory = &state.object(id).memory;
-    let number = |key: &String| match memory.get(key) {
-        Some(EnvValue::Number { value }) => *value,
-        _ => 0,
-    };
+    let number = |key: &String| crate::interpreter::number_in_env(memory, key);
     let [total, turn, this_turn] = activation_keys(index);
     let now = i32::try_from(state.turn.number).unwrap_or(i32::MAX);
     let in_turn = if number(&turn) == now { number(&this_turn) } else { 0 };
@@ -736,7 +733,7 @@ fn spell_costs(card: &CardDef, flashback: bool) -> Vec<Cost> {
         }
     }
     if flashback {
-        costs.extend(without_mana(flashback_of(card).unwrap_or_default()));
+        costs.extend(without_mana(flashback_of(card).unwrap_or_default().to_vec()));
     }
     costs
 }
