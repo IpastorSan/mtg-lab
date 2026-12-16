@@ -148,6 +148,46 @@ changes. It never starts under `prefers-reduced-motion` and stops if the prefere
 (CSS also hides it), and it pauses while the tab is hidden. Everything else is 160–240 ms colour
 and border transitions, cut to nothing by the reduced-motion rule in `tokens.css`.
 
+## Replays: the battle chronicle (MTG-62)
+
+`/replays/<path>` is the first route to step out of the shell's hero frame. A route does that by
+putting `data-shell="bare"` on its `<main>`: one rule in `codex.css`
+(`.frame-hero:has(> [data-shell='bare'])`) turns the hero frame's fill, border and studs off, for
+any redesigned screen to reuse. The replay then lays its own `Frame`s over the land — the
+heading, the turn pad, each seat, the turn bar, and three panels in the aside (controls and
+decision, the chronicle log, the stack) — and every word on the page is inside one of them. Its
+own CSS is `components/replay/chronicle.css`, which only the viewer imports.
+`e2e/replay-chronicle.spec.ts` runs axe's `color-contrast` over it in all five lands.
+
+- **Seats** are `panel` frames; the active one glows in `--glow` and carries an "Active" plaque.
+  **Life** is a cut octagon in the land's metal around a flat `--card` face (never a circle).
+- **The turn pad** (`life-pad.tsx`) is the timeline: a column per turn, the totals that changed,
+  and in a reviewed game the worst blunder of the turn under them.
+- **The chronicle log** lists the open turn's decisions, each with its intent token, the seat and
+  the answer; the open one is lit with a bar on its edge, and a click opens another.
+- **Intent tokens** (`lib/replay/intent.ts` has the full table): `priority` cast or land → cast,
+  activate → activate, pass → pass; `declareAttackers` with attackers and `assignCombatDamage` →
+  attack; `declareBlockers` with blocks → block; an empty attack or block → pass; the questions a
+  spell asks while it is cast (`chooseTargets`, `chooseMode`, `chooseX`, `payMana`,
+  `payAdditional`) → cast; the ones an ability asks while it resolves (`chooseCards`,
+  `arrangeCards`, `yesNo`, `orderTriggers`) → activate; `mulligan`, `bottomCards` → mulligan. The
+  painted icon is `intent-<intent>.svg` from the manifest; CSS cannot ask whether a variable is
+  set, so the server tells the viewer which ones are listed (`lib/replay/intent-art.ts`) and the
+  rest draw their CSS fallback, a cut per intent (diamond, shield, hexagon, octagon, rounded
+  square, triangle) with a letter. The intent's name is the token's label either way.
+- **Blunder marks** come from `game-<i>.annotations.json` beside the game (`arena annotate`),
+  joined on the server by `lib/replay/annotations.ts`, which drops any review whose seat or kind
+  does not match the decision at its index. Severity is chess's mark — `?!` minor, `?` major,
+  `??` game-losing (filled) — with its name as the label, on the turn pad, the log line, a
+  "Blunders" list that opens each one, and the decision panel, which prints the description, what
+  was taken and the better line. Without a review none of this is drawn. An uploaded game
+  (`/replays/open`) has no review.
+- **The badge screen** opens on the last decision: the result, the final totals, and the badges
+  (`lib/replay/badges.ts`) as `Seal`s with the reason under each — Flawless (the winner never lost
+  life), Comeback (the winner was 10 or more life behind at some point), Turn-limit draw, Swift
+  (won by turn 6), Long war (20 turns or more) — then each seat's blunders by severity when the
+  game was reviewed.
+
 ## Screenshots
 
 `docs/design/screenshots/v2/<route>-<land>.png`, 1440×900, reduced motion, against
@@ -155,6 +195,11 @@ and border transitions, cut to nothing by the reduced-motion rule in `tokens.css
 <base-url> [routes…]`. The current set was taken with the dev placeholders in place of MTG-59's
 art: the concept backdrops resized and the sigils cut from `codex-sigils.png` (neither is
 committed), and no frame art, so the frames are the CSS fallback.
+
+`replay-<land>.png` is the e2e fixture game (`apps/web/e2e/fixtures/replay-game.json`) with the
+fixture review beside it, at decision 151 (the game-losing block), served from a scratch
+`MTG_LAB_DECKS_ROOT` and renamed from the script's output. It was taken with no art at all, so
+the backdrop is the gradient and the intent tokens are the CSS fallback.
 
 ## Left for later
 

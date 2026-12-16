@@ -273,7 +273,8 @@ moves on its own is a rules change, a decision list that changes shape is a prot
 Blunder annotator): it replays every `game-*.json` under the directory to each decision a pilot
 made itself, asks a reviewer model through OpenRouter whether it was a blunder, and writes
 `game-<i>.annotations.json` beside each game, a `blunders` index per pilot into `summary.json` and
-`annotations.md`. It needs `OPENROUTER_API_KEY` (environment or `.env`) and the cards the run was
+`annotations.md`; the replay viewer marks the blunders it finds (`docs/design/codex.md` §
+Replays). It needs `OPENROUTER_API_KEY` (environment or `.env`) and the cards the run was
 played with, since a replay is refused on any other card set:
 
 ```bash
