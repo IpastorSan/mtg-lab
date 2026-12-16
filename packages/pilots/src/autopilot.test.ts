@@ -342,6 +342,15 @@ describe('the loop guard', () => {
     );
   });
 
+  it('does not count the passes it answers itself', async () => {
+    // A cascade of triggers is a long run of passes nobody chose: a step of
+    // forty of them is a long step, not a stuck one.
+    const pilot = withAutopilot(new RandomAgent(1), { stepDecisionLimit: 3 });
+    const view = at('precombatMain');
+    for (let call = 0; call < 40; call += 1) await pilot.decide(priority(NORTH), view, ctx);
+    expect(pilot.log.every((it) => it.auto)).toBe(true);
+  });
+
   it('starts counting again at every new step', async () => {
     const pilot = withAutopilot(new RandomAgent(1), { stepDecisionLimit: 2 });
     const request = priority(NORTH, { id: 'cast:30', timing: 'sorcery' });

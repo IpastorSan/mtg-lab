@@ -23,7 +23,7 @@ import type { Choice, Decision, DecisionRequest, PlayerView, Step } from '@mtg-l
 import { type AgentContext, type PlayerAgent, defaultDamage } from './agent.js';
 import { COMBAT_STEPS, MAIN_STEPS, stepPrecedes } from './steps.js';
 
-/** How many decisions one step may take before something is clearly wrong. */
+/** How many questions one step may put to the pilot before something is clearly wrong. */
 const STEP_DECISION_LIMIT = 30;
 
 /** How the autopilot is tuned. */
@@ -39,7 +39,7 @@ export interface AutopilotOptions {
    * priority it could actually act on.
    */
   readonly yieldUntil?: Step;
-  /** How many decisions one step may take; {@link STEP_DECISION_LIMIT} by default. */
+  /** How many questions one step may put to the pilot; {@link STEP_DECISION_LIMIT} by default. */
   readonly stepDecisionLimit?: number;
   /** Where the clock comes from; `performance.now` by default, overridden in tests. */
   readonly now?: () => number;
@@ -114,20 +114,22 @@ export function withAutopilot(agent: PlayerAgent, options: AutopilotOptions = {}
     log,
 
     async decide(request: DecisionRequest, view: PlayerView, ctx: AgentContext): Promise<Decision> {
+      const automatic = autoAnswer(request, view, yieldUntil);
       // The guard counts per step rather than per game: a game that goes long is
       // a game, but a step that will not end is a loop, and only the second is a
-      // bug worth stopping the world for.
-      const key = `${String(view.turn.number)}:${view.turn.step}`;
-      if (key === stepKey) {
-        stepDecisions += 1;
-        if (stepDecisions > limit)
-          throw new AutopilotLoopError(view.turn.number, view.turn.step, limit);
-      } else {
+      // bug worth stopping the world for. It counts only the questions that
+      // reach the pilot: a loop is a pilot choosing to act again and again,
+      // while a cascade of triggers is a long run of passes the autopilot gives
+      // for free — and a game that never ends at all is the arena's to catch.
+      if (automatic === undefined) {
+        const key = `${String(view.turn.number)}:${view.turn.step}`;
+        stepDecisions = key === stepKey ? stepDecisions + 1 : 1;
         stepKey = key;
-        stepDecisions = 1;
+        if (stepDecisions > limit) {
+          throw new AutopilotLoopError(view.turn.number, view.turn.step, limit);
+        }
       }
 
-      const automatic = autoAnswer(request, view, yieldUntil);
       const started = clock();
       const decision =
         automatic === undefined ? await agent.decide(request, view, ctx) : automatic.decision;
